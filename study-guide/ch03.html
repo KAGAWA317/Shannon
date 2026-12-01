@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 章：工具调用基础 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 3 章</span></nav>
+<h1>第 3 章：工具调用基础</h1>
+<p class="lede">模型说「我要调 bash」到真正执行，中间经 Go、Python、provider 三手；这一章追的就是这条线上每一次改写与每一次丢失。Shannon 的做法是<b>单点定义、多点搬运</b>：schema 只由 Python 的 <code>get_schema()</code> 生成，Go 与 Rust 只搬工具名和参数 map，参数校验全压在 <code>Tool.execute</code> 一行。代价是三层语义不对称——白名单的 <code>None</code> 与 <code>[]</code> 是两件事，工具结果是伪造文本而非原生 tool_result，Activity 的 3 次重试会重跑整轮且没有幂等键。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch03-fig1">
+<figcaption>图 1 一次 tool_call 的六跳：定义在 Python，Go 只递名字</figcaption>
+<svg class="dg" viewBox="0 0 900 452" role="img" aria-label="图 1 一次 tool_call 的六跳：定义在 Python，Go 只递名字" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch03-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="150"/><text x="10" y="14.0">① 注册与上送 · 定义在 Python，Go 只递名字</text></g>
+<g class="dg-lane"><rect x="0" y="160" width="900" height="130"/><text x="10" y="174.0">② 决策 · 模型只看到 schema</text></g>
+<g class="dg-lane"><rect x="0" y="300" width="900" height="140"/><text x="10" y="314.0">③ 校验执行与回灌 · 结构退化成一段文本</text></g>
+<path class="dg-edge" d="M250,93 L265,93 L265,84 L280,84" marker-end="url(#arw-ch03-fig1)"/>
+<path class="dg-edge" d="M510,84 L540,84" marker-end="url(#arw-ch03-fig1)"/>
+<path class="dg-edge" d="M540,84 L405,84 L405,239 L270,239" marker-end="url(#arw-ch03-fig1)"/>
+<text class="dg-edge-label" x="405" y="155.5" text-anchor="middle">tools</text>
+<path class="dg-edge" d="M270,239 L300,239" marker-end="url(#arw-ch03-fig1)"/>
+<text class="dg-edge-label" x="285" y="233" text-anchor="middle">tool_calls</text>
+<path class="dg-edge" d="M300,239 L350,239 L350,379 L400,379" marker-end="url(#arw-ch03-fig1)"/>
+<text class="dg-edge-label" x="350" y="303" text-anchor="middle">结果文本</text>
+<path class="dg-edge" d="M400,379 L430,379" marker-end="url(#arw-ch03-fig1)"/>
+<text class="dg-edge-label" x="415" y="373" text-anchor="middle">回传</text>
+<g class="dg-node" data-group="py">
+<rect x="20" y="45" width="230" height="96" rx="6"/>
+<g class="nbadge"><rect x="32" y="49" width="32" height="16" rx="8"/><text x="48" y="60.5">定义</text></g>
+<text class="dg-node-text" x="32" y="87">tool registry</text>
+<text class="dg-node-text" x="32" y="105">register /</text>
+<text class="dg-node-text" x="32" y="123">get_schema</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="280" y="45" width="230" height="78" rx="6"/>
+<g class="nbadge"><rect x="292" y="49" width="42" height="16" rx="8"/><text x="313" y="60.5">白名单</text></g>
+<text class="dg-node-text" x="292" y="87">allowed_tools</text>
+<text class="dg-node-text" x="292" y="105">只有名字</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="540" y="45" width="320" height="78" rx="6"/>
+<g class="nbadge"><rect x="552" y="49" width="32" height="16" rx="8"/><text x="568" y="60.5">上送</text></g>
+<text class="dg-node-text" x="552" y="87">tools_param</text>
+<text class="dg-node-text" x="552" y="105">JSON Schema 进入请求</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="20" y="200" width="250" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="204" width="32" height="16" rx="8"/><text x="48" y="215.5">模型</text></g>
+<text class="dg-node-text" x="32" y="242">tool_calls</text>
+<text class="dg-node-text" x="32" y="260">name + 参数字符串</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="300" y="200" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="312" y="204" width="62" height="16" rx="8"/><text x="343" y="215.5">唯一校验点</text></g>
+<text class="dg-node-text" x="312" y="242">Tool._coerce</text>
+<text class="dg-node-text" x="312" y="260">_validate → execute</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="20" y="340" width="380" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="344" width="32" height="16" rx="8"/><text x="48" y="355.5">回灌</text></g>
+<text class="dg-node-text" x="32" y="382">伪造 assistant + user result</text>
+<text class="dg-node-text" x="32" y="400">没有 tool_call_id</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="430" y="340" width="320" height="78" rx="6"/>
+<g class="nbadge"><rect x="442" y="344" width="32" height="16" rx="8"/><text x="458" y="355.5">回传</text></g>
+<text class="dg-node-text" x="442" y="382">Go 只拿到最终文本</text>
+<text class="dg-node-text" x="442" y="400">与扁平 tool_executions</text>
+</g>
+</svg></figure>
+
+<figure class="dg-fig" id="ch03-fig2">
+<figcaption>图 2 「不给工具」在三个进程里有四种写法</figcaption>
+<svg class="dg" viewBox="0 0 900 432" role="img" aria-label="图 2 「不给工具」在三个进程里有四种写法" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch03-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="150"/><text x="10" y="14.0">Go → Rust · 布尔化</text></g>
+<g class="dg-lane"><rect x="0" y="160" width="900" height="130"/><text x="10" y="174.0">Rust · None 与空数组在这里等价</text></g>
+<g class="dg-lane"><rect x="0" y="290" width="900" height="130"/><text x="10" y="304.0">Python · 两种语义只剩一种</text></g>
+<path class="dg-edge" d="M320,93 L380,93" marker-end="url(#arw-ch03-fig2)"/>
+<path class="dg-edge" d="M380,93 L350,93 L350,214 L320,214" marker-end="url(#arw-ch03-fig2)"/>
+<path class="dg-edge" d="M320,214 L380,214" marker-end="url(#arw-ch03-fig2)"/>
+<text class="dg-edge-label" x="350" y="208" text-anchor="middle">坍缩</text>
+<path class="dg-edge" d="M380,214 L350,214 L350,344 L320,344" marker-end="url(#arw-ch03-fig2)"/>
+<text class="dg-edge-label" x="350" y="273" text-anchor="middle">序列化</text>
+<path class="dg-edge dashed" d="M530,253 L530,279 L540,279 L540,305" marker-end="url(#arw-ch03-fig2)"/>
+<text class="dg-edge-label" x="535" y="273" text-anchor="middle">永不命中</text>
+<g class="dg-node" data-group="go">
+<rect x="20" y="45" width="300" height="96" rx="6"/>
+<g class="nbadge"><rect x="32" y="49" width="22.6154" height="16" rx="8"/><text x="43.3077" y="60.5">Go</text></g>
+<text class="dg-node-text" x="32" y="87">SuggestedTools</text>
+<text class="dg-node-text" x="32" y="105">[]string</text>
+<text class="dg-node-text" x="32" y="123">（可能为空切片）</text>
+</g>
+<g class="dg-node" data-group="rust">
+<rect x="380" y="45" width="300" height="96" rx="6"/>
+<g class="nbadge"><rect x="392" y="49" width="33.2308" height="16" rx="8"/><text x="408.615" y="60.5">Rust</text></g>
+<text class="dg-node-text" x="392" y="87">available_tools</text>
+<text class="dg-node-text" x="392" y="105">has_suggested_tools =</text>
+<text class="dg-node-text" x="392" y="123">false</text>
+</g>
+<g class="dg-node" data-group="rust">
+<rect x="20" y="175" width="300" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="179" width="33.2308" height="16" rx="8"/><text x="48.6154" y="190.5">Rust</text></g>
+<text class="dg-node-text" x="32" y="217">tools_option</text>
+<text class="dg-node-text" x="32" y="235">= None</text>
+</g>
+<g class="dg-node" data-group="rust">
+<rect x="380" y="175" width="300" height="78" rx="6"/>
+<g class="nbadge"><rect x="392" y="179" width="33.2308" height="16" rx="8"/><text x="408.615" y="190.5">Rust</text></g>
+<text class="dg-node-text" x="392" y="217">unwrap_or_default()</text>
+<text class="dg-node-text" x="392" y="235">→ 空 Vec</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="20" y="305" width="300" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="309" width="43.8462" height="16" rx="8"/><text x="53.9231" y="320.5">Python</text></g>
+<text class="dg-node-text" x="32" y="347">allowed_tools: []</text>
+<text class="dg-node-text" x="32" y="365">显式「一个都不要」</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="380" y="305" width="320" height="78" rx="6"/>
+<g class="nbadge"><rect x="392" y="309" width="43.8462" height="16" rx="8"/><text x="413.923" y="320.5">Python</text></g>
+<text class="dg-node-text" x="392" y="347">role preset 分支</text>
+<text class="dg-node-text" x="392" y="365">在这条路径上不可达</text>
+</g>
+</svg></figure>
+
+<p class="tip">读图：先看边框颜色（蓝 Go / 黄 Python / 紫 模型），再顺箭头走，字段换名字或换类型处就是下一节要停的地方；图 1 的 ④ 会绕回 ②——下一轮历史里已经没有「这是一次工具调用」的结构。</p>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="step">
+  <h3>Step 1 · 网关第二入口：只查一个布尔</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/tools.go:311">在 Zed 打开 · tools.go:311（ExecuteTool）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/tools.go:311</span>
+  <ul>
+    <li>盯紧：授权只有 <code>dangerous</code> 布尔加登录态——同一 handler 里 <code>bash</code> 被 403、<code>web_search</code> 放行，没有角色与租户。</li>
+    <li>盯紧：不进 Temporal 也不进循环，预算与失败计数在这里不存在；body 的 <code>tool</code> 到 Python 改名 <code>tool_name</code>。</li>
+  </ul>
+  <p class="flow">跨层字段：HTTP {tool, parameters} → {tool_name}</p>
+  <p class="skip">本文件可略过：recordToolUsage 的计费折算。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · Python 注册表：register 存类，get_tool_schema 取形状</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/registry.py:44">在 Zed 打开 · registry.py:44（ToolRegistry.register）</a>
+<span class="copy-path">python/llm-service/llm_service/tools/registry.py:44</span>
+  <ul>
+    <li>盯紧：register 用临时实例换 metadata 后丢弃，真实例首次取用才构造；20 个类只有 17 个真注册。</li>
+    <li>盯紧：<code>get_tool_schema</code> 查不到返回 <code>None</code>，调用方一律 <code>continue</code>——名字不一致时工具静默消失。</li>
+  </ul>
+  <p class="flow">跨层字段：ToolMetadata.name → registry → get_schema()</p>
+  <p class="skip">本文件可略过：discover_tools 的 rglob 扫描。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · 白名单三态与 schema 上送</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1841">在 Zed 打开 · agent.py:1841（effective_allowed_tools）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:1841</span>
+  <ul>
+    <li>盯紧：<code>None</code> 套 preset、<code>[]</code> 明确禁用、<code>use_preset_tools</code> 是唯一例外；两次交集静默剔除只留 warning。</li>
+    <li>盯紧：主链路（Go → Rust）经 <code>unwrap_or_default()</code> 已把 <code>None</code> 折成空 Vec，发出去的永远是 <code>allowed_tools: []</code>；「未指定」在这条路上不可表达，Python 只会走“显式禁用”。</li>
+    <li>盯紧：只有绕过 Rust 的 Go 直连旁路（<code>ExecuteAgentWithForcedTools</code> 自己 <code>json.Marshal</code>）在 SuggestedTools 为 nil 时才发 <code>null</code>，那才是回落 preset 的唯一入口。</li>
+  </ul>
+  <p class="flow">跨层字段：[]string → Vec → []（主链路）｜nil → null（直连旁路）</p>
+  <p class="skip">本文件可略过：roles 兜底表的超时回落。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · 内层校验与强转：唯一真正看参数的地方</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/base.py:193">在 Zed 打开 · base.py:193（Tool.execute）</a>
+<span class="copy-path">python/llm-service/llm_service/tools/base.py:193</span>
+  <ul>
+    <li>盯紧：先 <code>coerce</code> 后 <code>validate</code>——数字串转 int、越界静默 clamp，模型以为按原值执行。</li>
+    <li>盯紧：多传一个未声明键整次失败，而 schema 里没有 <code>additionalProperties:false</code>；三个入口都汇到这行且都不打日志。</li>
+  </ul>
+  <p class="flow">跨层字段：arguments 字符串 → loads → coerce → validate</p>
+  <p class="skip">本文件可略过：builtin 内部的路径沙箱。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · 执行、超时与错误文本</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:2455">在 Zed 打开 · agent.py:2455（_execute_and_format_tools）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:2455</span>
+  <ul>
+    <li>盯紧：一批 tool_calls 一次交出，<code>arguments</code> 到这里才 <code>json.loads</code>；解析失败折算成该工具的错误文本，不是整批失败。</li>
+    <li>盯紧：<code>timeout_seconds</code> 只是 metadata——Python 不强制，能中断的是 Rust 沙箱 epoch（30s），HTTP 工具没有中断点。</li>
+  </ul>
+  <p class="flow">跨层字段：ToolResult → "{tool} result:" | "Error executing"</p>
+  <p class="skip">本文件可略过：code_executor 的源码误传特判。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · 文本回灌与结果截断</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:2576">在 Zed 打开 · agent.py:2576（messages.append）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:2576</span>
+  <ul>
+    <li>盯紧：助手那轮是 <code>"I'll execute the {第一个工具} tool…"</code>，没有 tool_call_id，一批调用压成一句话。</li>
+    <li>盯紧：结果进 <code>role:"user"</code> 与输入同信任级；累计 60000 字符在轮末 break，单条无上限。</li>
+  </ul>
+  <p class="flow">跨层字段：ToolResult[] → messages[assistant 伪造, user]</p>
+  <p class="skip">本文件可略过：预算的环境变量覆盖。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · Activity 重试：整轮重跑，没有幂等键</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/supervisor_workflow.go:200">在 Zed 打开 · supervisor_workflow.go:200（actOpts）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/supervisor_workflow.go:200</span>
+  <ul>
+    <li>盯紧：<code>MaximumAttempts: 3</code> 配 10 分钟窗口，重试单位是整个任务；计数器是局部变量，重跑归零。</li>
+    <li>盯紧：全库 <code>idempot</code> 只命中任务提交与网关中间件：<code>file_write(append)</code>、<code>bash</code> 会真跑 2–3 次。</li>
+  </ul>
+  <p class="flow">跨层字段：Activity 失败 → 重跑 ExecuteAgent → 工具再执行</p>
+  <p class="skip">本文件可略过：同文件其余 Activity 的重试配置。</p>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH03][★核心]</code> / <code>[CH03][!坑点]</code> / <code>[CH03][→下一站]</code> 可一键串起全章批注。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">业界标准形态就六件事：一张注册表、由它生成的 schema、原生 tool_call 消息、执行前校验、结构化错误回灌、跨重试幂等键。骨架只用标准库，可直接 go run。</p>
+
+<details class="code-box"><summary>可编译骨架 · main.go（注册表 / JSON Schema / 原生 tool_call / 校验 / 结构化错误 / 幂等键）</summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span><span data-line="112">112</span><span data-line="113">113</span></div><pre><code class="lang-go"><span class="tok-com">// 最小工具运行时：注册表、schema、原生 tool_call、校验、错误回灌、幂等键。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;context&quot;</span>
+	<span class="tok-str">&quot;encoding/json&quot;</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;maps&quot;</span>
+	<span class="tok-str">&quot;slices&quot;</span>
+	<span class="tok-str">&quot;sync&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Tool</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">Name</span><span class="tok-op">,</span> <span class="tok-type">Desc</span> <span class="tok-type">string</span>
+	<span class="tok-type">Params</span>     <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">string</span> <span class="tok-com">// 参数名 -&gt; JSON Schema 类型</span>
+	<span class="tok-type">Required</span>   <span class="tok-op">[]</span><span class="tok-type">string</span>
+	<span class="tok-type">Run</span>        <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">any</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+<span class="tok-kw">type</span> <span class="tok-type">Registry</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">Tool</span>
+
+<span class="tok-com">// Schema 由注册表生成 OpenAI tools 数组；排序固定前缀，prompt cache 才稳定。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">r</span> <span class="tok-type">Registry</span><span class="tok-op">)</span> <span class="tok-fn">Schema</span><span class="tok-op">()</span> <span class="tok-op">[]</span><span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span> <span class="tok-op">{</span>
+	<span class="tok-var">out</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">([]</span><span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">r</span><span class="tok-op">))</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">n</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">slices</span><span class="tok-op">.</span><span class="tok-fn">Sorted</span><span class="tok-op">(</span><span class="tok-var">maps</span><span class="tok-op">.</span><span class="tok-fn">Keys</span><span class="tok-op">(</span><span class="tok-var">r</span><span class="tok-op">))</span> <span class="tok-op">{</span>
+		<span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-var">props</span> <span class="tok-op">:=</span> <span class="tok-var">r</span><span class="tok-op">[</span><span class="tok-var">n</span><span class="tok-op">],</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{}</span>
+		<span class="tok-kw">for</span> <span class="tok-var">p</span><span class="tok-op">,</span> <span class="tok-var">typ</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">Params</span> <span class="tok-op">{</span>
+			<span class="tok-var">props</span><span class="tok-op">[</span><span class="tok-var">p</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;type&quot;</span><span class="tok-op">:</span> <span class="tok-var">typ</span><span class="tok-op">}</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">out</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;type&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;function&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;function&quot;</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span>
+			<span class="tok-str">&quot;name&quot;</span><span class="tok-op">:</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">Name</span><span class="tok-op">,</span> <span class="tok-str">&quot;description&quot;</span><span class="tok-op">:</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">Desc</span><span class="tok-op">,</span> <span class="tok-str">&quot;parameters&quot;</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span>
+				<span class="tok-str">&quot;type&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;object&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;properties&quot;</span><span class="tok-op">:</span> <span class="tok-var">props</span><span class="tok-op">,</span> <span class="tok-str">&quot;required&quot;</span><span class="tok-op">:</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">Required</span><span class="tok-op">,</span> <span class="tok-str">&quot;additionalProperties&quot;</span><span class="tok-op">:</span> <span class="tok-kw">false</span><span class="tok-op">}}})</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">out</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">var</span> <span class="tok-var">jsonTypes</span> <span class="tok-op">=</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-str">&quot;string&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;string&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;number&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;float64&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;boolean&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;bool&quot;</span><span class="tok-op">,</span>
+	<span class="tok-str">&quot;array&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;[]interface {}&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;object&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;map[string]interface {}&quot;</span><span class="tok-op">}</span>
+
+<span class="tok-com">// Validate 把 schema 当契约：未知键、缺必填、类型错都回错误，不裁剪。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">t</span> <span class="tok-type">Tool</span><span class="tok-op">)</span> <span class="tok-fn">Validate</span><span class="tok-op">(</span><span class="tok-var">args</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+	<span class="tok-kw">for</span> <span class="tok-var">k</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">args</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">Params</span><span class="tok-op">[</span><span class="tok-var">k</span><span class="tok-op">];</span> <span class="tok-op">!</span><span class="tok-var">ok</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;unknown parameter %q&quot;</span><span class="tok-op">,</span> <span class="tok-var">k</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">for</span> <span class="tok-var">name</span><span class="tok-op">,</span> <span class="tok-var">typ</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">Params</span> <span class="tok-op">{</span>
+		<span class="tok-var">v</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">args</span><span class="tok-op">[</span><span class="tok-var">name</span><span class="tok-op">]</span>
+		<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">ok</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">slices</span><span class="tok-op">.</span><span class="tok-fn">Contains</span><span class="tok-op">(</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">Required</span><span class="tok-op">,</span> <span class="tok-var">name</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;missing required parameter %q&quot;</span><span class="tok-op">,</span> <span class="tok-var">name</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+		<span class="tok-kw">if</span> <span class="tok-var">ok</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;%T&quot;</span><span class="tok-op">,</span> <span class="tok-var">v</span><span class="tok-op">)</span> <span class="tok-op">!=</span> <span class="tok-var">jsonTypes</span><span class="tok-op">[</span><span class="tok-var">typ</span><span class="tok-op">]</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%q expects %s, got %T&quot;</span><span class="tok-op">,</span> <span class="tok-var">name</span><span class="tok-op">,</span> <span class="tok-var">typ</span><span class="tok-op">,</span> <span class="tok-var">v</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Call</span> <span class="tok-kw">struct</span><span class="tok-op">{</span> <span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-type">Name</span><span class="tok-op">,</span> <span class="tok-type">Args</span> <span class="tok-type">string</span> <span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">assistantMsg</span><span class="tok-op">(</span><span class="tok-var">text</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">calls</span> <span class="tok-op">[]</span><span class="tok-type">Call</span><span class="tok-op">)</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span> <span class="tok-op">{</span>
+	<span class="tok-var">tc</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">([]</span><span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">calls</span><span class="tok-op">))</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span><span class="tok-op">,</span> <span class="tok-var">c</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">calls</span> <span class="tok-op">{</span>
+		<span class="tok-var">tc</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;id&quot;</span><span class="tok-op">:</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-str">&quot;type&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;function&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;function&quot;</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;name&quot;</span><span class="tok-op">:</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">Name</span><span class="tok-op">,</span> <span class="tok-str">&quot;arguments&quot;</span><span class="tok-op">:</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">Args</span><span class="tok-op">}}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;role&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;assistant&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;content&quot;</span><span class="tok-op">:</span> <span class="tok-var">text</span><span class="tok-op">,</span> <span class="tok-str">&quot;tool_calls&quot;</span><span class="tok-op">:</span> <span class="tok-var">tc</span><span class="tok-op">}</span>
+<span class="tok-op">}</span>
+<span class="tok-kw">func</span> <span class="tok-fn">toolErr</span><span class="tok-op">(</span><span class="tok-var">id</span><span class="tok-op">,</span> <span class="tok-var">tool</span><span class="tok-op">,</span> <span class="tok-var">code</span><span class="tok-op">,</span> <span class="tok-var">msg</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span> <span class="tok-op">{</span>
+	<span class="tok-var">b</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-fn">Marshal</span><span class="tok-op">(</span><span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;code&quot;</span><span class="tok-op">:</span> <span class="tok-var">code</span><span class="tok-op">,</span> <span class="tok-str">&quot;tool&quot;</span><span class="tok-op">:</span> <span class="tok-var">tool</span><span class="tok-op">,</span> <span class="tok-str">&quot;message&quot;</span><span class="tok-op">:</span> <span class="tok-var">msg</span><span class="tok-op">,</span> <span class="tok-str">&quot;retryable&quot;</span><span class="tok-op">:</span> <span class="tok-var">code</span> <span class="tok-op">==</span> <span class="tok-str">&quot;tool_failed&quot;</span><span class="tok-op">})</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;role&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;tool&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;tool_call_id&quot;</span><span class="tok-op">:</span> <span class="tok-var">id</span><span class="tok-op">,</span> <span class="tok-str">&quot;content&quot;</span><span class="tok-op">:</span> <span class="tok-fn">string</span><span class="tok-op">(</span><span class="tok-var">b</span><span class="tok-op">)}</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Executor</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">reg</span>  <span class="tok-type">Registry</span>
+	<span class="tok-var">done</span> <span class="tok-var">sync</span><span class="tok-op">.</span><span class="tok-type">Map</span> <span class="tok-com">// tool_call_id|idem_key -&gt; 序列化结果</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">e</span> <span class="tok-op">*</span><span class="tok-type">Executor</span><span class="tok-op">)</span> <span class="tok-fn">Execute</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">c</span> <span class="tok-type">Call</span><span class="tok-op">,</span> <span class="tok-var">idem</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span> <span class="tok-op">{</span>
+	<span class="tok-var">key</span> <span class="tok-op">:=</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">ID</span> <span class="tok-op">+</span> <span class="tok-str">&quot;|&quot;</span> <span class="tok-op">+</span> <span class="tok-var">idem</span>
+	<span class="tok-kw">if</span> <span class="tok-var">cached</span><span class="tok-op">,</span> <span class="tok-var">hit</span> <span class="tok-op">:=</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">done</span><span class="tok-op">.</span><span class="tok-fn">Load</span><span class="tok-op">(</span><span class="tok-var">key</span><span class="tok-op">);</span> <span class="tok-var">hit</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;role&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;tool&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;tool_call_id&quot;</span><span class="tok-op">:</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-str">&quot;content&quot;</span><span class="tok-op">:</span> <span class="tok-var">cached</span><span class="tok-op">.(</span><span class="tok-type">string</span><span class="tok-op">)}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">reg</span><span class="tok-op">[</span><span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">Name</span><span class="tok-op">]</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">ok</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-fn">toolErr</span><span class="tok-op">(</span><span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">Name</span><span class="tok-op">,</span> <span class="tok-str">&quot;unknown_tool&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;not registered&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">var</span> <span class="tok-var">args</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-fn">Unmarshal</span><span class="tok-op">([]</span><span class="tok-fn">byte</span><span class="tok-op">(</span><span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">Args</span><span class="tok-op">),</span> <span class="tok-op">&amp;</span><span class="tok-var">args</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-fn">toolErr</span><span class="tok-op">(</span><span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">Name</span><span class="tok-op">,</span> <span class="tok-str">&quot;bad_arguments_json&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">.</span><span class="tok-fn">Error</span><span class="tok-op">())</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-fn">Validate</span><span class="tok-op">(</span><span class="tok-var">args</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-fn">toolErr</span><span class="tok-op">(</span><span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">Name</span><span class="tok-op">,</span> <span class="tok-str">&quot;invalid_arguments&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">.</span><span class="tok-fn">Error</span><span class="tok-op">())</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">v</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-fn">Run</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">args</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-fn">toolErr</span><span class="tok-op">(</span><span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">Name</span><span class="tok-op">,</span> <span class="tok-str">&quot;tool_failed&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">.</span><span class="tok-fn">Error</span><span class="tok-op">())</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">b</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-fn">Marshal</span><span class="tok-op">(</span><span class="tok-var">v</span><span class="tok-op">)</span>
+	<span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">done</span><span class="tok-op">.</span><span class="tok-fn">Store</span><span class="tok-op">(</span><span class="tok-var">key</span><span class="tok-op">,</span> <span class="tok-fn">string</span><span class="tok-op">(</span><span class="tok-var">b</span><span class="tok-op">))</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;role&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;tool&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;tool_call_id&quot;</span><span class="tok-op">:</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-str">&quot;content&quot;</span><span class="tok-op">:</span> <span class="tok-fn">string</span><span class="tok-op">(</span><span class="tok-var">b</span><span class="tok-op">)}</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">reg</span> <span class="tok-op">:=</span> <span class="tok-type">Registry</span><span class="tok-op">{</span><span class="tok-str">&quot;file_write&quot;</span><span class="tok-op">:</span> <span class="tok-op">{</span><span class="tok-type">Name</span><span class="tok-op">:</span> <span class="tok-str">&quot;file_write&quot;</span><span class="tok-op">,</span> <span class="tok-type">Desc</span><span class="tok-op">:</span> <span class="tok-str">&quot;append text&quot;</span><span class="tok-op">,</span> <span class="tok-type">Required</span><span class="tok-op">:</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-str">&quot;path&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;text&quot;</span><span class="tok-op">},</span>
+		<span class="tok-type">Params</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-str">&quot;path&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;string&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;text&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;string&quot;</span><span class="tok-op">},</span>
+		<span class="tok-type">Run</span><span class="tok-op">:</span>    <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">_</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">a</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">any</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-var">a</span><span class="tok-op">[</span><span class="tok-str">&quot;text&quot;</span><span class="tok-op">],</span> <span class="tok-kw">nil</span> <span class="tok-op">}}}</span>
+	<span class="tok-var">ex</span><span class="tok-op">,</span> <span class="tok-var">c</span> <span class="tok-op">:=</span> <span class="tok-op">&amp;</span><span class="tok-type">Executor</span><span class="tok-op">{</span><span class="tok-var">reg</span><span class="tok-op">:</span> <span class="tok-var">reg</span><span class="tok-op">},</span> <span class="tok-type">Call</span><span class="tok-op">{</span><span class="tok-type">ID</span><span class="tok-op">:</span> <span class="tok-str">&quot;call_1&quot;</span><span class="tok-op">,</span> <span class="tok-type">Name</span><span class="tok-op">:</span> <span class="tok-str">&quot;file_write&quot;</span><span class="tok-op">,</span> <span class="tok-type">Args</span><span class="tok-op">:</span> <span class="tok-str">`{&quot;path&quot;:&quot;/tmp/r.md&quot;,&quot;text&quot;:&quot;周报&quot;}`</span><span class="tok-op">}</span>
+	<span class="tok-var">first</span><span class="tok-op">,</span> <span class="tok-var">second</span> <span class="tok-op">:=</span> <span class="tok-var">ex</span><span class="tok-op">.</span><span class="tok-fn">Execute</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-var">c</span><span class="tok-op">,</span> <span class="tok-str">&quot;task-42&quot;</span><span class="tok-op">),</span> <span class="tok-var">ex</span><span class="tok-op">.</span><span class="tok-fn">Execute</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-var">c</span><span class="tok-op">,</span> <span class="tok-str">&quot;task-42&quot;</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">first</span><span class="tok-op">[</span><span class="tok-str">&quot;content&quot;</span><span class="tok-op">]</span> <span class="tok-op">!=</span> <span class="tok-var">second</span><span class="tok-op">[</span><span class="tok-str">&quot;content&quot;</span><span class="tok-op">]</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;idempotency broken&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-fn">assistantMsg</span><span class="tok-op">(</span><span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-op">[]</span><span class="tok-type">Call</span><span class="tok-op">{</span><span class="tok-var">c</span><span class="tok-op">}),</span> <span class="tok-var">first</span><span class="tok-op">[</span><span class="tok-str">&quot;tool_call_id&quot;</span><span class="tok-op">],</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">reg</span><span class="tok-op">.</span><span class="tok-fn">Schema</span><span class="tok-op">()))</span>
+<span class="tok-op">}</span>
+</code></pre></div></div></details>
+
+<p>三个差异在函数边界：<code>Schema()</code> 从注册表生成，避免第二份手写 schema；<code>Validate()</code> 把未知键与类型错当失败返回；<code>Execute()</code> 先按 <code>tool_call_id</code> 加幂等键查去重表。Shannon 对应的是 <code>get_schema()</code>、<code>_coerce_parameters()</code>与一张不存在的去重表。</p>
+
+<details class="code-box"><summary>同一次调用 · 原生 tool 消息 vs 文本回灌</summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">JSON</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span></div><pre><code class="lang-json"><span class="tok-op">{</span>
+  <span class="tok-var">&quot;openai_native&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span>
+    <span class="tok-op">{</span><span class="tok-var">&quot;role&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;assistant&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;content&quot;</span><span class="tok-op">:</span><span class="tok-kw">null</span><span class="tok-op">,</span><span class="tok-var">&quot;tool_calls&quot;</span><span class="tok-op">:[</span>
+      <span class="tok-op">{</span><span class="tok-var">&quot;id&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;call_a1&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;type&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;function&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;function&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;name&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;file_write&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;arguments&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;{\&quot;path\&quot;:\&quot;/tmp/report.md\&quot;,\&quot;text\&quot;:\&quot;# 周报\&quot;}&quot;</span><span class="tok-op">}},</span>
+      <span class="tok-op">{</span><span class="tok-var">&quot;id&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;call_a2&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;type&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;function&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;function&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;name&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;web_fetch&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;arguments&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;{\&quot;url\&quot;:\&quot;intranet/handbook\&quot;}&quot;</span><span class="tok-op">}}</span>
+    <span class="tok-op">]},</span>
+    <span class="tok-op">{</span><span class="tok-var">&quot;role&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;tool&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;tool_call_id&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;call_a1&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;content&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;{\&quot;ok\&quot;:true,\&quot;bytes\&quot;:18}&quot;</span><span class="tok-op">},</span>
+    <span class="tok-op">{</span><span class="tok-var">&quot;role&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;tool&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;tool_call_id&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;call_a2&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;content&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;{\&quot;ok\&quot;:false,\&quot;code\&quot;:\&quot;timeout\&quot;,\&quot;retryable\&quot;:true}&quot;</span><span class="tok-op">}</span>
+  <span class="tok-op">],</span>
+  <span class="tok-var">&quot;shannon_text_replay&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span>
+    <span class="tok-op">{</span><span class="tok-var">&quot;role&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;assistant&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;content&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;I&#x27;ll execute the file_write tool to help with this task.&quot;</span><span class="tok-op">},</span>
+    <span class="tok-op">{</span><span class="tok-var">&quot;role&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;user&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;content&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;Tool execution result:\nfile_write result:\n{\&quot;ok\&quot;: true, \&quot;bytes\&quot;: 18}\n\nweb_fetch result:\nError executing web_fetch: timeout\n\nContinue with the task.&quot;</span><span class="tok-op">}</span>
+  <span class="tok-op">]</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+
+<div class="tw"><table>
+<thead><tr><th>维度</th><th>业界标准</th><th>Shannon 现状</th><th>代价</th></tr></thead>
+<tbody>
+<tr><td>Schema</td><td>注册表生成，<code>additionalProperties:false</code> 写进契约</td><td>单点生成；<code>FILE</code> 输出 <code>"file"</code>，<code>ARRAY.items</code> 恒为 string</td><td>契约与执行端不一致</td></tr>
+<tr><td>校验</td><td>执行前判键、类型、范围，失败回结构化 error</td><td>强转再校验；超界裁到 min/max，多一个键整次失败</td><td>值被改而模型不知情</td></tr>
+<tr><td>消息</td><td><code>assistant.tool_calls</code> 配 <code>role=tool</code> 与 <code>tool_call_id</code></td><td>伪造 assistant 文本，结果拼进 <code>user</code></td><td>并行调用无法配对</td></tr>
+<tr><td>错误</td><td><code>{code, tool, message, retryable}</code> 加 call id</td><td><code>Error executing X: &lt;str&gt;</code> 纯文本</td><td>模型只能猜原因</td></tr>
+<tr><td>授权</td><td>按调用者与工具判定，危险工具确认</td><td>名字白名单；Rust 空表 fail-open；网关只有 <code>dangerous</code> 布尔</td><td>无逐次确认</td></tr>
+<tr><td>幂等</td><td>每次 tool_call 一个稳定 key，应用侧去重</td><td>Activity 最多 3 次尝试，工具路径零幂等键</td><td>副作用可能执行 2–3 次</td></tr>
+</tbody></table></div>
+
+<h2>④ 架构权衡与生产静默坑汇总</h2>
+<p class="mod-lede">五条坑来自四个叠加的选择：整轮循环塞进一个 Activity、授权做成名字集合、消息降级成文本、危险判定做成静态布尔。</p>
+
+<div class="trap">
+<h3>坑一：Activity 重试重放整轮工具调用</h3>
+<p>Temporal 只看 <code>ExecuteAgent</code> 成败，10 分钟与 3 次尝试覆盖整任务；循环计数是局部变量，失败即归零。重试会重新请求模型、重新生成 tool_calls，<code>file_write(append)</code>、<code>bash</code>、<code>file_delete</code> 因此真实执行 2 到 3 次；全库 <code>idempot</code> 只在网关与 CLI 出现。规避：非幂等工具拆独立 Activity 限 1 次，或给 <code>Tool.execute</code> 加幂等键。</p>
+<p><b>边界要分清</b>：工具返回业务错误时不走这条路——循环把它折成一行文本、Activity 仍算成功，Temporal 不重试；只有 Activity 自身超时或崩溃，才触发这 3 次重试并重放整轮工具。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/supervisor_workflow.go:200">在 Zed 打开 · supervisor_workflow.go:200（actOpts）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/supervisor_workflow.go:200</span>
+</div>
+
+<div class="trap">
+<h3>坑二：未知工具名被静默剔除</h3>
+<p>白名单收窄两次：先与 preset 求交集，再与 <code>registry.list_tools()</code> 求交集；两次都只写 warning，响应无 dropped 字段。调用方以为授权了 <code>file_write</code>，模型侧却怎么都不用。业界做法：授权失败回 4xx。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1841">在 Zed 打开 · agent.py:1841（effective_allowed_tools）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:1841</span>
+</div>
+
+<div class="trap">
+<h3>坑三：<code>[]</code> 与 <code>null</code> 是两种授权</h3>
+<p><code>allowed_tools</code> 三态：缺失或 <code>null</code> 回落 preset；<code>[]</code> 明确禁用；有值与 preset 交集。两条路发的“空”不是同一种东西：<b>主链路</b>（Go → Rust）在 <code>query_agent</code> 里被 <code>unwrap_or_default()</code> 折成空 Vec，序列化结果<b>永远是 <code>allowed_tools: []</code></b>，Python 只会走“显式禁用”；<b>只有绕过 Rust 的 Go 直连旁路</b>（<code>ExecuteAgentWithForcedTools</code> 自己 <code>json.Marshal</code>）在 <code>SuggestedTools</code> 为 nil 时才发 <code>null</code>，才会回落 preset。规避：字段 required 且默认空列表，别依赖“没传”表达语义。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1841">在 Zed 打开 · agent.py:1841（effective_allowed_tools）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:1841</span>
+</div>
+
+<div class="trap">
+<h3>坑四：错误是给人读的字符串</h3>
+<p>工具失败收敛成 <code>ToolResult(success=False)</code>，再拼成 <code>Error executing X: &lt;str&gt;</code>。<code>Unknown parameters</code> 里没有字段名、期望类型与 retryable，schema 也没写 <code>additionalProperties:false</code>。模型要按字段改参数，拿到的却是句子，只能试错；撞两次触发熔断。业界做法：回 <code>{code, field, expected}</code> 带 <code>tool_call_id</code>。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/base.py:391">在 Zed 打开 · base.py:391（Tool._validate_parameters）</a>
+<span class="copy-path">python/llm-service/llm_service/tools/base.py:391</span>
+</div>
+
+<div class="trap">
+<h3>坑五：危险工具只做候选池过滤</h3>
+<p><code>dangerous</code> 是注册期写死的全局布尔，只有网关直连端点读它：真则 403，假则放行；不区分租户，循环内也不看它。直连还绕过白名单与预算，结果另走 6000 字符截断。规避：端点要求服务间 token，布尔升级为角色白名单。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/tools.go:365">在 Zed 打开 · tools.go:365（ExecuteTool）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/tools.go:365</span>
+</div>
+
+<details class="detail-box"><summary>细碎枚举：散落在各层的数字与类型</summary>
+<ul>
+<li><code>get_schema()</code> 失真：<code>FILE</code> 输出 <code>"file"</code>；<code>ARRAY.items</code> 恒为 string；<code>default=None</code> 省略。</li>
+<li>20 个 <code>Tool</code> 子类，17 个注册；<code>statistics</code>、<code>session_file_write</code>、<code>session_file_list</code> 未注册。</li>
+<li>预算：默认 3 轮 / 5 次 / 60000 字符；research 为 20 / 25 / 300000。</li>
+</ul>
+</details>
+
+<details class="debt-box"><summary>历史债：三份清单、两套文本、零检查点</summary>
+<ul>
+<li>三份清单：Python registry 20 项、Rust <code>tool_registry.rs</code> 4 项、Go <code>roles/cache.go</code> 副本；无同步，2 秒超时退回本地表。</li>
+<li>伪造 assistant 文本成为每轮前缀，多工具并行只提第一个；换工具名就换前缀，prompt cache 抖动。</li>
+<li>零 tool 级检查点：Event History 只有 Activity 边界，失败即整轮重放。</li>
+</ul>
+</details>
+
+<nav class="bottomnav">
+<a href="ch02.html">← 第 2 章</a>
+<a href="index.html">目录</a>
+<a href="ch04.html">第 4 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 3 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

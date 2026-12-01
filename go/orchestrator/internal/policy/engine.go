@@ -114,6 +114,13 @@ type OPAEngine struct {
 // NewOPAEngine creates a new OPA-based policy engine
 // NewOPAEngine 创建基于 OPA 的策略引擎
 func NewOPAEngine(config *Config, logger *zap.Logger) (*OPAEngine, error) {
+	/*
+		[CH06][导读] 这是全章唯一能说不的地方，也是唯一会被误当成 Hooks 的地方——它看得到 query 和预算，看不到工具名，所以拦不住任何一次具体的工具调用。
+		 1. 角色：任务级前置裁决。加载 Rego、对 session/user/agent/query/预算/复杂度求值，结果进 1000 条 5 分钟 TTL 的 LRU；默认部署 ENABLED=false、MODE=off，这道门是敞开的。
+		 2. 必看：Evaluate（三层语义叠一起：未启用直接放行、求值报错按 FailClosed、无匹配规则反而默认拒绝，方向不一致）、parseResults（rego 结果到 Decision 的映射，字段缺失就退回默认拒绝——最容易被忽略的一层）、applyModeToDecision（dry-run 把已经算出的 deny 直接改写成 allow，只在 Reason 前加 DRY-RUN 前缀）、determineEffectiveMode（kill switch > 显式名单 > MD5 百分比灰度 > 默认 dry-run）。
+		 3. 可跳过：从 recordComprehensiveMetrics 到文件尾整段跳过——指标上报、canary 归因、策略版本哈希都是纯观测代码，不影响任何一次放行或拒绝。
+		 4. 上下游：上游 activities/agent.go::evaluateAgentPolicy（顺带做 5 毫秒预算的向量增强）→ 本文件 → 下游 activities/agent.go 的 !decision.Allow 分支（给 Success=false 而不给 error，避免 Temporal 重试把一次拒绝放大成故障）。
+	*/
 	engine := &OPAEngine{
 		config:  config,
 		logger:  logger,
@@ -228,6 +235,13 @@ func (e *OPAEngine) Evaluate(ctx context.Context, input *PolicyInput) (*Decision
 	// Default decision based on configuration
 	// 基于配置的默认决策
 	defaultDecision := &Decision{
+		/*
+			[CH06][★核心] 默认是 fail-open：策略加载失败、求值报错、引擎未启用，全都放行；只有显式打开 SHANNON_POLICY_FAIL_CLOSED 才会反过来。
+			 1. 机制：Evaluate 开头若未启用直接返回 Allow 为 true；求值出错时按 FailClosed 取值返回（默认 false 即放行）；parseResults 在没有匹配规则时返回 Allow 为 false（这一层反而是默认拒绝），三层语义方向不一致，读的时候必须分开看。
+			 2. 粒度：PolicyInput 只有任务级字段——query、session、user、agent、mode、复杂度、token 预算、相似历史与风险画像；没有工具名、没有工具参数。所以它拦不住这个 bash 命令能不能跑，只能拦这个 agent 这一轮要不要跑。
+			 3. 与 Hooks 的差别：Claude Code 的 PreToolUse 是用户注册的脚本、工具级、可读参数、exit code 2 即阻断并可回传理由；这里是运维预置的 Rego、任务级、不可脚本化，且拒绝还要经过 activities/agent.go 的二次软化（返回 Success=false 但不返回 error，避免 Temporal 重试）。
+			 4. 部署现实：SHANNON_POLICY_ENABLED 默认 false、MODE 默认 off，也就是说默认部署下这道门是敞开的——唯一能拦的地方默认并不拦。
+		*/
 		Allow:  !e.config.FailClosed, // fail-open allows by default, fail-closed denies 注：fail-open 默认放行，fail-closed 默认拒绝
 		Reason: "policy engine disabled or no policies loaded",
 		AuditTags: map[string]string{
@@ -621,6 +635,13 @@ func (e *OPAEngine) applyModeToDecision(decision *Decision, effectiveMode Mode, 
 		// dry-run 模式下始终放行，但记录本应发生的决策
 		originalDecision := *decision // Copy original decision 注：复制原始决策
 
+		/*
+			[CH06][!坑点] dry-run 不是只记录不改变结果那么简单：它把已经算出来的 Allow 直接改写成 true，Reason 前面加一段 DRY-RUN 前缀。
+			 1. 条件：EmergencyKillSwitch 打开、canary 判定为 dry-run、或显式 SHANNON_POLICY_MODE=dry-run。后果：策略说 deny，执行照旧，只有日志里多一行 would have been denied。
+			 2. 叠加风险：决策缓存 5 分钟；canary 按 user 与 agent 拼接串的 MD5 百分比分流。于是同一个用户在灰度边界上可能一会儿 dry-run 一会儿 enforce，行为不稳定且难以复现。
+			 3. 审视点：这是典型的灰度安全阀设计——先观察再拦截，工程上合理；但文档若写成 policy 会拦截越权，就与代码事实相反。
+			 4. 业界对照：Claude Code 的 Hooks 没有 dry-run 概念，脚本返回 2 就是拦；要灰度只能改脚本本身。两种模型的差别是策略属于运维资产还是用户代码。
+		*/
 		decision.Allow = true // Override to allow in dry-run 注：dry-run 下覆盖为放行
 		if !originalDecision.Allow {
 			// Add dry-run context to reason

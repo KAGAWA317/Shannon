@@ -3,6 +3,13 @@ Tool Registry - Dynamic tool discovery and management
 tool registry——动态 tool 发现与管理
 """
 
+# ══════════════════════════════════════════════════════════════════
+# [CH03][导读] registry 是工具世界的字典，不是调度器：它只回答名字对应哪个类。
+#  1. 角色：维护 name→class 映射、category→names 反向索引、name→singleton instance 缓存，并提供 schema 的按名查询出口。
+#  2. 前置：读过 tools/base.py 的 Tool 抽象基类；知道 Python 的类对象与实例的区别即可。
+#  3. 读完应能回答：注册时会不会执行工具构造函数？同名工具冲突会怎样？查不到工具时调用方拿到的到底是什么？
+#  4. 去向：先看 register 的副作用，再看 get_tool_schema 的 None 语义，最后回到 api/agent.py 看它如何被当作白名单真源使用。
+# ══════════════════════════════════════════════════════════════════
 import importlib
 import inspect
 import logging
@@ -27,6 +34,13 @@ class ToolRegistry:
         self._instances: dict[str, Tool] = {}
         self._categories: dict[str, list[str]] = {}
 
+    # ══════════════════════════════════════════════════════════════════
+    # [CH03][★核心] 注册动作用一个临时实例换 metadata，随即丢弃它；真正的实例在首次取用时才诞生。
+    #  1. 责任边界：register 只校验子类合法性与重名，按 metadata.category 建索引；不碰参数、不生成 schema、不做任何执行。
+    #  2. 状态落点：类存一份、单例实例存另一份；get_tool 首次调用才实例化并永久缓存，于是每个工具的 rate-limit 计数器是进程内共享状态，多副本之间不共享。
+    #  3. 字段变形：临时实例被丢弃意味着构造函数会执行两次，任何在 __init__ 里做的注册、连接、读文件都会发生两遍。
+    #  4. 冲突策略：同名二次注册直接抛错，除非显式 override；startup 循环吞掉异常，外部表现为工具少了一个。
+    # ══════════════════════════════════════════════════════════════════
     def register(self, tool_class: type[Tool], override: bool = False) -> None:
         """
         Register a tool class
@@ -113,6 +127,13 @@ class ToolRegistry:
         tool = self.get_tool(name)
         return tool.metadata if tool else None
 
+    # ══════════════════════════════════════════════════════════════════
+    # [CH03][★核心] schema 的取用是查表，查不到返回 None，而所有调用方对 None 的处理都是 continue。
+    #  1. 责任边界：registry 不做任何 schema 变换，原样转发 Tool.get_schema() 的 dict；真正的协议变形在 api/agent.py 的 function 封装与各 provider 的转换器里。
+    #  2. 静默语义：名字拼错或工具未注册 → None → 上送模型的 tools 数组少一项，没有异常、没有 4xx，模型只是恰好不会用这个工具。
+    #  3. 与白名单的关系：未知名字先在 api/agent.py 与可用集合求交集时被剔除，走到这里本不该为 None——两层兜底都站在静默丢弃这一侧。
+    #  4. 落点：每次调用现算，无缓存；缓存发生在上层 provider 的 tools 冻结逻辑里，因此改一处 description 会打掉 Anthropic 的 tools 缓存前缀。
+    # ══════════════════════════════════════════════════════════════════
     def get_tool_schema(self, name: str) -> dict | None:
         """Get JSON schema for a tool"""
         tool = self.get_tool(name)
@@ -152,6 +173,11 @@ class ToolRegistry:
 
         # Find all Python files
         # 查找所有 Python 文件
+        # ══════════════════════════════════════════════════════════════════
+        # [CH03][跳过] 按目录 rglob 的自动发现机制，生产启动路径并未使用。
+        #  1. startup 走的是显式类清单，这段只在测试或插件场景被调用；跳过它不影响理解工具如何进入系统。
+        #  2. 唯一值得记的点：它按文件路径反推模块名再 import，重名工具会被 register 拦住并降级成 debug 日志，不报错。
+        # ══════════════════════════════════════════════════════════════════
         for py_file in path.rglob("*.py"):
             if py_file.name.startswith("_"):
                 continue

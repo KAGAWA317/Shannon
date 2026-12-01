@@ -1,3 +1,10 @@
+/*
+[CH12][导读] CoT 在全仓只有一个生产调用点，就是这个 700+ 行的科学推理 workflow：它把 CoT 当作假设生成器，而不是最终答案生成器。
+ 1. 角色：三阶段流水线的第一段——CoT 生成假设、Debate 检验、Tree-of-Thoughts 探索，最后拼成一份结构化报告。
+ 2. 必看：cotConfig 的装配（模板与步数从配置来）、CoT 调用点、extractHypothesesFromSteps 如何从推理文本里再抠一遍假设。
+ 3. 可跳过：记忆检索的两个版本开关、pause/cancel 检查点、buildScientificReport 的报告拼装。
+ 4. 上下游：上游 orchestrator_router 的 scientific 分支（子 workflow 执行）→ 本文件 → 下游 patterns.ChainOfThought → /agent/query。
+*/
 package strategies
 
 import (
@@ -78,6 +85,13 @@ func ScientificWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 	// Phase 1：用 Chain-of-Thought pattern 生成假设。
 	logger.Info("Phase 1: Generating hypotheses with Chain-of-Thought")
 
+	/*
+		[CH12][★核心] 这里是 CoT 参数的唯一生产装配点：步数取自科学 workflow 的假设条数，解释与展示两个开关都打开——全仓只有这里打开它们。
+		 1. 步数来源是三处默认值的叠加：代码兜底 3、配置文件写 5，最终生效的是配置层的 5，两者不一致但都不报错。
+		 2. 打开解释意味着那条「置信度低于 0.7 就重问」的保险丝在这个 workflow 里是活的，代价是可能多一次完整调用。
+		 3. 打开展示意味着最终答案字符串会被拼成「推理：… 最终答案：…」的形式，答案与过程混在一个字段里。
+		 4. 模型档位从上层 Options 继承，没写时由 CoT 自己兜底成 medium。
+	*/
 	cotConfig := patterns.ChainOfThoughtConfig{
 		MaxSteps:              config.ScientificMaxHypotheses,
 		RequireExplanation:    true,
@@ -160,6 +174,13 @@ Therefore: List exactly %d hypotheses, each starting with "Hypothesis N:"`,
 		}
 	}
 
+	/*
+		[CH12][!坑点] 自定义模板里同时有 %s 与 %d 两个格式化占位符，而构建函数只做 {query} 的字符串替换，这两个符号会原样发给模型。
+		 1. 触发条件：每一次科学推理任务。传进去的查询本身已经是「生成恰好 N 个假设，针对：原文」的完整句子，再填进模板的 {query} 位置，于是出现两层「生成…假设」叠在一起，后面还挂着字面量 %s 与「列出恰好 %d 条」。
+		 2. 静默后果：模型收到一段自相矛盾的指令，通常仍会输出看起来像假设的文本，所以任务成功、指标正常，只有输出质量悄悄变差；没有人会去读那段 prompt。
+		 3. 业界标准：模板渲染要么统一走格式化（并要求调用方转义），要么统一走占位符替换；混用两套语法必然留下没被替换的字面量。OpenAI 与 Anthropic 的模板都只支持一种。
+		 4. 生产规避：模板里只用一种占位符，并在构建后断言结果中不含 %s、%d、{ 等残留字符，命中就记 error 而不是照发。
+	*/
 	cotResult, err := patterns.ChainOfThought(
 		ctx,
 		hypothesisQuery,
@@ -182,6 +203,12 @@ Therefore: List exactly %d hypotheses, each starting with "Hypothesis N:"`,
 
 	// Extract hypotheses from Chain-of-Thought reasoning
 	// 从 Chain-of-Thought 推理中抽取假设。
+	/*
+		[CH12][★核心] 假设是第二次解析出来的：先在最终答案里按行找含 hypothesis 的行、按冒号切出内容，不够 3 条再去步骤集里找一遍。
+		 1. 阈值 3 是写死的，与配置里的假设条数无关；配成 5 条也不会补齐到 5 条，只有 0 条时才会退化成「直接拿前 3 步当假设」。
+		 2. 依赖模型输出英文单词 hypothesis，中文写「假设一：」的模型会让这里一条都抽不到，然后静默走兜底。
+		 3. 也就是说，CoT 的步骤解析与假设解析是两套独立的字符串约定，任何一套失配都不会报错，只会让下游 Debate 拿到更少的对手。
+	*/
 	hypotheses := extractHypothesesFromSteps(cotResult.ReasoningSteps, cotResult.FinalAnswer)
 
 	logger.Info("Generated hypotheses",
@@ -454,6 +481,11 @@ Therefore: List exactly %d hypotheses, each starting with "Hypothesis N:"`,
 	// Update session
 	// 更新 session。
 	if input.SessionID != "" {
+		/*
+			[CH12][→下一站] 三阶段跑完后 token 汇总写回会话，注意乘 3 是写死的估算——每个假设按三次调用记，与实际调用次数无关。
+			 1. 跨进程这一跳的真相是：Go 只发一个查询字符串加模式，真正的分步完全由 prompt 决定，Python 侧拿不到任何「这是推理任务」的结构化信号。
+			 2. 下一站：python/llm-service/llm_provider/base.py :: CompletionRequest | 跨边界字段变化：AgentExecutionInput.Mode("reasoning") -> AgentQuery.mode -> 档位推导只剩 small/medium/large 三档，thinking 与 reasoning_effort 在该路径上恒为空。
+		*/
 		if err := updateSession(ctx, input.SessionID, scientificReport, totalTokens, len(hypotheses)*3); err != nil {
 			logger.Warn("Failed to update session",
 				"error", err,
@@ -612,6 +644,11 @@ func extractHypothesesFromSteps(steps []string, finalAnswer string) []string {
 
 // buildScientificReport creates a structured scientific investigation report
 // buildScientificReport 生成结构化的科学调研报告。
+/*
+[CH12][跳过] 此处到文件末尾为报告拼装的非主线逻辑，阅读时直接跳过——它把假设、辩论文本、置信度按固定小标题排版成 Markdown。
+ 1. 值得记的只有一处：报告里的置信度直接取 Tree-of-Thoughts 的分数，与 CoT 那个词频分数不是同一个来源。
+ 2. 结论：它只影响最终呈现，不参与任何判定，读它不会帮你理解推理是怎么产生的。
+*/
 func buildScientificReport(
 	query string,
 	hypotheses []string,

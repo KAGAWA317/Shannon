@@ -1,0 +1,400 @@
+<section class="iv-domain" id="dom-b">
+<h2>B · Agent 核心循环与推理模式</h2>
+<p class="iv-domain-lede">循环怎么停、质量分从哪来、计划能不能改——这四条都出在「用文本猜意图」上：停止信号、推理步骤、质量分数、规划结果，四样东西全部靠字符串匹配或写死常量推断。</p>
+
+<article class="iv-card" id="b1">
+<h3><span class="iv-idx">B1</span>别用英文字符串表判断 ReAct 循环是否该结束<span class="iv-badge hot">面试必考</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>ReactLoop 在 react.go 第 134 行进主循环 <code>for iteration &lt; config.MaxIterations</code>，每轮先让模型 REASON，再照它说的动作 ACT。REASON 的提示词第 185 行明确写着 Keep response in the same language as the user's query，模型照做，用中文回答。可同一轮末尾的 isTaskComplete 拿到这段回复后，先做一次 ToLower，再去撞 completionPhrases 里那八个英文短语（第 959 行开始的那张表：task complete、problem solved、found the answer、successfully completed、objective achieved、goal reached、finished、done）。中文的「已完成」一个都命中不了，这条「模型自己说干完了」的出口对中文任务等于不存在；反过来模型解释一句 not done yet，里面含 done，立刻判成完成，unfinished 里含 finished，下场一样。</p>
+<p>第二道出口 shouldStopReactLoop 在第 1003 行，把最后两条观测送去 areSimilar：长度比落在 0.5 到 2 之间、长度超过三个词的词重叠超过七成就停。第 1043 行的 hasHighConfidenceSolution 是同一路子，在一段观测文本里找 success、correct、found、comprehensive 这些英文词。当年这么写的原因很实际：不想为了一个终止信号去改 proto，也不想每轮多花一次结构化输出调用，一段字符串匹配实现成本为零。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:185">在 Zed 核对 · react.go:185</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:185</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:959">在 Zed 核对 · react.go:959</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:959</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk">中文用户提一个调研任务，模型第三轮就说「资料齐了，已完成」，循环当没看见，一路跑到轮次上限，每轮一次 REASON 加一次 ACT 全在烧钱。另一条路更隐蔽：观测窗口默认只留最近三条，早期证据早被截掉，模型于是重复搜同一件事，两轮命中同一篇模板化摘要，被 areSimilar 判成没进展而提前收工，用户拿到只查了两轮的答案。误判和漏判都不写日志，看板上任务状态一样是 success，用户分不出是真跑完还是被截断。</div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>isTaskComplete 为什么用子串匹配而不是 finish_reason？中文任务怎么办？</li><li>「not done yet」会被判成完成，这个误判线上怎么发现、怎么修？</li><li>areSimilar 的七成阈值是怎么定的，有数据支撑吗？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr>
+<tr><td>完成信号</td><td>isTaskComplete 对回复做八个英文短语的 Contains</td><td>finish_reason / stop_reason 字段，或显式 finish 工具调用</td></tr>
+<tr><td>语言适配</td><td>提示词要求跟随用户语言，判定表只有英文</td><td>终止信号与语言无关，由协议字段承载</td></tr>
+<tr><td>早停判据</td><td>areSimilar 词重叠超过七成即视为没有进展</td><td>按新增证据（新 URL、新引用编号）判断有没有进展</td></tr>
+<tr><td>可观测性</td><td>误判与漏判都不落日志</td><td>把 stop_reason 和触发判据写进结果，按原因分桶</td></tr>
+</table></div>
+<details class="code-box"><summary>Go 骨架 · 用结构化 done 字段加证据集合替代英文短语表</summary><pre><code class="lang-go">package p
+
+import (
+	&quot;encoding/json&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+var errBadTurn = errors.New(&quot;模型输出不是合法的 Turn&quot;)
+
+// Turn 是每轮 REASON 必须返回的结构，done 由模型显式给出。
+type Turn struct {
+	Thought string  `json:&quot;thought&quot;`
+	Action  string  `json:&quot;action&quot;`
+	Done    bool    `json:&quot;done&quot;`
+	Answer  *string `json:&quot;answer&quot;`
+}
+
+// StopReason 记录循环为什么停下，按原因分桶统计。
+type StopReason string
+
+const (
+	StopModelDone StopReason = &quot;model_done&quot;
+	StopNoNewInfo StopReason = &quot;no_new_evidence&quot;
+	StopMaxRounds StopReason = &quot;max_rounds&quot;
+)
+
+// Evidence 只记证据标识，与回答用什么语言无关。
+type Evidence struct {
+	urls  map[string]struct{}
+	cites map[string]struct{}
+}
+
+func NewEvidence() *Evidence {
+	return &amp;Evidence{urls: map[string]struct{}{}, cites: map[string]struct{}{}}
+}
+
+// Absorb 返回这一轮是否带来了新证据。
+func (e *Evidence) Absorb(urls, cites []string) bool {
+	fresh := false
+	for _, u := range urls {
+		if _, ok := e.urls[u]; !ok {
+			e.urls[u] = struct{}{}
+			fresh = true
+		}
+	}
+	for _, c := range cites {
+		if _, ok := e.cites[c]; !ok {
+			e.cites[c] = struct{}{}
+			fresh = true
+		}
+	}
+	return fresh
+}
+
+func DecodeTurn(raw []byte) (Turn, error) {
+	var t Turn
+	if err := json.Unmarshal(raw, &amp;t); err != nil {
+		return Turn{}, fmt.Errorf(&quot;%w: %v&quot;, errBadTurn, err)
+	}
+	if t.Done &amp;&amp; (t.Answer == nil || *t.Answer == &quot;&quot;) {
+		return Turn{}, fmt.Errorf(&quot;%w: done=true 但 answer 为空&quot;, errBadTurn)
+	}
+	return t, nil
+}
+
+// RunLoop 只有三个停止来源：模型给的 done、连续两轮没有新证据、轮次用尽。
+func RunLoop(maxRounds int, step func(round int) (Turn, []string, []string, error)) (string, StopReason, error) {
+	ev := NewEvidence()
+	stale := 0
+	for round := 0; round &lt; maxRounds; round++ {
+		turn, urls, cites, err := step(round)
+		if err != nil {
+			return &quot;&quot;, StopNoNewInfo, err
+		}
+		if turn.Done {
+			return *turn.Answer, StopModelDone, nil
+		}
+		if ev.Absorb(urls, cites) {
+			stale = 0
+		} else if stale++; stale &gt;= 2 {
+			return &quot;&quot;, StopNoNewInfo, nil
+		}
+	}
+	return &quot;&quot;, StopMaxRounds, nil
+}
+</code></pre></details>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp">
+<li>这套 ReAct 循环刚看时我以为只有 MaxIterations 一个出口，其实设计者留了一条「模型自己说完成就停」的捷径。</li>
+<li>提示词自己要求跟随用户语言，判定表却只认英文，中文任务这条出口直接失效。</li>
+<li>还有一条 areSimilar，词重叠超过七成就当查够了，模板化摘要特别容易撞上。</li>
+<li>我会把 done 做成结构化字段，早停改成看有没有新增证据，并把停止原因写进结果。</li>
+</ul>
+</div>
+</article>
+
+<article class="iv-card" id="b2">
+<h3><span class="iv-idx">B2</span>别把反思的质量门建在两档硬编码的假分数上<span class="iv-badge hot">面试必考</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>ReflectOnResult 在 reflection.go 第 65 行进循环 <code>for retryCount &lt; config.MaxRetries</code>：每轮先用 ExecuteActivity 调一次 EvaluateResult，拿到分数后在第 108 行比 <code>evalResult.Score &gt;= config.ConfidenceThreshold</code>，够了就把当前稿原样交回，不够才往下走去重写。问题出在打分器本身——activities/evaluate.go 里根本没有模型调用：trim 之后短于八个字符返回 0.3，其余一律走到第 63 行的 <code>Score: 0.85</code>，feedback 只是把 criteria 拼成一句 Check criteria: completeness, correctness, clarity。它不读答案内容，也不判断结论对不对。</p>
+<p>阈值这边，react 传 0.7，research 传 0.8，DAG 读配置里的 0.7，全都低于 0.85，所以第一轮就达标，重写分支一次都执行不到；只有 exploratory.go 第 314 行把阈值设成 0.9，0.85 永远不够，每进一次反思就白重写一次（MaxRetries 是 2，最多也只重写一次）。还有两个副作用：reflection.go 第 43 行 <code>lastScore</code> 初值 0.5，反思关闭或者 EvaluateResult 报错时函数带着 nil 错误返回，这个 0.5 就被当成真实质量分交出去；另外 MaxRetries 数的是评估轮次，实际重写最多 MaxRetries-1 次。当年这么做的理由写在注释里：打分器做成纯本地函数，Temporal 重放才确定，CI 里不联网也能跑，还省掉一次模型调用的钱和超时风险。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/evaluate.go:63">在 Zed 核对 · evaluate.go:63</a>
+<span class="copy-path">go/orchestrator/internal/activities/evaluate.go:63</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/reflection.go:108">在 Zed 核对 · reflection.go:108</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/reflection.go:108</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk">线上绝大多数任务的质量分恒为 0.85，meta.quality_score 和前端那个评分没有任何区分度——用户看到的 85 分，真实含义只是「答案超过八个字符」。一份缺数据的长报告永远不会被重写；模型只回一个「好」的时候反倒触发重写，拿同一批证据再生成一遍，钱花了问题还在。评估 activity 超时那次更糟：错误被吞掉，返回的初稿配 0.5 分且 error 为 nil，看板上看不出反思根本没跑过。</div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>EvaluateResult 为什么不调模型？0.85 这个数字是怎么来的？</li><li>阈值 0.7、0.8 全部低于 0.85，反思循环的第二次迭代实际跑过吗？</li><li>关闭反思时返回 0.5，调用方怎么区分「没评估」和「中等质量」？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr>
+<tr><td>评分来源</td><td>EvaluateResult 是本地函数，只有 0.3 与 0.85 两档</td><td>LLM-as-judge 按 rubric 打连续分，必要时多次采样取均值</td></tr>
+<tr><td>阈值关系</td><td>0.85 高于 0.7、0.8，反思第一轮就返回</td><td>阈值与评分分布一起校准，留出能区分的区间</td></tr>
+<tr><td>重试计数</td><td>MaxRetries 数的是评估轮次，实际重写最多少一次</td><td>字段名与实现一致，重写次数单独计数</td></tr>
+<tr><td>没评估的表达</td><td>关闭或失败时返回 0.5</td><td>返回 null，调用方必须显式处理</td></tr>
+</table></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp">
+<li>反思这条链我原以为会调模型打分，实际上打分器连一次模型调用都没有，只按答案长度给两个固定值。</li>
+<li>任何超过八个字符的答案都拿 0.85，阈值最高才 0.9，所以只有 exploratory 会真重写。</li>
+<li>这意味着 meta 里的 quality_score 基本是个常数，前端拿它展示没有意义。</li>
+<li>我会换成 LLM-as-judge 加 rubric，没评估就返回 null，评估失败单独上报。</li>
+</ul>
+</div>
+</article>
+
+<article class="iv-card" id="b3">
+<h3><span class="iv-idx">B3</span>别用箭头和 Therefore: 去切分模型的推理步骤<span class="iv-badge freq">高频追问</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>ChainOfThought 把模型回复交给 parseReasoningSteps 切开（函数从第 392 行开始）：逐行 TrimSpace，然后做前缀白名单匹配——只有以 →、Step、1.、2.、3.、• 开头的行才算一步，第 402 行就是这条判断的第一项。传进来的 delimiter 参数在整个函数体里一次都没被读过，配置改了也不生效，真正的分隔符是这六个写死的前缀。它们和提示词是一对约定：第 378 到 380 行要求模型用 → 标步骤，并以 Therefore: 收尾。</p>
+<p>模型不照做时没有报错，只有退化：一条都没命中就按 ". " 切句，取长度超过 20 字节的片段，最多五段。中文没有半角句号，整段回答只能算一段，等于没拆。结论定位在 extractFinalAnswer，第 441 行的标记表按 Therefore:、Final Answer:、The answer is:、In conclusion:、Result: 的顺序找第一个出现的，取标记之后到下一个空行；正文里只要有人写了一句 Result:，答案就在那里被截断。置信度在第 489 行从 0.5 起，步骤数不少于三加 0.2，连接词命中三次加 0.15，出现箭头或 Step 加 0.1，出现 therefore 加 0.05，衡量的是格式像不像推理。</p>
+<p>当年选这套写法，是因为它不用约束模型输出 JSON，也不用在 Go 侧维护一份 schema：一段固定提示词加六个前缀判断，就能把一段自由文本变成切片，还顺带给出一个看着像质量分的数字，交给前端展示。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:402">在 Zed 核对 · chain_of_thought.go:402</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:402</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:442">在 Zed 核对 · chain_of_thought.go:442</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:442</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk">模型这次没画箭头，前端的「推理过程」标题下面直接贴了一整篇回答，中间步骤根本不存在；置信度停在 0.5，下游按低置信处理，走了澄清分支，用户被反问一个他刚刚已经回答过的问题。更糟的是正文里出现 Result: 这种词，答案从那里被截断，用户看到半句话，而且没有任何解析失败的日志，排查时只能靠复现模型的原话。</div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>parseReasoningSteps 收了 delimiter 参数为什么不用？配置改了会生效吗？</li><li>模型把第四步写成「4.」会怎样？中文的「第一步」呢？</li><li>calculateReasoningConfidence 能区分「格式漂亮但结论错」吗？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr>
+<tr><td>步骤切分</td><td>逐行前缀匹配 →、Step、1.、2.、3.、•</td><td>模型按 JSON schema 输出 steps 数组，代码只反序列化</td></tr>
+<tr><td>配置生效</td><td>delimiter 参数在函数里从未被读取</td><td>分隔符来自配置并真正参与解析</td></tr>
+<tr><td>结论定位</td><td>按 Therefore:、Result: 等标记截断正文</td><td>独立字段 final_answer，不与正文混排</td></tr>
+<tr><td>置信度</td><td>0.5 起按步骤数与连接词词频加分</td><td>评估模型按 rubric 给分，或只报可验证的完整度</td></tr>
+</table></div>
+<details class="code-box"><summary>JSON · 让模型直接按 schema 返回 steps 与 final_answer</summary><pre><code class="lang-json">{
+  &quot;steps&quot;: [
+    {&quot;title&quot;: &quot;确认口径&quot;, &quot;content&quot;: &quot;取 2024 年合并报表营收，单位人民币&quot;},
+    {&quot;title&quot;: &quot;取数&quot;, &quot;content&quot;: &quot;web_search: 2024 annual revenue&quot;},
+    {&quot;title&quot;: &quot;算增速&quot;, &quot;content&quot;: &quot;(本期 - 上期) / 上期&quot;}
+  ],
+  &quot;final_answer&quot;: &quot;2024 年营收同比增长 12%&quot;,
+  &quot;confidence&quot;: 0.72
+}</code></pre></details>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp">
+<li>CoT 这条链不想让模型被 JSON 格式约束，所以提示词和解析器是一对手写的约定：模型用箭头标步骤，解析器按前缀切。</li>
+<li>parseReasoningSteps 收了 delimiter 却一次没用，真正的分隔符是六个硬编码前缀。</li>
+<li>第四个步骤写成 4. 就识别不到，中文的「第一步」更不用说。</li>
+<li>我会让模型直接按 schema 输出 steps 和 final_answer，解析只做反序列化。</li>
+</ul>
+</div>
+</article>
+
+<article class="iv-card" id="b4">
+<h3><span class="iv-idx">B4</span>别把一次模型规划当成贯穿全程的不可改计划<span class="iv-badge hot">面试必考</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>整条编排里，规划只发生一次。orchestrator_router.go 第 786 行调 DecomposeTaskActivity 时把 <code>AvailableTools: nil</code> 传下去，注释写明让 Python 侧从自己的 registry 和 role 预设里推导工具——也就是说规划时模型能看见哪些工具，由 Python 注册表决定；decompose.go 第 78 行的请求体里只有 query、context、工具名列表，外加一个写死的 mode。返回的 DecompositionResult 挂到 <code>input.PreplannedDecomposition</code>，再作为子 workflow 的输入写进 Event History；strategies/dag.go 第 136 行只做一次值拷贝，之后整条 DAG 都按这份计划跑到底，不再问模型。</p>
+<p>规划失败不报错：router 第 810 行当场造一个 ComplexityScore 0.1、只有一个子任务的计划继续跑，用户看到一条「正在分析」，最终状态还是 success。执行期同样没有回头路：patterns/execution/hybrid.go 第 175 行在子任务失败时照样 <code>completedTasks[result.TaskID] = true</code>，唯一目的是解除下游阻塞，下游拿着空结果继续生成。当初这么做是为了省：规划做成一次 activity，模型只被问一次，计划随输入进事件历史，重放时不必再调模型，也不会出现两份互相矛盾的计划。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:786">在 Zed 核对 · orchestrator_router.go:786</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:786</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/hybrid.go:175">在 Zed 核对 · hybrid.go:175</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/hybrid.go:175</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk">用户让查三家竞品的定价再给建议，第一版计划把「定价」拆成「抓官网价格页」，其中一家只在报价单 PDF 里给价格。第二步取回空结果，被标成完成，后面三步基于这块空白写建议，最后交付一份结构完整、中间缺一块的报告，任务状态还是 success。用户拿去开会，被问到那家价格时才发现没有。规划失败那次更隐蔽：五步的任务被压成一步丢给 ReAct，答案质量掉下来，但界面上没有任何提示。</div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>计划生成后如果发现某步前提错了，代码里哪个分支会改计划？</li><li>子任务失败为什么标记成完成？下游拿到空结果怎么办？</li><li>规划失败伪造 0.1 复杂度，用户在结果里能看出来吗？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr>
+<tr><td>规划次数</td><td>router 里一次 DecomposeTask，之后不再调用</td><td>每步执行后把结果回灌 planner，允许改剩余步骤</td></tr>
+<tr><td>计划状态</td><td>随子 workflow 输入进事件历史，只读</td><td>计划作为可版本化状态，每次修改留新版本</td></tr>
+<tr><td>子任务失败</td><td>completedTasks 置 true，下游照常执行</td><td>区分可重试、需改计划、致命三类，下游显式处理缺失</td></tr>
+<tr><td>规划失败</td><td>伪造 ComplexityScore 0.1 的单任务计划</td><td>显式失败或标 planning_failed 并告警</td></tr>
+</table></div>
+<details class="code-box"><summary>Go 骨架 · 可版本化计划加带重规划的 plan-act 循环</summary><pre><code class="lang-go">package p
+
+import &quot;fmt&quot;
+
+// Step 是计划里的一步；Replanable 为假的步骤不许被重规划改写。
+type Step struct {
+	ID           string   `json:&quot;id&quot;`
+	Title        string   `json:&quot;title&quot;`
+	Dependencies []string `json:&quot;dependencies&quot;`
+	Replanable   bool     `json:&quot;replanable&quot;`
+	Status       string   `json:&quot;status&quot;` // pending / running / done / failed
+}
+
+// Plan 是可修改状态：每次改动升一个版本，历史留在 event 里。
+type Plan struct {
+	Version        int    `json:&quot;plan_version&quot;`
+	Status         string `json:&quot;status&quot;` // active / revised / aborted
+	Steps          []Step `json:&quot;steps&quot;`
+	RevisionReason string `json:&quot;revision_reason,omitempty&quot;`
+}
+
+type Verdict string
+
+const (
+	Keep   Verdict = &quot;keep&quot;
+	Modify Verdict = &quot;modify&quot;
+	Abort  Verdict = &quot;abort&quot;
+)
+
+// Revise 把 planner 的决定落到计划上。
+func (p *Plan) Revise(v Verdict, revised []Step, reason string) error {
+	switch v {
+	case Keep:
+		return nil
+	case Abort:
+		p.Status, p.RevisionReason = &quot;aborted&quot;, reason
+		p.Version++
+		return nil
+	case Modify:
+		// 继续往下走
+	default:
+		return fmt.Errorf(&quot;未知决定 %q&quot;, v)
+	}
+	frozen := map[string]bool{}
+	for _, s := range p.Steps {
+		if s.Status == &quot;done&quot; &amp;&amp; !s.Replanable {
+			frozen[s.ID] = true
+		}
+	}
+	ids := map[string]bool{}
+	for _, s := range revised {
+		if frozen[s.ID] {
+			return fmt.Errorf(&quot;步骤 %s 已完成且不可重规划&quot;, s.ID)
+		}
+		ids[s.ID] = true
+	}
+	for _, s := range revised {
+		for _, d := range s.Dependencies {
+			if !ids[d] &amp;&amp; !frozen[d] {
+				return fmt.Errorf(&quot;步骤 %s 依赖不存在的 %s&quot;, s.ID, d)
+			}
+		}
+	}
+	p.Steps, p.Status, p.RevisionReason = revised, &quot;revised&quot;, reason
+	p.Version++
+	return nil
+}
+
+func (p *Plan) allDone() bool {
+	for _, s := range p.Steps {
+		if s.Status != &quot;done&quot; {
+			return false
+		}
+	}
+	return len(p.Steps) &gt; 0
+}
+
+// nextIndex 返回第一个依赖已完成的待办步骤；失败步骤不算完成。
+func (p *Plan) nextIndex() int {
+	done := map[string]bool{}
+	for _, s := range p.Steps {
+		if s.Status == &quot;done&quot; {
+			done[s.ID] = true
+		}
+	}
+	for i, s := range p.Steps {
+		if s.Status != &quot;pending&quot; {
+			continue
+		}
+		ready := true
+		for _, d := range s.Dependencies {
+			if !done[d] {
+				ready = false
+				break
+			}
+		}
+		if ready {
+			return i
+		}
+	}
+	return -1
+}
+
+// Replanner 拿到刚跑完的一步和它的错误，决定接下来怎么办。
+type Replanner func(plan Plan, step Step, runErr error) (Verdict, []Step, string, error)
+
+// Run 是带重规划的 plan-act 循环：执行一步、回灌结果、由 planner 决定 keep / modify / abort。
+func Run(p *Plan, maxVersions int, exec func(Step) error, replan Replanner) error {
+	for {
+		i := p.nextIndex()
+		if i &lt; 0 {
+			if p.allDone() {
+				return nil
+			}
+			return fmt.Errorf(&quot;计划卡住：版本 %d 没有可执行步骤&quot;, p.Version)
+		}
+		p.Steps[i].Status = &quot;running&quot;
+		runErr := exec(p.Steps[i])
+		if runErr != nil {
+			p.Steps[i].Status = &quot;failed&quot;
+		} else {
+			p.Steps[i].Status = &quot;done&quot;
+		}
+		v, revised, reason, err := replan(*p, p.Steps[i], runErr)
+		if err != nil {
+			return err
+		}
+		if err := p.Revise(v, revised, reason); err != nil {
+			return err
+		}
+		if p.Status == &quot;aborted&quot; {
+			return fmt.Errorf(&quot;planner 中止：%s&quot;, p.RevisionReason)
+		}
+		if p.Version &gt; maxVersions {
+			return fmt.Errorf(&quot;计划改版超过 %d 次，停止重规划&quot;, maxVersions)
+		}
+	}
+}
+</code></pre></details>
+<details class="code-box"><summary>JSON · 规划输出的结构化 schema（version + steps + dependencies + replanable）</summary><pre><code class="lang-json">{
+  &quot;plan_version&quot;: 3,
+  &quot;status&quot;: &quot;revised&quot;,
+  &quot;revision_reason&quot;: &quot;步骤 2 返回空结果，拆成 2a / 2b 重新取数&quot;,
+  &quot;steps&quot;: [
+    {&quot;id&quot;: &quot;1&quot;, &quot;title&quot;: &quot;抓取三家官网定价页&quot;, &quot;dependencies&quot;: [], &quot;replanable&quot;: true, &quot;status&quot;: &quot;done&quot;},
+    {&quot;id&quot;: &quot;2a&quot;, &quot;title&quot;: &quot;从报价单 PDF 抽价格表&quot;, &quot;dependencies&quot;: [&quot;1&quot;], &quot;replanable&quot;: true, &quot;status&quot;: &quot;running&quot;},
+    {&quot;id&quot;: &quot;2b&quot;, &quot;title&quot;: &quot;邮件询价兜底&quot;, &quot;dependencies&quot;: [&quot;1&quot;], &quot;replanable&quot;: false, &quot;status&quot;: &quot;pending&quot;},
+    {&quot;id&quot;: &quot;3&quot;, &quot;title&quot;: &quot;汇总成对比表&quot;, &quot;dependencies&quot;: [&quot;2a&quot;, &quot;2b&quot;], &quot;replanable&quot;: true, &quot;status&quot;: &quot;pending&quot;}
+  ]
+}</code></pre></details>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp">
+<li>规划只在开头做一次，动机挺实在：计划随输入进事件历史，重放时不用再问一遍模型，也不会出现两份互相矛盾的计划。</li>
+<li>更麻烦的是子任务失败会被标成完成，只为了不阻塞下游。</li>
+<li>规划失败还会伪造一个 0.1 复杂度的单任务计划，用户完全看不出来。</li>
+<li>我会把计划做成带版本的可修改状态，每步结束回灌给 planner 决定继续还是改。</li>
+</ul>
+</div>
+</article>
+
+</section>

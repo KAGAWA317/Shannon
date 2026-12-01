@@ -1,3 +1,10 @@
+/*
+[CH15][导读] 一百多行的文件只做一件事：把一个 workflow 里的第 n 个 agent 映射成一个固定的名字。
+ 1. 角色：身份生成器。swarm、并行、顺序、混合、研究、监督者所有执行器都从这里取 agent 名，名字随后变成信号通道与信箱键的一部分。
+ 2. 必看：取名字那三行（哈希、加下标、取模），以及顶部那段号段注释——它解释了为什么不同执行器要用不同下标，避免同一个 workflow 里撞名。
+ 3. 可跳过：站名清单本身，除了固定不变这一点没有信息量。
+ 4. 上下游：上游是各个起 agent 的地方（swarm 里是 spawnAgent 闭包）→ 本文件 → 下游是 Temporal 信号通道名与 Redis 信箱键。
+*/
 package agents
 
 import "hash/fnv"
@@ -66,6 +73,11 @@ const (
 // The list is fixed to maintain determinism for workflow replays.
 // stationNames 是受日本车站名启发的 agent 名称池。
 // 列表固定不变，以保证 workflow 重放时的确定性。
+/*
+[CH15][!避坑] 多 agent 系统里最容易被忽略的是名字也要可重放：用随机数、用时间戳、用遍历映射表取键，本地跑一百次都对，重放一次就错。
+ 1. 这里把名称池写成包级固定切片，取名字只依赖 workflow 标识与下标两个输入，没有任何运行时状态。
+ 2. 避开的是确定性校验失败——那类报错通常指向某个 activity 的调用顺序，排查时容易往业务逻辑上找，其实根因是身份在两次执行间变了。
+*/
 var stationNames = []string{
 	// Classics with proper romanization
 	// 带规范罗马字的经典站名
@@ -105,6 +117,12 @@ func GetAgentName(workflowID string, index int) string {
 	}
 
 	hash := fnv32a(workflowID)
+	/*
+		[CH15][★核心] 名字在这里不只是显示用：它同时是子 workflow 的信号通道后缀、Redis 信箱的键、以及日志里的追踪字段，所以它必须是纯函数算出来的。
+		 1. 生成方式是 workflow 标识的哈希加下标再对名称池取模，同一 workflow 同一序号永远得到同一个名字，跨进程、跨重放一致；池子是写死的切片，不读任何外部数据。
+		 2. 换成随机名或时间戳的后果不是重名，而是重放时算不出当初那个通道名——唤醒信号会打到不存在的 workflow 上，错误却指向 activity 序列。
+		 3. 不读不写任何存储：重启后只要 workflow 标识不变，第 n 个 agent 的名字就能算回来。
+	*/
 	nameIndex := (int(hash) + index) % len(stationNames)
 	return stationNames[nameIndex]
 }

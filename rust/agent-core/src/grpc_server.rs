@@ -1,3 +1,10 @@
+/*
+[CH03][导读] 工具名的最后一道机械闸门在 Rust：它只比对字符串，不理解工具语义。
+ 1. 角色：agent-core 的 gRPC 服务。收到可用工具列表与待执行的 tool_calls 后，在 spawn 之前逐个比对名字，越界直接拒绝。
+ 2. 前置：知道 Go 传来的可用工具是字符串数组；知道 proto 里 tool_calls 是 Struct 列表。
+ 3. 读完应能回答：全链路哪一层真正会因为工具名不在白名单而失败？空列表意味着什么？
+ 4. 去向：本章读到这里闭环；再往下是网关的直连执行旁路，属于绕过这道闸门的反例。
+*/
 use tokio::sync::mpsc;
 use tokio_stream::StreamExt;
 use tonic::{Request, Response, Status};
@@ -85,6 +92,13 @@ impl Default for AgentServiceImpl {
 // fields are Send + Sync, so AgentServiceImpl also automatically implements them.
 // AgentServiceImpl 也随之自动实现这两个 trait。
 
+/*
+[CH02][导读] Rust 这一层在 ReAct 里只做一件事：把 Go 的这一轮请求翻译成一次受控的模型调用，再把结果原样传回。
+ 1. 角色：反序列化 ExecuteTaskRequest、把 tools_option 交给 llm_client、把响应连同 tool_executions 与 token 用量翻回 proto。
+ 2. 必看：execute_task（循环的一次边界）、has_suggested_tools 与 tools_option（三态坍缩发生处）、available_tools 校验（空列表即全放行）、cfg 覆盖（只认 timeout 与 memory）。
+ 3. 可跳过：metrics 与 TokenUsage 拼装、prost_to_json_recursive 结构转换、沙箱预热逻辑。
+ 4. 上下游：上游是 Go 的 ExecuteAgent；下游是 llm_client 的 POST /agent/query，也就是 Python 内层工具循环的入口。
+*/
 impl AgentServiceImpl {
     pub fn new() -> anyhow::Result<Self> {
         // Get sweep interval from environment or use default of 10 seconds
@@ -172,6 +186,20 @@ impl AgentServiceImpl {
 
                 // Enforce allowed tools if provided in request
                 // 若 request 提供了可用 tool 白名单，则强制校验
+                /*
+                	[CH01][!坑点] 这是全链路唯一真正的越权拦截，但它只在白名单非空时生效。
+                	 1. 触发条件：available_tools 为空（未指定工具）时该判断整体跳过，任何工具名都能通过这一关。
+                	 2. 静默后果：是否真能执行退回到 Python 侧注册表与 schema 校验；中间这层「看着像权限控制」的代码在空列表场景下是装饰。
+                	 3. 业界做法：授权判断应与「有没有配置白名单」解耦——默认拒绝、显式放行（deny by default），而不是空集合等于全开。
+                	 4. 规避：把空集合显式解释为「无权限」并在 Go 侧就写清楚；同时给该分支加指标，避免长期无人发现它从未拦截过。
+                */
+                /*
+                	[CH03][★核心] 这是唯一会因为工具名越权而返回错误的地方，但它 fail-open。
+                	 1. 责任边界：只校验名字是否在请求的可用列表里，不校验参数、不校验调用次数、不看循环第几轮；参数合法性留给 Python。
+                	 2. 关键条件：前置的取反判断意味着空列表等于不限制，而不是全部禁止；Go 侧集合为空时，任何幻觉出来的工具名都能畅通无阻地进到执行层。
+                	 3. 字段变形：tool_parameters 里缺 tool 字段直接判非法，而可用列表为空时又取第一个候选名兜底——同一个请求里两套不同的缺省策略。
+                	 4. 落点：校验发生在并行 fan-out 的预解析阶段，因此是启动前拒绝，不会出现执行一半才报越权。
+                */
                 if !req.available_tools.is_empty() && !req.available_tools.contains(&tool_name) {
                     return Err(Status::permission_denied(format!(
                         "Tool '{}' is not allowed for this request",
@@ -180,6 +208,11 @@ impl AgentServiceImpl {
                 }
                 // Helper function for recursive prost Value to JSON conversion
                 // 递归将 prost Value 转为 JSON 的辅助函数
+                /*
+                	[CH03][跳过] prost Value 与 serde_json::Value 的递归搬运，纯类型转换噪音。
+                	 1. 两种类型系统逐层匹配（字符串/数字/布尔/空/列表/结构），没有业务判断；读它不会增加对工具链的理解。
+                	 2. 只需知道一点：数字统一用 f64 承载，整数在 Rust 侧可能变成浮点，这也是参数类型信息在跨语言途中最先丢失的地方。
+                */
                 fn prost_to_json_recursive(prost_val: &prost_types::Value) -> serde_json::Value {
                     match prost_val.kind.as_ref() {
                         Some(prost_types::value::Kind::StringValue(s)) => {
@@ -571,6 +604,13 @@ impl AgentServiceImpl {
                                     "tool_calls[*] missing 'tool' string field",
                                 )
                             })?;
+                        /*
+                        	[CH02][!坑点] 执行期的工具名校验，在列表为空时整体跳过——看着像权限控制，其实是个条件开关。
+                        	 1. 触发条件：available_tools 为空（例如 DISABLE_DEFAULT_TOOLS=1 且本轮没建议工具）。
+                        	 2. 静默后果：模型若凭记忆调出一个工具名，这一层直接放行，是否真的能执行退回到 Python 注册表；两层的拒绝语义不一致。
+                        	 3. 业界做法：授权应默认拒绝，空集合表示「无权限」；而不是把空集合当成「不做检查」。
+                        	 4. 规避：把空集合显式解释为拒绝，或在 Go 侧保证永不下发空名单；同时给该分支加指标，避免它长期只是装饰。
+                        */
                         if !req.available_tools.is_empty() && !req.available_tools.contains(&tool) {
                             return Err(Status::permission_denied(format!(
                                 "Tool '{}' is not allowed for this request",
@@ -1037,6 +1077,13 @@ impl AgentServiceImpl {
 }
 
 #[tonic::async_trait]
+/*
+[CH01][导读] Rust 这一层是信任边界：它不信 Go 传来的任何东西，只把请求翻译成一次受控的模型调用。
+ 1. 角色：反序列化 proto、做工具名白名单校验、套限流/熔断、调 LLM Service、再把结果翻回 proto。
+ 2. 必看：execute_task（入口）、has_suggested_tools（三态坍缩发生处）、available_tools 校验（唯一真正的越权拦截）、cfg 覆盖（只认两个字段）。
+ 3. 可跳过：metrics 与 TokenUsage 拼装、prost_to_json_recursive 这类结构转换辅助、沙箱预热逻辑。
+ 4. 上下游：上游是 Go 的 ExecuteTask gRPC；下游是 llm_client 的 HTTP /agent/query。
+*/
 impl AgentService for AgentServiceImpl {
     async fn execute_task(
         &self,
@@ -1273,6 +1320,12 @@ impl AgentService for AgentServiceImpl {
 
         // Check if we have suggested tools from decomposition
         // 检查分解阶段是否给出了建议 tool
+        /*
+        	[CH02][★核心] 这一个布尔把「未指定工具」和「工具为空」合并成同一件事，后面再也分不开。
+        	 1. 链路：Go 侧只要没建议工具就传空 repeated → 这里 true/false 直接由长度决定 → tools_option 变 None → query_agent 用 unwrap_or_default 变空 Vec。
+        	 2. 后果：JSON 里永远出现 allowed_tools 字段，Python 收到的是显式空列表而不是「未指定」，role preset 分支永远走不到。
+        	 3. 影响：想靠「不传工具」让模型用默认角色工具集，这条路上做不到；只能在 Go 侧显式列出名单。
+        */
         let has_suggested_tools = !req.available_tools.is_empty();
 
         // Simple/Standard mode -> Use tool-enabled LLM if tools suggested, otherwise direct LLM
@@ -1331,6 +1384,12 @@ impl AgentService for AgentServiceImpl {
 
                 // Pass suggested tools to LLM if available
                 // 若有建议 tool 则传给 LLM
+                /*
+                	[CH01][★核心] 「没有建议工具」这件事在跨语言时被压成 None，而 None 与空数组在语义上并不等价。
+                	 1. 变形链：Go 的空 repeated -> Rust 的空 Vec -> has_suggested_tools=false -> tools_option=None -> query_agent 用 unwrap_or_default 变成空 Vec -> JSON 里是 allowed_tools: []。
+                	 2. 后果：Python 收到的是「显式空列表」而不是「没指定」，走的是「一个工具都不要」的分支，role preset 永远不会被触发。
+                	 3. 设计代价：三态（未指定/空/有值）在两次语言转换里丢了两态，任何依赖「缺省」语义的逻辑都无法表达。
+                */
                 let tools_option = if has_suggested_tools {
                     Some(req.available_tools.clone())
                 } else {
@@ -1339,6 +1398,9 @@ impl AgentService for AgentServiceImpl {
 
                 let agent_result = enforcer
                     .enforce(&key, est, || async {
+                        /*
+                        	[CH01][→下一站] 下一站：rust/agent-core/src/llm_client.rs :: query_agent | 跨边界字段变化：Option<Vec<String>> -> tools: Vec<Cow<str>> -> JSON 键 allowed_tools（None 在此坍缩为空数组）
+                        */
                         llm.query_agent(&q, "agent-core", mode_str, Some(ctx), tools_option.clone())
                             .await
                             .map_err(|e| anyhow::anyhow!(e.to_string()))

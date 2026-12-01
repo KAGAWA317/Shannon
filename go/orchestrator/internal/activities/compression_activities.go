@@ -1,3 +1,10 @@
+/*
+[CH07][导读] 这个文件回答两个问题：什么时候允许压缩、压完之后把状态记在哪。它不生成摘要，只做闸门与记账。
+ 1. 角色：CheckCompressionNeeded 判阈值与频率，UpdateCompressionStateActivity 把时间、消息数、累计次数写回 session。
+ 2. 必看：40 行的 0.75 阈值、62 与 75 行两次从 session 元数据取值的类型断言、150 行的状态结构。
+ 3. 可跳过：45、65、78、96 行的指标计数，它们只影响监控面板。
+ 4. 上下游：上游是各策略 workflow 按名字发起的 activity 调用；下游是压缩 Activity 与 session manager。
+*/
 package activities
 
 import (
@@ -37,11 +44,23 @@ func (a *Activities) CheckCompressionNeeded(ctx context.Context, in CheckCompres
 	// Get model window and threshold
 	// 取 model 的 context 窗口与阈值。
 	modelWindow := GetModelWindowSize(in.ModelTier)
+	/*
+		[CH07][★核心] 阈值是窗口的 75%，而窗口来自一张按档位写死的常量表；档位传错，阈值整体偏移。
+		 1. 算术：small 6000、medium 24000、large 96000、xlarge 150000；估算函数是「字节数除以四，再加每条五」，对中文是低估——一个汉字三字节只算 0.75 token，实际约 1 到 1.5，所以中文会话总是晚触发。
+		 2. 后果：等到估算值过线时，真实 token 可能已经超过窗口；下一次调用直接撞 provider 的长度错误，而这一层没有任何兜底。
+		 3. 业界做法：OpenAI 与 Anthropic 都用真实分词器计数，误差在个位数；这里用字符数近似，英文尚可，中文与代码偏差很大。
+		 4. 规避：至少按字符数而不是字节数估算，或对中文用 1.5 token 每字的系数；更好的做法是接 provider 的分词接口。
+	*/
 	threshold := int(float64(modelWindow) * 0.75)
 
 	// Check token threshold first
 	// 先检查 token 阈值。
 	if in.EstimatedTokens < threshold {
+		/*
+			[CH07][跳过] 这几行只是监控计数，skipped、triggered、failed 三个标签，不影响任何判定。
+			 1. 为什么可以跳：它们不改返回值、不改状态、不改日志级别；排障时看面板比读代码快。
+			 2. 唯一值得记的是标签含义：skipped 会在「低于阈值」「新消息不够」「间隔太短」三种情况下自增，它涨了不代表配置有错。
+		*/
 		metrics.CompressionEvents.WithLabelValues("skipped").Inc()
 		return CheckCompressionNeededResult{
 			ShouldCompress: false,
@@ -59,6 +78,13 @@ func (a *Activities) CheckCompressionNeeded(ctx context.Context, in CheckCompres
 			if compState, ok := sessData.Metadata["compression_state"].(map[string]any); ok {
 				// Check message count since last compression
 				// 检查距上次 compression 的消息条数。
+				/*
+					[CH07][!坑点] 频率限制读的是 session 元数据，而元数据在 Redis 里是 JSON——取回来数字是浮点，这里按整数断言，永远失败。
+					 1. 触发条件：orchestrator 重启、换一个副本、或本地缓存把 session 挤掉；下一次 GetSession 从 Redis 反序列化，这个计数字段变成浮点，断言返回假，整段「至少 20 条新消息」的判断被跳过。
+					 2. 静默后果：限流只剩 30 分钟那一条，而 75 行取上次压缩时间用的是 64 位整数断言，同样失败——两条限流在跨进程后同时失效，压缩可以在每次请求都触发。
+					 3. 只有在同一进程、同一份本地缓存里（刚写过整数）才生效；也就是说限流是「本进程内有效」的。
+					 4. 规避：统一按浮点读再显式转换；或者把压缩状态放进独立的 Redis 哈希，读写都用字符串，绕开 map 的类型漂移。
+				*/
 				if lastCount, ok := compState["last_message_count"].(int); ok {
 					messagesSince := in.MessageCount - lastCount
 					if messagesSince < 20 { // Minimum 20 new messages 注：至少积累 20 条新消息，避免压缩过于频繁。
@@ -147,6 +173,13 @@ func (a *Activities) UpdateCompressionStateActivity(ctx context.Context, in Upda
 
 	// Update compression state
 	// 更新 compression 状态。
+	/*
+		[CH07][★核心] 压缩状态的落点是 session 的元数据，最终写进 Redis 的整个 session JSON——不是 Postgres，也不是单独的键。
+		 1. 内容：上次压缩时间（Unix 秒）、当时的消息条数、累计压缩次数三个字段，整块替换而不是合并。
+		 2. 写入路径：读 session、改 map、更新 session，saveSession 把整个结构序列化后写回 session 键，TTL 跟着过期时间走。
+		 3. 后果：并发的两个压缩 activity 会互相覆盖（读、改、写之间没有原子性）；多副本部署时，一个副本写的状态可能被另一个副本用旧值盖回去。
+		 4. 另一个后果：session 过期后压缩状态一起消失，累计次数归零；它不是可审计的计数，只是限流用的临时标记。
+	*/
 	sessData.Metadata["compression_state"] = map[string]any{
 		"last_compressed_at": time.Now().Unix(),
 		"last_message_count": in.MessageCount,

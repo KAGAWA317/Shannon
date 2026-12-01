@@ -81,6 +81,11 @@ func (sm *SessionManager) Close() {
 
 // touchWorker processes session touch requests from the channel
 // touchWorker 从 channel 中取并处理 session touch 请求
+/*
+[CH09][跳过] 后台 touch worker：从 50 容量的 channel 里取 session id，读出来、LastUsedAt 设成现在、MessageCount 加一、SET 回去，TTL 重置成 24 小时。
+ 1. 队列满就 Debug 日志丢弃；set 的 error 直接不处理。所以 message_count 是个近似值，也没人会读它做判断。
+ 2. 整段可以跳过：它不影响会话解析结果，也不影响历史内容。唯一值得注意的是它会把 TTL 续回 24 小时——活跃会话的映射不会过期。
+*/
 func (sm *SessionManager) touchWorker() {
 	for {
 		select {
@@ -126,6 +131,13 @@ type SessionResult struct {
 // - sessionID 为空时由 request 内容推导；
 // - sessionID 已提供但属于其他用户时，新建 session 并标记 collision；
 // - 返回应使用的 session 以及是否需要回写 header。
+/*
+[CH09][导读] OpenAI 兼容层的 session 只做一件事：把「一个 OpenAI 客户端」映射到「一个 Shannon session ID」。它自己不存对话。
+ 1. 角色：读 X-Session-ID，没有就从请求内容推导一个；查 Redis 的 openai:session:<sid> 拿映射；发现归属不符就新建一个并标记 collision。
+ 2. 必看：deriveSessionID（userID + system 前 200 字 + 首条 user 前 100 字的 sha256 前 16 位）、getOrCreateSession（shannon-<userID>-<sid> 这个拼接）、TTL 24 小时。
+ 3. 可跳过：touchWorker 与 enqueueTouchSession 的有界队列——只更新 last_used_at 和 message_count，丢了不影响任何一轮对话。
+ 4. 上下游：上游 /v1/chat/completions 的 handler → 本文件 → 下游 translator 把 ShannonSession 填进 SubmitTaskRequest.metadata.session_id。
+*/
 func (sm *SessionManager) ResolveSession(
 	ctx context.Context,
 	providedSessionID string,
@@ -237,6 +249,13 @@ func (sm *SessionManager) deriveSessionID(req *ChatCompletionRequest, userID str
 	// 做哈希以生成 session ID
 	h := sha256.New()
 	h.Write([]byte(strings.Join(parts, "|")))
+	/*
+		[CH09][★核心] 没带 X-Session-ID 时，会话 ID 是从请求内容算出来的：userID + system 消息前 200 字 + 第一条 user 消息前 100 字，sha256 取前 16 个十六进制字符，加前缀 oai-。
+		 1. 效果：同一个用户、同样的开场白，每次请求都落到同一个会话——客户端什么都不用做就有了多轮记忆。换一句开场白就是一个新会话，哪怕问的是同一件事。
+		 2. 代价：会话边界由「前 100 个字」决定，非常脆。用户在第一次请求里多打一个空格、或者 system prompt 带时间戳，会话就分裂成两个，历史全丢，而客户端不会收到任何提示。
+		 3. 为什么这么设计：OpenAI 的 /v1/chat/completions 是无状态的，客户端每次都把完整 messages 发上来；服务端如果严格照做就该无状态。这里想要「有记忆」又不想改协议，只能靠内容指纹猜。
+		 4. 业界对照：OpenAI 的 Responses API 用 previous_response_id 显式串接，Anthropic 要求客户端每次带全量 messages。两种都让调用方明确表达「这是不是同一段对话」，而内容哈希是猜。
+	*/
 	hash := hex.EncodeToString(h.Sum(nil))[:16]
 	return "oai-" + hash
 }
@@ -270,6 +289,11 @@ func (sm *SessionManager) getOrCreateSession(
 	// doesn't strictly require it (defense in depth against session_id reuse after TTL)
 	// 新建 session——即使 orchestrator 并不强制要求，也把完整 user ID 纳入以保持隔离
 	// （纵深防御，防止 TTL 过期后 session_id 被复用）。
+	/*
+		[CH09][→下一站] 两层 session 的全部关系就是这一行字符串：shannon-<userID>-<openaiSessionID>。它不是一个已存在的会话，只是一个 ID。
+		 1. 这个 ID 不是 UUID，所以 orchestrator 建 sessions 行时会走「生成内部 UUID、把 external_id 塞进 context」那条分支；之后所有按 external_id 的查找都靠它。同一段对话在 Redis 是 session:shannon-xxx、在 PG 是另一个 UUID 加 context.external_id。
+		 2. 下一站：python/llm-service/llm_service/api/agent.py —— 历史最终变成模型输入的地方。看那串「role: content」怎么被解析回 messages，以及 system 消息去哪了。
+	*/
 	shannonSID = fmt.Sprintf("shannon-%s-%s", userID, sessionID)
 	info = &SessionInfo{
 		SessionID:    sessionID,
@@ -293,6 +317,13 @@ func (sm *SessionManager) getOrCreateSession(
 		info.MessageCount,
 	)
 
+	/*
+		[CH09][!坑点] 映射表 TTL 24 小时，而它指向的 Shannon session 是 30 天。两个过期时间各自独立，中间那 29 天是一条走不回去的路。
+		 1. 触发条件：客户端隔了一天半再用同一个 X-Session-ID 请求。映射 key 已过期，getSessionInfo 返回 nil，代码走「session 不存在——用提供的 ID 新建」分支，重新拼一个 shannon-<user>-<sid>。
+		 2. 后果：拼出来的 Shannon ID 和一天前完全一样（纯字符串拼接，没有随机成分），所以 Redis 里那份 30 天的 session 其实还在，历史居然接上了。真正丢的是 last_used_at / message_count 这些统计，以及「这是一个新会话」的判断。
+		 3. 反过来更糟的情况：客户端不带 X-Session-ID，靠内容哈希推导。改了开场白就是新会话；TTL 到期后同一个哈希又会重新创建映射，但指向的 Shannon session 还在——两个不同时期的对话被接成一段。
+		 4. 规避：让映射 TTL 不短于会话 TTL，或者在映射里存 Shannon 创建时间，重建时判断是否复用；最简单的做法是要求客户端显式带 X-Session-ID 并在响应头回写（现在只在新建/冲突时才回写）。
+	*/
 	if err := sm.redis.Set(ctx, key, data, sm.ttl).Err(); err != nil {
 		return "", false, fmt.Errorf("failed to store session: %w", err)
 	}

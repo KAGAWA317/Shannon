@@ -53,6 +53,13 @@ type SequentialResult struct {
 // ExecuteSequential 依次运行各任务，可选地在任务之间传递结果。
 // Each task can access results from all previous tasks in the sequence.
 // 每个任务都可以访问序列中所有前序任务的结果。
+/*
+[CH14][导读] 串行执行器最简单：一个普通循环，前一个 agent 返回了才发下一个，失败就跳过继续。
+ 1. 角色：无依赖但计划要求按顺序做时的执行路径；它不做并发控制，顺序由循环本身保证。
+ 2. 必看：循环体里的上下文装配（前序结果怎么注入）、失败分支的继续、以及结果切片的追加方式。
+ 3. 可跳过：每个任务前的记忆拉取与每步之后的记账、落库、发事件。
+ 4. 上下游：上游是计划层的串行装配，下游是带预算与不带预算两种 agent 活动。
+*/
 func ExecuteSequential(
 	ctx workflow.Context,
 	tasks []SequentialTask,
@@ -87,6 +94,13 @@ func ExecuteSequential(
 	successCount := 0
 	errorCount := 0
 
+	/*
+		[CH14][★核心] 串行没有调度器，顺序就是代码顺序：一个活动同步等结果，返回后才进入下一次循环。
+		 1. 机制：每次循环装配一份任务上下文、发一次 agent 活动并阻塞取结果，成功才追加结果、累加 token。
+		 2. 收益：依赖关系不需要表达——前一步的产物已经在结果切片里，后一步天然看得到；计划里写不写依赖都不影响执行顺序。
+		 3. 代价：整条链的耗时是各步之和，且没有链路级的超时保护；单步超时由活动选项管，整条链能否收尾只能靠调用方的超时。
+		 4. 状态：结果切片是唯一的执行状态，存在工作流内存里；重放时按事件历史里已完成的活动结果逐条重建。
+	*/
 	for i, task := range tasks {
 		// Prepare task context
 		// 准备任务 context
@@ -123,6 +137,13 @@ func ExecuteSequential(
 
 		// Add previous results to context if configured
 		// 若已配置，则把前序结果加入 context
+		/*
+			[CH14][★核心] 前序结果的传递不靠依赖标识，而是把「到目前为止所有成功的结果」整包塞进上下文，键是任务标识。
+			 1. 机制：每次循环遍历已成功的结果，为每个任务拼一个含回答、token、成功标志的小映射；开了数值提取就再附一个解析出的数字。
+			 2. 为什么全量传：串行路径没有依赖声明可用，只能假定后面的任务可能需要前面任何一步的产物；全量传最省判断。
+			 3. 代价：上下文随步数线性膨胀，第十步会带上前九步的完整回答，token 成本与提示词长度都跟着涨。
+			 4. 注意对齐：这里用的是结果切片的位置，而不是任务列表的位置，中间有任务失败时键会贴到另一个任务标识上；这份上下文不落库，重放时随循环重新拼一遍。
+		*/
 		if config.PassPreviousResults && len(results) > 0 {
 			previousResults := make(map[string]any)
 			for j, prevResult := range results {
@@ -174,6 +195,12 @@ func ExecuteSequential(
 
 		// Clear tool parameters for dependent tasks if configured
 		// 若已配置，则为依赖任务清空 tool 参数
+		/*
+			[CH14][!避坑] 带依赖的任务在发出前会把工具参数清空——上游那套搜索词、文件路径不该被下游原样复用。
+			 1. 平时容易踩的雷：模型给每个子任务都填了工具参数，下游任务带着上游的关键词去搜，看起来执行成功，其实查的是别人的问题。
+			 2. 这段怎么做：只要任务声明了依赖且参数非空，就整体置空，让下游 agent 自己按描述重新决定参数。
+			 3. 避开的后果：参数不会被跨步骤污染；代价是模型没写清楚描述时，下游可能选不到合适参数，这一点只能靠提示词约束。
+		*/
 		if config.ClearDependentToolParams && len(task.Dependencies) > 0 && task.ToolParameters != nil {
 			task.ToolParameters = nil
 		}
@@ -298,6 +325,11 @@ func ExecuteSequential(
 		// 非 budget 路径时，记录该顺序任务的 token 用量
 		// Avoid double-recording: budgeted path already records inside the activity
 		// 避免重复记录：budget 路径已在 activity 内部记录用量。
+		/*
+			[CH14][跳过] 此处到循环结束为 token 记账与成本归集，阅读时直接跳过——与并行执行器那段逐行同构，只为账单服务。
+			 1. 值得记的只有一条：带预算的路径已在活动内部记账，这里用预算是否大于零来区分，避免重复计费。
+			 2. 结论：它不影响任何一次调度决策，改它只会改用量表。
+		*/
 		if budgetPerAgent <= 0 {
 			wid := workflow.GetInfo(ctx).WorkflowExecution.ID
 			if config.Context != nil {
@@ -416,6 +448,11 @@ func ExecuteSequential(
 		"total_tokens", totalTokens,
 	)
 
+	/*
+		[CH14][→下一站] 交出的结果切片只包含成功的任务，失败的直接没有位置——长度可能小于任务数。
+		 1. 注意：这与并行执行器相反，那边保留空位、这边压缩数组；上层若按位置去索引某个特定任务，在串行路径上会取错。
+		 2. 下一站：go/orchestrator/internal/workflows/strategies/dag.go :: DAGWorkflow 的合成段 | 跨边界字段变化：结果切片（可能变短）进入合成，成功计数与任务数不再一一对应。
+	*/
 	return &SequentialResult{
 		Results:     results,
 		TotalTokens: totalTokens,

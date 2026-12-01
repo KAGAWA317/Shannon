@@ -13,6 +13,13 @@ import (
 type StreamEventType string
 
 const (
+	/*
+		[CH06][导读] 这里只是事件名的字符串常量表，唯一的逻辑是 EmitTaskUpdate 转发一次——而且它是被 Temporal 按名字字符串调起来的，改函数名编译不报错。
+		 1. 角色：Go 侧词汇表加统一发事件出口。常量不是枚举、没有 iota，拼错的类型名一路畅通到 Redis 和 DB；EmitTaskUpdate 写一条 Activity 日志再交给 Publish，然后永远成功，调用方无从判断送达与否。
+		 2. 必看：EmitTaskUpdate（日志与 Redis 是两条平行通道，谁也不影响 Activity 结果，这是「事件不可信」的根源）、StreamEventStreamEnd（SSE 侧收到就关流，唯一有硬副作用的类型）、StreamEventLLMPartial（唯一被显式排除落库的高频类型）。
+		 3. 可跳过：从 StreamEventTeamRecruited 到 StreamEventBudgetThreshold 的扩展类型，再从 StreamEventToolInvoked 到 StreamEventLeadToolCall 的 UX 组，两段都可整段跳过——它们行为完全一致，都落库、都不进通知流、都原样透给前端，需要时回来查拼写即可。
+		 4. 上下游：上游 workflows/orchestrator_router.go 按名字 ExecuteActivity("EmitTaskUpdate") → 本文件 → 下游 streaming/manager.go::Publish。
+	*/
 	StreamEventWorkflowStarted   StreamEventType = "WORKFLOW_STARTED"
 	StreamEventWorkflowCompleted StreamEventType = "WORKFLOW_COMPLETED"
 	StreamEventAgentStarted      StreamEventType = "AGENT_STARTED"
@@ -58,6 +65,11 @@ const (
 
 	// Stream lifecycle
 	// stream 生命周期
+	/*
+		[CH06][跳过] 四十多个常量的具体拼写不必背，用到时回来查即可；只有几个关键的要记住。
+		 1. 值得记的：WORKFLOW_COMPLETED 与 WORKFLOW_FAILED（唯一会触发通知流）、STREAM_END（SSE 的收尾信号）、LLM_PARTIAL（唯一被显式排除落库的高频事件）。
+		 2. 其余的（TEAM 系列、ROLE 系列、PROGRESS、WARNING 等）都走未列出即落库的默认分支，行为一致，读的时候可以整片略过。
+	*/
 	StreamEventStreamEnd StreamEventType = "STREAM_END" // Explicit end-of-stream signal 注：显式的流结束信号。
 
 	// Human approval
@@ -105,6 +117,13 @@ func EmitTaskUpdate(ctx context.Context, in EmitTaskUpdateInput) error {
 	)
 	// Publish to in-process stream manager (best-effort)
 	// 发布到进程内 stream manager（best-effort）。
+	/*
+		[CH06][★核心] EmitTaskUpdate 只做三件事：写一条 Activity 日志、把同一个结构体交给 Publish、无条件返回 nil。
+		 1. 责任边界：它不判断类型是否合法（字符串随便拼）、不检查 workflow 是否存在、不处理 Publish 的任何失败——因为 Publish 本身也不返回错误。
+		 2. 语义后果：调用方无法知道事件是否送达；它永不返回错误，所以 Temporal 不会因事件发送失败而重试，这条事件也不参与 workflow 的成败判定。重复只可能来自上层逻辑再次调用，那时 seq 已经变了，唯一索引挡不住。
+		 3. 与日志的关系：logger.Info 和 Publish 是两条平行通道，一条进 stdout 与采集端，一条进 Redis；两者内容高度重叠，但保留期、查询方式、消费者完全不同——排障时要同时看两边。
+		 4. 设计动机：Activity 的返回值参与 workflow 状态机，一旦让事件发送失败影响返回值，Redis 抖动就会变成 workflow 失败；作者选择了可用性优先，代价是事件不可信。
+	*/
 	streaming.Get().Publish(in.WorkflowID, streaming.Event{
 		WorkflowID: in.WorkflowID,
 		Type:       string(in.EventType),
@@ -113,5 +132,10 @@ func EmitTaskUpdate(ctx context.Context, in EmitTaskUpdateInput) error {
 		Payload:    in.Payload,
 		Timestamp:  in.Timestamp,
 	})
+	/*
+		[CH06][→下一站] EmitTaskUpdate 到此结束：一条日志、一次 Publish、一个 nil；事件有没有进 Redis，它不关心。
+		 1. 这也是 Activity 层与事件层的边界：Activity 的成败由 Temporal 记，事件的成败只由日志记，两者从不互相对账。
+		 2. 下一站：go/orchestrator/cmd/gateway/internal/proxy/streaming.go —— 事件写进 Redis 后，最后一段路是网关上的 SSE 代理：改路径、摘凭证、把 flush 拉到最急。
+	*/
 	return nil
 }

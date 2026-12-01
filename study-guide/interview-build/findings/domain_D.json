@@ -1,0 +1,314 @@
+{
+ "domain": "D",
+ "domain_title": "上下文工程与记忆架构",
+ "items": [
+  {
+   "id": "D1",
+   "title_zh": "压缩请求的目标 token 数在两端含义不同，越界 422 还被当成功",
+   "severity": "面试必考",
+   "shannon_what": "simple、react、research 这些策略在历史估算 token 超过窗口 75% 后，会调 CompressAndStoreContext，把 TargetTokens 算成 GetModelWindowSize(modelTier) 乘 0.375：small 档 8000 乘 0.375 是 3000，medium 是 12000。这个数字原样写进 HTTP 请求体的 target_tokens 字段，而 Python 侧 CompressRequest 把它定义成 Field(default=400, ge=64, le=2000)，在那里它的含义是模型的输出上限。于是 FastAPI 在进函数体之前就返回 422，压缩代码一行都没跑。Go 侧只把网络错误当 error，非 2xx 时把状态码拼成 status_422 塞进结果字段、返回的 error 仍是 nil，Temporal 认为这次 activity 成功、不会重试，workflow 看到 Summary 为空就继续往下走。即使把上限改对，Python 里也只有 messages[-20:] 会进摘要，更早的历史模型根本看不到。",
+   "shannon_why": "压缩要借用 llm-service 的 provider 与计费，Go 侧不想再维护一套分词和切分逻辑；target_tokens 在两边被当成两个东西，一边是压完多大，一边是这次最多生成多少，没人对过这个字段的单位。",
+   "anchors": [
+    {
+     "path": "python/llm-service/llm_service/api/context.py",
+     "line": 30,
+     "anchor_text": "target_tokens: int | None = Field(default=400, ge=64, le=2000)",
+     "what": "接收端把 target_tokens 限制在 64 到 2000，并按模型输出上限使用"
+    },
+    {
+     "path": "go/orchestrator/internal/activities/context_compress.go",
+     "line": 128,
+     "anchor_text": "return CompressContextResult{Summary: \"\", Stored: false, Error: fmt.Sprintf(\"status_%d\", resp.StatusCode)}, nil",
+     "what": "非 2xx 不返回 error，只把状态码写进结果字段，Temporal 不会重试"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+     "line": 217,
+     "anchor_text": "TargetTokens:     int(float64(activities.GetModelWindowSize(modelTier)) * 0.375), // Compress to half of 75% 注：压缩到 75% 的一半",
+     "what": "small 档传 3000、medium 传 12000，都超过接收端 2000 的上限"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/strategies/react.go",
+     "line": 229,
+     "anchor_text": "TargetTokens:     int(float64(activities.GetModelWindowSize(tierForCompression)) * 0.375),",
+     "what": "ReAct 策略里同样的 0.375 又写了一遍，说明这是全线一致的传法"
+    }
+   ],
+   "risk": "线上表现是长会话每一轮都判定需要压缩、每一轮都发一次注定 422 的请求，日志里只有一行 Warn，失败计数在涨但没人拿它告警。用户侧则是会话越长越容易被 provider 的上下文长度错误打断，因为历史既没有被摘要替换、也没有被裁掉——这道保险丝从来没真正熔断过，只是把熔断信号丢了。",
+   "interview_probes": [
+    "target_tokens 在 Go 侧和 Python 侧各是什么含义？为什么不拆成目标大小与输出上限两个字段？",
+    "非 2xx 返回 nil error，Temporal 怎么知道这次压缩失败了？调用方靠什么判断？",
+    "8 秒超时对一次模型生成够用吗？超时之后这次压缩会留下什么？"
+   ],
+   "standard_what": "业界做法是把「压缩后目标大小」与「模型输出上限」拆成两个字段，发送端按接收端 schema 校验取值范围，接收端对越界值做钳制而不是 422。失败要按可重试与不可重试分类映射成明确错误码，让 Temporal 的 RetryPolicy 区分 4xx 永久失败与 5xx 重试；压缩本身应当异步化，先返回、后台生成摘要再写回会话。Anthropic 的 context compaction 与 LangChain 的 summary buffer 都是让摘要替换旧消息，摘要要回到历史里参与下一轮，而不是只往向量库另存一条。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "字段定义",
+     "Go 传窗口乘 0.375，Python 当输出上限且限制 64-2000",
+     "目标大小与输出上限两个字段，各自校验"
+    ],
+    [
+     "越界处理",
+     "FastAPI 直接 422，函数体不执行",
+     "接收端钳制到合法区间并记录告警"
+    ],
+    [
+     "失败上报",
+     "状态码写进结果字段，error 返回 nil",
+     "按 4xx/5xx 映射可重试错误，进 Temporal 重试"
+    ],
+    [
+     "超时",
+     "8 秒，短于一次普通模型生成",
+     "压缩异步化，或给 60 秒以上并配心跳"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "写一个压缩 activity：1) 请求体分 target_tokens 与 max_output_tokens 两个字段；2) 4xx 返回不可重试错误、5xx 返回可重试错误；3) 超时独立配置并带心跳；4) 摘要写回会话历史，不只存向量库；5) 失败打结构化日志并计数告警。",
+   "json_contrast": "Go 发出的请求：{\"messages\":[...],\"target_tokens\":3000}\nPython 的接收模型：target_tokens = Field(default=400, ge=64, le=2000) → 422 Unprocessable Entity",
+   "talking_points": [
+    "压缩这块初衷是对的，长会话确实要压，而且想复用 Python 的 provider 和计费。",
+    "问题是两边对 target_tokens 的理解不一样，一边当压缩后的大小，一边当输出上限。",
+    "Go 传 3000 起，Python 上限 2000，所以请求在路由层就 422 了，函数体一行没跑。",
+    "更糟的是 4xx 被写进结果字段、error 返回 nil，Temporal 当成功，永远不重试。",
+    "我会拆成两个字段、让接收端钳制，并把 5xx 映射成可重试错误、压缩改成异步。"
+   ]
+  },
+  {
+   "id": "D2",
+   "title_zh": "别把几十个 agent 的全文一次塞进请求，只按字符数截断",
+   "severity": "面试必考",
+   "shannon_what": "SynthesizeResultsLLM 收尾时把每个成功 agent 的输出按字符截断再拼成一段 query：普通任务 maxPerAgentChars 是 4000，research 类放大到 30000，domain_analysis 的结果给三倍、synthesis 的结果给两倍；条数上限 maxAgents 在 research 或结果数大于 10 时直接放到 50。也就是说一次请求最坏要装 50 乘 30000 一百五十万字符，约三十七万 token，而代码里唯一的 token 统计是把 promptStr 长度除以四打给 diagLogger，不参与任何判断。输出侧倒是给了硬额度：maxTokens 等于 10240 加 2048 乘 agent 数，comprehensive 风格再保底五万 token。每个 agent 被切掉的部分只补一个省略号，模型不知道自己看到的是残缺证据。",
+   "shannon_why": "综合这一步最怕中途截断，团队宁可多给输出额度也不要在报告一半停下；输入侧则用「每个 agent 给固定字符数」这种最省事的办法控制成本，没有接分词器，也没有按模型窗口算总账。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/activities/synthesis.go",
+     "line": 1338,
+     "anchor_text": "maxAgents = 50",
+     "what": "research 类综合最多可塞 50 个 agent 的输出"
+    },
+    {
+     "path": "go/orchestrator/internal/activities/intermediate_synthesis.go",
+     "line": 222,
+     "anchor_text": "response = response[:10000] + \"...[truncated]\"",
+     "what": "中间综合把每个 agent 的回答按字节切到一万字符，超出的直接丢"
+    },
+    {
+     "path": "python/llm-service/llm_service/api/agent.py",
+     "line": 1581,
+     "anchor_text": "max_query_chars = max(1_000, MAX_PROMPT_CHARS - attachment_text_chars)",
+     "what": "全链路唯一的全局上限是一百万字符，且只夹用户问题与附件"
+    },
+    {
+     "path": "go/orchestrator/internal/activities/truncation.go",
+     "line": 9,
+     "anchor_text": "MaxSynthesisOutputChars = 10000",
+     "what": "最终答案再被截到一万字符，超出部分直接丢掉"
+    }
+   ],
+   "risk": "一个三十路 agent 的深度研究会把近百万字符塞进一次 /agent/query：要么超模型窗口被 provider 拒掉、整个任务掉进 simpleSynthesis 把原始输出直接拼成一段返回，要么被静默切到每个 agent 几千字，报告里少了某一路证据却看起来完整。输出侧五万到七万的 max_tokens 让账单不可预测，一次重写就能烧掉普通任务几十倍的钱，而且没有任何预算检查拦它。",
+   "interview_probes": [
+    "这次综合的输入到底多少 token？超窗口时是 provider 先报错还是你先拦？",
+    "为什么按字符截断而不是先算总预算再分配？被截掉的证据模型怎么知道？",
+    "max_tokens 随 agent 数线性增长，谁保证不超过模型的输出上限？"
+   ],
+   "standard_what": "正规做法是先给整次请求一个输入预算（模型窗口减输出额度再留安全边际），再按来源分配：每路证据保底一小段，剩余额度按相关性加权，装不下就分层摘要（map-reduce 或分段 refine），而不是把字符串切到某个长度。OpenAI 的 tiktoken、Anthropic 的 token counting 接口都能在发送前精确计数；LangChain 的 map_reduce、refine、MapRerank 就是为证据装不下准备的。输出额度要与模型的 max_output_tokens 取最小值，并显式告诉模型哪些内容被截断。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "输入预算",
+     "每个 agent 固定 4000 或 30000 字符，条数最多 50",
+     "先算总 token 预算，再按相关性分配给各来源"
+    ],
+    [
+     "计数方式",
+     "promptStr 长度除以四，只写日志",
+     "发送前用分词器精确计数"
+    ],
+    [
+     "装不下时",
+     "截字符串加省略号，模型不知情",
+     "分层摘要（map-reduce / refine）并标注缺失"
+    ],
+    [
+     "输出额度",
+     "10240 加 2048 乘 agent 数，comprehensive 保底五万",
+     "与模型 max_output_tokens 取最小值"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "实现带预算的综合器：1) 用分词器算每条证据的 token；2) 总预算等于窗口减输出额度减安全边际；3) 先保底再按分数分配剩余额度；4) 超预算走分段摘要而不是切断；5) prompt 里声明哪些来源被压缩。",
+   "json_contrast": "",
+   "talking_points": [
+    "收尾要一次性看到所有 agent 的结果，这个思路没错，能保证报告完整。",
+    "但它只给了每个 agent 的字符上限，没有给整次请求的 token 总预算。",
+    "research 场景下 50 个 agent 乘 30000 字符，理论上有三十七万 token 进一次请求。",
+    "而且唯一的 token 统计只写进日志，超没超窗口没有任何代码去判断。",
+    "我会先算总预算、按相关性分配，装不下的走分段摘要，并明确告诉模型哪里被裁。"
+   ]
+  },
+  {
+   "id": "D3",
+   "title_zh": "别让长期记忆分散在向量库、磁盘文件和会话缓存三处且互不相认",
+   "severity": "面试必考",
+   "shannon_what": "同一个用户的知识在 Shannon 里落在三个互不引用的地方。第一处是 Qdrant 的 task_embeddings：任务结束时 workflow 调 RecordQuery，把 query 和最终答案算成向量写进去，FetchHierarchicalMemory 召回读的也是它。第二处是磁盘上的 markdown：ExtractMemoryActivity 在 USER_MEMORY_ENABLED=1 时把结果发给 /memory/extract，模型说值得记就 os.WriteFile 一个 .md 并更新 MEMORY.md，路径在 SHANNON_USER_MEMORY_DIR 下按 user_id 分目录。第三处是 Redis 里的会话历史。召回只碰第一处；markdown 那套只有 swarm 用一句 user_memory_prompt 提醒模型自己去读 /memory/MEMORY.md，别的策略根本不读。删除接口只软删 sessions 行、清 Redis 与 workspace，向量点和磁盘笔记一个没动。",
+   "shannon_why": "三套东西是三个阶段各自加的：问答向量为了语义召回，markdown 为了给 agent 一个可 grep 的笔记目录，会话缓存为了多轮对话；每套都能单独上线，就没有人给它们设计统一的读写入口和删除路径。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/activities/record_query.go",
+     "line": 260,
+     "anchor_text": "if _, err := vdb.UpsertTaskEmbedding(ctx, vec, payload); err != nil {",
+     "what": "问答对写入 Qdrant，这是自动召回唯一的数据来源"
+    },
+    {
+     "path": "go/orchestrator/internal/activities/memory_extract.go",
+     "line": 243,
+     "anchor_text": "if err := os.WriteFile(targetPath, []byte(fileContent), 0644); err != nil {",
+     "what": "长期笔记写到本地磁盘的 markdown，不进任何数据库"
+    },
+    {
+     "path": "go/orchestrator/internal/activities/session_memory.go",
+     "line": 49,
+     "anchor_text": "items, err := vdb.GetSessionContext(ctx, in.SessionID, in.TenantID, in.TopK)",
+     "what": "所谓会话记忆其实是按 session 过滤查 Qdrant，不是 Redis 也不是 Postgres"
+    },
+    {
+     "path": "go/orchestrator/cmd/gateway/internal/handlers/session.go",
+     "line": 1644,
+     "anchor_text": "if err := h.redis.Del(ctx, key).Err(); err != nil {",
+     "what": "删除会话只清 Redis 键与 workspace，Qdrant 的点和 /memory 下的文件都不在清理范围内"
+    }
+   ],
+   "risk": "用户今天让 agent 记住的事，明天换个策略就找不回来：react 任务只召回向量库里的问答对，markdown 笔记要模型自己想起来去读文件，没读就等于没记。反过来，用户要求删除会话或删除记忆时，sessions 行只是被打了删除标记，Redis 键清了，Qdrant 的点和磁盘上的 .md 都还在，网关的下载接口还能把整份文件读出来回给客户端。",
+   "interview_probes": [
+    "一个用户的长期记忆到底存在哪？哪一条路径会把它带进 prompt？",
+    "为什么 markdown 笔记要靠模型主动去读，而不是检索时自动带上？",
+    "用户要求删除全部记忆，你要动几个存储？谁来保证都删干净？"
+   ],
+   "standard_what": "记忆应该有一个统一入口和明确分层：短期是会话消息，长期是结构化条目（id、用户、租户、来源、时间、置信度），检索按相关性加时间衰减排序，删除按 id 级联。Mem0 把 add、search、delete 做成同一套 API 并落库，LangChain 的 BaseMemory 让读写走同一对象；向量库只作为索引，不当作唯一存放地。删除要能按用户或按会话一次清空所有存储，并留下可审计的删除记录。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "存放位置",
+     "Qdrant 向量、磁盘 markdown、Redis 会话三套",
+     "一套结构化存储加一个向量索引"
+    ],
+    [
+     "进 prompt 的方式",
+     "只自动召回向量库，笔记靠模型自己读文件",
+     "统一检索后按预算注入"
+    ],
+    [
+     "删除",
+     "只删 Redis 键",
+     "按用户或会话级联删除所有存储"
+    ],
+    [
+     "生命周期",
+     "会话 TTL、磁盘文件永久、向量无主",
+     "统一 TTL 与显式遗忘策略"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "做一个记忆门面：1) 写入统一走 MemoryStore，内部落 Postgres 再异步建索引；2) 检索合并结构化条目与向量结果，按 id 去重；3) 删除按 user_id 或 session_id 级联；4) 保留来源与时间戳用于排序审计。",
+   "json_contrast": "",
+   "talking_points": [
+    "初衷可以理解，问答向量、笔记文件、会话缓存是三个阶段各自加的，都能单独上线。",
+    "但三套之间没有引用关系，自动召回只认 Qdrant 里那份问答向量。",
+    "磁盘上的 MEMORY.md 只有 swarm 会提醒模型去读，别的策略压根不碰。",
+    "删除更麻烦，删会话只删 Redis 键，向量和文件都还在，下载接口还能导出去。",
+    "我会收成一个记忆门面，统一写入、统一检索、按用户级联删除。"
+   ]
+  },
+  {
+   "id": "D4",
+   "title_zh": "别把整段会话历史当一个 JSON 整份覆盖写、按条数切窗口",
+   "severity": "面试必考",
+   "shannon_what": "session manager 把整个 Session 结构连同 History 数组序列化成一个 Redis 字符串键。AddMessage 先 GetSession 取一份、append 一条、超过 maxHistory 就从头切、再 UpdateSession 整份 SET 回去，全程没有版本号也没有 WATCH：两个副本同时写同一个会话，后写的那份直接盖掉先写的，丢的消息不报错也不打日志。取窗口时 service.go 用 clamp(desiredWindow, 5, 200) 算出条数，再 GetRecentHistory 切片，单位是消息条数而不是 token，一条十万字的工具输出和一句「好的」占一样的名额。另外网关先把本轮用户消息 AddMessage 写进历史、再取窗口，Python 的 /agent/query 又把 query 追加成最后一条 user，同一句话在 prompt 里出现两次。",
+   "shannon_why": "会话历史最早只是给单机多轮对话用的，一个 Redis 字符串最省事，读写都是一次 GET 和 SET；后来加了多副本和长任务，这套整份读整份写的结构没跟着改，窗口也一直按条数算，因为条数不需要分词器。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/session/manager.go",
+     "line": 362,
+     "anchor_text": "session.History = append(session.History, msg)",
+     "what": "AddMessage 在本地 append，随后整份写回 Redis，中间没有并发保护"
+    },
+    {
+     "path": "go/orchestrator/internal/server/service.go",
+     "line": 815,
+     "anchor_text": "historySize := clamp(desiredWindow, 5, 200)",
+     "what": "窗口大小按消息条数算，与 token 无关"
+    },
+    {
+     "path": "go/orchestrator/internal/session/types.go",
+     "line": 124,
+     "anchor_text": "return s.History[len(s.History)-count:]",
+     "what": "取窗口就是尾部切片，没有任何预算判断"
+    },
+    {
+     "path": "python/llm-service/llm_service/api/agent.py",
+     "line": 1602,
+     "anchor_text": "messages.append({\"role\": \"user\", \"content\": query.query})",
+     "what": "当前问题又被追加一次，而历史末尾已经含有它"
+    }
+   ],
+   "risk": "并发场景下用户消息会静默消失：两个副本同时处理同一会话、或者本地缓存过期后读到旧值再写回，历史里就少一条，模型开始对不上前面说过的话，日志里什么都查不到。条数窗口也挡不住真正的大消息，一条超长工具输出就能把窗口撑爆并触发 provider 长度错误；同一句 query 出现两次则每轮多花一份输入 token，模型还容易理解成用户在重复追问。",
+   "interview_probes": [
+    "两个请求同时给同一个会话追加消息，最后会剩几条？为什么？",
+    "窗口为什么按条数？一条十万字的工具输出怎么处理？",
+    "为什么 prompt 里同一句用户问题会出现两次？在哪一步引入的？"
+   ],
+   "standard_what": "会话历史应该按不可变事件追加：Redis 用 RPUSH 加 LTRIM 做有界队列，或者消息表按 session_id 与 seq 追加行，天然并发安全；读取时按 token 预算从新往旧取，而不是按条数。OpenAI 的 Conversations API 给每条消息一个服务端 id，Anthropic 干脆让客户端每轮带全量 messages、服务端不存对话。取完窗口要显式排除刚写入的本轮消息，或者由客户端负责拼接当前问题，避免同一句出现两次。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "写入方式",
+     "读整份、append、整份 SET",
+     "RPUSH 追加或按 seq 插入行"
+    ],
+    [
+     "并发安全",
+     "无版本号无 WATCH，后写覆盖",
+     "原子追加或乐观锁"
+    ],
+    [
+     "窗口单位",
+     "消息条数，clamp 到 5 到 200",
+     "token 预算，从新往旧装"
+    ],
+    [
+     "本轮消息",
+     "历史里一次、query 再追加一次",
+     "取窗口时排除，或客户端只带一次"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "改造会话存储：1) history 改成 Redis List，RPUSH 追加、LTRIM 保留最近 N 条；2) 读取按 token 预算从尾部累加；3) 删除用 DEL 加向量与笔记的级联清理；4) 拼接 prompt 时跳过历史末尾与当前 query 相同的那条。",
+   "json_contrast": "",
+   "talking_points": [
+    "单机多轮对话用一个 Redis 字符串存整个 session，是最省事的做法。",
+    "问题是整份读整份写，两个请求同时来，后写的把先写的盖掉。",
+    "窗口还按条数算，一条超长工具输出就能把上下文撑爆。",
+    "还有个小坑：网关先写历史再取窗口，Python 又追加一次，同一句话出现两遍。",
+    "我会换成 Redis List 追加加 LTRIM，按 token 取窗口，拼接时去重。"
+   ]
+  }
+ ]
+}

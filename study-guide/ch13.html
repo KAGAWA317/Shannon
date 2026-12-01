@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 13 章：编排基础 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 13 章</span></nav>
+<h1>第 13 章：编排基础</h1>
+<p class="lede">这一章只回答一个问题：一次提交进来，凭什么落到某个子 workflow 上。Shannon 的答案是几道可以提前返回的门，加一份看「计划形状」的判据——先过模板、跳过综合、显式点名这几道门，都不命中才让模型出计划，再按计划里有没有工具与依赖决定走单 agent 还是 DAG。边界也一并标死：预算预检只背压、不拦截，计划的 token 自评不参与分钱，团队模式只能显式点名、不会被自动路由选中。</p>
+<h2>① 3 分钟全局总览与架构图</h2>
+<figure class="dg-fig" id="ch13-fig1">
+<figcaption>图 1 跨服务主链拓扑：入口定 workflow，Python 出计划，回 Go 预算与分派</figcaption>
+<svg class="dg" viewBox="0 0 900 504" role="img" aria-label="图 1 跨服务主链拓扑：入口定 workflow，Python 出计划，回 Go 预算与分派" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch13-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="92"/><text x="10" y="14.0">① HTTP 入口 · 只决定起哪个 workflow，不做规划</text></g>
+<g class="dg-lane"><rect x="0" y="100" width="900" height="92"/><text x="10" y="114.0">② Temporal 编排 · 门在前、规划在后</text></g>
+<g class="dg-lane"><rect x="0" y="200" width="900" height="92"/><text x="10" y="214.0">③ 跨进程 · 计划由 Python 产出，Go 只消费</text></g>
+<g class="dg-lane"><rect x="0" y="300" width="900" height="92"/><text x="10" y="314.0">④ 回到 Go · 预算与审批都在分派之前</text></g>
+<g class="dg-lane"><rect x="0" y="400" width="900" height="92"/><text x="10" y="414.0">⑤ 分派 · 按判据落到两条出口之一</text></g>
+<path class="dg-edge" d="M430,52 L470,52" marker-end="url(#arw-ch13-fig1)"/>
+<text class="dg-edge-label" x="450" y="46" text-anchor="middle">mode</text>
+<path class="dg-edge" d="M675,82 L675,122" marker-end="url(#arw-ch13-fig1)"/>
+<text class="dg-edge-label" x="681" y="102" text-anchor="middle">ExecuteWorkflow</text>
+<path class="dg-edge" d="M470,152 L430,152" marker-end="url(#arw-ch13-fig1)"/>
+<text class="dg-edge-label" x="450" y="146" text-anchor="middle">落空</text>
+<path class="dg-edge" d="M225,182 L225,222" marker-end="url(#arw-ch13-fig1)"/>
+<text class="dg-edge-label" x="231" y="202" text-anchor="middle">query + ctx</text>
+<path class="dg-edge" d="M225,282 L225,322" marker-end="url(#arw-ch13-fig1)"/>
+<text class="dg-edge-label" x="231" y="302" text-anchor="middle">subtasks</text>
+<path class="dg-edge" d="M430,352 L470,352" marker-end="url(#arw-ch13-fig1)"/>
+<text class="dg-edge-label" x="450" y="346" text-anchor="middle">通过</text>
+<path class="dg-edge" d="M470,352 L450,352 L450,452 L430,452" marker-end="url(#arw-ch13-fig1)"/>
+<text class="dg-edge-label" x="450" y="396" text-anchor="middle">isSimple</text>
+<path class="dg-edge" d="M675,382 L675,422" marker-end="url(#arw-ch13-fig1)"/>
+<text class="dg-edge-label" x="681" y="402" text-anchor="middle">其余</text>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="22" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="46">POST /v1/tasks → SubmitTask</text>
+<text class="dg-node-text" x="32" y="64">鉴权 + 会话归属 + 上限</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="470" y="22" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="482" y="46">override switch</text>
+<text class="dg-node-text" x="482" y="64">supervisor / simple / 默认</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="470" y="122" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="482" y="146">OrchestratorWorkflow</text>
+<text class="dg-node-text" x="482" y="164">四道早路由 → 命中即 return</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="122" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="146">DecomposeTaskActivity</text>
+<text class="dg-node-text" x="32" y="164">超时 60 秒 × 3 次</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="222" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="246">POST /agent/decompose</text>
+<text class="dg-node-text" x="32" y="264">{query, context, tools}</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="322" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="346">预算预检 + 审批门</text>
+<text class="dg-node-text" x="32" y="364">剩余额 ÷ 子任务数，硬上限默认关</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="470" y="322" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="482" y="346">判据：needsTools / 形状简单</text>
+<text class="dg-node-text" x="482" y="364">isSimple 才走单 agent</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="422" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="446">SimpleTaskWorkflow</text>
+<text class="dg-node-text" x="32" y="464">只传第一个子任务</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="470" y="422" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="482" y="446">DAGWorkflow</text>
+<text class="dg-node-text" x="482" y="464">计划整个交出去</text>
+</g>
+</svg></figure>
+<p>图 1 的读法是找 <code>return</code>：从右下角的提交开始，任何一道早路由命中就直接起子 workflow，后面的分解、预算、判据一行都不跑；没命中才一路往下，最后在第五条线上分成两支。跨服务只有一处——计划由 Python 产出，Go 侧拿到就当成事实，结构上不再校验一次。</p>
+<figure class="dg-fig" id="ch13-fig2">
+<figcaption>图 2 路由分支与状态落点：门要么提前返回，要么落到两条出口之一</figcaption>
+<svg class="dg" viewBox="0 0 900 304" role="img" aria-label="图 2 路由分支与状态落点：门要么提前返回，要么落到两条出口之一" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch13-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="92"/><text x="10" y="14.0">① 四道早路由 · 命中即 return，一道都不往下走</text></g>
+<g class="dg-lane"><rect x="0" y="100" width="900" height="92"/><text x="10" y="114.0">② 计划到手后 · 预算只警告、审批先等人、判据看形状</text></g>
+<g class="dg-lane"><rect x="0" y="200" width="900" height="92"/><text x="10" y="214.0">③ 两条出口，以及三类状态各自的落点</text></g>
+<path class="dg-edge" d="M290,52 L315,52" marker-end="url(#arw-ch13-fig2)"/>
+<path class="dg-edge" d="M585,52 L610,52" marker-end="url(#arw-ch13-fig2)"/>
+<path class="dg-edge" d="M745,82 L745,122" marker-end="url(#arw-ch13-fig2)"/>
+<text class="dg-edge-label" x="751" y="102" text-anchor="middle">闸门全空</text>
+<path class="dg-edge" d="M610,152 L585,152" marker-end="url(#arw-ch13-fig2)"/>
+<path class="dg-edge" d="M315,152 L290,152" marker-end="url(#arw-ch13-fig2)"/>
+<path class="dg-edge" d="M155,182 L155,222" marker-end="url(#arw-ch13-fig2)"/>
+<text class="dg-edge-label" x="161" y="202" text-anchor="middle">isSimple</text>
+<path class="dg-edge" d="M290,152 L302.5,152 L302.5,252 L315,252" marker-end="url(#arw-ch13-fig2)"/>
+<text class="dg-edge-label" x="302.5" y="196" text-anchor="middle">其余</text>
+<path class="dg-edge dashed" d="M585,252 L610,252" marker-end="url(#arw-ch13-fig2)"/>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="22" width="270" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="46">模板早路由</text>
+<text class="dg-node-text" x="32" y="64">DisableAI 时硬失败</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="315" y="22" width="270" height="60" rx="6"/>
+<text class="dg-node-text" x="327" y="46">跳过综合</text>
+<text class="dg-node-text" x="327" y="64">一次分解都不做</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="610" y="22" width="270" height="60" rx="6"/>
+<text class="dg-node-text" x="622" y="46">swarm / research</text>
+<text class="dg-node-text" x="622" y="64">转发信号 / 45 分钟</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="610" y="122" width="270" height="60" rx="6"/>
+<text class="dg-node-text" x="622" y="146">预算</text>
+<text class="dg-node-text" x="622" y="164">剩余额 ÷ n，只背压</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="315" y="122" width="270" height="60" rx="6"/>
+<text class="dg-node-text" x="327" y="146">审批门</text>
+<text class="dg-node-text" x="327" y="164">先批后派，超时拒绝</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="122" width="270" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="146">判据 + 白名单</text>
+<text class="dg-node-text" x="32" y="164">策略名只是建议</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="222" width="270" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="246">SimpleTaskWorkflow</text>
+<text class="dg-node-text" x="32" y="264">只传第一个子任务</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="315" y="222" width="270" height="60" rx="6"/>
+<text class="dg-node-text" x="327" y="246">DAGWorkflow</text>
+<text class="dg-node-text" x="327" y="264">计划整个交出去</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="610" y="222" width="270" height="60" rx="6"/>
+<text class="dg-node-text" x="622" y="246">计划 / 预算 → 历史</text>
+<text class="dg-node-text" x="622" y="264">额度计数 → 进程内存</text>
+</g>
+</svg></figure>
+<p>图 2 把「门」和「落点」对在一起看：四道早路由是提前返回，不是权重；判据只有两个出口，没有第三档；三类状态分别落在事件历史、进程内存、Postgres 流水，进程重启后只剩两类还在。</p>
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+<div class="steps">
+<div class="step">
+  <h3>Step 1 · 入口：一个函数替整条链定方向</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:22">在 Zed 打开 · orchestrator_router.go:22（OrchestratorWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:22</span>
+  <ul><li>盯紧：这个函数不跑 agent，只按顺序做四件事——早路由、分解、预算预检、按名字分派；任何一道门命中就 return，后面的代码一行都不执行。</li><li>盯紧：所有判定最后都并进同一次 workflow 的输入，子 workflow 拿到的是算好的结论，不会自己再判一遍；想知道「为什么走了这条路」，答案全在这一个函数的 return 点上。</li></ul>
+  <p class="flow">跨层字段：TaskInput{Query,Mode,Context,SessionID} → 四道早路由 → 子 workflow 输入（Context 内层原样透传）</p>
+  <p class="skip">本文件可略过：开头的 package 与 import 段。</p>
+</div>
+<div class="step">
+  <h3>Step 2 · 模板门：全链唯一能反悔的一段</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:226">在 Zed 打开 · orchestrator_router.go:226（OrchestratorWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:226</span>
+  <ul><li>盯紧：命中模板时一次模型规划都不做，直接起 TemplateWorkflow；模板失败且允许回落时，控制权交还给后面几道门——这是唯一会撤销自己的路由，别的门出去就不回头。</li><li>盯紧：DisableAI 打开时，模板没命中是硬失败而不是回落；同一个分支两种结局，只差一个配置开关，读的时候要把两条出口都看到。</li></ul>
+  <p class="flow">跨层字段：context 里的模板解析结果 + 内容哈希 → 模板查找 → TemplateWorkflow / 回落继续往下</p>
+  <p class="skip">本文件可略过：模板参数的拼装那一小段。</p>
+</div>
+<div class="step">
+  <h3>Step 3 · 形状判据：只看分数一定误判</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1054">在 Zed 打开 · orchestrator_router.go:1054（OrchestratorWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1054</span>
+  <ul><li>盯紧：判「简单」要看四样：工具、依赖、produces/consumes、工具参数，任一样存在就算需要工具；带搜索的单步任务因此被推到 DAG 的 pattern 路径，工具白名单才生效。</li><li>盯紧：role 是唯一的豁免——role 自带白名单，所以有 role 时不看形状；改这里之前先想清楚谁在替白名单兜底，否则「有搜索工具却答不出现价」这类投诉会回来。</li></ul>
+  <p class="flow">跨层字段：subtasks 里的 tools / depends_on / produces → needsTools、simpleByShape → isSimple</p>
+  <p class="skip">本文件可略过：复杂度分数是怎么算的，那是 Python 侧的事，Go 只读一个数。</p>
+</div>
+<div class="step">
+  <h3>Step 4 · 预算预检：数字是分派前现算的</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:936">在 Zed 打开 · orchestrator_router.go:936（OrchestratorWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:936</span>
+  <ul><li>盯紧：这一段唯一写回 context 的是 agentMax——剩余额度 ÷ 子任务数，再被环境变量、请求 context、剩余配额三道依次夹紧；它约束的是单次模型调用，不是这个 agent 的累计额度。</li><li>盯紧：预检排在审批与判据之前，因为它要给下游定预算；而它自己必须排在分解之后，除数（子任务数）只有计划出来才有。写进历史后这个数就固定，重放不重算。</li></ul>
+  <p class="flow">跨层字段：剩余额度 → agentMax = 剩余 ÷ n → Context[budget_agent_max] → patterns 层单次调用上限</p>
+  <p class="skip">本文件可略过：预检顺手发给前端的那条事件。</p>
+</div>
+<div class="step">
+  <h3>Step 5 · 审批门：人卡在分派之前</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1021">在 Zed 打开 · orchestrator_router.go:1021（OrchestratorWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1021</span>
+  <ul><li>盯紧：审批粒度是整份计划，不是单次工具调用；没过审批，一个 activity 都跑不出去，所以前面的 token 不会白花。</li><li>盯紧：等待发生在 workflow 里：发请求、用选择器等信号或定时器，等到的结果进事件历史，重放不会第二次打扰人；超时按拒绝处理，不会一直挂着。</li></ul>
+  <p class="flow">跨层字段：审批策略判定 → 请求并等待 → 信号 / 定时器 → 通过或拒绝（写进历史）</p>
+  <p class="skip">本文件可略过：审批请求体的字段拼装。</p>
+</div>
+<div class="step">
+  <h3>Step 6 · 两条分支：没有第三档</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1242">在 Zed 打开 · orchestrator_router.go:1242（OrchestratorWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1242</span>
+  <ul><li>盯紧：switch 只有两条：isSimple 且非点对点走 SimpleTaskWorkflow，其余全部走 DAG；书里「子任务多于五个就上团队模式」在本仓没有对应分支。</li><li>盯紧：团队模式只能由提交时的 mode 或 labels 显式点名，自动路由永远不会选中它——所以「六步以上自动升级」是错觉，默认结果是 DAG 扇出。</li></ul>
+  <p class="flow">跨层字段：isSimple + forceP2P → SimpleTaskWorkflow（只传第一个子任务）/ DAGWorkflow（携带算好的计划）</p>
+  <p class="skip">本文件可略过：分支里重复取上游 workflow ID 的那两行。</p>
+</div>
+<div class="step">
+  <h3>Step 7 · 白名单：不认识就当这一层没接住</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1516">在 Zed 打开 · orchestrator_router.go:1516（routeStrategyWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1516</span>
+  <ul><li>盯紧：策略名到 workflow 的翻译全仓只此一处：没命中返回「没接住」而不是报错，调用方继续走默认路由，五个调用点因此只判一个布尔。</li><li>盯紧：白名单之外的名字会被丢弃，任务照常走默认路由——代价是没人知道模型提过什么；新增策略只改这里，但记得注册表也要跟着加。</li></ul>
+  <p class="flow">跨层字段：cognitive_strategy（模型建议）→ 白名单 switch → 命中起子 workflow / 未命中继续默认</p>
+  <p class="skip">本文件可略过：五个策略各自的构造参数。</p>
+</div>
+<div class="step">
+  <h3>Step 8 · 选择器：随机与查库全关在活动里</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/agent_selection.go:36">在 Zed 打开 · agent_selection.go:36（SelectAgentForTask）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/agent_selection.go:36</span>
+  <ul><li>盯紧：查历史表现与掷骰子决定探索都放在两次活动里，workflow 只消费一个确定结果——workflow 里出现随机数或数据库查询，重放就会分叉。</li><li>盯紧：三条失败路径（闸门没开、查询失败、打分失败）一律回落默认 agent，任务不会因为「选不出人」中断；候选池现在只有一个名字，所以它等价于默认 agent。</li></ul>
+  <p class="flow">跨层字段：候选名单 → 历史成功率 / 平均耗时（活动）→ ε-greedy → agent 名字进子任务输入</p>
+  <p class="skip">本文件可略过：性能查询里按时间窗聚合的那段 SQL。</p>
+</div>
+<div class="step">
+  <h3>Step 9 · 注册表：名字到实现的唯一一张表</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/registry/registry.go:59">在 Zed 打开 · registry.go:59（RegisterWorkflows）</a>
+<span class="copy-path">go/orchestrator/internal/registry/registry.go:59</span>
+  <ul><li>盯紧：路由层起子 workflow 传的是函数值，Temporal 用函数名折回来查这张表；注册漏一个不会在编译期报错，只在运行到那一行时抛「类型未注册」，而路由日志看起来一切正常。</li><li>盯紧：核心与策略无条件注册，流式与 swarm 按配置开；新增一种策略要同时改分解枚举、路由白名单、这张表三处。</li></ul>
+  <p class="flow">跨层字段：Go 函数值 → 函数名 → 注册表条目 → Temporal 服务端按名解析</p>
+  <p class="skip">本文件可略过：文件末尾几十个活动的常量注册。</p>
+</div>
+<div class="step">
+  <h3>Step 10 · 账本：计数在内存，流水在库</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/main.go:813">在 Zed 打开 · main.go:813（main）</a>
+<span class="copy-path">go/orchestrator/main.go:813</span>
+  <ul><li>盯紧：队列数决定 worker 数，每个 worker 各自新建一份预算活动，四个队列就是四份互不相见的计数；多副本部署更是各算各的，同一份额度被放大好几倍。</li><li>盯紧：计数在进程内存、流水写库，两者从不互相校正：重启归零，长任务能反复透支。这也是照抄到多副本会直接失效的原因。</li></ul>
+  <p class="flow">跨层字段：配置里的队列清单 → 每队列一次注册 → 每个 worker 一份账本 → 内存计数 + Postgres 流水</p>
+  <p class="skip">本文件可略过：连 Temporal、起 gRPC 与 HTTP 的装配段。</p>
+</div>
+</div>
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH13][★核心]</code> / <code>[CH13][!避坑]</code> / <code>[CH13][→下一站]</code> 可一键串起全章批注。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">编排层在业界只有三条硬约定：判据必须能复述成代码（分数加形状，缺一不可）、名字到实现的翻译必须有唯一一张表（未命中要交回调用方而不是抛错）、等待必须发生在调度层而不是执行层。下面这 98 行把三条各写一遍，再挂上预算预检与 agent 选择，每段都能对着源码找缺口：Shannon 在同一层多叠了四段早路由、三道预算夹紧和一版本闸门。</p>
+
+<details class="code-box"><summary><span class="code-lang">Go</span><span class="code-title">最小可运行骨架 · 形状判据 / 策略白名单 / 背压延迟 / 活动内选择</span><span class="code-meta">98 行 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span></div><pre><code class="lang-go"><span class="tok-com">// 最小骨架：一次提交进来凭什么落到某个子 workflow 上。约定三条：</span>
+<span class="tok-com">// 简单靠形状不靠分数、策略名走白名单、等待只在 workflow 侧发生。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;sync&quot;</span>
+	<span class="tok-str">&quot;time&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-com">// Step 是一步计划；工具、依赖、产出三样决定它能不能被「单 agent 直接答」。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Step</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">Tool</span>     <span class="tok-type">string</span>
+	<span class="tok-type">Needs</span>    <span class="tok-op">[]</span><span class="tok-type">string</span>
+	<span class="tok-type">Produces</span> <span class="tok-op">[]</span><span class="tok-type">string</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Plan</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">Steps</span> <span class="tok-op">[]</span><span class="tok-type">Step</span>
+	<span class="tok-type">Score</span> <span class="tok-type">float64</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// needsTools 是判据的另一半：有工具、有依赖、有产出，任一存在就不算简单。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">p</span> <span class="tok-type">Plan</span><span class="tok-op">)</span> <span class="tok-fn">needsTools</span><span class="tok-op">()</span> <span class="tok-type">bool</span> <span class="tok-op">{</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">s</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-type">Steps</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">Tool</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">||</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">Needs</span><span class="tok-op">)</span> <span class="tok-op">&gt;</span> <span class="tok-num">0</span> <span class="tok-op">||</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">Produces</span><span class="tok-op">)</span> <span class="tok-op">&gt;</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-kw">true</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">false</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// simple 把两半合成一处：分数低只是必要条件，形状干净才够格。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">p</span> <span class="tok-type">Plan</span><span class="tok-op">)</span> <span class="tok-fn">simple</span><span class="tok-op">(</span><span class="tok-var">threshold</span> <span class="tok-type">float64</span><span class="tok-op">)</span> <span class="tok-type">bool</span> <span class="tok-op">{</span>
+	<span class="tok-kw">return</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-type">Score</span> <span class="tok-op">&lt;</span> <span class="tok-var">threshold</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-type">Steps</span><span class="tok-op">)</span> <span class="tok-op">&lt;=</span> <span class="tok-num">1</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-op">!</span><span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-fn">needsTools</span><span class="tok-op">()</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// strategy 用两个返回值写死契约：handled=false 表示这一层没接住，调用方继续往下走。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">strategy</span><span class="tok-op">(</span><span class="tok-var">name</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">bool</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">switch</span> <span class="tok-var">name</span> <span class="tok-op">{</span>
+	<span class="tok-kw">case</span> <span class="tok-str">&quot;react&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;exploratory&quot;</span><span class="tok-op">:</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;dag&quot;</span><span class="tok-op">,</span> <span class="tok-kw">true</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-kw">false</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Ledger 是计数账本。进程内计数只对单副本成立，多副本要换成共享存储的原子更新。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Ledger</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">mu</span>    <span class="tok-var">sync</span><span class="tok-op">.</span><span class="tok-type">Mutex</span>
+	<span class="tok-var">spent</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int</span>
+	<span class="tok-var">limit</span> <span class="tok-type">int</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// preflight 只问「还能不能继续」并按压力给延迟，不扣额度；扣账在真正执行那次活动里。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">l</span> <span class="tok-op">*</span><span class="tok-type">Ledger</span><span class="tok-op">)</span> <span class="tok-fn">preflight</span><span class="tok-op">(</span><span class="tok-var">user</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Duration</span><span class="tok-op">,</span> <span class="tok-type">bool</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-kw">switch</span> <span class="tok-var">used</span> <span class="tok-op">:=</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-var">spent</span><span class="tok-op">[</span><span class="tok-var">user</span><span class="tok-op">];</span> <span class="tok-op">{</span>
+	<span class="tok-kw">case</span> <span class="tok-var">used</span> <span class="tok-op">&gt;=</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-var">limit</span><span class="tok-op">:</span>
+		<span class="tok-kw">return</span> <span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-kw">false</span>
+	<span class="tok-kw">case</span> <span class="tok-var">used</span><span class="tok-op">*</span><span class="tok-num">5</span> <span class="tok-op">&gt;=</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-var">limit</span><span class="tok-op">*</span><span class="tok-num">4</span><span class="tok-op">:</span> <span class="tok-com">// 压力过 0.8：返回延迟，由 workflow 睡，不在活动里睡</span>
+		<span class="tok-kw">return</span> <span class="tok-num">2</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Second</span><span class="tok-op">,</span> <span class="tok-kw">true</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-kw">true</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// pickAgent 是活动侧的活：查历史、掷骰子都在这里做完，workflow 只收一个确定结果。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">pickAgent</span><span class="tok-op">(</span><span class="tok-var">rnd</span> <span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-fn">float64</span><span class="tok-op">,</span> <span class="tok-var">perf</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">float64</span><span class="tok-op">,</span> <span class="tok-var">def</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-type">string</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-fn">rnd</span><span class="tok-op">()</span> <span class="tok-op">&lt;</span> <span class="tok-num">0.1</span> <span class="tok-op">{</span> <span class="tok-com">// ε-greedy：一成机会探索；骨架里用默认 agent 代表探索结果</span>
+		<span class="tok-kw">return</span> <span class="tok-var">def</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">best</span><span class="tok-op">,</span> <span class="tok-var">score</span> <span class="tok-op">:=</span> <span class="tok-var">def</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1.0</span>
+	<span class="tok-kw">for</span> <span class="tok-var">name</span><span class="tok-op">,</span> <span class="tok-var">s</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">perf</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">s</span> <span class="tok-op">&gt;</span> <span class="tok-var">score</span> <span class="tok-op">{</span>
+			<span class="tok-var">best</span><span class="tok-op">,</span> <span class="tok-var">score</span> <span class="tok-op">=</span> <span class="tok-var">name</span><span class="tok-op">,</span> <span class="tok-var">s</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">best</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">withTool</span> <span class="tok-op">:=</span> <span class="tok-type">Plan</span><span class="tok-op">{</span><span class="tok-type">Score</span><span class="tok-op">:</span> <span class="tok-num">0.2</span><span class="tok-op">,</span> <span class="tok-type">Steps</span><span class="tok-op">:</span> <span class="tok-op">[]</span><span class="tok-type">Step</span><span class="tok-op">{{</span><span class="tok-type">Tool</span><span class="tok-op">:</span> <span class="tok-str">&quot;web_search&quot;</span><span class="tok-op">}}}</span>
+	<span class="tok-var">plain</span> <span class="tok-op">:=</span> <span class="tok-type">Plan</span><span class="tok-op">{</span><span class="tok-type">Score</span><span class="tok-op">:</span> <span class="tok-num">0.2</span><span class="tok-op">,</span> <span class="tok-type">Steps</span><span class="tok-op">:</span> <span class="tok-op">[]</span><span class="tok-type">Step</span><span class="tok-op">{{}}}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">withTool</span><span class="tok-op">.</span><span class="tok-fn">simple</span><span class="tok-op">(</span><span class="tok-num">0.3</span><span class="tok-op">)</span> <span class="tok-op">||</span> <span class="tok-op">!</span><span class="tok-var">plain</span><span class="tok-op">.</span><span class="tok-fn">simple</span><span class="tok-op">(</span><span class="tok-num">0.3</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;带工具的必须走 DAG，干净的单步才走 simple&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">handled</span> <span class="tok-op">:=</span> <span class="tok-fn">strategy</span><span class="tok-op">(</span><span class="tok-str">&quot;made_up&quot;</span><span class="tok-op">);</span> <span class="tok-var">handled</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;白名单外的策略名必须交回调用方&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">l</span> <span class="tok-op">:=</span> <span class="tok-op">&amp;</span><span class="tok-type">Ledger</span><span class="tok-op">{</span><span class="tok-var">spent</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int</span><span class="tok-op">{</span><span class="tok-str">&quot;u1&quot;</span><span class="tok-op">:</span> <span class="tok-num">90</span><span class="tok-op">},</span> <span class="tok-var">limit</span><span class="tok-op">:</span> <span class="tok-num">100</span><span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">d</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-fn">preflight</span><span class="tok-op">(</span><span class="tok-str">&quot;u1&quot;</span><span class="tok-op">);</span> <span class="tok-op">!</span><span class="tok-var">ok</span> <span class="tok-op">||</span> <span class="tok-var">d</span> <span class="tok-op">==</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;压力过阈值应给出延迟，而不是直接拒绝&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">got</span> <span class="tok-op">:=</span> <span class="tok-fn">pickAgent</span><span class="tok-op">(</span><span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-fn">float64</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-num">0.5</span> <span class="tok-op">},</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">float64</span><span class="tok-op">{</span><span class="tok-str">&quot;a&quot;</span><span class="tok-op">:</span> <span class="tok-num">0.6</span><span class="tok-op">,</span> <span class="tok-str">&quot;b&quot;</span><span class="tok-op">:</span> <span class="tok-num">0.9</span><span class="tok-op">},</span> <span class="tok-str">&quot;a&quot;</span><span class="tok-op">);</span> <span class="tok-var">got</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;b&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;利用阶段应选历史表现最好的 agent&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-str">&quot;四项自检通过：形状判据 / 策略白名单 / 背压延迟 / 选择器&quot;</span><span class="tok-op">)</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+
+<p>骨架里四个函数对应四处缺口。<code>simple</code> 把「分数低」和「形状干净」写进同一个表达式，任何一处不满足就不走单 agent 路径——这是后面所有分支的前提，判据散在调用点就一定会有人只查一半。<code>strategy</code> 的第二个返回值是关键：<code>handled=false</code> 表示这张表不认识这个名字，调用方继续往下走，而不是让整个任务失败；新增一条策略只改这个 switch。<code>preflight</code> 只算延迟不睡觉，睡眠留给调用它的 workflow，注释里那句「扣账在真正执行那次活动里」是这一层最重要的一句话。<code>pickAgent</code> 收进来的是随机源和历史表现，函数本身不做 IO——把随机数写进 workflow 代码，重放就会分叉。<code>main</code> 用四个断言把这四点各验一次，改坏任何一条都会 panic。</p>
+
+<div class="tw"><table>
+<thead><tr><th>能力</th><th>最小骨架</th><th>Shannon 补齐了什么</th></tr></thead>
+<tbody>
+<tr><td>简单任务的判据</td><td><code>simple</code> 一个表达式：分数过阈值、步数不超过 1、且没有任何工具与依赖</td><td>在同样两半之上再叠 role 豁免与 forceP2P 开关，判据全部在 route switch 之前算完，分支里不再二次判断</td></tr>
+<tr><td>分解前的早路由</td><td>没有，骨架直接从计划开始</td><td>模板、跳过合成、强制 swarm、强制 research 共四段，在分解之前各自抢先返回，其中模板那段还允许自己撤销</td></tr>
+<tr><td>策略名翻译</td><td><code>strategy</code> 返回「落点 + 是否接住」，未命中把控制权交回</td><td>五个调用点统一只判接住与否；未命中留一行 Warn 后继续默认路由，任务不失败——模型编出来的名字被静默丢弃</td></tr>
+<tr><td>预算预检</td><td>拒绝与压力分开：超额返回 false，过阈值返回延迟由调用方睡</td><td>三道夹紧（环境变量、请求 context 与配额），预检之后还有 provider 限流的第二次睡眠；拒绝分支只在硬上限为真时才可能发生</td></tr>
+<tr><td>按表现选 agent</td><td>纯函数，随机源与历史数据由调用方传入</td><td>查库与掷骰子拆成两次活动，老历史走版本闸门直接返回默认，三条失败路径一律回落默认</td></tr>
+<tr><td>跨进程的函数身份</td><td>没有，函数直接调用，不存在名字问题</td><td>一份注册清单把名字钉成契约；worker 按队列起、每个都完整注册同一套，于是预算账本也跟着有了份数问题</td></tr>
+</tbody></table></div>
+
+<h2>④ 核心工程避坑亮点与防学歪提醒</h2>
+<p class="mod-lede">五个亮点有一个共同点：它们防的都是「本地跑得好好的、上线或并发一高才炸」的那一类——症状离原因很远，抛错反倒好查。</p>
+
+<div class="trap">
+<h3>亮点一：把「简单」判成形状干净，而不是分数低</h3>
+<p>平时自己写路由，最省事的判据就是一个复杂度分数：低于阈值就走单 agent 直接答。问题是分数衡量的是「这题要不要多想」，不衡量「这题要不要调工具」。带搜索的单步任务分数一样很低，一旦被丢进单 agent 路径，工具白名单不会被加载，模型手里没有可调的东西，只能凭记忆编一个现价。Shannon 在分数之外再查一遍计划形状：任一步带工具、带依赖、带 produces/consumes、或带工具参数，都算「需要工具」，于是这类任务落到 DAG 的 pattern 分支，工具才真正可用。role 是唯一豁免，因为 role 自带白名单。避开的是最难查的一类投诉——任务状态写着 success，答案却是编的。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1054">在 Zed 打开 · orchestrator_router.go:1054（needsTools）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1054</span>
+</div>
+
+<div class="trap">
+<h3>亮点二：审批卡在分派之前，等待发生在 workflow 里</h3>
+<p>审批最自然的写法是挂在工具调用之前，或者做成执行器里的一次轮询：任务先跑起来，跑到要花钱那一步再停下来等人。代价是一半 token 已经花掉，任务状态停在「运行中」，等人点完，前面那些活动的结果也未必还用得上；如果等待写在活动里，重放时还会再打扰人一次。Shannon 把审批放在分派之前：先算策略决定要不要审，发请求后用选择器等信号或定时器，超时按拒绝处理。等待在 workflow 内部，结果进事件历史，重放不会第二次问人。粒度也随之明确——审的是整份计划，不是某一次工具调用，所以一个 activity 都还没发出去。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1021">在 Zed 打开 · orchestrator_router.go:1021（审批门）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1021</span>
+</div>
+
+<div class="trap">
+<h3>亮点三：背压用定时器睡，不在活动里睡</h3>
+<p>背压最常见的写法是在调用前 <code>time.Sleep</code> 一下，逻辑没错，位置错了：活动里睡会一直占着这个 activity 槽位，并发一上来槽位全被睡眠占满，队列吞吐掉到零，监控上看就像服务挂了。Shannon 让活动只算延迟：查压力、返回建议毫秒数，睡眠交给 workflow 的定时器——这段时间 worker 可以去跑别的任务，等待时长还进了事件历史。取消也处理了，睡眠被取消立刻返回错误，不会傻等满。这就是「等」属于调度层而不属于执行层的原因：睡眠不消耗资源，占着槽位睡才是消耗。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/middleware_budget.go:73">在 Zed 打开 · middleware_budget.go:73（BudgetPreflight）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/middleware_budget.go:73</span>
+</div>
+
+<div class="trap">
+<h3>亮点四：加一次活动调用，先过版本闸门</h3>
+<p>给已经在跑的任务加一次活动调用，是路由层最容易翻车的一处改动：老任务的历史里没有这次调用，重放到那里找不到对应事件，直接非确定错误，任务卡死；而且只有老任务中招，测试环境永远复现不出来。Shannon 先过闸门：历史里没有这段决策的，直接返回默认 agent，一次活动都不发。选择器另外三条失败路径——闸门未开、查询失败、打分失败——也一律回落默认，选不出人不是让任务失败的理由。这条闸门保护的是命令序列而不是数值：调探索率不会破坏重放，因为选择结果已经落在历史里；它真正的价值是让「上线新决策逻辑」不用停掉在跑的任务。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/agent_selection.go:53">在 Zed 打开 · agent_selection.go:53（SelectAgentForTask）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/agent_selection.go:53</span>
+</div>
+
+<div class="trap">
+<h3>亮点五：注册的是函数本身，别包一层</h3>
+<p>注册时最容易顺手加一层：日志装饰器、泛型包装、或者用闭包包一下再交出去，本地跑得好好的。Temporal 靠类型名把历史里的调用折回来查表，包一层名字就变了——新起的实例能跑，重放时对不上，报出来的只有一句「unknown workflow type」。Shannon 注册的就是函数本身，名字与实现一一对应；要加横切逻辑就放进活动里，别动函数身份。同理，子 workflow 能被路由层按函数值启动，也完全依赖这张表里确实有它。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/registry/registry.go:96">在 Zed 打开 · registry.go:96（RegisterWorkflows）</a>
+<span class="copy-path">go/orchestrator/internal/registry/registry.go:96</span>
+</div>
+
+<h3>如果照抄会踩的架构坑</h3>
+<div class="trap">
+<h3>预算账本是「内存计数 + 库里的流水」，多副本会直接失效</h3>
+<p>这段怎么妥协的：累计额度放在进程内存，只有用量流水写库，两者从不互相校正；而进程启动时每个队列各调一次注册，等于每个 worker 各拿一份自己的账本。单进程单队列时这个选择是合理的，省掉了每次预检一次数据库往返。照抄会出什么问题：N 个副本各算各的，同一用户的额度被放大 N 倍，配额形同虚设；进程重启计数归零，长任务能反复透支。标准做法是把账本放进共享存储，用带条件的原子更新（或 Redis 计数器），预检与扣账走同一次操作，本地只留缓存。一句话判断：花掉就回不来的资源，计数必须与消费方同生命周期，放进进程等于把配额交给了重启。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/main.go:813">在 Zed 打开 · main.go:813（main）</a>
+<span class="copy-path">go/orchestrator/main.go:813</span>
+</div>
+
+<nav class="bottomnav">
+<a href="ch12.html">← 第 12 章</a>
+<a href="index.html">目录</a>
+<a href="ch14.html">第 14 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 13 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

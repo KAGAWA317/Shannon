@@ -1,3 +1,10 @@
+# ══════════════════════════════════════════════════════════════════
+# [CH11][导读] 这是反思的唯一配置文件：一个开关、一个重试上限、一个阈值、一份 criteria 列表、一个超时，五项都在 workflows.reflection 下面。
+#   1. 角色：给 GetWorkflowConfig 读的 yaml 段；只有 DAG 策略真正消费它，其余四个 strategy 硬编码自己的值。
+#   2. 必看：enabled 的默认值（false）、max_retries=2 与 react 里写死的 1 的冲突、timeout_ms=5000 与各调用点 30000 的冲突。
+#   3. 可跳过：文件里其余段落（execution_modes、session、synthesis 等）与本章无关。
+#   4. 上下游：compose 用 CONFIG_PATH=/app/config/features.yaml 挂进来 → activities.GetWorkflowConfig → strategies/dag.go。
+# ══════════════════════════════════════════════════════════════════
 # Shannon Platform - Feature Configuration
 # Shannon 平台 - 功能配置
 # GitHub: https://github.com/Kocoro-lab/Shannon
@@ -68,6 +75,13 @@ orchestration:
 # Workflow enhancements
 # Workflow 增强项
 workflows:
+  # ══════════════════════════════════════════════════════════════════
+  # [CH11][!坑点] 这份配置是个半残开关：enabled 默认 false，但只有 DAG 读它；react / research / exploratory / scientific 四处的 ReflectionConfig 都硬编码 Enabled: true，改 yaml 对它们零影响。
+  #   1. 触发条件：运维在 features.yaml 里把 reflection 关掉，期望省下重写开销；实际只有 DAG 停，另外四条链路照跑。
+  #   2. 静默后果：没有报错也没有告警，账单上的重写开销只降了一部分；反过来说，想开反思也不用改 yaml——它们一直是开的。
+  #   3. 另一层不一致：max_retries 写 2，但 react 传 1、research 传 2、exploratory 传 2、scientific 传 2，代码兜底又是 2；timeout_ms 写 5000，四个调用点全传 30000。同一份配置里有五个数在互相打架。
+  #   4. 生产规避：要么让所有 strategy 都从 WorkflowConfig 取值（改一行 import 的事），要么把这个 yaml 段删掉，别留一个看起来能改、实际只对五分之一路径生效的开关。
+  # ══════════════════════════════════════════════════════════════════
   reflection:
     enabled: false  # Default OFF - opt-in feature for self-evaluation 注：默认关闭 —— 需主动开启的自评功能
     max_retries: 2  # Maximum retry attempts after reflection 注：反思之后的最大重试次数

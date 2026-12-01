@@ -1,0 +1,384 @@
+<section class="iv-domain" id="dom-d">
+<h2>D · 上下文工程与记忆架构</h2>
+<p class="iv-domain-lede">这一域全是「上下文怎么进来、记忆存在哪」的问题：压缩请求的字段两端口径不一致，综合时按字符切证据，长期记忆散在三套存储里互相不认，会话历史整份覆盖写。四张卡都能在现场讲成「我知道这里会丢数据，也知道怎么补」。</p>
+
+<article class="iv-card" id="d1">
+<h3><span class="iv-idx">D1</span>压缩请求的目标 token 数在两端含义不同，越界 422 还被当成功<span class="iv-badge hot">面试必考</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>simple、react、research 三条策略每轮开始前都估一次历史长度，估算值超过模型窗口 75% 就调 CompressAndStoreContext，请 llm-service 把早期对话压成一段摘要。目标大小在 Go 侧这样算：GetModelWindowSize(modelTier) 乘 0.375。small 档 8000 乘完 3000，medium 档 32000 乘完 12000，large 档 128000 乘完 48000，xlarge 乘完 75000。这个数字原样写进请求体的 target_tokens 字段发出去。</p>
+<p>Python 侧接收它的模型在 api/context.py 里，target_tokens 定义成 Field(default=400, ge=64, le=2000)，在那边它的意思是「这次让模型最多生成多少 token」。3000 到 75000 全部越界，FastAPI 在进函数体之前就返回 422，压缩逻辑一行都没跑。</p>
+<p>更麻烦的是 Go 侧的处理。activities/context_compress.go 只把网络层错误当 error；resp.StatusCode 不在 2xx 区间时，它把状态码拼成 status_422 塞进结果的 Error 字段，函数返回的 error 仍然是 nil。Temporal 因此认定这次 activity 成功、不重试，workflow 看到 Summary 是空字符串，就把压缩当成「没什么可压」，继续往下跑。就算把上限改对，Python 那边也只有 messages[-20:] 会进摘要，更早的历史模型根本看不到。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/context.py:30">在 Zed 核对 · context.py:30</a>
+<span class="copy-path">python/llm-service/llm_service/api/context.py:30</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/context_compress.go:128">在 Zed 核对 · context_compress.go:128</a>
+<span class="copy-path">go/orchestrator/internal/activities/context_compress.go:128</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk">用户看到的现象是会话越长越容易崩：问到第四十轮，界面报「上下文长度超限」，或者干脆一直转圈没有回复，因为历史既没被摘要替换、也没被裁掉。运维这边只有一行 Warn 和 CompressionEvents.failed 计数器在涨，没人给它挂告警，谁也不知道这道保险丝从上线起就没真正熔断过——它只是把熔断信号丢掉了。http.Client 的 8 秒超时还短于一次普通摘要生成，参数就算改对了，慢一点的模型也会被客户端掐断，同样落进 status 分支。</div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>target_tokens 在 Go 侧和 Python 侧各是什么含义？为什么不拆成两个字段？</li><li>非 2xx 返回 nil error，Temporal 怎么知道这次压缩失败了？</li><li>8 秒超时对一次模型生成够用吗？超时之后这次压缩留下了什么？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<p>把「压缩后目标大小」和「模型输出上限」拆成两个字段，发送端按接收端的 schema 校验取值范围，接收端对越界值做钳制而不是返回 422。失败要按可重试与不可重试分类：4xx 是永久失败，要报错但不能无限重试；5xx 是可重试，交给 Temporal 的 RetryPolicy。压缩本身应该异步化，先返回，摘要后台生成好了再写回会话历史。</p>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr>
+<tr><td>字段定义</td><td>Go 传窗口乘 0.375，Python 当输出上限且限制 64 到 2000</td><td>目标大小与输出上限两个字段，各自校验</td></tr>
+<tr><td>越界处理</td><td>FastAPI 直接 422，函数体不执行</td><td>接收端钳制到合法区间并记录告警</td></tr>
+<tr><td>失败上报</td><td>状态码写进结果字段，error 返回 nil</td><td>按 4xx 与 5xx 映射可重试错误，进 Temporal 重试</td></tr>
+<tr><td>超时</td><td>8 秒，短于一次普通摘要生成</td><td>压缩异步化，或给 60 秒以上并配心跳</td></tr>
+</table></div>
+<details class="code-box"><summary>JSON · Go 实际发出去的压缩请求（target_tokens 被当成「压缩后多大」）</summary><pre><code class="lang-json">{
+  &quot;session_id&quot;: &quot;sess_4f2a&quot;,
+  &quot;messages&quot;: [
+    {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;You are a research assistant.&quot;},
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;帮我梳理这份财报的三处异常&quot;},
+    {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;我先读第一页的现金流表……&quot;}
+  ],
+  &quot;target_tokens&quot;: 3000
+}
+</code></pre></details>
+<details class="code-box"><summary>JSON · FastAPI 在路由层返回的 422（Pydantic 2.10，函数体没执行）</summary><pre><code class="lang-json">{
+  &quot;detail&quot;: [
+    {
+      &quot;type&quot;: &quot;less_than_equal&quot;,
+      &quot;loc&quot;: [&quot;body&quot;, &quot;target_tokens&quot;],
+      &quot;msg&quot;: &quot;Input should be less than or equal to 2000&quot;,
+      &quot;input&quot;: 3000,
+      &quot;ctx&quot;: {&quot;le&quot;: 2000}
+    }
+  ]
+}
+</code></pre></details>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp">
+<li>压缩这块初衷是对的，长会话确实要压，而且想复用 Python 那边的 provider 和计费。</li>
+<li>问题是两边对 target_tokens 的理解不一样，一边当压缩后的大小，一边当输出上限。</li>
+<li>Go 传 3000 起步，Python 上限 2000，所以请求在路由层就 422 了，函数体一行没跑。</li>
+<li>更糟的是 4xx 被写进结果字段、error 返回 nil，Temporal 当成功，永远不重试。</li>
+<li>我会拆成两个字段、让接收端钳制越界值，把 5xx 映射成可重试错误，压缩改成异步。</li>
+</ul>
+</div>
+</article>
+
+<article class="iv-card" id="d2">
+<h3><span class="iv-idx">D2</span>别把几十个 agent 的全文一次塞进请求，只按字符数截断<span class="iv-badge hot">面试必考</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>SynthesizeResultsLLM 收尾时要把每个成功 agent 的输出拼成一段 query 送给模型。拼的时候按字符数截：普通任务 maxPerAgentChars 是 4000，research 类放大到 30000；domain_analysis 的结果给三倍，synthesis 的结果给两倍；条数上限 maxAgents 平时是 6，research 或结果数大于 10 时直接放到 50。最坏情况就是 50 乘 30000，一百五十万字符，按四字符一 token 粗算约三十七万 token，一次塞进 /agent/query。</p>
+<p>代码里唯一的 token 统计在 synthesis.go:1591，把 promptStr 的 rune 长度除以四写进 diagLogger，只写给日志看，没有任何代码拿它做判断。真正有硬额度的只有输出侧：maxTokens 等于 10240 加 2048 乘 agent 数，comprehensive 风格再抬到 50000 的下限。</p>
+<p>被切掉的部分只补一个省略号。intermediate_synthesis.go 把每个 agent 的回答切到 10000 字符再加 &quot;...[truncated]&quot;，最终答案又被 truncation.go 里的 MaxSynthesisOutputChars 切到 10000。模型拿到手时不知道哪段是残的，也不知道哪些 agent 的证据被整个丢掉。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/synthesis.go:1338">在 Zed 核对 · synthesis.go:1338</a>
+<span class="copy-path">go/orchestrator/internal/activities/synthesis.go:1338</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/intermediate_synthesis.go:222">在 Zed 核对 · intermediate_synthesis.go:222</a>
+<span class="copy-path">go/orchestrator/internal/activities/intermediate_synthesis.go:222</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk">一个三十路 agent 的深度研究会把近百万字符塞进一次请求。要么超过模型窗口被 provider 直接拒掉，整个任务掉进 simpleSynthesis，把各 agent 的原始输出直接拼成一段返回给用户；要么被静默切到每个 agent 只剩几千字，报告里少了某一路证据，读起来却像完整结论。输出侧五万到七万的 max_tokens 让账单不可预测，一次重写就能烧掉普通任务几十倍的钱，中间没有任何预算检查拦一下。</div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>这次综合的输入到底多少 token？超窗口时是 provider 先报错还是你先拦？</li><li>为什么按字符截断，而不是先算总预算再分配？被截掉的证据模型怎么知道？</li><li>max_tokens 随 agent 数线性增长，谁保证不超过模型的输出上限？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<p>先给整次请求一个输入预算：模型窗口减去输出额度，再留一段安全边际。然后按来源分配，每路证据保底一小段，剩下的额度按相关性加权；装不下就走分层摘要，而不是把字符串切到某个长度。发送前用分词器精确计数，装不下的来源要在 prompt 里显式标注「此段被压缩」，让模型知道自己看到的是摘要而不是原文。</p>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr>
+<tr><td>输入预算</td><td>每个 agent 固定 4000 或 30000 字符，条数最多 50</td><td>先算总 token 预算，再按相关性分配给各来源</td></tr>
+<tr><td>计数方式</td><td>promptStr 长度除以四，只写日志</td><td>发送前用分词器精确计数</td></tr>
+<tr><td>装不下时</td><td>截字符串加省略号，模型不知情</td><td>分层摘要，并标注哪些来源被压缩</td></tr>
+<tr><td>输出额度</td><td>10240 加 2048 乘 agent 数，comprehensive 保底五万</td><td>与模型 max_output_tokens 取最小值</td></tr>
+</table></div>
+<details class="code-box"><summary>Go 骨架 · 按 token 预算分层裁剪：system 必留，摘要次之，最近若干轮从新往旧装，装不下的整段交给摘要</summary><pre><code class="lang-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+// countTokens 只是粗略估算，生产里换成真正的分词器；这里演示的是预算怎么分配。
+func countTokens(s string) int { return (len([]rune(s)) + 3) / 4 }
+
+type Msg struct {
+	Role    string
+	Content string
+}
+
+func cost(m Msg) int { return countTokens(m.Content) + 4 }
+
+// BuildContext 分三层装上下文：system 一定保留，摘要排第二，
+// 最近若干轮从尾部往前装，装不下的旧消息整段返回给调用方去压缩。
+func BuildContext(system, summary string, history []Msg, budget, reserve int) (kept, dropped []Msg) {
+	sys := Msg{Role: &quot;system&quot;, Content: system}
+	kept = append(kept, sys)
+	used := cost(sys)
+	if summary != &quot;&quot; {
+		s := Msg{Role: &quot;system&quot;, Content: &quot;早期对话摘要：&quot; + summary}
+		kept = append(kept, s)
+		used += cost(s)
+	}
+	avail := budget - reserve - used
+	cut := len(history)
+	for i := len(history) - 1; i &gt;= 0; i-- {
+		c := cost(history[i])
+		if c &gt; avail {
+			break
+		}
+		avail -= c
+		cut = i
+	}
+	// 窗口不能从一条 tool 结果中间开始，往前挪到完整轮次的边界。
+	for cut &gt; 0 &amp;&amp; cut &lt; len(history) &amp;&amp; history[cut].Role == &quot;tool&quot; {
+		cut--
+	}
+	if cut &gt;= len(history) {
+		return kept, nil
+	}
+	kept = append(kept, history[cut:]...)
+	return kept, history[:cut]
+}
+
+func main() {
+	var history []Msg
+	for i := 0; i &lt; 40; i++ {
+		history = append(history, Msg{Role: &quot;user&quot;, Content: strings.Repeat(&quot;问&quot;, 40)})
+		history = append(history, Msg{Role: &quot;assistant&quot;, Content: strings.Repeat(&quot;答&quot;, 80)})
+	}
+	kept, dropped := BuildContext(&quot;你是研究助理&quot;, &quot;用户在做季度复盘&quot;, history, 1400, 400)
+
+	total := 0
+	for _, m := range kept {
+		total += cost(m)
+	}
+	fmt.Printf(&quot;保留 %d 条（含 system 与摘要），丢弃 %d 条转摘要，输入约 %d token，上限 %d\n&quot;,
+		len(kept), len(dropped), total, 1000)
+	if kept[0].Role != &quot;system&quot; {
+		panic(&quot;system 必须保留&quot;)
+	}
+	if total &gt; 1000 {
+		panic(&quot;超出输入预算&quot;)
+	}
+}
+</code></pre></details>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp">
+<li>收尾要一次性看到所有 agent 的结果，这个思路没错，能保证报告完整。</li>
+<li>但它只给了每个 agent 的字符上限，没有给整次请求的 token 总预算。</li>
+<li>research 场景下 50 个 agent 乘 30000 字符，理论上有三十七万 token 进一次请求。</li>
+<li>而且唯一的 token 统计只写进日志，超没超窗口没有任何代码去判断。</li>
+<li>我会先算总预算、按相关性分配，装不下的走分段摘要，并明确告诉模型哪里被裁。</li>
+</ul>
+</div>
+</article>
+
+<article class="iv-card" id="d3">
+<h3><span class="iv-idx">D3</span>别让长期记忆分散在向量库、磁盘文件和会话缓存三处且互不相认<span class="iv-badge hot">面试必考</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>同一个用户的长期知识落在三个互不引用的地方。第一处是 Qdrant 的 task_embeddings：任务结束时 workflow 调 RecordQuery，把 query 和最终答案算成向量 UpsertTaskEmbedding 写进去，FetchHierarchicalMemory 召回读的也是这一份，所以自动进 prompt 的记忆只有问答对。</p>
+<p>第二处是磁盘上的 markdown。USER_MEMORY_ENABLED=1 时，ExtractMemoryActivity 把结果发给 /memory/extract，模型判断值得记就 os.WriteFile 一个 .md，再更新 MEMORY.md 索引，目录在 SHANNON_USER_MEMORY_DIR 下按 user_id 分。这套只有 swarm 用一句 user_memory_prompt 提醒模型自己去 read /memory/MEMORY.md，react、simple 这些策略压根不读。</p>
+<p>第三处是 Redis 里的会话历史，只服务多轮对话。删除路径对不上：会话删除只软删 sessions 行、删 Redis 键和 workspace，Qdrant 的向量点和磁盘上的 .md 都没动。activities/session_memory.go 里那个 GetSessionContext 名字像在查会话记忆，实际还是按 session 过滤查 Qdrant。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/record_query.go:260">在 Zed 核对 · record_query.go:260</a>
+<span class="copy-path">go/orchestrator/internal/activities/record_query.go:260</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/memory_extract.go:243">在 Zed 核对 · memory_extract.go:243</a>
+<span class="copy-path">go/orchestrator/internal/activities/memory_extract.go:243</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk">用户今天让 agent 记住的事，明天换个策略就找不回来：react 任务只召回向量库里的问答对，磁盘笔记得模型自己想起来去读文件，没读就等于没记。反过来，用户要求删除会话或者删除记忆时，sessions 行只是被打了删除标记，Redis 键清了，Qdrant 的点和磁盘上的 .md 还在，网关的下载接口照样能把整份文件读出来回给客户端。这是对用户承诺过的「已删除」直接失效。</div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>一个用户的长期记忆到底存在哪？哪一条路径会把它带进 prompt？</li><li>为什么 markdown 笔记要靠模型主动去读，而不是检索时自动带上？</li><li>用户要求删除全部记忆，你要动几个存储？谁保证都删干净？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<p>记忆要有一个统一入口和明确分层：短期是会话消息，长期是结构化条目，每条带 id、用户、租户、来源、时间、置信度。检索按相关性加时间衰减排序，删除按 id 级联到所有副本。向量库只当索引，不当唯一存放地——主表在关系库里，索引坏了能重建。</p>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr>
+<tr><td>存放位置</td><td>Qdrant 向量、磁盘 markdown、Redis 会话三套</td><td>一套结构化存储加一个向量索引</td></tr>
+<tr><td>进 prompt 的方式</td><td>只自动召回向量库，笔记靠模型自己读文件</td><td>统一检索后按 token 预算注入</td></tr>
+<tr><td>删除</td><td>只删 Redis 键与 sessions 行</td><td>按用户或会话级联删除所有存储</td></tr>
+<tr><td>生命周期</td><td>会话有 TTL、磁盘文件永久、向量没有归属者</td><td>统一 TTL 与显式遗忘策略</td></tr>
+</table></div>
+<details class="code-box"><summary>Go 骨架 · 单一记忆存储：写主表与写索引在同一把锁里完成，删除按用户一次清干净</summary><pre><code class="lang-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+	&quot;sync&quot;
+)
+
+type Memory struct {
+	ID      string
+	UserID  string
+	Content string
+}
+
+// Store 是记忆的唯一入口。主表与倒排索引在同一把锁里更新，
+// Write 返回时两条路径都已可见，读到的就是刚写进去的那条。
+type Store struct {
+	mu    sync.RWMutex
+	rows  map[string]Memory
+	index map[string][]string
+	seq   int
+}
+
+func NewStore() *Store {
+	return &amp;Store{rows: map[string]Memory{}, index: map[string][]string{}}
+}
+
+func (s *Store) Write(userID, content string) Memory {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.seq++
+	m := Memory{ID: fmt.Sprintf(&quot;m%d&quot;, s.seq), UserID: userID, Content: content}
+	s.rows[m.ID] = m
+	for _, w := range strings.Fields(content) {
+		s.index[w] = append(s.index[w], m.ID)
+	}
+	return m
+}
+
+func (s *Store) Get(id string) (Memory, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	m, ok := s.rows[id]
+	return m, ok
+}
+
+func (s *Store) Search(userID, word string) []Memory {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	var out []Memory
+	for _, id := range s.index[word] {
+		if m := s.rows[id]; m.UserID == userID {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// DeleteUser 一次清掉主表与索引，不会留下只能按关键词才找得到的残留。
+func (s *Store) DeleteUser(userID string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 0
+	for id, m := range s.rows {
+		if m.UserID == userID {
+			delete(s.rows, id)
+			n++
+		}
+	}
+	s.index = map[string][]string{}
+	for id, m := range s.rows {
+		for _, w := range strings.Fields(m.Content) {
+			s.index[w] = append(s.index[w], id)
+		}
+	}
+	return n
+}
+
+func main() {
+	st := NewStore()
+	m := st.Write(&quot;u1&quot;, &quot;偏好 用 Go 写服务&quot;)
+
+	// 写后立刻读：主表和索引都必须能看到这一条。
+	if got, ok := st.Get(m.ID); !ok || got.Content != m.Content {
+		panic(&quot;写后读不一致：写入返回后主表读不到&quot;)
+	}
+	if hits := st.Search(&quot;u1&quot;, &quot;Go&quot;); len(hits) != 1 {
+		panic(&quot;写后读不一致：索引没跟上主表&quot;)
+	}
+
+	st.Write(&quot;u2&quot;, &quot;偏好 用 Rust&quot;)
+	if n := st.DeleteUser(&quot;u1&quot;); n != 1 {
+		panic(&quot;按用户删除的条数不对&quot;)
+	}
+	if _, ok := st.Get(m.ID); ok {
+		panic(&quot;删除后主表仍有残留&quot;)
+	}
+	if hits := st.Search(&quot;u1&quot;, &quot;Go&quot;); len(hits) != 0 {
+		panic(&quot;删除后索引仍有残留&quot;)
+	}
+	fmt.Println(&quot;ok：写后读一致，删除一次清到索引&quot;)
+}
+</code></pre></details>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp">
+<li>初衷能理解，问答向量、笔记文件、会话缓存是三个阶段各自加的，都能单独上线。</li>
+<li>但三套之间没有引用关系，自动召回只认 Qdrant 里那份问答向量。</li>
+<li>磁盘上的 MEMORY.md 只有 swarm 会提醒模型去读，别的策略压根不碰。</li>
+<li>删除更麻烦，删会话只删 Redis 键，向量和文件都还在，下载接口还能导出去。</li>
+<li>换成我会收成一个统一的记忆服务，写入、检索、删除都走同一个入口，删用户的时候一次清干净。</li>
+</ul>
+</div>
+</article>
+
+<article class="iv-card" id="d4">
+<h3><span class="iv-idx">D4</span>别把整段会话历史当一个 JSON 整份覆盖写、按条数切窗口<span class="iv-badge hot">面试必考</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>Session 结构连同 History 数组被序列化成一个 Redis 字符串键，读写就是一次 GET、一次 SET。AddMessage 走的是标准读-改-写：GetSession 取整份、append 一条、超过 maxHistory 就从头部切掉多余的、再 UpdateSession 整份覆盖回去。中间没有版本号、没有 WATCH/MULTI、也不是 Redis List。</p>
+<p>两个副本同时处理同一会话，各自读到同一份历史、各自 append、各自 SET，后写的把先写的那条消息整个盖掉。不报错，不打日志，下一轮模型看到的历史里就少了用户说过的那句话。</p>
+<p>取窗口按条数算：server/service.go 用 clamp(desiredWindow, 5, 200) 定大小，再 GetRecentHistory 做尾部切片，一条十万字的工具输出和一句「好的」占同样一个名额。最后一个坑在拼接：网关先把本轮用户消息 AddMessage 写进历史、再取窗口，Python 的 /agent/query 又把 query append 成最后一条 user，同一句话在 prompt 里出现两次。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/session/manager.go:362">在 Zed 核对 · manager.go:362</a>
+<span class="copy-path">go/orchestrator/internal/session/manager.go:362</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:815">在 Zed 核对 · service.go:815</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:815</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk">并发场景下用户消息会静默消失：两个请求同时打同一个会话，或者本地缓存过期后读到旧值再整份写回，历史里就少一条。模型开始对不上前面说过的话，用户觉得「它怎么忘了」，日志里什么都查不到。条数窗口也挡不住真正的大消息，一条超长工具输出就能把窗口撑爆并触发 provider 的长度错误；同一句 query 出现两次则每轮多花一份输入 token，模型还容易理解成用户在重复追问。</div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>两个请求同时给同一个会话追加消息，最后会剩几条？为什么？</li><li>窗口为什么按条数？一条十万字的工具输出怎么处理？</li><li>为什么 prompt 里同一句用户问题会出现两次？在哪一步引入的？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<p>会话历史按不可变事件追加：Redis 用 RPUSH 加 LTRIM 做有界队列，或者消息表按 session_id 与 seq 追加行，天然并发安全。读取时按 token 预算从新往旧装，而不是按条数。取完窗口要显式排除刚写入的本轮消息，或者干脆由客户端负责拼当前问题，避免同一句出现两次。</p>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr>
+<tr><td>写入方式</td><td>读整份、append、整份 SET</td><td>RPUSH 追加或按 seq 插入行</td></tr>
+<tr><td>并发安全</td><td>无版本号无 WATCH，后写覆盖</td><td>原子追加或乐观锁</td></tr>
+<tr><td>窗口单位</td><td>消息条数，clamp 到 5 到 200</td><td>token 预算，从新往旧装</td></tr>
+<tr><td>本轮消息</td><td>历史里一次、query 再追加一次</td><td>取窗口时排除，或客户端只带一次</td></tr>
+</table></div>
+<details class="code-box"><summary>JSON · 同一段对话在「整份覆盖写」与「追加式带版本号」下的真实形状</summary><pre><code class="lang-json">{
+  &quot;整份覆盖写&quot;: {
+    &quot;key&quot;: &quot;shannon:session:sess_4f2a&quot;,
+    &quot;value&quot;: {
+      &quot;session_id&quot;: &quot;sess_4f2a&quot;,
+      &quot;revision&quot;: null,
+      &quot;updated_at&quot;: &quot;2026-11-30T10:12:03Z&quot;,
+      &quot;history&quot;: [
+        {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;帮我查一下昨天的订单&quot;},
+        {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;昨天有 3 笔订单&quot;}
+      ]
+    },
+    &quot;写路径&quot;: &quot;Get 整份 -> append 一条 -> SET 整份；两个副本各写一次，后到的覆盖先到的，丢的那条没有任何痕迹&quot;
+  },
+  &quot;追加式带版本号&quot;: {
+    &quot;key&quot;: &quot;shannon:session:sess_4f2a:history&quot;,
+    &quot;entries&quot;: [
+      {&quot;seq&quot;: 101, &quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;帮我查一下昨天的订单&quot;, &quot;rev&quot;: 41},
+      {&quot;seq&quot;: 102, &quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;昨天有 3 笔订单&quot;, &quot;rev&quot;: 42}
+    ],
+    &quot;写路径&quot;: &quot;RPUSH 一条 seq 由服务端分配的条目；读到的永远是全部条目，两个副本各推一条就多两条，不存在覆盖&quot;
+  }
+}
+</code></pre></details>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp">
+<li>单机多轮对话用一个 Redis 字符串存整个 session，是最省事的做法。</li>
+<li>问题是整份读整份写，两个请求同时来，后写的把先写的盖掉。</li>
+<li>窗口还按条数算，一条超长工具输出就能把上下文撑爆。</li>
+<li>还有一处：网关先把本轮问题写进历史再取窗口，Python 又把它 append 一次，同一句话进两遍 prompt。</li>
+<li>我会换成 Redis List 追加加 LTRIM，按 token 取窗口，拼接时去重。</li>
+</ul>
+</div>
+</article>
+</section>

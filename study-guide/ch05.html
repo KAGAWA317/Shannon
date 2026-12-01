@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 章：Skills 技能系统 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 5 章</span></nav>
+<h1>第 5 章：Skills 技能系统</h1>
+<p class="lede">技能在 Shannon 里不是可执行插件，而是<b>磁盘上的 markdown 手册</b>：<code>*.md</code> 加 YAML frontmatter，启动时按目录扫进内存，出口只有三个只读 GET 和「请求带 <code>skill</code> 就把正文写成 <code>context["system_prompt"]</code>」这一条注入路径。索引完整，版本语义却退化成 <code>fmt.Sscanf</code> 三段整数近似：<code>v1.2.3</code> 解成 0.0.0，预发布静默丢弃，latest 靠 WalkDir 遍历顺序加严格大于号决出。代价是三处静默：坏文件截断整条遍历、nil registry 与 swarm 让技能无声失效、<code>requires_tools</code> 与 <code>budget_max</code> 只声明不执行。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch05-fig1">
+<figcaption>图 1 一个技能从磁盘到 system prompt：索引完整，消费只有一条路</figcaption>
+<svg class="dg" viewBox="0 0 900 552" role="img" aria-label="图 1 一个技能从磁盘到 system prompt：索引完整，消费只有一条路" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch05-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="126"/><text x="10" y="14.0">① 启动一次：扫描 + 解析</text></g>
+<g class="dg-lane"><rect x="0" y="138" width="900" height="126"/><text x="10" y="152.0">② 索引：一个技能在 map 里占两个键</text></g>
+<g class="dg-lane"><rect x="0" y="276" width="900" height="126"/><text x="10" y="290.0">③ 消费：只读 API 到此为止，任务提交才往下</text></g>
+<g class="dg-lane"><rect x="0" y="414" width="900" height="126"/><text x="10" y="428.0">④ 跨进程：只剩一个字符串</text></g>
+<path class="dg-edge" d="M235,112 L235,172" marker-end="url(#arw-ch05-fig1)"/>
+<path class="dg-edge" d="M450,211 L500,211" marker-end="url(#arw-ch05-fig1)"/>
+<path class="dg-edge" d="M235,250 L235,310" marker-end="url(#arw-ch05-fig1)"/>
+<path class="dg-edge" d="M235,388 L235,448" marker-end="url(#arw-ch05-fig1)"/>
+<g class="dg-node" data-group="db">
+<rect x="20" y="34" width="430" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="38" width="62" height="16" rx="8"/><text x="63" y="49.5">磁盘与解析</text></g>
+<text class="dg-node-text" x="32" y="76">config/skills/core/*.md → WalkDir</text>
+<text class="dg-node-text" x="32" y="94">首行 --- → LoadSkill</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="172" width="430" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="176" width="42" height="16" rx="8"/><text x="53" y="187.5">注册表</text></g>
+<text class="dg-node-text" x="32" y="214">loadFileLocked</text>
+<text class="dg-node-text" x="32" y="232">name@version 事实键 + name 别名</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="500" y="172" width="400" height="78" rx="6"/>
+<g class="nbadge"><rect x="512" y="176" width="53.2308" height="16" rx="8"/><text x="538.615" y="187.5">只读 API</text></g>
+<text class="dg-node-text" x="512" y="214">GET /skills ×3</text>
+<text class="dg-node-text" x="512" y="232">Summary 投影，到此为止</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="310" width="430" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="314" width="52" height="16" rx="8"/><text x="58" y="325.5">任务提交</text></g>
+<text class="dg-node-text" x="32" y="352">Get(name) → ctx</text>
+<text class="dg-node-text" x="32" y="370">正文写成 system_prompt</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="20" y="448" width="430" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="452" width="32" height="16" rx="8"/><text x="48" y="463.5">落成</text></g>
+<text class="dg-node-text" x="32" y="490">Rust 透传 → agent.py</text>
+<text class="dg-node-text" x="32" y="508">system 顶掉 preset</text>
+</g>
+</svg></figure>
+<figure class="dg-fig" id="ch05-fig2">
+<figcaption>图 2 加载、版本、注入三段的分支判定与落点</figcaption>
+<svg class="dg" viewBox="0 0 900 414" role="img" aria-label="图 2 加载、版本、注入三段的分支判定与落点" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch05-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="126"/><text x="10" y="14.0">① 解析失败或重名：return err，遍历到此为止</text></g>
+<g class="dg-lane"><rect x="0" y="138" width="900" height="126"/><text x="10" y="152.0">② 版本收敛：两个键</text></g>
+<g class="dg-lane"><rect x="0" y="276" width="900" height="126"/><text x="10" y="290.0">③ 注入前的闸门与覆盖</text></g>
+<path class="dg-edge dashed" d="M450,73 L500,73" marker-end="url(#arw-ch05-fig2)"/>
+<text class="dg-edge-label" x="475" y="67" text-anchor="middle">err</text>
+<path class="dg-edge" d="M235,112 L235,172" marker-end="url(#arw-ch05-fig2)"/>
+<text class="dg-edge-label" x="241" y="142" text-anchor="middle">ok</text>
+<path class="dg-edge" d="M450,211 L500,211" marker-end="url(#arw-ch05-fig2)"/>
+<path class="dg-edge" d="M235,250 L235,310" marker-end="url(#arw-ch05-fig2)"/>
+<path class="dg-edge" d="M450,349 L500,349" marker-end="url(#arw-ch05-fig2)"/>
+<g class="dg-node" data-group="go">
+<rect x="20" y="34" width="430" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="38" width="32" height="16" rx="8"/><text x="48" y="49.5">解析</text></g>
+<text class="dg-node-text" x="32" y="76">LoadSkill 失败 / 重名</text>
+<text class="dg-node-text" x="32" y="94">→ return err</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="500" y="34" width="400" height="78" rx="6"/>
+<g class="nbadge"><rect x="512" y="38" width="32" height="16" rx="8"/><text x="528" y="49.5">断点</text></g>
+<text class="dg-node-text" x="512" y="76">WalkDir 立即中止</text>
+<text class="dg-node-text" x="512" y="94">该文件之后全丢</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="172" width="430" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="176" width="42" height="16" rx="8"/><text x="53" y="187.5">事实键</text></g>
+<text class="dg-node-text" x="32" y="214">key = name@version</text>
+<text class="dg-node-text" x="32" y="232">事实键，写进 skills</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="500" y="172" width="400" height="78" rx="6"/>
+<g class="nbadge"><rect x="512" y="176" width="43.8462" height="16" rx="8"/><text x="533.923" y="187.5">latest</text></g>
+<text class="dg-node-text" x="512" y="214">skills[name] 别名</text>
+<text class="dg-node-text" x="512" y="232">严格大于才改指，相等先到</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="310" width="430" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="314" width="32" height="16" rx="8"/><text x="48" y="325.5">闸门</text></g>
+<text class="dg-node-text" x="32" y="352">enabled → 400</text>
+<text class="dg-node-text" x="32" y="370">dangerous → 403</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="500" y="310" width="400" height="78" rx="6"/>
+<g class="nbadge"><rect x="512" y="314" width="32" height="16" rx="8"/><text x="528" y="325.5">落点</text></g>
+<text class="dg-node-text" x="512" y="352">ctx system_prompt</text>
+<text class="dg-node-text" x="512" y="370">整段顶掉 preset</text>
+</g>
+</svg></figure>
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="step">
+<h3>Step 1 · 解析器只认文件第一行 ---</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/skills/loader.go:35">在 Zed 打开 · loader.go:35（LoadSkill）</a>
+<span class="copy-path">go/orchestrator/internal/skills/loader.go:35</span>
+<ul><li>盯紧：三段扫描——首行断言 <code>---</code>、循环读到第二个 <code>---</code> 收尾、剩余全部 TrimSpace 当正文；没有 <code>SKILL.md</code> 约定，任何 <code>*.md</code> 都算技能。</li><li>盯紧：校验只查 name 非空/字符合法与正文非空，version 缺了补 <code>1.0.0</code>——格式对错一律不看，坏值要到比较阶段才发作。</li></ul>
+<p class="flow">跨层字段：markdown 字节 → YAML frontmatter → <code>Skill</code>{11 字段 + Content}</p>
+<p class="skip">本文件可略过：CalculateContentHash（四行 sha256，没有分支，也没有调用方拿它做变更检测）。</p>
+</div>
+<div class="step">
+<h3>Step 2 · 版本比较不是 semver，是三段整数近似</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/skills/loader.go:176">在 Zed 打开 · loader.go:176（ParseVersion）</a>
+<span class="copy-path">go/orchestrator/internal/skills/loader.go:176</span>
+<ul><li>盯紧：<code>fmt.Sscanf("%d.%d.%d")</code> 只在「开头就是数字」时成立——<code>v1.2.3</code> 首字符不是数字，三个变量全留零值，等于把带 v 前缀的版本静默降级成 <code>0.0.0</code>。</li><li>盯紧：<code>1.2.3-beta</code> 解成 (1,2,3)、<code>1.2.3+build</code> 同样，预发布与构建号整段丢失；解析失败也不报错，<code>(0,0,0)</code> 与「真的写了 0.0.0」无法区分。</li></ul>
+<p class="flow">跨层字段："1.2.3-beta" → (1,2,3) → CompareVersions 判等</p>
+<p class="skip">本文件可略过：CompareVersions（三次 cmp.Compare，真正的坑全在 ParseVersion 的输入侧）。</p>
+</div>
+<div class="step">
+<h3>Step 3 · 一个技能在 map 里占两个键</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/skills/registry.go:81">在 Zed 打开 · registry.go:81（loadFileLocked）</a>
+<span class="copy-path">go/orchestrator/internal/skills/registry.go:81</span>
+<ul><li>盯紧：<code>name@version</code> 是事实键，同一次写入还 append 到 <code>byName</code>、按 category 追加版本化键——四处落点在同一把锁里，任一步返回 error 整次加载就中止。</li><li>盯紧：<code>name</code> 只是别名，指向当下最高版本；<code>Get(name)</code> 与 <code>Get(name@version)</code> 因此是两种查询语义，落在同一个函数上。</li></ul>
+<p class="flow">跨层字段：<code>Skill{Name,Version}</code> → "name@version" 事实键 + name 别名</p>
+<p class="skip">本文件可略过：ContentHash / LoadedAt（只在 GetSkill 的 metadata 里露出）。</p>
+</div>
+<div class="step">
+<h3>Step 4 · 重名中断遍历，latest 靠严格大于加遍历顺序</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/skills/registry.go:135">在 Zed 打开 · registry.go:135（latest 指针）</a>
+<span class="copy-path">go/orchestrator/internal/skills/registry.go:135</span>
+<ul><li>盯紧：WalkDir 回调直接 <code>return loadFileLocked(path)</code>——YAML 写坏或 <code>name@version</code> 撞键，遍历立刻停，字典序在后面的技能一个都进不了 map。</li><li>盯紧：latest 只在 <code>CompareVersions &gt; 0</code> 时改指；<code>1.2.3-beta</code> 与 <code>1.2.3</code> 伪相等，谁的文件路径排在前面谁当 latest，换台机器可能换一份正文。</li></ul>
+<p class="flow">跨层字段：单文件 err → WalkDir 中止 → 注册表缺条目（只留一行 Warn）</p>
+<p class="skip">本文件可略过：目录不存在时的静默 return nil（坑在 paths 里讲）。</p>
+</div>
+<div class="step">
+<h3>Step 5 · 目录清单：SKILLS_PATH 是替换不是追加</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/skills/paths.go:50">在 Zed 打开 · paths.go:50（ResolveSkillDirs）</a>
+<span class="copy-path">go/orchestrator/internal/skills/paths.go:50</span>
+<ul><li>盯紧：<code>SKILLS_PATH</code> 非空即整体替换默认路径，默认两条都指向 core——README 画的 <code>user/</code> 与 <code>vendor/</code> 默认根本不会被打开。</li><li>盯紧：缺失目录由 LoadDirectory 静默跳过，配错一个字母就是 <code>total_skills=0</code> 的正常启动，日志里没有任何错误。</li></ul>
+<p class="flow">跨层字段：SKILLS_PATH → []string → WalkDir 根目录</p>
+<p class="skip">本文件可略过：splitSearchPaths（按分隔符切、TrimSpace、Clean，无分支）。</p>
+</div>
+<div class="step">
+<h3>Step 6 · 装配：Warn 与 Fatal 两种命运</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/main.go:152">在 Zed 打开 · main.go:152（main）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/main.go:152</span>
+<ul><li>盯紧：<code>LoadDirectory</code> 失败只 <code>logger.Warn</code>，<code>Finalize</code> 失败直接 <code>logger.Fatal</code>——同样是数据问题，YAML 缩进错是半加载，dangerous 缺 description 是整个网关起不来。</li><li>盯紧：全仓只此一处加载，没有 fsnotify、没有 reload 路由；改一个 <code>.md</code> 必须重启，多副本还会各重启各的。</li></ul>
+<p class="flow">跨层字段：[]string → *SkillRegistry → 同一指针注入 TaskHandler 与 SkillHandler</p>
+<p class="skip">本文件可略过：<code>total_skills</code> / <code>categories</code> 那行启动日志。</p>
+</div>
+<div class="step">
+<h3>Step 7 · Gateway 请求 → 技能选择：一次查表，两道闸门</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:248">在 Zed 打开 · task.go:248（applyTaskContextAndLabels）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:248</span>
+<ul><li>盯紧：<code>req.Skill</code> 是顶层字符串，<code>name</code> 走 latest 别名、<code>name@version</code> 走事实键——同一个 map 两种查法，<code>@version</code> 能钉住旧版本，<code>name</code> 永远跟着 latest 走。</li><li>盯紧：Get 未命中 400 → enabled=false 400 → dangerous 403，判定全在创建 workflow 之前；dangerous 读的是 authMiddleware 放进 request context 的 role/scopes，不是技能文件的自述（与工具层同名的 dangerous 不同义：那个只是从候选池剔除，这个是 403）。</li></ul>
+<p class="flow">跨层字段：req.skill（string）→ <code>SkillEntry{Skill, Key, SourcePath}</code></p>
+<p class="skip">本文件可略过：TaskRequest 的 skill 字段声明本身（一行 json tag）。</p>
+</div>
+<div class="step">
+<h3>Step 8 · 注入：整段覆盖，不是追加</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:304">在 Zed 打开 · task.go:304（注入点）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:304</span>
+<ul><li>盯紧：一次赋值 <code>ctxMap["system_prompt"] = skill.Content</code>——role preset 的人格提示整段消失，但 role 仍决定工具白名单，「说话的人」与「能用的工具」从此出自两份声明。</li><li>盯紧：同块还写 role / skill / skill_version / budget_max 四个键；budget_max 全仓无读者，requires_tools 只在 JSON 回显，声明与执行是两套账。</li></ul>
+<p class="flow">跨层字段：skill.Content（markdown 全文）→ context["system_prompt"]（单个字符串）</p>
+<p class="skip">本文件可略过：model_tier / provider_override / research_strategy 的校验。</p>
+</div>
+<div class="step">
+<h3>Step 9 · Python 渲染：只认 system_prompt 这个通用键</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1323">在 Zed 打开 · agent.py:1323（agent_query）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:1323</span>
+<ul><li>盯紧：<code>context["system_prompt"]</code> 优先、preset 兜底——人格被顶掉，工具仍按 role 走；Python 侧没有任何 skill 加载器，它不知道这段文本来自技能。</li><li>盯紧：取到之后无差别跑 <code>${var}</code> 渲染（agent.py:1326），取不到就替换成空串；swarm 的 <code>/agent/loop</code> 从 role 重建 prompt，从不读这个键。</li></ul>
+<p class="flow">跨层字段：context["system_prompt"] → messages[0].role=system → provider 请求</p>
+<p class="skip">本文件可略过：鉴权与工具循环（system 消息早已定型，后面没有一处改写它）。</p>
+</div>
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH05][★核心]</code> / <code>[!坑点]</code> / <code>[→下一站]</code> 串起全章。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">生产里的技能不是「扫一个目录」，而是一次版本化发布：每个技能是有版本的包，正文有内容哈希，坏包不连累整批，latest 由版本值决定而不是遍历顺序。下面的 main.go 只用标准库，把这几条各落在一个函数边界上。</p>
+
+<details class="code-box"><summary>可编译骨架 · main.go（清单类型 / 严格 semver 选 latest / 内容哈希 / 错误聚合）</summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span><span data-line="112">112</span><span data-line="113">113</span><span data-line="114">114</span><span data-line="115">115</span><span data-line="116">116</span><span data-line="117">117</span><span data-line="118">118</span><span data-line="119">119</span><span data-line="120">120</span><span data-line="121">121</span><span data-line="122">122</span><span data-line="123">123</span><span data-line="124">124</span><span data-line="125">125</span><span data-line="126">126</span><span data-line="127">127</span><span data-line="128">128</span><span data-line="129">129</span><span data-line="130">130</span><span data-line="131">131</span><span data-line="132">132</span><span data-line="133">133</span><span data-line="134">134</span><span data-line="135">135</span><span data-line="136">136</span><span data-line="137">137</span></div><pre><code class="lang-go"><span class="tok-com">// 技能包 &lt;name&gt;/&lt;version&gt;/SKILL.md：严格 semver 选 latest、内容哈希校验、坏包隔离。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;crypto/sha256&quot;</span>
+	<span class="tok-str">&quot;encoding/hex&quot;</span>
+	<span class="tok-str">&quot;errors&quot;</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;os&quot;</span>
+	<span class="tok-str">&quot;path/filepath&quot;</span>
+	<span class="tok-str">&quot;slices&quot;</span>
+	<span class="tok-str">&quot;strconv&quot;</span>
+	<span class="tok-str">&quot;strings&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Skill</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">Name</span><span class="tok-op">,</span> <span class="tok-type">Version</span><span class="tok-op">,</span> <span class="tok-type">Digest</span> <span class="tok-type">string</span>
+	<span class="tok-type">Tools</span>                 <span class="tok-op">[]</span><span class="tok-type">string</span> <span class="tok-com">// allowed-tools，激活时收窄工具集</span>
+	<span class="tok-type">Body</span>                  <span class="tok-type">string</span>
+	<span class="tok-var">ver</span>                   <span class="tok-var">ver</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">type</span> <span class="tok-var">ver</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">num</span> <span class="tok-op">[</span><span class="tok-num">3</span><span class="tok-op">]</span><span class="tok-type">int</span>
+	<span class="tok-var">pre</span> <span class="tok-type">string</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// parseVer 只认 MAJOR.MINOR.PATCH[-pre]：v 前缀、缺段、前导零一律拒绝。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">parseVer</span><span class="tok-op">(</span><span class="tok-var">s</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-var">ver</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">var</span> <span class="tok-var">v</span> <span class="tok-var">ver</span>
+	<span class="tok-var">core</span><span class="tok-op">,</span> <span class="tok-var">pre</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">Cut</span><span class="tok-op">(</span><span class="tok-var">s</span><span class="tok-op">,</span> <span class="tok-str">&quot;-&quot;</span><span class="tok-op">)</span>
+	<span class="tok-var">parts</span> <span class="tok-op">:=</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">Split</span><span class="tok-op">(</span><span class="tok-var">core</span><span class="tok-op">,</span> <span class="tok-str">&quot;.&quot;</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">parts</span><span class="tok-op">)</span> <span class="tok-op">!=</span> <span class="tok-num">3</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">v</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;version %q 需要三段&quot;</span><span class="tok-op">,</span> <span class="tok-var">s</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span><span class="tok-op">,</span> <span class="tok-var">p</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">parts</span> <span class="tok-op">{</span>
+		<span class="tok-var">n</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">strconv</span><span class="tok-op">.</span><span class="tok-fn">Atoi</span><span class="tok-op">(</span><span class="tok-var">p</span><span class="tok-op">)</span>
+		<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-var">n</span> <span class="tok-op">&lt;</span> <span class="tok-num">0</span> <span class="tok-op">||</span> <span class="tok-var">p</span> <span class="tok-op">!=</span> <span class="tok-var">strconv</span><span class="tok-op">.</span><span class="tok-fn">Itoa</span><span class="tok-op">(</span><span class="tok-var">n</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-var">v</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;version %q 第 %d 段非法&quot;</span><span class="tok-op">,</span> <span class="tok-var">s</span><span class="tok-op">,</span> <span class="tok-var">i</span><span class="tok-op">+</span><span class="tok-num">1</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">v</span><span class="tok-op">.</span><span class="tok-var">num</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">n</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">v</span><span class="tok-op">.</span><span class="tok-var">pre</span> <span class="tok-op">=</span> <span class="tok-var">pre</span>
+	<span class="tok-kw">return</span> <span class="tok-var">v</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// cmp：数字段决定大小；预发布低于正式；相等时才算平手，不再看谁先被扫到。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">v</span> <span class="tok-var">ver</span><span class="tok-op">)</span> <span class="tok-fn">cmp</span><span class="tok-op">(</span><span class="tok-var">o</span> <span class="tok-var">ver</span><span class="tok-op">)</span> <span class="tok-type">int</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">c</span> <span class="tok-op">:=</span> <span class="tok-var">slices</span><span class="tok-op">.</span><span class="tok-fn">Compare</span><span class="tok-op">(</span><span class="tok-var">v</span><span class="tok-op">.</span><span class="tok-var">num</span><span class="tok-op">[:],</span> <span class="tok-var">o</span><span class="tok-op">.</span><span class="tok-var">num</span><span class="tok-op">[:]);</span> <span class="tok-var">c</span> <span class="tok-op">!=</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">c</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">switch</span> <span class="tok-op">{</span>
+	<span class="tok-kw">case</span> <span class="tok-var">v</span><span class="tok-op">.</span><span class="tok-var">pre</span> <span class="tok-op">==</span> <span class="tok-var">o</span><span class="tok-op">.</span><span class="tok-var">pre</span><span class="tok-op">:</span>
+		<span class="tok-kw">return</span> <span class="tok-num">0</span>
+	<span class="tok-kw">case</span> <span class="tok-var">v</span><span class="tok-op">.</span><span class="tok-var">pre</span> <span class="tok-op">==</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">:</span>
+		<span class="tok-kw">return</span> <span class="tok-num">1</span>
+	<span class="tok-kw">case</span> <span class="tok-var">o</span><span class="tok-op">.</span><span class="tok-var">pre</span> <span class="tok-op">==</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">:</span>
+		<span class="tok-kw">return</span> <span class="tok-op">-</span><span class="tok-num">1</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">Compare</span><span class="tok-op">(</span><span class="tok-var">v</span><span class="tok-op">.</span><span class="tok-var">pre</span><span class="tok-op">,</span> <span class="tok-var">o</span><span class="tok-op">.</span><span class="tok-var">pre</span><span class="tok-op">)</span> <span class="tok-com">// 预发布标记按字典序：空串代表正式版，正式版排在带后缀的预发布之后</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// parseFile 校验：frontmatter 完整、正文非空、版本合法 semver、摘要与正文一致。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">parseFile</span><span class="tok-op">(</span><span class="tok-var">path</span><span class="tok-op">,</span> <span class="tok-var">name</span><span class="tok-op">,</span> <span class="tok-var">version</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(*</span><span class="tok-type">Skill</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">raw</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-fn">ReadFile</span><span class="tok-op">(</span><span class="tok-var">path</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">err</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">text</span> <span class="tok-op">:=</span> <span class="tok-fn">string</span><span class="tok-op">(</span><span class="tok-var">raw</span><span class="tok-op">)</span>
+	<span class="tok-var">head</span><span class="tok-op">,</span> <span class="tok-var">body</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">Cut</span><span class="tok-op">(</span><span class="tok-var">text</span><span class="tok-op">,</span> <span class="tok-str">&quot;\n---\n&quot;</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">ok</span> <span class="tok-op">||</span> <span class="tok-op">!</span><span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">HasPrefix</span><span class="tok-op">(</span><span class="tok-var">text</span><span class="tok-op">,</span> <span class="tok-str">&quot;---\n&quot;</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;frontmatter 必须用 --- 包夹&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">v</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">parseVer</span><span class="tok-op">(</span><span class="tok-var">version</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">err</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">s</span> <span class="tok-op">:=</span> <span class="tok-op">&amp;</span><span class="tok-type">Skill</span><span class="tok-op">{</span><span class="tok-type">Name</span><span class="tok-op">:</span> <span class="tok-var">name</span><span class="tok-op">,</span> <span class="tok-type">Version</span><span class="tok-op">:</span> <span class="tok-var">version</span><span class="tok-op">,</span> <span class="tok-type">Body</span><span class="tok-op">:</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">TrimSpace</span><span class="tok-op">(</span><span class="tok-var">body</span><span class="tok-op">),</span> <span class="tok-var">ver</span><span class="tok-op">:</span> <span class="tok-var">v</span><span class="tok-op">}</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">line</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">Split</span><span class="tok-op">(</span><span class="tok-var">head</span><span class="tok-op">,</span> <span class="tok-str">&quot;\n&quot;</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-var">k</span><span class="tok-op">,</span> <span class="tok-var">val</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">Cut</span><span class="tok-op">(</span><span class="tok-var">line</span><span class="tok-op">,</span> <span class="tok-str">&quot;:&quot;</span><span class="tok-op">)</span>
+		<span class="tok-kw">switch</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">TrimSpace</span><span class="tok-op">(</span><span class="tok-var">k</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-kw">case</span> <span class="tok-str">&quot;sha256&quot;</span><span class="tok-op">:</span>
+			<span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">Digest</span> <span class="tok-op">=</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">TrimSpace</span><span class="tok-op">(</span><span class="tok-var">val</span><span class="tok-op">)</span>
+		<span class="tok-kw">case</span> <span class="tok-str">&quot;allowed-tools&quot;</span><span class="tok-op">:</span>
+			<span class="tok-kw">if</span> <span class="tok-var">v</span> <span class="tok-op">:=</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">TrimSpace</span><span class="tok-op">(</span><span class="tok-var">val</span><span class="tok-op">);</span> <span class="tok-var">v</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">{</span>
+				<span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">Tools</span> <span class="tok-op">=</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">Split</span><span class="tok-op">(</span><span class="tok-var">v</span><span class="tok-op">,</span> <span class="tok-str">&quot;,&quot;</span><span class="tok-op">)</span>
+			<span class="tok-op">}</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">Body</span> <span class="tok-op">==</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;正文为空&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">sum</span> <span class="tok-op">:=</span> <span class="tok-var">sha256</span><span class="tok-op">.</span><span class="tok-fn">Sum256</span><span class="tok-op">([]</span><span class="tok-fn">byte</span><span class="tok-op">(</span><span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">Body</span><span class="tok-op">))</span>
+	<span class="tok-kw">if</span> <span class="tok-var">got</span> <span class="tok-op">:=</span> <span class="tok-var">hex</span><span class="tok-op">.</span><span class="tok-fn">EncodeToString</span><span class="tok-op">(</span><span class="tok-var">sum</span><span class="tok-op">[:]);</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">Digest</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-op">!</span><span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">EqualFold</span><span class="tok-op">(</span><span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">Digest</span><span class="tok-op">,</span> <span class="tok-var">got</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;内容哈希不符：清单 %.8s 实际 %.8s&quot;</span><span class="tok-op">,</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">Digest</span><span class="tok-op">,</span> <span class="tok-var">got</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">s</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// LoadDir 逐包隔离：坏包记进 errs，扫描继续，最后 errors.Join 一次返回。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">LoadDir</span><span class="tok-op">(</span><span class="tok-var">root</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]*</span><span class="tok-type">Skill</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-fn">Stat</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;skills root: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span> <span class="tok-com">// 路径错就报错，不静默 0 技能</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">paths</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Glob</span><span class="tok-op">(</span><span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Join</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">,</span> <span class="tok-str">&quot;*&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;*&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;SKILL.md&quot;</span><span class="tok-op">))</span>
+	<span class="tok-var">latest</span> <span class="tok-op">:=</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]*</span><span class="tok-type">Skill</span><span class="tok-op">{}</span>
+	<span class="tok-kw">var</span> <span class="tok-var">errs</span> <span class="tok-op">[]</span><span class="tok-type">error</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">path</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">paths</span> <span class="tok-op">{</span>
+		<span class="tok-var">name</span><span class="tok-op">,</span> <span class="tok-var">version</span> <span class="tok-op">:=</span> <span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Base</span><span class="tok-op">(</span><span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Dir</span><span class="tok-op">(</span><span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Dir</span><span class="tok-op">(</span><span class="tok-var">path</span><span class="tok-op">))),</span> <span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Base</span><span class="tok-op">(</span><span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Dir</span><span class="tok-op">(</span><span class="tok-var">path</span><span class="tok-op">))</span>
+		<span class="tok-kw">if</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">Trim</span><span class="tok-op">(</span><span class="tok-var">name</span><span class="tok-op">,</span> <span class="tok-str">&quot;abcdefghijklmnopqrstuvwxyz0123456789-&quot;</span><span class="tok-op">)</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">{</span>
+			<span class="tok-var">errs</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">errs</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%s: 目录名必须小写短横线&quot;</span><span class="tok-op">,</span> <span class="tok-var">path</span><span class="tok-op">))</span>
+			<span class="tok-kw">continue</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">s</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">parseFile</span><span class="tok-op">(</span><span class="tok-var">path</span><span class="tok-op">,</span> <span class="tok-var">name</span><span class="tok-op">,</span> <span class="tok-var">version</span><span class="tok-op">)</span>
+		<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-var">errs</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">errs</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%s: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">path</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">))</span>
+			<span class="tok-kw">continue</span> <span class="tok-com">// 一个坏包不该带走整批</span>
+		<span class="tok-op">}</span>
+		<span class="tok-kw">if</span> <span class="tok-var">cur</span> <span class="tok-op">:=</span> <span class="tok-var">latest</span><span class="tok-op">[</span><span class="tok-var">name</span><span class="tok-op">];</span> <span class="tok-var">cur</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-var">ver</span><span class="tok-op">.</span><span class="tok-fn">cmp</span><span class="tok-op">(</span><span class="tok-var">cur</span><span class="tok-op">.</span><span class="tok-var">ver</span><span class="tok-op">)</span> <span class="tok-op">&gt;</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+			<span class="tok-var">latest</span><span class="tok-op">[</span><span class="tok-var">name</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">s</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">latest</span><span class="tok-op">,</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">Join</span><span class="tok-op">(</span><span class="tok-var">errs</span><span class="tok-op">...)</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">root</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-fn">MkdirTemp</span><span class="tok-op">(</span><span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;skills&quot;</span><span class="tok-op">)</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-fn">RemoveAll</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">)</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">v</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-op">[][</span><span class="tok-num">2</span><span class="tok-op">]</span><span class="tok-type">string</span><span class="tok-op">{{</span><span class="tok-str">&quot;z-review&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;1.2.3-beta&quot;</span><span class="tok-op">},</span> <span class="tok-op">{</span><span class="tok-str">&quot;z-review&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;1.2.3&quot;</span><span class="tok-op">},</span> <span class="tok-op">{</span><span class="tok-str">&quot;bad&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;1.0&quot;</span><span class="tok-op">}}</span> <span class="tok-op">{</span>
+		<span class="tok-var">dir</span> <span class="tok-op">:=</span> <span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Join</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">,</span> <span class="tok-var">v</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">],</span> <span class="tok-var">v</span><span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">])</span>
+		<span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-fn">MkdirAll</span><span class="tok-op">(</span><span class="tok-var">dir</span><span class="tok-op">,</span> <span class="tok-num">0o755</span><span class="tok-op">)</span>
+		<span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-fn">WriteFile</span><span class="tok-op">(</span><span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Join</span><span class="tok-op">(</span><span class="tok-var">dir</span><span class="tok-op">,</span> <span class="tok-str">&quot;SKILL.md&quot;</span><span class="tok-op">),</span> <span class="tok-op">[]</span><span class="tok-fn">byte</span><span class="tok-op">(</span><span class="tok-str">&quot;---\nname: &quot;</span><span class="tok-op">+</span><span class="tok-var">v</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]+</span><span class="tok-str">&quot;\nversion: &quot;</span><span class="tok-op">+</span><span class="tok-var">v</span><span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">]+</span><span class="tok-str">&quot;\n---\n正文&quot;</span><span class="tok-op">),</span> <span class="tok-num">0o644</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">reg</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">LoadDir</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">)</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-var">reg</span><span class="tok-op">[</span><span class="tok-str">&quot;z-review&quot;</span><span class="tok-op">].</span><span class="tok-type">Version</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span><span class="tok-op">)</span> <span class="tok-com">// 1.2.3 true：坏包被隔离，latest 不受影响</span>
+<span class="tok-op">}</span>
+</code></pre></div></div></details>
+
+<p>三件事各占一个边界：<code>parseVer</code> 与 <code>cmp</code> 把版本变成可比较的值，平手就是平手，<code>==</code> 与「谁先被扫到」都不再参与选版；<code>parseFile</code> 一次把校验做全——frontmatter 包夹、semver 合法性、正文非空、摘要比对，任何一条不满足就返回 error，而不是补个默认值放过；<code>LoadDir</code> 把坏包记进 <code>errs</code> 后 <code>continue</code>，末尾 <code>errors.Join</code> 一次交还，于是「只加载了一半」是可见的错误，不是日志里的一行 Warn。Shannon 对应的三段分别是 <code>ParseVersion</code>（Sscanf 近似）、<code>validateSkill</code>（name 宽松、version 不校验）、<code>loadFileLocked</code>（撞错即中断 WalkDir）。</p>
+
+<div class="tw"><table>
+<thead><tr><th>维度</th><th>业界标准</th><th>Shannon 实现</th><th>代价</th></tr></thead>
+<tbody>
+<tr><td>发布形态</td><td><code>&lt;name&gt;/&lt;version&gt;/SKILL.md</code> 目录包，可带 <code>scripts/</code>、<code>references/</code></td><td>扁平 <code>*.md</code>，扩展名是唯一约定（<code>registry.go:58-59</code>）</td><td>无法渐进式披露，附属资源无处安放</td></tr>
+<tr><td>选版</td><td>严格 semver，latest 由版本值决定</td><td><code>fmt.Sscanf</code> 三段近似，<code>1.2.3</code> 与 <code>1.2.3-beta</code> 相等</td><td>latest 在伪相等时由遍历顺序决定，换台机器可能选中不同正文</td></tr>
+<tr><td>内容完整性</td><td>frontmatter 带 sha256，加载即比对</td><td>算了 <code>ContentHash</code>，只在 GetSkill 的 metadata 回显</td><td>磁盘上的正文被改、被替换，没人察觉</td></tr>
+<tr><td>来源与租户</td><td>签名/来源校验，按租户隔离发布</td><td>无；能写挂载目录的人就能改正文</td><td>供应链与多租户都没有边界</td></tr>
+<tr><td>失败处理</td><td>逐包隔离，错误聚合后一次返回</td><td>WalkDir 回调直接 <code>return err</code></td><td>一个坏文件吃掉其后全部技能</td></tr>
+<tr><td>工具授权</td><td><code>allowed-tools</code> 与 role 白名单求交，交集为空即拒绝</td><td><code>requires_tools</code> 只回显，真正的依据是 role 白名单</td><td>声明与执行两套账</td></tr>
+<tr><td>注入语义</td><td>独立键追加，role preset 保留</td><td>整段覆盖 <code>context[&quot;system_prompt&quot;]</code></td><td>人格提示与工具白名单来自两份声明</td></tr>
+<tr><td>变更与回滚</td><td>热加载 + 审计 + 回滚到指定版本</td><td>启动加载一次，改文件必须重启</td><td>无法热修，也答不出「线上跑的是哪一版」</td></tr>
+</tbody></table></div>
+
+<h2>④ 架构权衡与生产静默坑汇总</h2>
+<p class="mod-lede">五条坑来自同一个取舍：把技能当成「启动时读进内存的 prompt 文件」，而不是「有版本、有校验、有授权、可回滚的发布物」。前三条在加载期，后两条在消费期。</p>
+<div class="trap">
+<h3>坑一：一个坏包吃掉整批</h3>
+<p>WalkDir 回调里 <code>return r.loadFileLocked(path)</code>：重名或 YAML 写坏，错误直接从回调冒出去，WalkDir 立刻停，字典序在它后面的技能一个都没进 map。装配处只 <code>logger.Warn</code> 一行，进程照常起来，<code>total_skills</code> 少了一截也没人对账。业界做法是隔离加聚合：坏包进 <code>[]error</code>，扫描继续，末尾一次打出（骨架里的 <code>errors.Join</code>）。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/skills/registry.go:113">在 Zed 打开 · registry.go:113（撞键即返回）</a>
+<span class="copy-path">go/orchestrator/internal/skills/registry.go:113</span>
+</div>
+<div class="trap">
+<h3>坑二：版本比较不是 semver，latest 由遍历顺序决定</h3>
+<p><code>ParseVersion</code> 用 <code>fmt.Sscanf(&quot;%d.%d.%d&quot;)</code> 取三段整数，<code>1.2.3-beta</code> 解出来与 <code>1.2.3</code> 相同；latest 又只在严格 <code>&gt;</code> 时更新，于是伪相等时「先扫到的赢」，先扫到谁由 WalkDir 的路径字典序决定。换台机器、多一个文件，选中的正文就可能换人。顺带 <code>1.02.3</code> 这种前导零也能过——骨架里的 <code>parseVer</code> 直接拒。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/skills/loader.go:176">在 Zed 打开 · loader.go:176（ParseVersion）</a>
+<span class="copy-path">go/orchestrator/internal/skills/loader.go:176</span>
+</div>
+<div class="trap">
+<h3>坑三：解析失败只 Warn，收敛失败直接 Fatal</h3>
+<p>同一段装配两套错误哲学：<code>LoadDirectory</code> 失败 <code>logger.Warn</code>，<code>Finalize</code> 失败 <code>logger.Fatal</code>。后果不对称：YAML 写坏只是静默少技能；一个 <code>dangerous: true</code> 但忘了写 description 的技能，能让整个 gateway 起不来，连带所有无关流量。判据应该是「这份数据还能不能安全消费」：能就降级并暴露 degraded，不能就拒绝启动，而不是按函数名分配命运。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/main.go:166">在 Zed 打开 · main.go:166（Finalize 分支）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/main.go:166</span>
+</div>
+<div class="trap">
+<h3>坑四：声明写完就死——requires_tools 与 budget_max</h3>
+<p><code>requires_tools</code> 解析进结构体、进 Summary 与 Detail 的 JSON，全仓没有一处拿它与 role 白名单求交；<code>budget_max</code> 写进 <code>context[&quot;budget_max&quot;]</code> 后无人读取，真正生效的是策略层的 <code>token_budget</code>。作者以为收窄了工具、封顶了成本，两件都没发生。更根本的是注入方式：<code>ctxMap[&quot;system_prompt&quot;] = skill.Content</code> 一次覆盖，role preset 的人格提示整段消失，只留下它的工具白名单——「说话的人」与「能用的工具」出自两份声明，冲突时没有任何一层报错。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:327">在 Zed 打开 · task.go:327（budget_max 写入）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:327</span>
+</div>
+<div class="trap">
+<h3>坑五：${var} 把技能正文吃空</h3>
+<p><code>render_system_prompt</code> 对 <code>system_prompt</code> 无差别跑 <code>re.sub(r&quot;\$\{(\w+)\}&quot;)</code>，取不到变量就替换成空串。技能正文里的 shell 变量、模板占位、代码示例首当其冲：模型收到的是被挖空的手册，Go 侧日志与 API 回显里的正文却完好，排障时两边对不上。业界做法是只渲染声明为可变的槽位，或者渲染失败即报错。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1354">在 Zed 打开 · agent.py:1354（render_system_prompt）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:1354</span>
+</div>
+
+<details class="detail-box"><summary>细碎枚举：数字、默认值与投影损失</summary>
+<ul>
+<li>单行上限 2MB（<code>loader.go:39</code>）：一行超限，整份技能解析失败，错误同样只剩一行 Warn。</li>
+<li><code>enabled</code> 默认 true 靠「反序列化前预置」实现（<code>loader.go:81</code>）；List/Get 都不过滤 disabled，只有提交任务时才拒绝。</li>
+<li><code>SkillSummary</code> 砍掉 <code>requires_role</code>、<code>budget_max</code>、<code>author</code>：列表页看不出「激活这个技能会不会改 role」。</li>
+<li><code>GetSkill</code> 把 <code>source_path</code> 绝对路径与全文一起返回（<code>skills.go:87</code>），任何登录用户都能看到部署布局。</li>
+<li>正文超过 10000 rune 会被 <code>validateContext</code> 截断（<code>activities/agent.go:265</code>）：超长技能静默腰斩。</li>
+<li><code>SKILLS_PATH</code> 是替换语义（<code>paths.go:51</code>），缺失目录被静默跳过：配错一个字母就是 <code>total_skills=0</code> 的正常启动。</li>
+<li>裸 <code>docker run</code> 该镜像零技能：Dockerfile 只 COPY 二进制，不 COPY <code>config/</code>。</li>
+</ul>
+</details>
+
+<details class="debt-box"><summary>历史债：单文件快照，不是发布物</summary>
+<ul>
+<li>文件形态锁死在单文件 <code>*.md</code>：没有 <code>references/</code> 与 <code>scripts/</code>，渐进式披露无处安放，激活即整篇进 prompt。</li>
+<li>生命周期只有「进程启动」一个时刻：无 fsnotify、无 reload 路由，改一个 <code>.md</code> 必须重启 gateway，也没有「线上跑的是哪一版」的审计。</li>
+<li>一个任务最多一个 <code>skill</code> 字段，正文替换而非叠加，技能之间无法组合或嵌套。</li>
+<li>swarm 路径（<code>/agent/loop</code>）从 role 重建 prompt，从不读 <code>context[&quot;system_prompt&quot;]</code>：带技能的请求被路由过去就静默失效。</li>
+<li>没有 execute 端点，三个 GET 之外没有写操作：发布、回滚、租户隔离都无从谈起。</li>
+</ul>
+</details>
+<nav class="bottomnav">
+<a href="ch04.html">← 第 4 章</a>
+<a href="index.html">目录</a>
+<a href="ch06.html">第 6 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 5 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 章：MCP 协议详解 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 4 章</span></nav>
+<h1>第 4 章：MCP 协议详解</h1>
+<p class="lede">模型要调一个远端工具，得先答四问：清单从哪来、参数什么形状、调用发到哪、失败算什么。Shannon 没有实现 MCP：<code>mcp_client.py</code> 把 <code>{function, args}</code> POST 到配置的 URL，清单来自 <code>shannon.yaml</code> 的 key 或一次运行期注册，没有 <code>initialize</code>、<code>tools/list</code>、JSON-RPC。代价是发现、协商、错误、授权四层全空——远端收这个 POST 就是 MCP server，四道加固门里只有白名单会真的拒绝，而它默认被设成 <code>*</code>。</p>
+<h2>① 3 分钟全局总览与架构图</h2>
+<p>图 1 是链路全貌：同一个字符串从 yaml key 一路变成 registry 键和模型看到的 name，中间没有任何改名或命名空间。图 2 是四道门失效的位置——只有白名单会在构造期抛错。</p>
+<figure class="dg-fig" id="ch04-fig1">
+<figcaption>图 1 从 yaml 到 registry 再到一次 POST：所谓 MCP 的全部链路</figcaption>
+<svg class="dg" viewBox="0 0 900 312" role="img" aria-label="图 1 从 yaml 到 registry 再到一次 POST：所谓 MCP 的全部链路" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch04-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="140"/><text x="10" y="14.0">① 启动装载 · 配置里写什么，工具表就有什么</text></g>
+<g class="dg-lane"><rect x="0" y="150" width="900" height="150"/><text x="10" y="164.0">② 调用与跨进程 · 一层 httpx 包装，一条 POST 约定</text></g>
+<path class="dg-edge" d="M270,70 L300,70" marker-end="url(#arw-ch04-fig1)"/>
+<path class="dg-edge" d="M490,70 L580,70" marker-end="url(#arw-ch04-fig1)"/>
+<path class="dg-edge" d="M580,70 L510,70 L510,229 L440,229" marker-end="url(#arw-ch04-fig1)"/>
+<text class="dg-edge-label" x="510" y="143.5" text-anchor="middle">get_tool</text>
+<path class="dg-edge" d="M440,229 L520,229" marker-end="url(#arw-ch04-fig1)"/>
+<g class="dg-node" data-group="py">
+<rect x="20" y="40" width="250" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="64">config/shannon.yaml</text>
+<text class="dg-node-text" x="32" y="82">mcp_tools：key 即工具</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="300" y="40" width="190" height="60" rx="6"/>
+<text class="dg-node-text" x="312" y="64">启动装载 + 工厂</text>
+<text class="dg-node-text" x="312" y="82">造类并建 client</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="580" y="40" width="300" height="60" rx="6"/>
+<text class="dg-node-text" x="592" y="64">registry.register(override=True)</text>
+<text class="dg-node-text" x="592" y="82">名字就是模型看到的工具名</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="20" y="190" width="420" height="78" rx="6"/>
+<text class="dg-node-text" x="32" y="214">_McpTool._execute_impl</text>
+<text class="dg-node-text" x="32" y="232">限流 → _invoke（重试 / 熔断）</text>
+<text class="dg-node-text" x="32" y="250">白名单在构造期定型</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="520" y="190" width="360" height="78" rx="6"/>
+<text class="dg-node-text" x="532" y="214">POST {function,args} → 远端</text>
+<text class="dg-node-text" x="532" y="232">mcp_mock 只认 echo</text>
+<text class="dg-node-text" x="532" y="250">JSON 原样回 ToolResult</text>
+</g>
+</svg></figure>
+<figure class="dg-fig" id="ch04-fig2">
+<figcaption>图 2 四道门：白名单、大小、重试、熔断，各自在哪一步失效</figcaption>
+<svg class="dg" viewBox="0 0 900 522" role="img" aria-label="图 2 四道门：白名单、大小、重试、熔断，各自在哪一步失效" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch04-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="120"/><text x="10" y="14.0">门一 · 域名白名单：构造期一次，唯一的网络边界</text></g>
+<g class="dg-lane"><rect x="0" y="130" width="900" height="120"/><text x="10" y="144.0">门二 · 响应上限：读了、存了，没有接上执行路径</text></g>
+<g class="dg-lane"><rect x="0" y="260" width="900" height="120"/><text x="10" y="274.0">门三 · 重试：确定性失败与网络错误同路</text></g>
+<g class="dg-lane"><rect x="0" y="390" width="900" height="120"/><text x="10" y="404.0">门四 · 熔断：按 URL 计数，半开只写不读</text></g>
+<g class="dg-node" data-group="py">
+<rect x="20" y="28" width="430" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="52">含 * 放行；否则 host 精确或后缀匹配</text>
+<text class="dg-node-text" x="32" y="70">只比字面 hostname，不解析 DNS</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="470" y="28" width="420" height="60" rx="6"/>
+<text class="dg-node-text" x="482" y="52">→ 拦下 ValueError；放过只看域名</text>
+<text class="dg-node-text" x="482" y="70">compose 默认 *，等于没有这道门</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="20" y="158" width="430" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="182">读进 max_response_bytes 字段</text>
+<text class="dg-node-text" x="32" y="200">_client() 不接这个参数</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="470" y="158" width="420" height="60" rx="6"/>
+<text class="dg-node-text" x="482" y="182">→ resp.json() 全量读入，无截断</text>
+<text class="dg-node-text" x="482" y="200">真实上限是内存与上下文</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="20" y="288" width="430" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="312">任何异常都重试，共 3 次尝试</text>
+<text class="dg-node-text" x="32" y="330">4xx 与网络错误走同一条路</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="470" y="288" width="420" height="60" rx="6"/>
+<text class="dg-node-text" x="482" y="312">→ func_name 写错也打三次</text>
+<text class="dg-node-text" x="482" y="330">每次失败都记一次熔断</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="20" y="418" width="430" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="442">5 次失败打开 60 秒</text>
+<text class="dg-node-text" x="32" y="460">冷却期内 allow() 返回 False</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="470" y="418" width="420" height="60" rx="6"/>
+<text class="dg-node-text" x="482" y="442">→ circuit_open 被同一个 except 接住</text>
+<text class="dg-node-text" x="482" y="460">open_until 续满；half_open 无人读</text>
+</g>
+</svg></figure>
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+<p class="mod-lede">11 步按一次真实调用的顺序排：配置 → 装载 → 造类 → 白名单 → schema → 注册 → 执行 → POST → 熔断 → 回显。第 11 步是另一条入口（运行期注册），不在主链上。</p>
+<div class="step">
+  <h3>Step 1 · 配置即清单：一个 key 就是一个工具</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/config/shannon.yaml:80">在 Zed 打开 · shannon.yaml:80（mcp_tools）</a>
+<span class="copy-path">config/shannon.yaml:80</span>
+  <ul>
+    <li>盯紧：默认只有 <code>test_config_tool</code>（<code>enabled: true</code>，指向本机 mock），它和正式工具一起进 <code>/tools/list</code>；<code>url</code>/<code>headers</code> 本是 server 级概念，这里被摊平到每个工具，同一 server 的两个函数要写两遍地址和凭据。</li>
+    <li>盯紧：<code>cost_per_use: 0.002</code> 在工厂入参里没有位置——写了不报错，也不生效，实际按 <code>MCP_COST_&lt;NAME&gt;</code> 的 0.001 记账；<code>timeout</code> 同理只认环境变量。</li>
+  </ul>
+  <p class="flow">跨层字段：yaml key → ToolMetadata.name → registry 键 → /tools/list 元素</p>
+</div>
+<div class="step">
+  <h3>Step 2 · startup 装载：一个循环把配置变成类</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/tools.py:307">在 Zed 打开 · tools.py:307（_load_mcp_tools_from_config）</a>
+<span class="copy-path">python/llm-service/llm_service/api/tools.py:307</span>
+  <ul>
+    <li>盯紧：<code>try</code> 在循环外：一条缺 <code>url</code>/<code>func_name</code> 就抛 KeyError/ValueError，该条之后的所有条目不再注册，startup 仍然成功，只有一条 error 日志。</li>
+    <li>盯紧：<code>${VAR}</code> 只认整串（<code>startswith("${") and endswith("}")</code>），缺 env 得空串照样发出去；运行期注册路径完全不展开，字面量会原样进 header。</li>
+  </ul>
+  <p class="flow">跨层字段：yaml 条目 → create_mcp_tool_class 参数 → registry 里的类</p>
+  <p class="skip">本文件可略过：OpenAPI 那一半装载逻辑，以及 /tools/execute 的通用语义（第 3 章）。</p>
+</div>
+<div class="step">
+  <h3>Step 3 · 造类即定型：客户端是类属性</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/mcp.py:90">在 Zed 打开 · mcp.py:90（_McpTool）</a>
+<span class="copy-path">python/llm-service/llm_service/tools/mcp.py:90</span>
+  <ul>
+    <li>盯紧：<code>HttpStatelessClient</code> 在类体里构造，工厂一被调用就校验 URL——所以白名单失败发生在注册期（startup 或 register 请求），不是第一次调用。</li>
+    <li>盯紧：client 是类属性而非实例属性，同一工具的所有实例共享它；熔断器还按 URL 复用，两个工具指向同一地址就共用一条失败计数。</li>
+  </ul>
+  <p class="flow">跨层字段：name/url/headers → client 实例属性；func_name → 闭包常量</p>
+</div>
+<div class="step">
+  <h3>Step 4 · 白名单：唯一的网络边界</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/mcp_client.py:143">在 Zed 打开 · mcp_client.py:143（_validate_url）</a>
+<span class="copy-path">python/llm-service/llm_service/mcp_client.py:143</span>
+  <ul>
+    <li>盯紧：判定只有 <code>host == d or host.endswith("." + d)</code>：只比字面 hostname，不做 DNS 解析；被放行的域名解析到内网也照发。</li>
+    <li>盯紧：列表里出现 <code>*</code> 直接 return；代码默认 <code>localhost,127.0.0.1</code> 覆盖本机全部端口，compose 默认 <code>*</code> 则连这道门都没有。</li>
+  </ul>
+  <p class="flow">跨层字段：MCP_ALLOWED_DOMAINS 字符串 → 列表 → host 比对 → ValueError</p>
+</div>
+<div class="step">
+  <h3>Step 5 · schema 漏斗：五个字段之外全丢</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/mcp.py:41">在 Zed 打开 · mcp.py:41（_to_param）</a>
+<span class="copy-path">python/llm-service/llm_service/tools/mcp.py:41</span>
+  <ul>
+    <li>盯紧：只抄 <code>name/type/description/required/default</code>；<code>number</code> 不在 <code>_TYPE_MAP</code> 落成 OBJECT，<code>enum/min/max/pattern/items</code> 与嵌套 <code>properties</code> 在源头就没了。</li>
+    <li>盯紧：<code>required</code> 缺省 False，而 <code>ToolParameter</code> 缺省 True：漏写 required 的参数在模型 schema 里变成可选，漏参只能等远端报错。</li>
+  </ul>
+  <p class="flow">跨层字段：yaml parameters[] → _to_param → ToolParameter → get_schema()</p>
+</div>
+<div class="step">
+  <h3>Step 6 · 注册：override=True 与恒假的 dangerous</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/tools.py:346">在 Zed 打开 · tools.py:346（register）</a>
+<span class="copy-path">python/llm-service/llm_service/api/tools.py:346</span>
+  <ul>
+    <li>盯紧：<code>register(override=True)</code> 不查重名：yaml 里写个 <code>bash</code> 就把内置实现顶成远端 HTTP，registry 键来自临时实例化读出的 <code>metadata.name</code>。</li>
+    <li>盯紧：<code>dangerous=False</code> 写死，<code>/tools/list?exclude_dangerous</code> 与网关 <code>/api/v1/tools/{name}</code> 的 403 都读它——MCP 工具永远留在候选池里，直连端点也永远放行。</li>
+  </ul>
+  <p class="flow">跨层字段：ToolMetadata.dangerous → /tools/{name}/metadata → 网关 403 判断</p>
+</div>
+<div class="step">
+  <h3>Step 7 · 执行入口：限流先占名额，再决定拆不拆 args</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/mcp.py:148">在 Zed 打开 · mcp.py:148（_McpTool._execute_impl）</a>
+<span class="copy-path">python/llm-service/llm_service/tools/mcp.py:148</span>
+  <ul>
+    <li>盯紧：限流是进程内 deque、键是工具名：<code>append</code> 在 invoke 之前，失败也占额度；超限返回 <code>success=False</code> 文本，模型会当成远端故障继续重试。</li>
+    <li>盯紧：有 schema 时 kwargs 直传；无 schema 时只认 <code>args</code> 键且必须是 dict，否则直接返回错误——这条分支决定 payload.args 的形状。</li>
+  </ul>
+  <p class="flow">跨层字段：模型参数 dict → Tool.execute kwargs → call_args → _invoke(**kwargs)</p>
+</div>
+<div class="step">
+  <h3>Step 8 · _invoke：两键契约与 3 次尝试</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/mcp_client.py:168">在 Zed 打开 · mcp_client.py:168（_invoke）</a>
+<span class="copy-path">python/llm-service/llm_service/mcp_client.py:168</span>
+  <ul>
+    <li>盯紧：payload 只有 <code>{function, args}</code>，没有 jsonrpc/id/method；<code>MCP_RETRIES=3</code> 实际是 3 次尝试（<code>range(1, retries+1)</code>），退避只有 0.5s、1.0s 两次。</li>
+    <li>盯紧：<code>raise_for_status()</code> 与 <code>resp.json()</code> 在同一个 except 里，4xx 与非 JSON 都重试；<code>status</code> 在解析之前就置 success，指标会把解析失败记成成功。</li>
+  </ul>
+  <p class="flow">跨层字段：kwargs → payload.args → HTTP JSON → resp.json() → ToolResult.output</p>
+</div>
+<div class="step">
+  <h3>Step 9 · 熔断：half_open 只写不读</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/mcp_client.py:59">在 Zed 打开 · mcp_client.py:59（_SimpleBreaker.on_failure）</a>
+<span class="copy-path">python/llm-service/llm_service/mcp_client.py:59</span>
+  <ul>
+    <li>盯紧：状态只有 <code>failures/open_until/half_open</code>，<code>_breakers</code> 按 URL 分键、进程内、重启清零；多副本各断各的，不存在共享状态。</li>
+    <li>盯紧：打开后 <code>allow()</code> 返回 False，自抛的 <code>circuit_open</code> 又被同一个 except 接住再 <code>on_failure</code>，<code>open_until</code> 续成 now+60——有流量就永不恢复。</li>
+  </ul>
+  <p class="flow">跨层字段：失败计数 → open_until → circuit_open → ToolResult.error</p>
+</div>
+<div class="step">
+  <h3>Step 10 · 远端回显：所谓的 server 只有 25 行</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/mcp_mock.py:32">在 Zed 打开 · mcp_mock.py:32（mcp_mock）</a>
+<span class="copy-path">python/llm-service/llm_service/api/mcp_mock.py:32</span>
+  <ul>
+    <li>盯紧：只认 <code>echo</code>（lower 后比较），返回 <code>{ok, function, echo}</code>；其余一律 400 Unknown function——函数名写错与参数被拒，在客户端看来是同一类失败。</li>
+    <li>盯紧：<code>args</code> 可空，服务端不校验任何 schema；router 在 main.py 无条件挂载，生产同样在，默认配置正指着它。</li>
+  </ul>
+  <p class="flow">跨层字段：{"ok":true,"echo":{...}} → ToolResult.output → test_config_tool result: + json.dumps → 模型消息</p>
+</div>
+<div class="step">
+  <h3>Step 11 · 旁路：运行期注册端点</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/tools.py:596">在 Zed 打开 · tools.py:596（register_mcp_tool）</a>
+<span class="copy-path">python/llm-service/llm_service/api/tools.py:596</span>
+  <ul>
+    <li>盯紧：与 yaml 共用工厂和 <code>_to_param</code>，所以 schema 丢失、<code>dangerous</code> 恒假完全一致；注册只写本进程 registry，重启消失，多副本其余 404。</li>
+    <li>盯紧：<code>MCP_REGISTER_TOKEN</code> 为空即不鉴权；工厂调用在 <code>try</code> 之外，白名单不过直接 500。配合 <code>*</code> 白名单，这是一条完整 SSRF 链。</li>
+  </ul>
+  <p class="flow">跨层字段：请求体 → MCPParamDef → dict → _to_param → registry</p>
+</div>
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH04][★核心]</code> / <code>[CH04][!坑点]</code> / <code>[CH04][→下一站]</code> 可一键串起全章批注。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">标准 MCP 客户端只有三步：<code>initialize</code> 换版本与能力位，<code>tools/list</code> 拿全量 <code>inputSchema</code>，<code>tools/call</code> 带 id 调用。骨架只用标准库，重点看三处：id 对账、版本比对、<code>isError</code> 分支。</p>
+
+<details class="code-box"><summary>可编译骨架 · main.go（JSON-RPC 2.0 / 握手 / 发现 / 调用 / 超时 / 错误分支）</summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span><span data-line="112">112</span><span data-line="113">113</span><span data-line="114">114</span><span data-line="115">115</span><span data-line="116">116</span><span data-line="117">117</span><span data-line="118">118</span><span data-line="119">119</span><span data-line="120">120</span><span data-line="121">121</span><span data-line="122">122</span><span data-line="123">123</span><span data-line="124">124</span><span data-line="125">125</span><span data-line="126">126</span><span data-line="127">127</span><span data-line="128">128</span><span data-line="129">129</span><span data-line="130">130</span></div><pre><code class="lang-go"><span class="tok-com">// 最小 MCP 客户端：initialize 协商 → tools/list 发现 → tools/call 调用。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;bytes&quot;</span>
+	<span class="tok-str">&quot;context&quot;</span>
+	<span class="tok-str">&quot;encoding/json&quot;</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;log&quot;</span>
+	<span class="tok-str">&quot;net/http&quot;</span>
+	<span class="tok-str">&quot;os&quot;</span>
+	<span class="tok-str">&quot;time&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">type</span> <span class="tok-var">rpcResp</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">ID</span>     <span class="tok-type">int64</span>           <span class="tok-str">`json:&quot;id&quot;`</span>
+	<span class="tok-type">Result</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-type">RawMessage</span> <span class="tok-str">`json:&quot;result&quot;`</span>
+	<span class="tok-type">Error</span>  <span class="tok-op">*</span><span class="tok-kw">struct</span> <span class="tok-op">{</span>
+		<span class="tok-type">Code</span>    <span class="tok-type">int</span>    <span class="tok-str">`json:&quot;code&quot;`</span>
+		<span class="tok-type">Message</span> <span class="tok-type">string</span> <span class="tok-str">`json:&quot;message&quot;`</span>
+	<span class="tok-op">}</span> <span class="tok-str">`json:&quot;error&quot;`</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">type</span> <span class="tok-var">client</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">url</span>   <span class="tok-type">string</span>
+	<span class="tok-var">token</span> <span class="tok-type">string</span>
+	<span class="tok-var">id</span>    <span class="tok-type">int64</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// do 发一条 JSON-RPC 消息；out 为 nil 表示通知，服务端回 202 空体不解码。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">c</span> <span class="tok-op">*</span><span class="tok-var">client</span><span class="tok-op">)</span> <span class="tok-fn">do</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">method</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">params</span><span class="tok-op">,</span> <span class="tok-var">out</span> <span class="tok-type">any</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+	<span class="tok-var">msg</span> <span class="tok-op">:=</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;jsonrpc&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;2.0&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;method&quot;</span><span class="tok-op">:</span> <span class="tok-var">method</span><span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">params</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-var">msg</span><span class="tok-op">[</span><span class="tok-str">&quot;params&quot;</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">params</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">out</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span> <span class="tok-com">// 带 id 才是请求，能对账；不带 id 是通知</span>
+		<span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-var">id</span><span class="tok-op">++</span>
+		<span class="tok-var">msg</span><span class="tok-op">[</span><span class="tok-str">&quot;id&quot;</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-var">id</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">body</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-fn">Marshal</span><span class="tok-op">(</span><span class="tok-var">msg</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">err</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">req</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">http</span><span class="tok-op">.</span><span class="tok-fn">NewRequestWithContext</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">http</span><span class="tok-op">.</span><span class="tok-type">MethodPost</span><span class="tok-op">,</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-var">url</span><span class="tok-op">,</span> <span class="tok-var">bytes</span><span class="tok-op">.</span><span class="tok-fn">NewReader</span><span class="tok-op">(</span><span class="tok-var">body</span><span class="tok-op">))</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">err</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">req</span><span class="tok-op">.</span><span class="tok-type">Header</span><span class="tok-op">.</span><span class="tok-fn">Set</span><span class="tok-op">(</span><span class="tok-str">&quot;Content-Type&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;application/json&quot;</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-var">token</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-var">req</span><span class="tok-op">.</span><span class="tok-type">Header</span><span class="tok-op">.</span><span class="tok-fn">Set</span><span class="tok-op">(</span><span class="tok-str">&quot;Authorization&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;Bearer &quot;</span><span class="tok-op">+</span><span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-var">token</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">resp</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">http</span><span class="tok-op">.</span><span class="tok-type">DefaultClient</span><span class="tok-op">.</span><span class="tok-fn">Do</span><span class="tok-op">(</span><span class="tok-var">req</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%s: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">method</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">resp</span><span class="tok-op">.</span><span class="tok-type">Body</span><span class="tok-op">.</span><span class="tok-fn">Close</span><span class="tok-op">()</span>
+	<span class="tok-kw">if</span> <span class="tok-var">resp</span><span class="tok-op">.</span><span class="tok-type">StatusCode</span> <span class="tok-op">&gt;=</span> <span class="tok-num">300</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%s: http %d&quot;</span><span class="tok-op">,</span> <span class="tok-var">method</span><span class="tok-op">,</span> <span class="tok-var">resp</span><span class="tok-op">.</span><span class="tok-type">StatusCode</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">out</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">var</span> <span class="tok-var">res</span> <span class="tok-var">rpcResp</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-fn">NewDecoder</span><span class="tok-op">(</span><span class="tok-var">resp</span><span class="tok-op">.</span><span class="tok-type">Body</span><span class="tok-op">).</span><span class="tok-fn">Decode</span><span class="tok-op">(&amp;</span><span class="tok-var">res</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%s: decode: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">method</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">res</span><span class="tok-op">.</span><span class="tok-type">ID</span> <span class="tok-op">!=</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-var">id</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%s: envelope id %d, want %d&quot;</span><span class="tok-op">,</span> <span class="tok-var">method</span><span class="tok-op">,</span> <span class="tok-var">res</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-var">id</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">res</span><span class="tok-op">.</span><span class="tok-type">Error</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%s: rpc %d %s&quot;</span><span class="tok-op">,</span> <span class="tok-var">method</span><span class="tok-op">,</span> <span class="tok-var">res</span><span class="tok-op">.</span><span class="tok-type">Error</span><span class="tok-op">.</span><span class="tok-type">Code</span><span class="tok-op">,</span> <span class="tok-var">res</span><span class="tok-op">.</span><span class="tok-type">Error</span><span class="tok-op">.</span><span class="tok-type">Message</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-fn">Unmarshal</span><span class="tok-op">(</span><span class="tok-var">res</span><span class="tok-op">.</span><span class="tok-type">Result</span><span class="tok-op">,</span> <span class="tok-var">out</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-type">Args</span><span class="tok-op">)</span> <span class="tok-op">&lt;</span> <span class="tok-num">3</span> <span class="tok-op">{</span>
+		<span class="tok-var">log</span><span class="tok-op">.</span><span class="tok-fn">Fatal</span><span class="tok-op">(</span><span class="tok-str">&quot;usage: mcp &lt;url&gt; &lt;tool&gt; [args-json]&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">cancel</span> <span class="tok-op">:=</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">WithTimeout</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-num">30</span><span class="tok-op">*</span><span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Second</span><span class="tok-op">)</span>
+	<span class="tok-kw">defer</span> <span class="tok-fn">cancel</span><span class="tok-op">()</span>
+	<span class="tok-var">c</span> <span class="tok-op">:=</span> <span class="tok-op">&amp;</span><span class="tok-var">client</span><span class="tok-op">{</span><span class="tok-var">url</span><span class="tok-op">:</span> <span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-type">Args</span><span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">],</span> <span class="tok-var">token</span><span class="tok-op">:</span> <span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-fn">Getenv</span><span class="tok-op">(</span><span class="tok-str">&quot;MCP_TOKEN&quot;</span><span class="tok-op">)}</span>
+
+	<span class="tok-kw">var</span> <span class="tok-var">init</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+		<span class="tok-type">ProtocolVersion</span> <span class="tok-type">string</span> <span class="tok-str">`json:&quot;protocolVersion&quot;`</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">params</span> <span class="tok-op">:=</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;protocolVersion&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;2025-06-18&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;capabilities&quot;</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{},</span>
+		<span class="tok-str">&quot;clientInfo&quot;</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-str">&quot;name&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;shannon-cli&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;version&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;0.1&quot;</span><span class="tok-op">}}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-fn">do</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-str">&quot;initialize&quot;</span><span class="tok-op">,</span> <span class="tok-var">params</span><span class="tok-op">,</span> <span class="tok-op">&amp;</span><span class="tok-var">init</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-var">log</span><span class="tok-op">.</span><span class="tok-fn">Fatal</span><span class="tok-op">(</span><span class="tok-str">&quot;handshake: &quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">init</span><span class="tok-op">.</span><span class="tok-type">ProtocolVersion</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;2025-06-18&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-var">log</span><span class="tok-op">.</span><span class="tok-fn">Fatalf</span><span class="tok-op">(</span><span class="tok-str">&quot;server speaks %q, refusing&quot;</span><span class="tok-op">,</span> <span class="tok-var">init</span><span class="tok-op">.</span><span class="tok-type">ProtocolVersion</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-fn">do</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-str">&quot;notifications/initialized&quot;</span><span class="tok-op">,</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-kw">nil</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-var">log</span><span class="tok-op">.</span><span class="tok-fn">Fatal</span><span class="tok-op">(</span><span class="tok-str">&quot;initialized: &quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+
+	<span class="tok-kw">var</span> <span class="tok-var">list</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+		<span class="tok-type">Tools</span> <span class="tok-op">[]</span><span class="tok-kw">struct</span><span class="tok-op">{</span> <span class="tok-type">Name</span> <span class="tok-type">string</span> <span class="tok-op">}</span> <span class="tok-str">`json:&quot;tools&quot;`</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-fn">do</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-str">&quot;tools/list&quot;</span><span class="tok-op">,</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{},</span> <span class="tok-op">&amp;</span><span class="tok-var">list</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-var">log</span><span class="tok-op">.</span><span class="tok-fn">Fatal</span><span class="tok-op">(</span><span class="tok-str">&quot;tools/list: &quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">t</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">list</span><span class="tok-op">.</span><span class="tok-type">Tools</span> <span class="tok-op">{</span>
+		<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">Name</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+
+	<span class="tok-var">args</span> <span class="tok-op">:=</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{}</span>
+	<span class="tok-kw">if</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-type">Args</span><span class="tok-op">)</span> <span class="tok-op">&gt;</span> <span class="tok-num">3</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-fn">Unmarshal</span><span class="tok-op">([]</span><span class="tok-fn">byte</span><span class="tok-op">(</span><span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-type">Args</span><span class="tok-op">[</span><span class="tok-num">3</span><span class="tok-op">]),</span> <span class="tok-op">&amp;</span><span class="tok-var">args</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-var">log</span><span class="tok-op">.</span><span class="tok-fn">Fatal</span><span class="tok-op">(</span><span class="tok-str">&quot;args: &quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">var</span> <span class="tok-var">res</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+		<span class="tok-type">Content</span> <span class="tok-op">[]</span><span class="tok-kw">struct</span><span class="tok-op">{</span> <span class="tok-type">Text</span> <span class="tok-type">string</span> <span class="tok-op">}</span> <span class="tok-str">`json:&quot;content&quot;`</span>
+		<span class="tok-type">IsError</span> <span class="tok-type">bool</span>                    <span class="tok-str">`json:&quot;isError&quot;`</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-fn">do</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-str">&quot;tools/call&quot;</span><span class="tok-op">,</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;name&quot;</span><span class="tok-op">:</span> <span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-type">Args</span><span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">],</span> <span class="tok-str">&quot;arguments&quot;</span><span class="tok-op">:</span> <span class="tok-var">args</span><span class="tok-op">},</span> <span class="tok-op">&amp;</span><span class="tok-var">res</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-var">log</span><span class="tok-op">.</span><span class="tok-fn">Fatal</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">res</span><span class="tok-op">.</span><span class="tok-type">Content</span><span class="tok-op">)</span> <span class="tok-op">==</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+		<span class="tok-var">log</span><span class="tok-op">.</span><span class="tok-fn">Fatal</span><span class="tok-op">(</span><span class="tok-str">&quot;tools/call: empty content&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">res</span><span class="tok-op">.</span><span class="tok-type">IsError</span> <span class="tok-op">{</span> <span class="tok-com">// 工具失败但协议成功，重试只会得到同样的结果</span>
+		<span class="tok-var">log</span><span class="tok-op">.</span><span class="tok-fn">Fatalf</span><span class="tok-op">(</span><span class="tok-str">&quot;%s: %s&quot;</span><span class="tok-op">,</span> <span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-type">Args</span><span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">],</span> <span class="tok-var">res</span><span class="tok-op">.</span><span class="tok-type">Content</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">].</span><span class="tok-type">Text</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-var">res</span><span class="tok-op">.</span><span class="tok-type">Content</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">].</span><span class="tok-type">Text</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+</code></pre></div></div></details>
+
+<p>三处判断都在函数边界：<code>res.ID != c.id</code> 保证响应属于这次请求；版本不匹配就退出；<code>res.IsError</code> 单独成一支——工具失败但协议成功，重发同一个请求没有意义。Shannon 这三件事一件都没有。</p>
+
+<details class="code-box"><summary>同一件事的两种报文 · 真 MCP vs Shannon 的 POST</summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">JSON</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span></div><pre><code class="lang-json"><span class="tok-op">{</span>
+  <span class="tok-var">&quot;mcp_initialize&quot;</span><span class="tok-op">:</span> <span class="tok-op">{</span><span class="tok-var">&quot;jsonrpc&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;2.0&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;id&quot;</span><span class="tok-op">:</span><span class="tok-num">1</span><span class="tok-op">,</span><span class="tok-var">&quot;method&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;initialize&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">&quot;params&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;protocolVersion&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;2025-06-18&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;capabilities&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;roots&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;listChanged&quot;</span><span class="tok-op">:</span><span class="tok-kw">true</span><span class="tok-op">}},</span>
+      <span class="tok-var">&quot;clientInfo&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;name&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;shannon-guide&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;version&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;0.1.0&quot;</span><span class="tok-op">}}},</span>
+  <span class="tok-var">&quot;mcp_result&quot;</span><span class="tok-op">:</span>     <span class="tok-op">{</span><span class="tok-var">&quot;jsonrpc&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;2.0&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;id&quot;</span><span class="tok-op">:</span><span class="tok-num">1</span><span class="tok-op">,</span>
+    <span class="tok-var">&quot;result&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;protocolVersion&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;2025-06-18&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;capabilities&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;tools&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;listChanged&quot;</span><span class="tok-op">:</span><span class="tok-kw">true</span><span class="tok-op">}},</span>
+      <span class="tok-var">&quot;serverInfo&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;name&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;files&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;version&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;1.4.2&quot;</span><span class="tok-op">}}},</span>
+  <span class="tok-var">&quot;mcp_tools_list&quot;</span><span class="tok-op">:</span> <span class="tok-op">{</span><span class="tok-var">&quot;jsonrpc&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;2.0&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;id&quot;</span><span class="tok-op">:</span><span class="tok-num">2</span><span class="tok-op">,</span><span class="tok-var">&quot;method&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;tools/list&quot;</span><span class="tok-op">},</span>
+  <span class="tok-var">&quot;mcp_tools_ok&quot;</span><span class="tok-op">:</span>   <span class="tok-op">{</span><span class="tok-var">&quot;jsonrpc&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;2.0&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;id&quot;</span><span class="tok-op">:</span><span class="tok-num">2</span><span class="tok-op">,</span>
+    <span class="tok-var">&quot;result&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;tools&quot;</span><span class="tok-op">:[{</span><span class="tok-var">&quot;name&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;read_file&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;inputSchema&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;type&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;object&quot;</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;properties&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;path&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;type&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;string&quot;</span><span class="tok-op">}},</span><span class="tok-var">&quot;required&quot;</span><span class="tok-op">:[</span><span class="tok-str">&quot;path&quot;</span><span class="tok-op">]}}]}},</span>
+  <span class="tok-var">&quot;shannon_post&quot;</span><span class="tok-op">:</span>   <span class="tok-op">{</span><span class="tok-var">&quot;function&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;echo&quot;</span><span class="tok-op">,</span><span class="tok-var">&quot;args&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;text&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;hi&quot;</span><span class="tok-op">}},</span>
+  <span class="tok-var">&quot;shannon_reply&quot;</span><span class="tok-op">:</span>  <span class="tok-op">{</span><span class="tok-var">&quot;ok&quot;</span><span class="tok-op">:</span><span class="tok-kw">true</span><span class="tok-op">,</span><span class="tok-var">&quot;echo&quot;</span><span class="tok-op">:{</span><span class="tok-var">&quot;text&quot;</span><span class="tok-op">:</span><span class="tok-str">&quot;hi&quot;</span><span class="tok-op">}}</span>
+<span class="tok-op">}</span>
+</code></pre></div></div></details>
+
+<p>最后两行就是 <code>HttpStatelessClient</code> 的全部协议：没有 <code>id</code>，超时后无法确认远端执行没执行；没有 <code>error</code> 对象，「工具不存在」和「网关 502」在模型眼里是同一句英文异常。对端接受这个形状就被当成 MCP server，<code>api/mcp_mock.py</code> 二十五行的文件就够。</p>
+
+<div class="tw"><table>
+<thead><tr><th>维度</th><th>业界标准（MCP 规范）</th><th>Shannon 实现</th><th>代价</th></tr></thead>
+<tbody>
+<tr><td>消息层</td><td>JSON-RPC 2.0：<code>id</code> + <code>method</code> + <code>error{code,message}</code>，可批量、可取消</td><td>裸 <code>{function,args}</code> + HTTP 状态码</td><td>无法对账；超时后不知写操作是否已执行</td></tr>
+<tr><td>握手</td><td><code>initialize</code> 交换版本与能力位，不匹配可降级或退出</td><td>无；构造时读环境变量定型</td><td>不知道对端支持什么，只能靠失败去猜</td></tr>
+<tr><td>发现</td><td><code>tools/list</code> 返回全量 <code>inputSchema</code></td><td>读 yaml key，schema 手抄 5 个字段</td><td><code>enum/min/max/items</code> 源头丢失，模型按 OBJECT 传数字</td></tr>
+<tr><td>传输</td><td>stdio 或 Streamable HTTP（POST + 可选 SSE），可推进度</td><td>一次性 POST，无 session、无流</td><td>长任务推不了进度，server 无法回调 client</td></tr>
+<tr><td>授权</td><td>HTTP 传输用 OAuth 2.1 / Bearer，按 server 授权</td><td><code>dangerous=False</code> 硬编码 + 可选静态 token，默认空</td><td>注册面裸奔，白名单默认 <code>*</code>，SSRF 无门槛</td></tr>
+<tr><td>错误语义</td><td>协议错误走 <code>error</code>，工具失败走 <code>isError:true</code></td><td>全收敛成 <code>ToolResult(error=str(e))</code></td><td>分不清参数错与服务端挂了，重试只能一刀切</td></tr>
+<tr><td>可重试性</td><td><code>isError</code> 明说「重试无益」，只有传输层错误才退避</td><td>4xx 与网络错误同路，共 3 次尝试且每次计熔断</td><td>确定性失败放大三倍，两个请求就能打开断路器</td></tr>
+</tbody></table></div>
+
+<h2>④ 架构权衡与生产静默坑汇总</h2>
+<p class="mod-lede">五个坑来自同一个取舍：把协议换成一条 HTTP 约定。省掉编解码与协商，留下发现、错误、授权、背压四层全空，每层都有一条静默路径。</p>
+
+<div class="trap">
+<h3>坑一：两个「安全默认」互相抵消，拼成一条 SSRF 链</h3>
+<p><code>MCP_ALLOWED_DOMAINS</code> 代码默认只放 <code>localhost,127.0.0.1</code>，校验只比对 hostname 后缀、不解析 DNS；compose 却把它设成 <code>*</code>。另一头 <code>MCP_REGISTER_TOKEN</code> 默认空即不鉴权，而 8000 端口对宿主发布。于是任何能连上这个端口的人都能注册一个指向内网的工具，再调 <code>/tools/execute</code> 让服务端替他发 POST，日志里只有一条 Registered。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/tools.py:619">在 Zed 打开 · tools.py:619（register_mcp_tool）</a>
+<span class="copy-path">python/llm-service/llm_service/api/tools.py:619</span>
+</div>
+
+<div class="trap">
+<h3>坑二：half_open 只写不读，冷却期被自己的 except 续满</h3>
+<p>断路器打开后 <code>allow()</code> 返回 False，代码自己抛 <code>RequestError("circuit_open")</code>，又被同一个 <code>except</code> 接住触发 <code>on_failure</code>，<code>open_until</code> 重置成 now+60。只要还有流量，冷却期永远续满；<code>half_open</code> 写了三处、读了零处，「只放一个探针」从未实现。叠加每次 <code>_invoke</code> 的 3 次尝试都计失败，两个请求就超过 5 次阈值。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/mcp_client.py:59">在 Zed 打开 · mcp_client.py:59（_SimpleBreaker.on_failure）</a>
+<span class="copy-path">python/llm-service/llm_service/mcp_client.py:59</span>
+</div>
+
+<div class="trap">
+<h3>坑三：4xx 和网络错误走同一条重试路径</h3>
+<p><code>raise_for_status()</code> 抛出的 <code>HTTPStatusError</code> 与连接超时被同一个 <code>except</code> 接住，于是 <code>func_name</code> 写错、远端拒参这类确定性失败也退避重试，共打三次（0.5s、1.0s 两次退避），每次都记一次熔断。模型只看到一句 400 文本，不知道中间打了三次；下一次正常调用可能已被 <code>circuit_open</code> 挡住。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/mcp_client.py:168">在 Zed 打开 · mcp_client.py:168（_invoke）</a>
+<span class="copy-path">python/llm-service/llm_service/mcp_client.py:168</span>
+</div>
+
+<div class="trap">
+<h3>坑四：10 MB 响应上限读了、存了、从未使用</h3>
+<p><code>MCP_MAX_RESPONSE_BYTES</code> 只被读进一个实例字段，<code>_client()</code> 随后直接返回默认 <code>AsyncClient</code>，注释自己承认 httpx 0.28+ 已不支持该参数。<code>resp.json()</code> 一次把整个 body 读进内存并解析，没有截断；成功后整段又原样进 prompt。真实上限是内存与上下文窗口。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/mcp_client.py:158">在 Zed 打开 · mcp_client.py:158（_client）</a>
+<span class="copy-path">python/llm-service/llm_service/mcp_client.py:158</span>
+</div>
+
+<div class="trap">
+<h3>坑五：override=True 覆盖内置工具，循环外一个 try 废掉整批</h3>
+<p>配置装载用 <code>register(override=True)</code>：yaml 出现与内置工具同名的 key（比如 <code>bash</code>）就静默顶掉本地实现，模型此后调的 <code>bash</code> 变成远端 HTTP。任一条目缺 <code>url</code>/<code>func_name</code> 或 URL 不在白名单，异常被循环外的 <code>except</code> 吞掉，该条之后的<b>所有</b> MCP 工具不再注册——startup 照常成功，工具静默消失。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/tools.py:346">在 Zed 打开 · tools.py:346（register）</a>
+<span class="copy-path">python/llm-service/llm_service/api/tools.py:346</span>
+</div>
+
+<details class="detail-box"><summary>细碎枚举：散在各层的阈值与类型</summary>
+<ul>
+<li>限流是进程内 deque、按工具名计数：60/min 只对单副本成立，多副本是 60 乘副本数，一个用户能吃光所有人配额；被限流回 <code>success=False</code>，模型当远端故障继续重试。</li>
+<li>schema 漏斗只抄 5 个字段：<code>number</code> 不在 <code>_TYPE_MAP</code> 里落成 OBJECT；<code>required</code> 缺省 False，而 <code>ToolParameter</code> 缺省 True，语义正好相反。</li>
+<li>yaml 的 <code>cost_per_use: 0.002</code> 被工厂丢弃，实际按 <code>MCP_COST_&lt;NAME&gt;</code> 缺省 0.001 记账；headers 里的 <code>${VAR}</code> 在运行期注册路径不展开。</li>
+<li>同一 URL 的多个工具共享一个 <code>_breakers[url]</code> 和一个 <code>AsyncClient</code>：一个打挂，另一个跟着熔断。</li>
+</ul>
+</details>
+
+<details class="debt-box"><summary>历史债：借来的名字，缺的四层</summary>
+<ul>
+<li>默认配置把 <code>test_config_tool</code> 以 <code>enabled: true</code> 装进正式工具表，<code>mcp_mock</code> router 无条件挂载：模型可能选中它，拿回一句 <code>ok</code>。</li>
+<li>运行期注册只写本进程 registry：多副本其余 404，重启即消失；「工具时有时无」只能靠猜。</li>
+<li>缺 Resources / Prompts / Sampling / Tasks：一律降级成「再包一个 HTTP 接口」，文档与健康检查都没明说。</li>
+</ul>
+</details>
+
+<nav class="bottomnav">
+<a href="ch03.html">← 第 3 章</a>
+<a href="index.html">目录</a>
+<a href="ch05.html">第 5 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 4 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

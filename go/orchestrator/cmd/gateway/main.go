@@ -1,3 +1,10 @@
+/*
+[CH05][导读] 技能系统在 gateway 里只有二十来行装配代码，但其中两个 if 决定了「技能坏了」是半残还是整个网关起不来。
+ 1. 角色：NewRegistry 之后逐个目录 LoadDirectory、统一 Finalize、打一行 total_skills 日志，然后把同一个 registry 指针分别交给 TaskHandler 与 SkillHandler；此后没有任何代码再碰它。
+ 2. 必看：main（第 143–171 行的装配段：加载失败只 Warn、Finalize 失败直接 Fatal——同一份坏数据两种命运，YAML 缩进错是半加载，dangerous 缺 description 是进程退出）；main（第 187 与 195 行的注入段：TaskHandler 拿它做提交期消费，SkillHandler 拿它做只读展示，没有拷贝也没有额外包装）；getEnvOrDefault（网关所有地址与开关的默认值入口——注意技能目录不走它，SKILLS_PATH 由 skills 包自己读环境，所以配置校验完全看不见这个变量）。
+ 3. 可跳过：从 session manager 初始化到路由注册之前的整段 handler 构造——只有 NewTaskHandler 与 NewSkillHandler 这两行跟技能有关，其余是 session、审批、调度、workspace 的装配。
+ 4. 上下游：上游 skills::ResolveSkillDirs 与 skills::NewRegistry → 本文件 → 下游 handlers/skills.go::NewSkillHandler 与 handlers/task.go::NewTaskHandler（同一份内存的两个视图）。
+*/
 package main
 
 import (
@@ -135,6 +142,13 @@ func main() {
 
 	// Initialize skill registry
 	// 初始化 skill registry
+	/*
+		[CH05][★核心] 技能只在进程启动时加载一次，没有文件监听、没有 reload 端点——改一个 .md 必须重启 gateway。
+		 1. 机制：for 循环同步遍历 ResolveSkillDirs()，逐个 LoadDirectory，最后一次 Finalize 排序并校验；此后 registry 只读。
+		 2. 证据：全仓 LoadDirectory 的调用点只有这里（templates 那套是另一个 registry）；没有任何 fsnotify、SIGHUP 或 admin reload 路由。
+		 3. 后果：运营改技能文本必须重建 gateway 容器；多副本部署时各副本重启时间不同，同一 session 前后两次请求可能命中不同版本的正文。
+		 4. 业界对照：Claude Code 每次会话启动重扫技能目录，Anthropic Agent Skills 由宿主在会话开始时注入；都不做进程内热更新，但都保证「一次会话一个快照」——这里连快照边界都没有。
+	*/
 	skillRegistry := skills.NewRegistry()
 	for _, dir := range skills.ResolveSkillDirs() {
 		if err := skillRegistry.LoadDirectory(dir); err != nil {
@@ -142,6 +156,13 @@ func main() {
 		}
 	}
 	if err := skillRegistry.Finalize(); err != nil {
+		/*
+			[CH05][!坑点] 同一段代码两种错误哲学：解析失败只 Warn，收敛失败直接 Fatal——一个缺 description 的危险技能能让整个网关起不来。
+			 1. 条件：任一技能 dangerous 为 true 且 description 为空（Finalize 的校验），或排序期间 panic。
+			 2. 后果：logger.Fatal 走 os.Exit(1)，整个 HTTP 网关不可用，包括与技能无关的所有 API；而同样是数据问题的「YAML 写错」却只是 Warn 加半加载。
+			 3. 对比：这是「配置错误」与「代码错误」共用一条退出路径的典型；k8s 下表现是 CrashLoopBackOff，排查者只看到容器反复重启。
+			 4. 规避：数据校验失败应收集成清单并降级（跳过该技能，在 /healthz 里暴露 degraded 原因），只有真正的编程错误才 Fatal。
+		*/
 		logger.Fatal("Failed to finalize skill registry", zap.Error(err))
 	}
 	logger.Info("Skill registry initialized",
@@ -158,7 +179,17 @@ func main() {
 
 	// Create handlers
 	// 创建 handlers
+	/*
+		[CH05][→下一站] 下一站：go/orchestrator/cmd/gateway/internal/handlers/skills.go :: SkillHandler | 跨边界字段变化：*SkillRegistry -> 同一指针被两个 handler 共享（只读展示与任务提交看到同一份内存）
+		 1. 同一个 registry 指针同时给 TaskHandler（消费）与 SkillHandler（只读展示），没有拷贝也没有额外加锁包装。
+		 2. 先看只读 API 能暴露到什么程度，再看任务提交怎么消费它。
+	*/
 	taskHandler := handlers.NewTaskHandler(orchClient, pgDB, redisClient, skillRegistry, logger, sessionMgr)
+	/*
+		[CH05][跳过] 这一行往下直到 llmModelsHandler，是十来个与技能无关的 handler 构造：session / 审批 / review / schedule / health / openapi / agents / workspace / memory 各自接自己的依赖。
+		 1. 与本章有关的只有上一行的 NewTaskHandler（提交期消费）与中间那行 NewSkillHandler（只读展示）——两行都在这个块里，但都不需要逐字读。
+		 2. 值得记一笔的只有顺序：registry 在这之前已经 Finalize，所以两个 handler 拿到的一定是收敛后的同一份内存，不存在「一个看到旧版本、一个看到新版本」。
+	*/
 	sessionHandler := handlers.NewSessionHandler(pgDB, redisClient, logger)
 	approvalHandler := handlers.NewApprovalHandler(orchClient, logger)
 	reviewHandler := handlers.NewReviewHandler(orchClient, redisClient, logger)

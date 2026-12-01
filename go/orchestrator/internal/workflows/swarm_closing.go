@@ -1,3 +1,10 @@
+/*
+[CH15][导读] 整个文件两个函数，专门服务收尾：拼一份给 Lead 看的摘要，判断 Lead 的回复能不能直接当最终答案。
+ 1. 角色：把散在结果表与磁盘里的成果，压成一段能塞进一次决策的文本；它决定了收尾阶段 Lead 看得见什么。
+ 2. 必看：摘要的两级分流（本轮文件给内容、旧文件给路径），以及回复合法性的判定条件。
+ 3. 可跳过：字符串拼接与截断的细节，没有分支逻辑。
+ 4. 上下游：上游 SwarmWorkflow 的收尾阶段 → 本文件 → 下游收尾决策事件的输入。
+*/
 package workflows
 
 import (
@@ -15,6 +22,13 @@ import (
 // Files from previous runs (multi-turn session) are listed as paths only to avoid crowding out current content.
 // currentRunFiles 标识本轮 swarm 的 agent 写出的文件，其内容优先展示；
 // 以往轮次（多轮 session）的文件只列路径，避免挤掉本轮内容。
+/*
+[CH15][★核心] 摘要由两块拼成：agent 名单（编号、角色、成败、截断后的自述）与文件清单（路径、字符数、视来源决定是否附内容）。
+ 1. 文件按来源分流是关键：本轮写出的给内容，以往轮次留下的只给路径——多轮会话里这决定了 Lead 看到的是这一轮的成果，还是一堆旧文件名。
+ 2. 排序用的是按键排序后遍历，而不是直接遍历映射表；否则同一份数据每次拼出来的顺序都不同，收尾决策会在两次重放里看到不同材料。
+ 3. 这份文本只活在事件里，不落库；重启后由结果表与文件系统重新拼一次，所以每段内容的截断长度是唯一的信息丢失点。
+ 4. 收益是把要读多少的控制权交给调用方：摘要不读全量文件，Lead 想深看就自己发读文件动作，零模型成本。
+*/
 func buildClosingSummary(results map[string]AgentLoopResult, files []activities.WorkspaceMaterial, currentRunFiles map[string]bool) string {
 	var parts []string
 

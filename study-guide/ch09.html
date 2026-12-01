@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 9 章：多轮对话设计 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 9 章</span></nav>
+<h1>第 9 章：多轮对话设计</h1>
+<p class="lede">Shannon 没有 messages 表：会话就是 Redis 里一份整存整取的 JSON（<code>session:&lt;id&gt;</code>，30 天 TTL），历史存在它的 <code>history</code> 数组；每轮先把用户这句话追加进去，取尾部 50 条塞进 workflow，一路压成 <code>"role: content"</code> 字符串，到 Python 再拆回 messages。前端看到的「历史」是另一套：<code>/history</code> 查 <code>task_executions</code>（一行一轮）、<code>/events</code> 查 <code>event_logs</code>，跟模型吃的那份不是同一份数据；第三套 <code>openai:session:</code> 映射只管 ID 不管内容。代价是三条链路各写各的、没有对账：整份覆盖写会丢并发消息，Activity 重试会重复 append，24 小时的映射与 30 天的会话各过期各的。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch09-fig1">
+<figcaption>图 1 一轮请求从 HTTP 到写回：session_id 只在前两步变形，之后一路是 history</figcaption>
+<svg class="dg" viewBox="0 0 900 874" role="img" aria-label="图 1 一轮请求从 HTTP 到写回：session_id 只在前两步变形，之后一路是 history" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch09-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="126"/><text x="10" y="14.0">① 接入 · session_id 只在这里被补全，之后一路是 key</text></g>
+<g class="dg-lane"><rect x="0" y="136" width="900" height="300"/><text x="10" y="150.0">② Go orchestrator · 从 Redis 取窗口，压成字符串再往下传</text></g>
+<g class="dg-lane"><rect x="0" y="446" width="900" height="236"/><text x="10" y="460.0">③ Agent 进程 · 两跳字符串搬运，没有一条结构化消息</text></g>
+<g class="dg-lane"><rect x="0" y="692" width="900" height="170"/><text x="10" y="706.0">④ 收尾 · 两条写路径各写各的</text></g>
+<path class="dg-edge" d="M300,68 L330,68" marker-end="url(#arw-ch09-fig1)"/>
+<path class="dg-edge" d="M480,116 L480,141 L495,141 L495,166" marker-end="url(#arw-ch09-fig1)"/>
+<text class="dg-edge-label" x="487.5" y="135" text-anchor="middle">SubmitTask</text>
+<path class="dg-edge" d="M495,262 L495,286" marker-end="url(#arw-ch09-fig1)"/>
+<text class="dg-edge-label" x="501" y="274" text-anchor="middle">[]strategies.Message</text>
+<path class="dg-edge" d="M495,382 L495,476" marker-end="url(#arw-ch09-fig1)"/>
+<text class="dg-edge-label" x="501" y="429" text-anchor="middle">[]string</text>
+<path class="dg-edge" d="M495,572 L495,594" marker-end="url(#arw-ch09-fig1)"/>
+<text class="dg-edge-label" x="501" y="583" text-anchor="middle">repeated string</text>
+<path class="dg-edge" d="M330,633 L380,633 L380,783 L430,783" marker-end="url(#arw-ch09-fig1)"/>
+<text class="dg-edge-label" x="380" y="702" text-anchor="middle">最终答案</text>
+<path class="dg-edge" d="M660,633 L570,633 L570,765 L480,765" marker-end="url(#arw-ch09-fig1)"/>
+<text class="dg-edge-label" x="570" y="693" text-anchor="middle">task 行</text>
+<g class="dg-node" data-group="gw">
+<rect x="20" y="20" width="280" height="96" rx="6"/>
+<g class="nbadge"><rect x="32" y="24" width="32" height="16" rx="8"/><text x="48" y="35.5">前端</text></g>
+<text class="dg-node-text" x="32" y="62">浏览器</text>
+<text class="dg-node-text" x="32" y="80">POST /api/v1/tasks</text>
+<text class="dg-node-text" x="32" y="98">session_id 可空</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="330" y="20" width="300" height="96" rx="6"/>
+<g class="nbadge"><rect x="342" y="24" width="32" height="16" rx="8"/><text x="358" y="35.5">网关</text></g>
+<text class="dg-node-text" x="342" y="62">缺 session_id 就补 UUID</text>
+<text class="dg-node-text" x="342" y="80">再 gRPC SubmitTask</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="330" y="166" width="330" height="96" rx="6"/>
+<g class="nbadge"><rect x="342" y="170" width="42" height="16" rx="8"/><text x="363" y="181.5">服务端</text></g>
+<text class="dg-node-text" x="342" y="208">AddMessage 先写 Redis</text>
+<text class="dg-node-text" x="342" y="226">取窗口 50 条，夹在 5–200</text>
+<text class="dg-node-text" x="342" y="244">→ TaskInput.History</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="330" y="286" width="330" height="96" rx="6"/>
+<g class="nbadge"><rect x="342" y="290" width="54.4615" height="16" rx="8"/><text x="369.231" y="301.5">strategy</text></g>
+<text class="dg-node-text" x="342" y="328">convertHistoryForAgent</text>
+<text class="dg-node-text" x="342" y="346">每条压成 &quot;role: content&quot;</text>
+<text class="dg-node-text" x="342" y="364">换行变字面量 \n</text>
+</g>
+<g class="dg-node" data-group="rust">
+<rect x="330" y="476" width="330" height="96" rx="6"/>
+<g class="nbadge"><rect x="342" y="480" width="33.2308" height="16" rx="8"/><text x="358.615" y="491.5">Rust</text></g>
+<text class="dg-node-text" x="342" y="518">SessionContext.History</text>
+<text class="dg-node-text" x="342" y="536">repeated string</text>
+<text class="dg-node-text" x="342" y="554">→ ctx_json[&quot;history&quot;]</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="330" y="594" width="330" height="78" rx="6"/>
+<g class="nbadge"><rect x="342" y="598" width="43.8462" height="16" rx="8"/><text x="363.923" y="609.5">Python</text></g>
+<text class="dg-node-text" x="342" y="636">拆回 role / content</text>
+<text class="dg-node-text" x="342" y="654">system / 历史 / 本轮 query</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="100" y="726" width="330" height="114" rx="6"/>
+<g class="nbadge"><rect x="112" y="730" width="63.8462" height="16" rx="8"/><text x="143.923" y="741.5">写回 Redis</text></g>
+<text class="dg-node-text" x="112" y="768">UpdateSessionResult</text>
+<text class="dg-node-text" x="112" y="786">append assistant</text>
+<text class="dg-node-text" x="112" y="804">累加 token + 成本</text>
+<text class="dg-node-text" x="112" y="822">整份 SET，TTL 重算</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="480" y="726" width="330" height="78" rx="6"/>
+<g class="nbadge"><rect x="492" y="730" width="79.7692" height="16" rx="8"/><text x="531.885" y="741.5">落库 Postgres</text></g>
+<text class="dg-node-text" x="492" y="768">task_executions 一行一轮</text>
+<text class="dg-node-text" x="492" y="786">event_logs 记过程</text>
+</g>
+</svg></figure>
+
+<p>一条用户消息只变形三次：进网关时可能被补一个 UUID，进 Redis 时成了 <code>session:&lt;id&gt;</code> 这个 key 的一部分，出 Redis 后一路是 history 数组——换一包类型、压成字符串、再在 Python 拆回 messages。每换一次掉一层：metadata 掉在 workflow 边界，role 掉成文本前缀，附件从来没进过这条链。真正决定模型这一轮看见什么的，是提交那一刻从 Redis 取出来的快照。</p>
+
+<figure class="dg-fig" id="ch09-fig2">
+<figcaption>图 2 三套历史存储与各自的读方：模型、前端、OpenAI 客户端各看一份</figcaption>
+<svg class="dg" viewBox="0 0 900 368" role="img" aria-label="图 2 三套历史存储与各自的读方：模型、前端、OpenAI 客户端各看一份" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch09-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="150"/><text x="10" y="14.0">存 · 三份数据三种寿命，写方记在盒子里</text></g>
+<g class="dg-lane"><rect x="0" y="160" width="900" height="140"/><text x="10" y="174.0">读 · 谁在读</text></g>
+<g class="dg-lane"><rect x="0" y="310" width="900" height="46"/><text x="10" y="324.0">三份数据互不同步：Redis 过期后 PG 还有行；PG 改了标题，Redis 里还是旧值</text></g>
+<path class="dg-edge" d="M160,148 L160,194" marker-end="url(#arw-ch09-fig2)"/>
+<path class="dg-edge" d="M450,148 L450,194" marker-end="url(#arw-ch09-fig2)"/>
+<path class="dg-edge" d="M740,130 L740,194" marker-end="url(#arw-ch09-fig2)"/>
+<g class="dg-node" data-group="go">
+<rect x="20" y="34" width="280" height="114" rx="6"/>
+<g class="nbadge"><rect x="32" y="38" width="38.5385" height="16" rx="8"/><text x="51.2692" y="49.5">Redis</text></g>
+<text class="dg-node-text" x="32" y="76">session:&lt;id&gt;</text>
+<text class="dg-node-text" x="32" y="94">整份 JSON，history[]</text>
+<text class="dg-node-text" x="32" y="112">写：AddMessage 与回写</text>
+<text class="dg-node-text" x="32" y="130">30 天 TTL，无租户前缀</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="310" y="34" width="280" height="114" rx="6"/>
+<g class="nbadge"><rect x="322" y="38" width="54.4615" height="16" rx="8"/><text x="349.231" y="49.5">Postgres</text></g>
+<text class="dg-node-text" x="322" y="76">task_executions</text>
+<text class="dg-node-text" x="322" y="94">一行一轮 + event_logs</text>
+<text class="dg-node-text" x="322" y="112">写：持久化 Activity</text>
+<text class="dg-node-text" x="322" y="130">永久，软删</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="600" y="34" width="280" height="96" rx="6"/>
+<g class="nbadge"><rect x="612" y="38" width="38.5385" height="16" rx="8"/><text x="631.269" y="49.5">Redis</text></g>
+<text class="dg-node-text" x="612" y="76">openai:session:&lt;sid&gt;</text>
+<text class="dg-node-text" x="612" y="94">写：openai 层 touch</text>
+<text class="dg-node-text" x="612" y="112">24h TTL，touch 续期</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="194" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="198" width="42" height="16" rx="8"/><text x="53" y="209.5">模型侧</text></g>
+<text class="dg-node-text" x="32" y="236">取尾部窗口，默认 50 条</text>
+<text class="dg-node-text" x="32" y="254">→ TaskInput.History</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="310" y="194" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="322" y="198" width="42" height="16" rx="8"/><text x="343" y="209.5">前端侧</text></g>
+<text class="dg-node-text" x="322" y="236">/history 查任务行</text>
+<text class="dg-node-text" x="322" y="254">/events 查事件</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="600" y="194" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="612" y="198" width="32" height="16" rx="8"/><text x="628" y="209.5">映射</text></g>
+<text class="dg-node-text" x="612" y="236">shannon-&lt;user&gt;-&lt;sid&gt;</text>
+<text class="dg-node-text" x="612" y="254">再当普通 session 用</text>
+</g>
+</svg></figure>
+
+<p>一句话记法：Redis 是模型的历史，Postgres 是人的历史，Temporal 是重放的历史。三者内容不同、寿命不同，没有任何对账任务——Redis 30 天后连历史带证据一起消失，Postgres 那边只剩一行行任务摘要。</p>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="step">
+  <h3>Step 1 · 会话本体：读两级，写整份</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/session/manager.go:227">在 Zed 打开 · manager.go:227（Manager.GetSession）</a>
+<span class="copy-path">go/orchestrator/internal/session/manager.go:227</span>
+  <ul>
+    <li>盯紧：<code>localCache</code> 命中就返回 <code>*Session</code> 指针，租户校验在缓存分支里根本没有——它只写在 Redis 命中之后。缓存没有 TTL，别的副本刚写的消息，本进程要等自己写一次或缓存被砍才看得到。</li>
+    <li>盯紧：写只有一条路（<code>saveSession</code>）：<code>json.Marshal</code> 整个结构体再一次 <code>SET</code>，TTL 由 <code>ExpiresAt</code> 现算；<code>ttl &lt;= 0</code> 时回落到完整 30 天，等于把过期会话又续上。</li>
+    <li>盯紧：未命中才 <code>GET</code>：<code>redis.Nil</code> → <code>ErrSessionNotFound</code>，<code>IsExpired</code> → 先删再返回 <code>ErrSessionExpired</code>。缓存满了按访问时间排序后一次砍一半，不是逐个淘汰。</li>
+  </ul>
+  <p class="flow">跨层字段：session_id → localCache → Redis GET → json.Unmarshal → *Session</p>
+  <p class="skip">略过：<code>cleanupLocalCache</code> 的手写冒泡排序、熔断包装。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · AddMessage：读-改-写，并发丢消息就在这里</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/session/manager.go:362">在 Zed 打开 · manager.go:362（Manager.AddMessage）</a>
+<span class="copy-path">go/orchestrator/internal/session/manager.go:362</span>
+  <ul>
+    <li>盯紧：<code>GetSession</code> → <code>append</code> → <code>UpdateSession</code> 之间没有锁也没有版本号：两个请求各读 100 条、各自写回，最后只剩一边，丢的那条不报错也不打日志。</li>
+    <li>盯紧：裁剪只看条数、从头部切；切口落在 <code>tool_call</code> 与 <code>tool_result</code> 中间时，下一轮这对消息不成对。</li>
+    <li>盯紧：这里用配置的 1000，<code>UpdateSessionResult</code> 写死 500，实际保留多少看谁先触发。</li>
+  </ul>
+  <p class="flow">跨层字段：session_id + Message → GetSession → append → 截断 → SET</p>
+  <p class="skip">略过：<code>CleanupExpired</code>（全仓无调用点，还用 <code>KEYS session:*</code> 扫全库）。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · convertToStrategiesInput：换包类型，metadata 全掉</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1434">在 Zed 打开 · orchestrator_router.go:1434（convertToStrategiesInput）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1434</span>
+  <ul>
+    <li>盯紧：<code>[]workflows.Message</code> → <code>[]strategies.Message</code> 只搬 role / content / timestamp；tokens_used、cost_usd、附件引用全留在上一跳。两个包各定义一份一样的结构，编译器不会提醒漏字段。</li>
+    <li>盯紧：从这一刻起 History 是 Temporal workflow input 里的快照，重放用它、不再回读 Redis——之后 Redis 被谁改都影响不到这一轮。</li>
+    <li>盯紧：不截断、不过滤、不排序，顺序就是 <code>AddMessage</code> 追加的顺序；窗口在上游已经切好。</li>
+  </ul>
+  <p class="flow">跨层字段：TaskInput.History（Redis 快照）→ []strategies.Message{role, content, timestamp}</p>
+  <p class="skip">略过：其余一对一赋值的字段（SessionCtx、RequireApproval）。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · convertHistoryForAgent：结构化到此为止</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/react.go:353">在 Zed 打开 · react.go:353（ReactLoop / history 实参）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/react.go:353</span>
+  <ul>
+    <li>盯紧：每条变成 <code>"role: content"</code>，换行先替成字面量 <code>\n</code>；role 从字段变成行首文本，下游只能靠 <code>split(": ", 1)</code> 猜回来。</li>
+    <li>盯紧：<code>baseContext</code> 先拷本次请求的 Context、再拷会话里的 SessionCtx，后者覆盖前者——请求里改过的同名 key 会被旧值顶掉。</li>
+    <li>盯紧：压缩闸门只判 <code>len(history) &gt; 20</code>：20 条以内再长也不压，而窗口本身允许 200 条。</li>
+  </ul>
+  <p class="flow">跨层字段：[]strategies.Message → []string → ReactLoop → AgentExecutionInput.History</p>
+  <p class="skip">略过：ReactLoop 每轮重组的 reasonContext（第 7 章已拆）。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · Python 侧：拆回 messages，再拼成三段</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:220">在 Zed 打开 · agent.py:220（_parse_history_entries）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:220</span>
+  <ul>
+    <li>盯紧：<code>split(": ", 1)</code> 切不出 <code>": "</code> 的整行直接 <code>return</code>，没有日志；白名单只认 user / assistant，system 消息全部消失，而 <code>AddMessage</code> 接受任意 role，写进去时没人拦。</li>
+    <li>盯紧：system 在最前、历史按序追加、最后 append 当前 query；拼完立刻把 history 从 context 删掉，否则它会被当成语义 context 再进一次 system prompt。</li>
+    <li>盯紧：当前 query 出现两次——提交时 <code>AddMessage</code> 已把它写进历史、就此落在窗口尾部，这里又追加一遍，每轮白花一份 token。</li>
+  </ul>
+  <p class="flow">跨层字段：ctx_json["history"] → [{"role","content"}] → messages = [system] + 历史 + [user]</p>
+  <p class="skip">略过：legacy 多行字符串分支与附件块拼装。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · UpdateSessionResult：答案回到历史，重试就多一条</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/session.go:160">在 Zed 打开 · session.go:160（UpdateSessionResult / append assistant）</a>
+<span class="copy-path">go/orchestrator/internal/activities/session.go:160</span>
+  <ul>
+    <li>盯紧：只 append 最终汇总答案，中间迭代的 thought / observation / 工具输出一条不存——下一轮问「你刚才查的第二个数据哪来的」，模型答不上来。</li>
+    <li>盯紧：消息 ID 是 <code>time.Now().UnixNano()</code>，Activity 又可重试：重试一次多一条内容相同的回复，<code>UpdateTokenUsage</code> 再把 token 累加一遍。</li>
+    <li>盯紧：截断写死 500，随后整份 <code>UpdateSession</code> 覆盖回 Redis，完全不碰 Postgres——task 行是另一条链路写的。</li>
+  </ul>
+  <p class="flow">跨层字段：TaskResult → append(assistant) → 截断 500 → <code>SET session:&lt;id&gt;</code></p>
+  <p class="skip">略过：<code>last_response</code> 这些给 UI 的旁路 context 字段。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · 前端那套：/history 是任务清单，不是对话</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/session.go:426">在 Zed 打开 · session.go:426（GetSessionHistory）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/session.go:426</span>
+  <ul>
+    <li>盯紧：<code>/history</code> 查 <code>task_executions</code>，一行一轮，只有 query / result / token / 耗时，没有 assistant 的原始回复，附件只剩 metadata 里的缩略图。</li>
+    <li>盯紧：细节去 <code>/events</code>：按 <code>workflow_id IN (...)</code> 捞 <code>event_logs</code> 并排掉 <code>LLM_PARTIAL</code>；事件异步批量落库，刚结束就刷新可能还是空的。</li>
+    <li>盯紧：Postgres 没有 messages 表，token 用量以 task 聚合为准、Redis 只兜底；Redis 一过期，这段对话只剩任务级摘要。</li>
+  </ul>
+  <p class="flow">跨层字段：浏览器 → task_executions + event_logs → 与 Redis 无关</p>
+  <p class="skip">略过：标题清洗（TrimSpace + 剔控制字符）与沙箱清理。</p>
+</div>
+
+<div class="step">
+  <h3>Step 8 · openai 兼容层：第三套 session 只存映射</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/openai/session.go:327">在 Zed 打开 · session.go:327（getOrCreateSession / TTL）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/openai/session.go:327</span>
+  <ul>
+    <li>盯紧：<code>openai:session:&lt;sid&gt;</code> 只存一行竖线拼接的映射，24 小时 TTL，不存消息；没带 <code>X-Session-ID</code> 时 ID 是内容 sha256 的前 16 位，改开场白就成了另一个会话。</li>
+    <li>盯紧：映射 24 小时、会话 30 天；过期后重新拼出的 <code>shannon-&lt;user&gt;-&lt;sid&gt;</code> 一字不差，历史意外接上，message_count 却归零、IsNew 误判。</li>
+  </ul>
+  <p class="flow">跨层字段：X-Session-ID 或内容哈希 → oai-xxxx → shannon-&lt;user&gt;-&lt;sid&gt; → session_id</p>
+  <p class="skip">略过：容量 50 的 touch channel 与后台 worker。</p>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH09][★核心]</code> / <code>[CH09][!坑点]</code> / <code>[CH09][→下一站]</code> 可一键串起全章批注。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">会话存储要同时伺候两种读者：模型要的是塞得进上下文的尾部窗口，前端要的是能一页页翻的完整流水。把它们塞进同一个返回值，必然有一边将就——要么前端只能看到最近 50 条，要么模型收到一篇读不完的流水账。下面这份骨架把六个决定直接写进类型：稳定 ID、幂等键、两个读方法、归属与过期、旁路标题、按会话分片锁。</p>
+
+<details class="code-box"><summary>可编译骨架 · main.go（会话存储：稳定 ID / 幂等追加 / 双视图 / 分页 / 归属与过期 / 异步标题）</summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span><span data-line="112">112</span><span data-line="113">113</span><span data-line="114">114</span><span data-line="115">115</span><span data-line="116">116</span><span data-line="117">117</span><span data-line="118">118</span><span data-line="119">119</span><span data-line="120">120</span><span data-line="121">121</span><span data-line="122">122</span><span data-line="123">123</span><span data-line="124">124</span><span data-line="125">125</span><span data-line="126">126</span><span data-line="127">127</span><span data-line="128">128</span><span data-line="129">129</span><span data-line="130">130</span><span data-line="131">131</span><span data-line="132">132</span><span data-line="133">133</span><span data-line="134">134</span><span data-line="135">135</span><span data-line="136">136</span><span data-line="137">137</span><span data-line="138">138</span><span data-line="139">139</span><span data-line="140">140</span><span data-line="141">141</span><span data-line="142">142</span><span data-line="143">143</span><span data-line="144">144</span><span data-line="145">145</span><span data-line="146">146</span><span data-line="147">147</span><span data-line="148">148</span><span data-line="149">149</span><span data-line="150">150</span><span data-line="151">151</span><span data-line="152">152</span><span data-line="153">153</span><span data-line="154">154</span><span data-line="155">155</span><span data-line="156">156</span><span data-line="157">157</span><span data-line="158">158</span><span data-line="159">159</span><span data-line="160">160</span><span data-line="161">161</span><span data-line="162">162</span><span data-line="163">163</span><span data-line="164">164</span><span data-line="165">165</span><span data-line="166">166</span><span data-line="167">167</span><span data-line="168">168</span><span data-line="169">169</span><span data-line="170">170</span><span data-line="171">171</span><span data-line="172">172</span><span data-line="173">173</span><span data-line="174">174</span><span data-line="175">175</span><span data-line="176">176</span><span data-line="177">177</span><span data-line="178">178</span><span data-line="179">179</span><span data-line="180">180</span><span data-line="181">181</span><span data-line="182">182</span><span data-line="183">183</span><span data-line="184">184</span><span data-line="185">185</span><span data-line="186">186</span><span data-line="187">187</span><span data-line="188">188</span><span data-line="189">189</span><span data-line="190">190</span><span data-line="191">191</span><span data-line="192">192</span><span data-line="193">193</span><span data-line="194">194</span><span data-line="195">195</span><span data-line="196">196</span><span data-line="197">197</span><span data-line="198">198</span><span data-line="199">199</span><span data-line="200">200</span><span data-line="201">201</span><span data-line="202">202</span><span data-line="203">203</span><span data-line="204">204</span><span data-line="205">205</span><span data-line="206">206</span><span data-line="207">207</span><span data-line="208">208</span><span data-line="209">209</span><span data-line="210">210</span><span data-line="211">211</span><span data-line="212">212</span><span data-line="213">213</span><span data-line="214">214</span><span data-line="215">215</span><span data-line="216">216</span><span data-line="217">217</span><span data-line="218">218</span><span data-line="219">219</span><span data-line="220">220</span><span data-line="221">221</span><span data-line="222">222</span><span data-line="223">223</span><span data-line="224">224</span><span data-line="225">225</span><span data-line="226">226</span><span data-line="227">227</span><span data-line="228">228</span><span data-line="229">229</span><span data-line="230">230</span><span data-line="231">231</span><span data-line="232">232</span><span data-line="233">233</span><span data-line="234">234</span><span data-line="235">235</span><span data-line="236">236</span><span data-line="237">237</span><span data-line="238">238</span><span data-line="239">239</span><span data-line="240">240</span><span data-line="241">241</span><span data-line="242">242</span><span data-line="243">243</span><span data-line="244">244</span><span data-line="245">245</span><span data-line="246">246</span><span data-line="247">247</span><span data-line="248">248</span></div><pre><code class="lang-go"><span class="tok-com">// 会话存储骨架：稳定 ID、幂等追加、双视图、游标分页、归属与过期、分片锁、异步标题。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;errors&quot;</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;hash/fnv&quot;</span>
+	<span class="tok-str">&quot;slices&quot;</span>
+	<span class="tok-str">&quot;sync&quot;</span>
+	<span class="tok-str">&quot;time&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">var</span> <span class="tok-op">(</span>
+	<span class="tok-type">ErrNotFound</span>  <span class="tok-op">=</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;session not found&quot;</span><span class="tok-op">)</span>
+	<span class="tok-type">ErrExpired</span>   <span class="tok-op">=</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;session expired&quot;</span><span class="tok-op">)</span>
+	<span class="tok-type">ErrForbidden</span> <span class="tok-op">=</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;session owned by another caller&quot;</span><span class="tok-op">)</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Caller</span> <span class="tok-kw">struct</span><span class="tok-op">{</span> <span class="tok-type">UserID</span><span class="tok-op">,</span> <span class="tok-type">TenantID</span> <span class="tok-type">string</span> <span class="tok-op">}</span>
+
+<span class="tok-com">// Message 写入后不再变：ID 由 sid 加序号派生，重放多少遍都是同一个。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Message</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">SessionID</span><span class="tok-op">,</span> <span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-type">Role</span><span class="tok-op">,</span> <span class="tok-type">Content</span><span class="tok-op">,</span> <span class="tok-type">Idem</span> <span class="tok-type">string</span>
+	<span class="tok-type">Tokens</span>                             <span class="tok-type">int</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Session</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-type">UserID</span><span class="tok-op">,</span> <span class="tok-type">TenantID</span> <span class="tok-type">string</span>
+	<span class="tok-type">ExpiresAt</span>            <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Time</span>
+	<span class="tok-type">Messages</span>             <span class="tok-op">[]</span><span class="tok-type">Message</span>
+	<span class="tok-type">Title</span>                <span class="tok-type">string</span>
+	<span class="tok-var">titlePending</span>         <span class="tok-type">bool</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// ConversationStore 两个读口子服务两种人：Window 给模型，List 给前端。</span>
+<span class="tok-kw">type</span> <span class="tok-type">ConversationStore</span> <span class="tok-kw">interface</span> <span class="tok-op">{</span>
+	<span class="tok-fn">Append</span><span class="tok-op">(</span><span class="tok-var">who</span> <span class="tok-type">Caller</span><span class="tok-op">,</span> <span class="tok-var">msg</span> <span class="tok-type">Message</span><span class="tok-op">)</span> <span class="tok-type">error</span>
+	<span class="tok-fn">Window</span><span class="tok-op">(</span><span class="tok-var">who</span> <span class="tok-type">Caller</span><span class="tok-op">,</span> <span class="tok-var">sid</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">maxTokens</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">([]</span><span class="tok-type">Message</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span>
+	<span class="tok-fn">List</span><span class="tok-op">(</span><span class="tok-var">who</span> <span class="tok-type">Caller</span><span class="tok-op">,</span> <span class="tok-var">sid</span><span class="tok-op">,</span> <span class="tok-var">cursor</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">limit</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">([]</span><span class="tok-type">Message</span><span class="tok-op">,</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">var</span> <span class="tok-var">_</span> <span class="tok-type">ConversationStore</span> <span class="tok-op">=</span> <span class="tok-op">(*</span><span class="tok-type">Store</span><span class="tok-op">)(</span><span class="tok-kw">nil</span><span class="tok-op">)</span>
+
+<span class="tok-kw">type</span> <span class="tok-var">shard</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">sync</span><span class="tok-op">.</span><span class="tok-type">Mutex</span>
+	<span class="tok-var">m</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]*</span><span class="tok-type">Session</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// ponytail: 进程内实现，多副本要换成 Redis List + Lua 原子追加，接口不用动。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Store</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">shards</span> <span class="tok-op">[</span><span class="tok-num">64</span><span class="tok-op">]</span><span class="tok-var">shard</span>
+	<span class="tok-var">ttl</span>    <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Duration</span>
+	<span class="tok-var">title</span>  <span class="tok-kw">func</span><span class="tok-op">(*</span><span class="tok-fn">Session</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-com">// nil = 不生成</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">s</span> <span class="tok-op">*</span><span class="tok-type">Store</span><span class="tok-op">)</span> <span class="tok-fn">shard</span><span class="tok-op">(</span><span class="tok-var">sid</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">*</span><span class="tok-var">shard</span> <span class="tok-op">{</span>
+	<span class="tok-var">h</span> <span class="tok-op">:=</span> <span class="tok-var">fnv</span><span class="tok-op">.</span><span class="tok-fn">New32a</span><span class="tok-op">()</span>
+	<span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">=</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-fn">Write</span><span class="tok-op">([]</span><span class="tok-fn">byte</span><span class="tok-op">(</span><span class="tok-var">sid</span><span class="tok-op">))</span>
+	<span class="tok-kw">return</span> <span class="tok-op">&amp;</span><span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-var">shards</span><span class="tok-op">[</span><span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-fn">Sum32</span><span class="tok-op">()%</span><span class="tok-num">64</span><span class="tok-op">]</span> <span class="tok-com">// 同一个 sid 必落同一把锁</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">check</span><span class="tok-op">(</span><span class="tok-var">sess</span> <span class="tok-op">*</span><span class="tok-type">Session</span><span class="tok-op">,</span> <span class="tok-var">who</span> <span class="tok-type">Caller</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+	<span class="tok-kw">switch</span> <span class="tok-op">{</span>
+	<span class="tok-kw">case</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Now</span><span class="tok-op">().</span><span class="tok-fn">After</span><span class="tok-op">(</span><span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">ExpiresAt</span><span class="tok-op">):</span>
+		<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%w: %s&quot;</span><span class="tok-op">,</span> <span class="tok-type">ErrExpired</span><span class="tok-op">,</span> <span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">)</span> <span class="tok-com">// 过期要明说，空切片会被当成「没有历史」</span>
+	<span class="tok-kw">case</span> <span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">UserID</span> <span class="tok-op">!=</span> <span class="tok-var">who</span><span class="tok-op">.</span><span class="tok-type">UserID</span> <span class="tok-op">||</span> <span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">TenantID</span> <span class="tok-op">!=</span> <span class="tok-var">who</span><span class="tok-op">.</span><span class="tok-type">TenantID</span><span class="tok-op">:</span>
+		<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%w: %s&quot;</span><span class="tok-op">,</span> <span class="tok-type">ErrForbidden</span><span class="tok-op">,</span> <span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Append 的读-改-写整段在一把按 sid 分的锁里：同会话串行，不同会话并行。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">s</span> <span class="tok-op">*</span><span class="tok-type">Store</span><span class="tok-op">)</span> <span class="tok-fn">Append</span><span class="tok-op">(</span><span class="tok-var">who</span> <span class="tok-type">Caller</span><span class="tok-op">,</span> <span class="tok-var">msg</span> <span class="tok-type">Message</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+	<span class="tok-var">sh</span> <span class="tok-op">:=</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-fn">shard</span><span class="tok-op">(</span><span class="tok-var">msg</span><span class="tok-op">.</span><span class="tok-type">SessionID</span><span class="tok-op">)</span>
+	<span class="tok-var">sh</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">sh</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-kw">if</span> <span class="tok-var">sh</span><span class="tok-op">.</span><span class="tok-var">m</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-var">sh</span><span class="tok-op">.</span><span class="tok-var">m</span> <span class="tok-op">=</span> <span class="tok-fn">make</span><span class="tok-op">(</span><span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]*</span><span class="tok-type">Session</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">sess</span> <span class="tok-op">:=</span> <span class="tok-var">sh</span><span class="tok-op">.</span><span class="tok-var">m</span><span class="tok-op">[</span><span class="tok-var">msg</span><span class="tok-op">.</span><span class="tok-type">SessionID</span><span class="tok-op">]</span>
+	<span class="tok-kw">if</span> <span class="tok-var">sess</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-var">sess</span> <span class="tok-op">=</span> <span class="tok-op">&amp;</span><span class="tok-type">Session</span><span class="tok-op">{</span><span class="tok-type">ID</span><span class="tok-op">:</span> <span class="tok-var">msg</span><span class="tok-op">.</span><span class="tok-type">SessionID</span><span class="tok-op">,</span> <span class="tok-type">UserID</span><span class="tok-op">:</span> <span class="tok-var">who</span><span class="tok-op">.</span><span class="tok-type">UserID</span><span class="tok-op">,</span> <span class="tok-type">TenantID</span><span class="tok-op">:</span> <span class="tok-var">who</span><span class="tok-op">.</span><span class="tok-type">TenantID</span><span class="tok-op">,</span> <span class="tok-type">ExpiresAt</span><span class="tok-op">:</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Now</span><span class="tok-op">().</span><span class="tok-fn">Add</span><span class="tok-op">(</span><span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-var">ttl</span><span class="tok-op">)}</span>
+		<span class="tok-var">sh</span><span class="tok-op">.</span><span class="tok-var">m</span><span class="tok-op">[</span><span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">sess</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">check</span><span class="tok-op">(</span><span class="tok-var">sess</span><span class="tok-op">,</span> <span class="tok-var">who</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">err</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">key</span> <span class="tok-op">:=</span> <span class="tok-var">msg</span><span class="tok-op">.</span><span class="tok-type">Idem</span>
+	<span class="tok-kw">if</span> <span class="tok-var">key</span> <span class="tok-op">==</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-var">key</span> <span class="tok-op">=</span> <span class="tok-var">msg</span><span class="tok-op">.</span><span class="tok-type">Role</span> <span class="tok-op">+</span> <span class="tok-str">&quot;\x00&quot;</span> <span class="tok-op">+</span> <span class="tok-var">msg</span><span class="tok-op">.</span><span class="tok-type">Content</span> <span class="tok-com">// 没有显式键就按内容算，同样内容写两次仍是一条</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">slices</span><span class="tok-op">.</span><span class="tok-fn">ContainsFunc</span><span class="tok-op">(</span><span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">Messages</span><span class="tok-op">,</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">m</span> <span class="tok-type">Message</span><span class="tok-op">)</span> <span class="tok-type">bool</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-var">m</span><span class="tok-op">.</span><span class="tok-type">Idem</span> <span class="tok-op">==</span> <span class="tok-var">key</span> <span class="tok-op">})</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span> <span class="tok-com">// 重放：静默成功，不新增</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">msg</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-var">msg</span><span class="tok-op">.</span><span class="tok-type">Idem</span> <span class="tok-op">=</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;%s-%06d&quot;</span><span class="tok-op">,</span> <span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">Messages</span><span class="tok-op">)+</span><span class="tok-num">1</span><span class="tok-op">),</span> <span class="tok-var">key</span>
+	<span class="tok-kw">if</span> <span class="tok-var">msg</span><span class="tok-op">.</span><span class="tok-type">Tokens</span> <span class="tok-op">==</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+		<span class="tok-var">msg</span><span class="tok-op">.</span><span class="tok-type">Tokens</span> <span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">msg</span><span class="tok-op">.</span><span class="tok-type">Content</span><span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-num">3</span><span class="tok-op">)</span> <span class="tok-op">/</span> <span class="tok-num">4</span> <span class="tok-com">// 4 字节≈1 token，换真 tokenizer 只改这里</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">Messages</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">Messages</span><span class="tok-op">,</span> <span class="tok-var">msg</span><span class="tok-op">)</span>
+	<span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-fn">startTitle</span><span class="tok-op">(</span><span class="tok-var">sh</span><span class="tok-op">,</span> <span class="tok-var">sess</span><span class="tok-op">)</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// startTitle 只起协程不等结果：标题失败就是没有标题，这一轮对话照常返回。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">s</span> <span class="tok-op">*</span><span class="tok-type">Store</span><span class="tok-op">)</span> <span class="tok-fn">startTitle</span><span class="tok-op">(</span><span class="tok-var">sh</span> <span class="tok-op">*</span><span class="tok-var">shard</span><span class="tok-op">,</span> <span class="tok-var">sess</span> <span class="tok-op">*</span><span class="tok-type">Session</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-var">title</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">Title</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">||</span> <span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-var">titlePending</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-var">titlePending</span> <span class="tok-op">=</span> <span class="tok-kw">true</span>
+	<span class="tok-kw">go</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">id</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">snap</span> <span class="tok-type">Session</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-var">title</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-fn">title</span><span class="tok-op">(&amp;</span><span class="tok-var">snap</span><span class="tok-op">)</span>
+		<span class="tok-var">sh</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+		<span class="tok-kw">defer</span> <span class="tok-var">sh</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+		<span class="tok-kw">if</span> <span class="tok-var">cur</span> <span class="tok-op">:=</span> <span class="tok-var">sh</span><span class="tok-op">.</span><span class="tok-var">m</span><span class="tok-op">[</span><span class="tok-var">id</span><span class="tok-op">];</span> <span class="tok-var">cur</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-var">cur</span><span class="tok-op">.</span><span class="tok-type">Title</span> <span class="tok-op">=</span> <span class="tok-var">title</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}(</span><span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-op">*</span><span class="tok-var">sess</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">s</span> <span class="tok-op">*</span><span class="tok-type">Store</span><span class="tok-op">)</span> <span class="tok-fn">get</span><span class="tok-op">(</span><span class="tok-var">who</span> <span class="tok-type">Caller</span><span class="tok-op">,</span> <span class="tok-var">sid</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(*</span><span class="tok-type">Session</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">sh</span> <span class="tok-op">:=</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-fn">shard</span><span class="tok-op">(</span><span class="tok-var">sid</span><span class="tok-op">)</span>
+	<span class="tok-var">sh</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">sh</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-var">sess</span> <span class="tok-op">:=</span> <span class="tok-var">sh</span><span class="tok-op">.</span><span class="tok-var">m</span><span class="tok-op">[</span><span class="tok-var">sid</span><span class="tok-op">]</span>
+	<span class="tok-kw">if</span> <span class="tok-var">sess</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%w: %s&quot;</span><span class="tok-op">,</span> <span class="tok-type">ErrNotFound</span><span class="tok-op">,</span> <span class="tok-var">sid</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">check</span><span class="tok-op">(</span><span class="tok-var">sess</span><span class="tok-op">,</span> <span class="tok-var">who</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">err</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">cp</span> <span class="tok-op">:=</span> <span class="tok-op">*</span><span class="tok-var">sess</span> <span class="tok-com">// 只给快照：指针交出去，两个副本就会各读旧值再互相覆盖</span>
+	<span class="tok-var">cp</span><span class="tok-op">.</span><span class="tok-type">Messages</span> <span class="tok-op">=</span> <span class="tok-var">slices</span><span class="tok-op">.</span><span class="tok-fn">Clone</span><span class="tok-op">(</span><span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">Messages</span><span class="tok-op">)</span>
+	<span class="tok-kw">return</span> <span class="tok-op">&amp;</span><span class="tok-var">cp</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">s</span> <span class="tok-op">*</span><span class="tok-type">Store</span><span class="tok-op">)</span> <span class="tok-fn">Window</span><span class="tok-op">(</span><span class="tok-var">who</span> <span class="tok-type">Caller</span><span class="tok-op">,</span> <span class="tok-var">sid</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">maxTokens</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">([]</span><span class="tok-type">Message</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">sess</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-fn">get</span><span class="tok-op">(</span><span class="tok-var">who</span><span class="tok-op">,</span> <span class="tok-var">sid</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">err</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">var</span> <span class="tok-var">sys</span><span class="tok-op">,</span> <span class="tok-var">turns</span> <span class="tok-op">[]</span><span class="tok-type">Message</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">m</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">Messages</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">m</span><span class="tok-op">.</span><span class="tok-type">Role</span> <span class="tok-op">==</span> <span class="tok-str">&quot;system&quot;</span> <span class="tok-op">{</span>
+			<span class="tok-var">sys</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">sys</span><span class="tok-op">,</span> <span class="tok-var">m</span><span class="tok-op">)</span> <span class="tok-com">// system 不占预算，永远保留</span>
+		<span class="tok-op">}</span> <span class="tok-kw">else</span> <span class="tok-op">{</span>
+			<span class="tok-var">turns</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">turns</span><span class="tok-op">,</span> <span class="tok-var">m</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">start</span><span class="tok-op">,</span> <span class="tok-var">used</span> <span class="tok-op">:=</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">turns</span><span class="tok-op">),</span> <span class="tok-num">0</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span> <span class="tok-op">:=</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">turns</span><span class="tok-op">)</span> <span class="tok-op">-</span> <span class="tok-num">1</span><span class="tok-op">;</span> <span class="tok-var">i</span> <span class="tok-op">&gt;=</span> <span class="tok-num">0</span><span class="tok-op">;</span> <span class="tok-var">i</span><span class="tok-op">--</span> <span class="tok-op">{</span>
+		<span class="tok-var">used</span> <span class="tok-op">+=</span> <span class="tok-var">turns</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">].</span><span class="tok-type">Tokens</span>
+		<span class="tok-kw">if</span> <span class="tok-var">used</span> <span class="tok-op">&gt;</span> <span class="tok-var">maxTokens</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">i</span> <span class="tok-op">&lt;</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">turns</span><span class="tok-op">)-</span><span class="tok-num">1</span> <span class="tok-op">{</span> <span class="tok-com">// 最后一条永远保留，否则模型看不到本轮提问</span>
+			<span class="tok-kw">break</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">start</span> <span class="tok-op">=</span> <span class="tok-var">i</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">for</span> <span class="tok-var">start</span> <span class="tok-op">&lt;</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">turns</span><span class="tok-op">)-</span><span class="tok-num">1</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">turns</span><span class="tok-op">[</span><span class="tok-var">start</span><span class="tok-op">].</span><span class="tok-type">Role</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;user&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-var">start</span><span class="tok-op">++</span> <span class="tok-com">// 从回合边界开始，别把半截问答塞给模型</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">sys</span><span class="tok-op">,</span> <span class="tok-var">turns</span><span class="tok-op">[</span><span class="tok-var">start</span><span class="tok-op">:]...),</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">s</span> <span class="tok-op">*</span><span class="tok-type">Store</span><span class="tok-op">)</span> <span class="tok-fn">List</span><span class="tok-op">(</span><span class="tok-var">who</span> <span class="tok-type">Caller</span><span class="tok-op">,</span> <span class="tok-var">sid</span><span class="tok-op">,</span> <span class="tok-var">cursor</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">limit</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">([]</span><span class="tok-type">Message</span><span class="tok-op">,</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">sess</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-fn">get</span><span class="tok-op">(</span><span class="tok-var">who</span><span class="tok-op">,</span> <span class="tok-var">sid</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">start</span> <span class="tok-op">:=</span> <span class="tok-num">0</span>
+	<span class="tok-kw">if</span> <span class="tok-var">cursor</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-var">idx</span> <span class="tok-op">:=</span> <span class="tok-var">slices</span><span class="tok-op">.</span><span class="tok-fn">IndexFunc</span><span class="tok-op">(</span><span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">Messages</span><span class="tok-op">,</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">m</span> <span class="tok-type">Message</span><span class="tok-op">)</span> <span class="tok-type">bool</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-var">m</span><span class="tok-op">.</span><span class="tok-type">ID</span> <span class="tok-op">==</span> <span class="tok-var">cursor</span> <span class="tok-op">})</span>
+		<span class="tok-kw">if</span> <span class="tok-var">idx</span> <span class="tok-op">&lt;</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;unknown cursor %q&quot;</span><span class="tok-op">,</span> <span class="tok-var">cursor</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">start</span> <span class="tok-op">=</span> <span class="tok-var">idx</span> <span class="tok-op">+</span> <span class="tok-num">1</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">end</span> <span class="tok-op">:=</span> <span class="tok-fn">min</span><span class="tok-op">(</span><span class="tok-var">start</span><span class="tok-op">+</span><span class="tok-var">limit</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">Messages</span><span class="tok-op">))</span>
+	<span class="tok-var">next</span> <span class="tok-op">:=</span> <span class="tok-str">&quot;&quot;</span>
+	<span class="tok-kw">if</span> <span class="tok-var">end</span> <span class="tok-op">&lt;</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">Messages</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-var">next</span> <span class="tok-op">=</span> <span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">Messages</span><span class="tok-op">[</span><span class="tok-var">end</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">].</span><span class="tok-type">ID</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">slices</span><span class="tok-op">.</span><span class="tok-fn">Clone</span><span class="tok-op">(</span><span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">Messages</span><span class="tok-op">[</span><span class="tok-var">start</span><span class="tok-op">:</span><span class="tok-var">end</span><span class="tok-op">]),</span> <span class="tok-var">next</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">must</span><span class="tok-op">(</span><span class="tok-var">err</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">release</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">(</span><span class="tok-kw">chan</span> <span class="tok-kw">struct</span><span class="tok-op">{})</span>
+	<span class="tok-var">store</span> <span class="tok-op">:=</span> <span class="tok-op">&amp;</span><span class="tok-type">Store</span><span class="tok-op">{</span><span class="tok-var">ttl</span><span class="tok-op">:</span> <span class="tok-num">720</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Hour</span><span class="tok-op">,</span> <span class="tok-var">title</span><span class="tok-op">:</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">sess</span> <span class="tok-op">*</span><span class="tok-type">Session</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-op">&lt;-</span><span class="tok-var">release</span> <span class="tok-com">// 假装这是一次慢 LLM 调用</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;标题：&quot;</span> <span class="tok-op">+</span> <span class="tok-var">sess</span><span class="tok-op">.</span><span class="tok-type">Messages</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">].</span><span class="tok-type">Content</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+	<span class="tok-op">}}</span>
+	<span class="tok-var">me</span><span class="tok-op">,</span> <span class="tok-var">sid</span> <span class="tok-op">:=</span> <span class="tok-type">Caller</span><span class="tok-op">{</span><span class="tok-type">UserID</span><span class="tok-op">:</span> <span class="tok-str">&quot;u1&quot;</span><span class="tok-op">,</span> <span class="tok-type">TenantID</span><span class="tok-op">:</span> <span class="tok-str">&quot;t1&quot;</span><span class="tok-op">},</span> <span class="tok-str">&quot;s-1&quot;</span>
+	<span class="tok-fn">must</span><span class="tok-op">(</span><span class="tok-var">store</span><span class="tok-op">.</span><span class="tok-fn">Append</span><span class="tok-op">(</span><span class="tok-var">me</span><span class="tok-op">,</span> <span class="tok-type">Message</span><span class="tok-op">{</span><span class="tok-type">SessionID</span><span class="tok-op">:</span> <span class="tok-var">sid</span><span class="tok-op">,</span> <span class="tok-type">Role</span><span class="tok-op">:</span> <span class="tok-str">&quot;system&quot;</span><span class="tok-op">,</span> <span class="tok-type">Content</span><span class="tok-op">:</span> <span class="tok-str">&quot;回答保持简短&quot;</span><span class="tok-op">}))</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span> <span class="tok-op">:=</span> <span class="tok-num">1</span><span class="tok-op">;</span> <span class="tok-var">i</span> <span class="tok-op">&lt;=</span> <span class="tok-num">3</span><span class="tok-op">;</span> <span class="tok-var">i</span><span class="tok-op">++</span> <span class="tok-op">{</span>
+		<span class="tok-fn">must</span><span class="tok-op">(</span><span class="tok-var">store</span><span class="tok-op">.</span><span class="tok-fn">Append</span><span class="tok-op">(</span><span class="tok-var">me</span><span class="tok-op">,</span> <span class="tok-type">Message</span><span class="tok-op">{</span><span class="tok-type">SessionID</span><span class="tok-op">:</span> <span class="tok-var">sid</span><span class="tok-op">,</span> <span class="tok-type">Role</span><span class="tok-op">:</span> <span class="tok-str">&quot;user&quot;</span><span class="tok-op">,</span> <span class="tok-type">Content</span><span class="tok-op">:</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;第 %d 问，内容够长，占掉一些 token&quot;</span><span class="tok-op">,</span> <span class="tok-var">i</span><span class="tok-op">)}))</span>
+		<span class="tok-fn">must</span><span class="tok-op">(</span><span class="tok-var">store</span><span class="tok-op">.</span><span class="tok-fn">Append</span><span class="tok-op">(</span><span class="tok-var">me</span><span class="tok-op">,</span> <span class="tok-type">Message</span><span class="tok-op">{</span><span class="tok-type">SessionID</span><span class="tok-op">:</span> <span class="tok-var">sid</span><span class="tok-op">,</span> <span class="tok-type">Role</span><span class="tok-op">:</span> <span class="tok-str">&quot;assistant&quot;</span><span class="tok-op">,</span> <span class="tok-type">Content</span><span class="tok-op">:</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;第 %d 答，内容够长，占掉一些 token&quot;</span><span class="tok-op">,</span> <span class="tok-var">i</span><span class="tok-op">)}))</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 1) 幂等：同一个键写两次，只多出一条</span>
+	<span class="tok-var">before</span><span class="tok-op">,</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">store</span><span class="tok-op">.</span><span class="tok-fn">List</span><span class="tok-op">(</span><span class="tok-var">me</span><span class="tok-op">,</span> <span class="tok-var">sid</span><span class="tok-op">,</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-num">100</span><span class="tok-op">)</span>
+	<span class="tok-fn">must</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-var">dup</span> <span class="tok-op">:=</span> <span class="tok-type">Message</span><span class="tok-op">{</span><span class="tok-type">SessionID</span><span class="tok-op">:</span> <span class="tok-var">sid</span><span class="tok-op">,</span> <span class="tok-type">Role</span><span class="tok-op">:</span> <span class="tok-str">&quot;user&quot;</span><span class="tok-op">,</span> <span class="tok-type">Content</span><span class="tok-op">:</span> <span class="tok-str">&quot;重放的请求&quot;</span><span class="tok-op">,</span> <span class="tok-type">Idem</span><span class="tok-op">:</span> <span class="tok-str">&quot;req-42&quot;</span><span class="tok-op">}</span>
+	<span class="tok-fn">must</span><span class="tok-op">(</span><span class="tok-var">store</span><span class="tok-op">.</span><span class="tok-fn">Append</span><span class="tok-op">(</span><span class="tok-var">me</span><span class="tok-op">,</span> <span class="tok-var">dup</span><span class="tok-op">))</span>
+	<span class="tok-fn">must</span><span class="tok-op">(</span><span class="tok-var">store</span><span class="tok-op">.</span><span class="tok-fn">Append</span><span class="tok-op">(</span><span class="tok-var">me</span><span class="tok-op">,</span> <span class="tok-var">dup</span><span class="tok-op">))</span>
+	<span class="tok-var">all</span><span class="tok-op">,</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">store</span><span class="tok-op">.</span><span class="tok-fn">List</span><span class="tok-op">(</span><span class="tok-var">me</span><span class="tok-op">,</span> <span class="tok-var">sid</span><span class="tok-op">,</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-num">100</span><span class="tok-op">)</span>
+	<span class="tok-fn">must</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">all</span><span class="tok-op">)</span> <span class="tok-op">!=</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">before</span><span class="tok-op">)+</span><span class="tok-num">1</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;幂等失效：写两次多出 %d 条&quot;</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">all</span><span class="tok-op">)-</span><span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">before</span><span class="tok-op">)))</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 2) Window：预算给小，system 仍要在，窗口从 user 起</span>
+	<span class="tok-var">win</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">store</span><span class="tok-op">.</span><span class="tok-fn">Window</span><span class="tok-op">(</span><span class="tok-var">me</span><span class="tok-op">,</span> <span class="tok-var">sid</span><span class="tok-op">,</span> <span class="tok-num">40</span><span class="tok-op">)</span>
+	<span class="tok-fn">must</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">win</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">].</span><span class="tok-type">Role</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;system&quot;</span> <span class="tok-op">||</span> <span class="tok-var">win</span><span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">].</span><span class="tok-type">Role</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;user&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;窗口切错&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 3) List：游标翻两页</span>
+	<span class="tok-var">p1</span><span class="tok-op">,</span> <span class="tok-var">cur</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">store</span><span class="tok-op">.</span><span class="tok-fn">List</span><span class="tok-op">(</span><span class="tok-var">me</span><span class="tok-op">,</span> <span class="tok-var">sid</span><span class="tok-op">,</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span>
+	<span class="tok-fn">must</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-var">p2</span><span class="tok-op">,</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">store</span><span class="tok-op">.</span><span class="tok-fn">List</span><span class="tok-op">(</span><span class="tok-var">me</span><span class="tok-op">,</span> <span class="tok-var">sid</span><span class="tok-op">,</span> <span class="tok-var">cur</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span>
+	<span class="tok-fn">must</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">p1</span><span class="tok-op">)</span> <span class="tok-op">!=</span> <span class="tok-num">3</span> <span class="tok-op">||</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">p2</span><span class="tok-op">)</span> <span class="tok-op">!=</span> <span class="tok-num">3</span> <span class="tok-op">||</span> <span class="tok-var">p1</span><span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">].</span><span class="tok-type">ID</span> <span class="tok-op">==</span> <span class="tok-var">p2</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">].</span><span class="tok-type">ID</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;分页重叠&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 4) 归属与过期：跨用户 ErrForbidden，过期 ErrExpired</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">store</span><span class="tok-op">.</span><span class="tok-fn">Window</span><span class="tok-op">(</span><span class="tok-type">Caller</span><span class="tok-op">{</span><span class="tok-type">UserID</span><span class="tok-op">:</span> <span class="tok-str">&quot;u2&quot;</span><span class="tok-op">,</span> <span class="tok-type">TenantID</span><span class="tok-op">:</span> <span class="tok-str">&quot;t1&quot;</span><span class="tok-op">},</span> <span class="tok-var">sid</span><span class="tok-op">,</span> <span class="tok-num">40</span><span class="tok-op">);</span> <span class="tok-op">!</span><span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">Is</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">,</span> <span class="tok-type">ErrForbidden</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;跨用户没被挡住&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">old</span> <span class="tok-op">:=</span> <span class="tok-op">&amp;</span><span class="tok-type">Store</span><span class="tok-op">{</span><span class="tok-var">ttl</span><span class="tok-op">:</span> <span class="tok-op">-</span><span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Minute</span><span class="tok-op">}</span>
+	<span class="tok-var">_</span> <span class="tok-op">=</span> <span class="tok-var">old</span><span class="tok-op">.</span><span class="tok-fn">Append</span><span class="tok-op">(</span><span class="tok-var">me</span><span class="tok-op">,</span> <span class="tok-type">Message</span><span class="tok-op">{</span><span class="tok-type">SessionID</span><span class="tok-op">:</span> <span class="tok-str">&quot;s-old&quot;</span><span class="tok-op">,</span> <span class="tok-type">Role</span><span class="tok-op">:</span> <span class="tok-str">&quot;user&quot;</span><span class="tok-op">,</span> <span class="tok-type">Content</span><span class="tok-op">:</span> <span class="tok-str">&quot;过期会话&quot;</span><span class="tok-op">})</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">old</span><span class="tok-op">.</span><span class="tok-fn">Window</span><span class="tok-op">(</span><span class="tok-var">me</span><span class="tok-op">,</span> <span class="tok-str">&quot;s-old&quot;</span><span class="tok-op">,</span> <span class="tok-num">40</span><span class="tok-op">);</span> <span class="tok-op">!</span><span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">Is</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">,</span> <span class="tok-type">ErrExpired</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;过期应该返回 ErrExpired&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 5) 标题走旁路：Append 早已返回，标题还没好</span>
+	<span class="tok-var">titleOf</span> <span class="tok-op">:=</span> <span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-fn">string</span> <span class="tok-op">{</span> <span class="tok-var">s</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-var">store</span><span class="tok-op">.</span><span class="tok-fn">get</span><span class="tok-op">(</span><span class="tok-var">me</span><span class="tok-op">,</span> <span class="tok-var">sid</span><span class="tok-op">);</span> <span class="tok-kw">return</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">Title</span> <span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-fn">titleOf</span><span class="tok-op">()</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;标题不该在关键路径里&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-fn">close</span><span class="tok-op">(</span><span class="tok-var">release</span><span class="tok-op">)</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span> <span class="tok-op">:=</span> <span class="tok-num">0</span><span class="tok-op">;</span> <span class="tok-var">i</span> <span class="tok-op">&lt;</span> <span class="tok-num">100</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-fn">titleOf</span><span class="tok-op">()</span> <span class="tok-op">==</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">;</span> <span class="tok-var">i</span><span class="tok-op">++</span> <span class="tok-op">{</span>
+		<span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Sleep</span><span class="tok-op">(</span><span class="tok-num">5</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Millisecond</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Printf</span><span class="tok-op">(</span><span class="tok-str">&quot;幂等 ok(%d 条)；窗口 ok(%d 条/%s)；分页 ok(%s→%s)；归属+过期 ok；标题 %q\n&quot;</span><span class="tok-op">,</span>
+		<span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">all</span><span class="tok-op">),</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">win</span><span class="tok-op">),</span> <span class="tok-var">win</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">].</span><span class="tok-type">Role</span><span class="tok-op">,</span> <span class="tok-var">p1</span><span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">].</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-var">p2</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">].</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-fn">titleOf</span><span class="tok-op">())</span>
+<span class="tok-op">}</span>
+</code></pre></div></div></details>
+
+<p>六段代码对六处缺口。<code>Append</code> 的整段读-改-写压在一把按 sessionID 取模的锁里：同一会话的并发写排队，不同会话互不等待；消息 ID 由 <code>sid + 序号</code> 派生，重放拿到同一个 ID，幂等键命中就直接返回成功，连错误都不报。两个读口子彻底分家：<code>Window</code> 只做一件事，在 token 预算内从尾部往上凑，system 单独拎出来不占预算，凑到的第一条必须是 user，避免把半截回合塞给模型；<code>List</code> 一条不裁，游标就是上一页最后一条的 ID，翻页靠它定位。读取路径返回的是复制出来的快照，内部指针不出函数；标题丢进 goroutine，<code>Append</code> 早就返回了，失败也只是没有标题，不会把这一轮对话拖住。</p>
+
+<div class="tw"><table>
+<thead><tr><th>维度</th><th>骨架里的做法</th><th>Shannon 现状</th><th>代价</th></tr></thead>
+<tbody>
+<tr><td>会话存储</td><td>每会话一条记录，读返回快照，写走分片锁</td><td>Redis 整份 JSON，进程内 map 缓存 <code>*Session</code> 指针</td><td>多副本各读旧值，后写的整份覆盖先写的</td></tr>
+<tr><td>历史读取</td><td><code>Window</code> 按 token 预算从尾部累计，system 不占预算</td><td>按条数取最近 50 条（夹 5–200），整份塞进 workflow</td><td>一条长消息就能撑爆上下文，短消息又白白浪费窗口</td></tr>
+<tr><td>消息 ID</td><td><code>sessionID + 序号</code> 派生，重放不变</td><td><code>time.Now().UnixNano()</code></td><td>Activity 重试一次就多一条内容相同、ID 不同的回复</td></tr>
+<tr><td>幂等</td><td>幂等键去重，重复写返回成功且不新增</td><td>无键，<code>append</code> 即新增</td><td>重试即重复，token 和成本也跟着再累加一遍</td></tr>
+<tr><td>分页</td><td>游标为上一页最后一条 ID，不截断</td><td>没有分页，只有尾部窗口</td><td>前端想要全量只能另开接口，或者退回任务清单</td></tr>
+<tr><td>过期语义</td><td>读时校验 <code>ExpiresAt</code>，返回 <code>ErrExpired</code></td><td>Redis TTL 兜底，读时判 <code>IsExpired</code>；返回给调用方的过期时间另算</td><td>两个接口两种过期时间，提前续期或提前丢弃都可能</td></tr>
+<tr><td>标题生成</td><td>写路径先返回，goroutine 补写，失败留空</td><td><code>workflow.Go</code> 异步 Activity，错误用 <code>_ =</code> 丢弃</td><td>会话可能永远没有标题，也没有人知道生成失败过</td></tr>
+</tbody></table></div>
+
+<h2>④ 架构权衡与生产静默坑汇总</h2>
+<p class="mod-lede">五个坑有同一个形状：写的人以为成功了，读的人看到的是另一回事。每一个都不抛错、不打日志，只在某一刻让两个人对同一段对话有不同记忆。</p>
+
+<div class="trap">
+<h3>坑一：本地缓存存的是指针，两个副本各改各的</h3>
+<p><code>GetSession</code> 先查进程内 map（容量 20000），命中就直接把 <code>*Session</code> 返回，连 Redis 都不碰。调用方拿到这个指针，append 一条消息，再整份 SET 回去——中间没有任何版本号。两个副本同时处理同一会话时，各自手里都是自己那份旧值，后 SET 的把先 SET 的整份盖掉；被盖掉的那条消息不报错、不打日志，下一轮模型就是没看见用户说过什么。骨架里 <code>get</code> 返回复制品、写走分片锁，就是为了让「读到的」和「写回的」之间没有别人插队；真要多副本，锁得换成 Redis 侧的原子追加。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/session/manager.go:227">在 Zed 打开 · manager.go:227（Manager.GetSession / localCache）</a>
+<span class="copy-path">go/orchestrator/internal/session/manager.go:227</span>
+</div>
+
+<div class="trap">
+<h3>坑二：<code>/history</code> 返回的是任务清单，不是对话</h3>
+<p>前端拿到的每一条是 <code>task_executions</code> 的一行：query、最终 result、token、耗时。assistant 的原文、工具调用过程、system 消息都不在这里。想要逐字回复得再调 <code>/events</code>，从 <code>event_logs</code> 里按 workflow_id 捞，还得排掉 <code>LLM_PARTIAL</code> 那种流式增量——一条回复能拆出上百条。而且事件是异步批量落库的，任务刚结束就刷新，最后几条可能还没写进去。于是「刷新一下看看刚才说了啥」这件事，取决于两个不同的接口谁先追上。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/session.go:426">在 Zed 打开 · session.go:426（GetSessionHistory）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/session.go:426</span>
+</div>
+
+<div class="trap">
+<h3>坑三：消息 ID 用纳秒时间戳，Activity 重试就多一条</h3>
+<p><code>UpdateSessionResult</code> 里的 ID 是 <code>time.Now().UnixNano()</code>。整个 Activity 可重试：写 Redis 失败一次，Temporal 从头重放，同一段回答被 append 两次——内容一样、ID 不一样，下游去重无从下手。同一次重放里 <code>UpdateTokenUsage</code> 也会再跑一遍，token 和成本按倍数往上涨，账单比实际高一截，而两处都只当是正常重试。骨架的 ID 由 sid 加序号算出，重放落到同一个值，幂等键再兜一层；两件事都做了，重试才真的无害。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/session.go:145">在 Zed 打开 · session.go:145（UpdateSessionResult / message id）</a>
+<span class="copy-path">go/orchestrator/internal/activities/session.go:145</span>
+</div>
+
+<div class="trap">
+<h3>坑四：过期时间是算出来的，不是存下来的</h3>
+<p><code>sessionToProto</code> 返回的 <code>ExpiresAt</code> 是 <code>CreatedAt + 720h</code>，写死的常量；而会话里真实的那份是按创建时的 TTL 算的，写回 Redis 时用 <code>time.Until(ExpiresAt)</code> 设过期。配置改过、或者会话是从别处恢复的，两个数就对不上。更麻烦的是 <code>CreateSession</code> 和 <code>GetSession</code> 走的是同一个计算式，看起来彼此一致，实际都不等于存储里的值。调用方拿它做本地缓存、做提前续期，就会在会话还有效的时候自己把它丢掉，或者在已经过期的 ID 上继续写。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/session_service.go:389">在 Zed 打开 · session_service.go:389（sessionToProto / ExpiresAt）</a>
+<span class="copy-path">go/orchestrator/internal/server/session_service.go:389</span>
+</div>
+
+<div class="trap">
+<h3>坑五：标题先写 Redis 再写 Postgres，中间断了就是半状态</h3>
+<p><code>GenerateSessionTitle</code> 先把标题 <code>UpdateContext</code> 写进 Redis，成功后再 <code>UPDATE sessions</code> 写 Postgres，两处都是整份 context 覆盖，没有事务。Postgres 那一步失败时函数仍然返回成功：后端认为标题已经生成，短路逻辑下次直接跳过，前端读的却是 Postgres，于是永远看不到标题。反过来 Redis 失败、Postgres 成功，模型侧下一轮还会再生成一次，把用户手动改过的标题覆盖掉。两个写入口、两份真相、零对账。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/session_title.go:156">在 Zed 打开 · session_title.go:156（GenerateSessionTitle / 双写）</a>
+<span class="copy-path">go/orchestrator/internal/activities/session_title.go:156</span>
+</div>
+
+<details class="detail-box"><summary>细碎枚举：一处一个数，谁也不管谁</summary>
+<ul>
+<li>会话 TTL 720 小时。写入时 SET 的 TTL 是 <code>ExpiresAt</code> 减当前时间，不是每次续 30 天——会话从创建起算，30 天后整份 JSON 消失，Postgres 里只剩任务级摘要。</li>
+<li>本地缓存容量：代码默认 10000，配置 20000，实际生效 20000。命中就不读 Redis，所以「缓存多久」等于「这个进程多久看不见别人的写入」。</li>
+<li><code>MaxHistory</code>：manager 默认 500、配置 1000，实际按 1000 传入；<code>UpdateSessionResult</code> 每次写完又按 500 截断，稳态在 500 上下，两个数谁先触发看调用顺序。</li>
+<li>标题 60 rune 上限；回退标题取 query 第一行的前 40 个字符，两个数不是同一个来源，也不会互相报错。</li>
+<li>历史窗口默认 50 条，请求可调，最后夹在 5–200；debugging preset 是 75。压缩闸门只看条数：超过 20 条才考虑压缩，20 条以内再长也不压。</li>
+<li>OpenAI 兼容层的映射 TTL 24 小时，它指向的会话 30 天。</li>
+</ul>
+</details>
+
+<details class="debt-box"><summary>历史债：一份对话，三条互不相认的路径</summary>
+<ul>
+<li><code>CleanupExpired</code> 全仓没有调用点，内部还用 <code>KEYS session:*</code> 扫全库；真接上去会阻塞 Redis，所以它一直躺在那里当摆设。</li>
+<li><code>GetUserSessions</code> 同样是全键扫描，取回全部 <code>session:*</code> 再逐条比对 <code>UserID</code>，会话一多就是一次全库反序列化。</li>
+<li><code>session_archives</code> 有表、有写入，没有任何读取路径；删会话时历史没有归档出口。</li>
+<li>Postgres 里没有 messages 表：对话原文只活在 Redis 的 30 天里，过期即不可恢复，审计和导出都没有抓手。</li>
+<li>OpenAI 映射过期后重新拼出的 <code>shannon-用户-会话</code> 字符串完全一样，历史意外接上，但 <code>message_count</code> 归零、<code>IsNew</code> 误判。</li>
+</ul>
+</details>
+
+<nav class="bottomnav">
+<a href="ch08.html">← 第 8 章</a>
+<a href="index.html">目录</a>
+<a href="ch10.html">第 10 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 9 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

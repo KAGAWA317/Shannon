@@ -1,0 +1,242 @@
+<section class="iv-domain" id="dom-a">
+<h2>A · 任务编排与状态持久化</h2>
+<p class="iv-domain-lede">一个任务从 HTTP 提交到写出终态，Shannon 把这份记录拆在三个地方：Temporal 拿事件历史，Postgres 拿业务行，进程里的 goroutine 负责把两边接上。三条问题都出在那根接线上——先启动才补行、终态由进程代写、子任务失败只进 metadata，链路一断就没人负责。</p>
+
+<article class="iv-card" id="a1">
+<h3><span class="iv-idx">A1</span>别先启动 workflow 再补写任务行，写库失败接口照样回成功<span class="iv-badge hot">面试必考</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>POST /api/v1/tasks 进了 OrchestratorService.SubmitTask 之后，前面一千行都在做准备：解析 user_id、tenant_id、session_id，按请求里的 mode 挑 workflow 类型，拼 workflowOptions。真正的副作用从 1100 行开始，s.temporalClient.ExecuteWorkflow 把 workflow 交给 Temporal，这一行返回时任务已经在跑了，worker 可能已经开始第一次模型调用。写完之后代码才回头写数据库：1128 行用本地 uuid.New() 造一个 taskID，拼出 db.TaskExecution{WorkflowID: workflowExecution.GetID(), Status: "RUNNING", StartedAt: started}，到 1163 行才调 s.dbClient.SaveTaskExecution 把这行插进 task_executions。</p>
+<p>这条 INSERT 本身是幂等的，task_writer.go 里写的是 INSERT INTO task_executions ... ON CONFLICT (workflow_id) DO UPDATE，重复提交只会覆盖同一行；workflow_id 在 002 迁移里是 VARCHAR(255) UNIQUE NOT NULL，一行对应一个 workflow，没有第二张表兜底。毛病全在失败分支：1163 行拿到 error 后，1166 行只打一条 s.logger.Warn("Initial task persist failed, will retry on completion")，函数继续往下返回 workflow id，HTTP 层照常 200。那句 will retry 指的是进程里的 watchAndPersist，可这个等结果的协程本身也活在进程里，进程一死它跟着没了。更糟的是进程恰好死在这两步之间：Temporal 里 workflow 已经提交、甚至已经成功，Postgres 连行都没有，事后没有任何逻辑会去补。</p>
+<p>当年这么做有很实际的考虑：提交接口要快，一次写库失败不该把已经起跑的 workflow 卡住，于是登记被当成事后补写的附属动作。但顺序一颠倒，写库失败就从「提交被拒绝、客户端重试」变成了「接口成功、数据没了」。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1100">在 Zed 核对 · service.go:1100</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:1100</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1166">在 Zed 核对 · service.go:1166</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:1166</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk">用户能感知的是：提交返回成功，流式输出也一帧帧到了，任务列表里却翻不到这一条；或者列表里有、状态一直转圈。财务侧的现象更阴：RecordUsage 往 token_usage 写行时要先按 workflow_id 去 task_executions 找父行，找不到就把 task_id 写成 NULL，于是这天多出来的消耗挂在谁头上都查不到，账单汇总对不上任何任务。要补数据只能翻 Temporal 历史逐条重放，超过保留期的那部分永远补不回来。</div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>ExecuteWorkflow 成功但 SaveTaskExecution 失败，这个任务最后谁收尾？</li><li>token_usage 的 task_id 外键在这种情况下会怎样，为什么不先落库再启动？</li><li>进程在两步之间被 kill，重启后有任何补偿逻辑吗？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr><tr><th>登记与启动顺序</th><td>先 ExecuteWorkflow，再 SaveTaskExecution 补行</td><td>事务内先落库，再由 outbox 投递启动</td></tr><tr><th>写失败处理</th><td>logger.Warn 后继续，接口返回成功</td><td>写失败即拒绝提交，客户端可安全重试</td></tr><tr><th>幂等依据</th><td>workflow_id UNIQUE + ON CONFLICT 覆盖</td><td>客户端幂等键 + WorkflowIDReusePolicy</td></tr><tr><th>缺父行的后果</th><td>token_usage 的 task_id 存 NULL，用量与成本挂空</td><td>不存在无主消耗，登记成功是启动前提</td></tr>
+</table></div>
+<details class="code-box"><summary>Go 骨架 · 一个本地事务写任务行和 outbox，提交后才启动 workflow</summary><pre><code class="lang-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;database/sql&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type SubmitRequest struct {
+	IdempotencyKey string
+	Query          string
+}
+
+// WorkflowStarter 只保留启动这一个动作，真实项目里换成 Temporal 客户端。
+type WorkflowStarter interface {
+	Start(ctx context.Context, workflowID string, in any) error
+}
+
+// RegisterAndStart 先在一个本地事务里写任务行和 outbox，提交之后才启动 workflow。
+// 启动失败时任务行还在、outbox 行也还在，投递器会带同一个 workflow id 重试；
+// Temporal 侧配 WorkflowIDReusePolicy=REJECT_DUPLICATE，重复投递不会起第二条。
+func RegisterAndStart(ctx context.Context, db *sql.DB, starter WorkflowStarter, req SubmitRequest) (string, error) {
+	if req.IdempotencyKey == &quot;&quot; {
+		return &quot;&quot;, errors.New(&quot;idempotency key required&quot;)
+	}
+	workflowID := &quot;task-&quot; + req.IdempotencyKey
+
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return &quot;&quot;, err
+	}
+	defer tx.Rollback() // 已提交时是空操作
+
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO task_executions (workflow_id, query, status, started_at)
+		 VALUES ($1, $2, &#x27;PENDING&#x27;, now())
+		 ON CONFLICT (workflow_id) DO NOTHING`, workflowID, req.Query); err != nil {
+		return &quot;&quot;, err
+	}
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO task_outbox (workflow_id, payload)
+		 VALUES ($1, $2)`, workflowID, req.Query); err != nil {
+		return &quot;&quot;, err
+	}
+	if err := tx.Commit(); err != nil {
+		return &quot;&quot;, err
+	}
+
+	// 数据已经落库。启动失败不再是丢数据，只是晚一点跑。
+	if err := starter.Start(ctx, workflowID, req.Query); err != nil {
+		return workflowID, fmt.Errorf(&quot;start workflow: %w (outbox will retry)&quot;, err)
+	}
+	return workflowID, nil
+}
+
+func main() {}</code></pre></details>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp">
+<li>这个设计初衷是对的，提交要快，不能让一次写库把请求卡住。</li><li>但它把顺序弄反了，workflow 先跑起来，任务行是事后补的。</li><li>补写失败只打一条 Warn，接口还是 200，等于数据丢了还查不出来。</li><li>我会改成事务里先落库加 outbox，再启动 workflow，失败让客户端带幂等键重试。</li>
+</ul>
+</div>
+</article>
+
+<article class="iv-card" id="a2">
+<h3><span class="iv-idx">A2</span>别把任务终态交给进程里的后台协程，它放弃时没人知道<span class="iv-badge hot">面试必考</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>SubmitTask 在 1184 行用 go 关键字把终态持久化甩给一个协程：go s.watchAndPersist(workflowExecution.GetID(), workflowExecution.GetRunID())。函数体从 2829 行开始，循环里每轮先用 5 分钟的 ctx 去 GetWorkflow 阻塞等结果，超时之后再花 30 秒调 DescribeWorkflowExecution 看状态。describe 出错就 consecutiveErrors++ 并 Warn 一句，攒到 2846 行的 maxConsecutiveErrors = 12 就在 2876 行直接 return：不重建、不写死信、不告警。按每轮至少五分钟算，意思是连续一小时 describe 都失败，这个任务的终态就再没人管。</p>
+<p>写终态只有一条 SQL，从 2936 行开始：UPDATE task_executions SET status = $2, completed_at = $3, duration_ms = COALESCE(duration_ms, $4) WHERE workflow_id = $1 AND status NOT IN ('COMPLETED', 'FAILED')。WHERE 里那道守卫确实能防重复写，也不会把 CANCELLED 改回 COMPLETED，但它的前提是有人执行这条语句，而这个「有人」就是那个协程。orchestrator 是滚动发布，pod 一换协程跟着消失，新 pod 不会为已在跑的 workflow 重建它，启动时也没有扫一遍非终态行重新认领的逻辑。</p>
+<p>当年写这段的人处境很好理解：workflow 一旦 return，内部就没有代码可执行了，写终态只能由外部代劳。用进程内协程最省事，不用建队列、不用建定时任务、不用改 workflow 签名，写完就能跑。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1184">在 Zed 核对 · service.go:1184</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:1184</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:2941">在 Zed 核对 · service.go:2941</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:2941</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk">用户看到任务页一直显示运行中，点刷新还是转圈，其实结果早就算完了，只是没人写回去。SLA 报表把已经跑完的活算成超时，超时率虚高；配额回收不敢碰这些行，怕把还在跑的任务掐了。排查最费劲：客服按任务 id 查库说还在跑，工程师查 Temporal 说早成功了，两边都有截图，最后只能人工 UPDATE 一行 status 收场。这类行只会越积越多，而没有任何指标统计它们有多少。</div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>orchestrator 滚动发布时正在跑的任务，终态是谁写的？</li><li>连续 12 次 describe 失败后协程 return，有没有告警能发现？</li><li>为什么不在 workflow 里用一个 activity 写终态？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr><tr><th>终态写入者</th><td>orchestrator 进程里的 goroutine</td><td>workflow 内的 activity，或服务端状态机</td></tr><tr><th>失败处理</th><td>12 次后 return，无重试无告警</td><td>activity 重试策略，耗尽后告警</td></tr><tr><th>进程重启</th><td>协程丢失，行永久停在 RUNNING</td><td>workflow 重放后继续执行</td></tr><tr><th>一致性保障</th><td>没有对账，只能人工排查</td><td>定时任务扫非终态行重新 Describe</td></tr>
+</table></div>
+<p>两边对不上时长得有多具体，看下面这组字段就够：同一个 workflow id，Temporal 侧 status 是 COMPLETED、closeTime 有值；task_executions 那一行 status 还停在 RUNNING，completed_at 和 duration_ms 都是 null，因为那条 UPDATE 从来没执行过。</p>
+<details class="code-box"><summary>JSON · DescribeWorkflowExecution 返回与 task_executions 行的字段对照</summary><pre><code class="lang-json">{
+  &quot;temporal_describe_response&quot;: {
+    &quot;workflowExecutionInfo&quot;: {
+      &quot;execution&quot;: {
+        &quot;workflowId&quot;: &quot;task-9f3c1a7e&quot;,
+        &quot;runId&quot;: &quot;b1e04c2d-7a55-4f1e-9c33-6d2f0a8b1e44&quot;
+      },
+      &quot;status&quot;: &quot;WORKFLOW_EXECUTION_STATUS_COMPLETED&quot;,
+      &quot;startTime&quot;: &quot;2026-03-11T09:12:04.811Z&quot;,
+      &quot;closeTime&quot;: &quot;2026-03-11T09:19:41.208Z&quot;
+    }
+  },
+  &quot;task_executions_row&quot;: {
+    &quot;workflow_id&quot;: &quot;task-9f3c1a7e&quot;,
+    &quot;status&quot;: &quot;RUNNING&quot;,
+    &quot;started_at&quot;: &quot;2026-03-11T09:12:04.811Z&quot;,
+    &quot;completed_at&quot;: null,
+    &quot;duration_ms&quot;: null,
+    &quot;result&quot;: null
+  }
+}</code></pre></details>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp">
+<li>把终态写库放到进程里的 goroutine，是很自然的想法，workflow 里确实没地方写。</li><li>问题是这个协程没有持久化，重启就没了，出错一小时就自己放弃。</li><li>结果是 API 读 Temporal 说成功，报表读 Postgres 说还在跑。</li><li>我会把写终态做成 workflow 里的 activity，再加一个对账任务兜底。</li>
+</ul>
+</div>
+</article>
+
+<article class="iv-card" id="a3">
+<h3><span class="iv-idx">A3</span>别把子任务失败只记进 metadata，调用方拿到的还是 nil<span class="iv-badge hot">面试必考</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>execution.ExecuteParallel 在 parallel.go 里用 workflow.NewSelector 收 future，按完成顺序处理。每条 future 回来先 f.Get，成功就把结果填进 results[fwi.Index]、totalTokens 累加、successCount++；失败就 309 行 logger.Error("Agent execution failed") 打一句，313 行 errorCount++，再发一个 StreamEventErrorOccurred 事件给前端，然后结束——那个位置在 results 里留的是零值 AgentExecutionResult，失败的 task id 没有进任何列表。函数末尾 return &ParallelResult{Results: results, TotalTokens: totalTokens, Metadata: md}, nil，error 恒为 nil，失败数只活在 Metadata 这个 map 里。</p>
+<p>hybrid.go 走得更彻底。170 行收到 result.Error 后打日志，175 行执行 completedTasks[result.TaskID] = true，注释写得很直白：Mark failed task as completed to unblock dependents。下游节点的依赖检查只看 completedTasks，于是以为依赖满足了，去 taskResults 里取结果取到空字符串，拿一段没有内容的前置输入继续跑。再往上一层，dag.go 的 executeParallelPattern 在 1254 行 return result.Results, result.TotalTokens，Metadata 在这个返回签名里根本没有出口，DAGWorkflow 拿不到失败数，照常调 SynthesizeResultsLLM 合成，最后写一个 COMPLETED。</p>
+<p>当初的动机可以理解：并行分支里死一个子任务不该把整条 DAG 拖垮，所以失败被当成可以软处理的统计项，只记不抛。问题是一个统计项既不影响返回值，也不影响任务状态，就等于没人看。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/parallel.go:313">在 Zed 核对 · parallel.go:313</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/parallel.go:313</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/hybrid.go:175">在 Zed 核对 · hybrid.go:175</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/hybrid.go:175</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk">用户问对比这三家财报，其中一家的检索 agent 挂了，最终答案只谈了两家，语气还很确定，用户不会知道少了一家。排查时日志里只有一行 Agent execution failed，任务状态是 COMPLETED，成功率报表显示 100%，只能等用户投诉才发现。更麻烦的是这份缺块的答案会写进 session 历史，后面几轮对话继续拿它当事实用。</div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>所有子 agent 都失败时，这个任务最终是什么状态？</li><li>hybrid 把失败任务标成 completed，下游怎么区分没数据和失败了？</li><li>Metadata 里的 failed 计数为什么没有参与任何判断？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr><tr><th>失败如何返回</th><td>只计数进 Metadata，error 为 nil</td><td>每个子任务带成功/失败状态，错误向上传播</td></tr><tr><th>下游依赖</th><td>失败任务标成 completed，下游照跑</td><td>下游收到失败标记，跳过或重试</td></tr><tr><th>最终输出</th><td>照常合成，缺块答案当成功返回</td><td>标 partial success，并在结果里声明缺口</td></tr><tr><th>可观测性</th><td>一行日志加计数器，任务仍 COMPLETED</td><td>任务状态反映部分失败，可告警</td></tr>
+</table></div>
+<details class="code-box"><summary>Go 骨架 · 聚合时保留每个子任务的失败原因和 partial 标记</summary><pre><code class="lang-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type TaskStatus string
+
+const (
+	TaskOK     TaskStatus = &quot;ok&quot;
+	TaskFailed TaskStatus = &quot;failed&quot;
+)
+
+type TaskOutcome struct {
+	TaskID string
+	Status TaskStatus
+	Result string
+	Err    error
+}
+
+type ParallelResult struct {
+	Results       map[string]string
+	FailedTaskIDs []string
+	Partial       bool
+	Note          string
+	Err           error
+}
+
+// Aggregate 保留每个子任务的失败原因，不再把失败压成一个计数。
+func Aggregate(outcomes []TaskOutcome) ParallelResult {
+	res := ParallelResult{Results: make(map[string]string, len(outcomes))}
+	for _, o := range outcomes {
+		switch o.Status {
+		case TaskOK:
+			res.Results[o.TaskID] = o.Result
+		case TaskFailed:
+			res.FailedTaskIDs = append(res.FailedTaskIDs, o.TaskID)
+		}
+	}
+	if len(outcomes) &gt; 0 &amp;&amp; len(res.FailedTaskIDs) == len(outcomes) {
+		res.Partial = true
+		res.Err = errors.New(&quot;all subtasks failed&quot;)
+		return res
+	}
+	if n := len(res.FailedTaskIDs); n &gt; 0 {
+		res.Partial = true
+		res.Note = fmt.Sprintf(&quot;%d/%d subtasks failed: %v&quot;, n, len(outcomes), res.FailedTaskIDs)
+	}
+	return res
+}
+
+func main() {
+	out := Aggregate([]TaskOutcome{
+		{TaskID: &quot;a&quot;, Status: TaskOK, Result: &quot;两家的对比结论&quot;},
+		{TaskID: &quot;b&quot;, Status: TaskFailed, Err: errors.New(&quot;agent timeout&quot;)},
+	})
+	if !out.Partial || len(out.FailedTaskIDs) != 1 || out.Note == &quot;&quot; {
+		panic(&quot;partial failure must survive aggregation&quot;)
+	}
+	if _, ok := out.Results[&quot;b&quot;]; ok {
+		panic(&quot;failed task must not fake a result&quot;)
+	}
+	fmt.Println(&quot;ok:&quot;, out.Note)
+}</code></pre></details>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp">
+<li>并行执行里部分失败很常见，设计者想的是别让一个子任务拖垮整体。</li><li>但失败只进了 metadata，函数返回的 error 是 nil，上层根本看不见。</li><li>hybrid 还把失败任务标成完成，下游拿着空结果继续算。</li><li>我会把子任务状态显式返回，合成前按失败比例决定整体失败还是标 partial。</li>
+</ul>
+</div>
+</article>
+
+</section>

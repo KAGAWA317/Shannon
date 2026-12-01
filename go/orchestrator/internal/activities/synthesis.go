@@ -1,3 +1,10 @@
+/*
+[CH11][导读] 反思的「重写」不是新写的代码，而是复用综合（synthesis）那条路：同一个 activity 既做首次汇总，也做带反馈的重写，区别只在 context 里多没多三个键。
+ 1. 角色：把 N 份 agent 结果合成一份最终答案；被 reflection 复用时，额外把「上一版不行」写进 prompt 最前面。
+ 2. 必看：reflection_feedback 的注入点（prompt 的第一段）、max_tokens 的算法（请求体组装前的最后一处计算）、以及请求体里 allowed_tools 被清空这件事。
+ 3. 可跳过：templateUsed := false 往后的模板选择与 research 字数指令，那是综合质量调优，不是反思语义。
+ 4. 上下游：上游 patterns/reflection.go 的 activity 调用 → 本文件 → 下游 llm-service 的 POST /agent/query（跨进程，Go → Python）。
+*/
 package activities
 
 import (
@@ -818,6 +825,13 @@ func SynthesizeResultsLLM(ctx context.Context, input SynthesisInput) (SynthesisR
 	// Include reflection feedback if present
 	// 有 reflection 反馈就一并带上
 	if input.Context != nil {
+		/*
+			[CH11][★核心] 反馈注入只有两行格式化：先写 IMPORTANT 行把 feedback 原样贴进去，再写「Previous response (needs improvement):」加上一版全文。
+			 1. 机制：位置在「Please synthesize the following agent results for the query」之前，也就是模型先看到批评、再看到证据与要求；这是 prompt 工程里典型的「批评前置」。
+			 2. 跨层变形：真正进 prompt 的是 Go 侧拼好的 query 文本——synthesis.go 读 context["reflection_feedback"] 后把它写进 query 首段；context 里的同名键 Python 侧不读（/agent/query 的 system prompt 走白名单，reflection_feedback 不在表里），改键名只会让 Go 侧那段拼接失效。
+			 3. 语义边界：模型拿到的是「你的上一版有这些问题」加「上一版全文」，但拿不到「上一版为什么这么写」的推理过程——中间步骤在综合时就已经丢了。
+			 4. 为什么这样设计：综合 activity 本来就无状态，靠 context 传一切；复用它可以省掉一条新的 activity 注册与一整套 prompt 维护成本。
+		*/
 		if feedback, ok := input.Context["reflection_feedback"].(string); ok && feedback != "" {
 			fmt.Fprintf(&b, "IMPORTANT: The previous response needs improvement. Feedback: %s\n\n", feedback)
 		}
@@ -1038,6 +1052,12 @@ func SynthesizeResultsLLM(ctx context.Context, input SynthesisInput) (SynthesisR
 
 	// Try template-based synthesis (Phase 3: Template System)
 	// 尝试基于 template 的 synthesis（阶段三：模板系统）
+	/*
+		[CH11][跳过] 从 `templateUsed := false` 到 `base := getenv("LLM_SERVICE_URL", ...)` 之前，是综合模板选择、research 字数指令、citation 指令拼装与 prompt 统计，属于综合质量调优的非主线逻辑，阅读时直接跳过。
+		 1. 它做的事：按 context 里的 synthesis_template_override / 模板名 / isResearch 决定用哪份 prompt 骨架，再算 targetWords 与每个 agent 的截断上限（research 30000 字符、普通 4000 字符）。
+		 2. 唯一与反思有关的副作用：research 风格会把 maxPerAgentChars 放大到 30000，于是重写时塞进 prompt 的证据更多、更贵。
+		 3. 跳过它不影响理解反思：模板内容改了只是措辞不同，反馈注入的机制不变。
+	*/
 	templateUsed := false
 	if input.Context != nil {
 		templateName, explicit := SelectSynthesisTemplate(input.Context)
@@ -1487,6 +1507,13 @@ Section requirements:
 
 	// Use /agent/query to leverage role presets and proper model selection
 	// 走 /agent/query，以复用 role preset 与正确的 model 选择逻辑。
+	/*
+		[CH11][!坑点] 重写用的是同一批 agentResults——没有新工具调用、没有新检索，只是把旧证据重新组织一遍；这意味着反思在原理上无法修复「查错了」的错误。
+		 1. 触发条件：任何一次真正发生的重写（exploratory 的 0.9 阈值，或 MaxRetries=2 的调用方遇到短答案的 0.3 分）。
+		 2. 静默后果：答案变得更长、更像报告，但事实错误照旧；对 research 这类任务，重写还会重排引用，所以代码里专门把反思放在 Citation Agent 之前，并留了「重写会丢引用」的注释。
+		 3. 业界做法：真正的事后改进应当允许「带着批评重新检索」（self-refine 的工具增强变体），而不只是重写；否则质量上限就是第一次检索的质量。
+		 4. 生产规避：把 reflection 定位成「格式与完整性修补」，不要写进质量 SLA；需要事实纠错时走 VerifyClaims 那条独立链路。
+	*/
 	base := getenv("LLM_SERVICE_URL", "http://llm-service:8000")
 
 	// Calculate max_tokens for synthesis without a hard ceiling.
@@ -1495,6 +1522,13 @@ Section requirements:
 	// 估算 synthesis 的 max_tokens，不设硬上限；
 	// 每个 agent 结果都额外给额度，降低提前截断的风险。
 	// 基数 10240，每个 agent 结果再加 2048。
+	/*
+		[CH11][★核心] 重写的输出预算按 10240 + 2048×agent 数 计算，comprehensive 风格再抬到 50000 的下限——这是全仓最贵的一次单调用。
+		 1. 机制：max_tokens 直接进请求体，llm-service 侧不再二次收敛（Python 的预算开关默认关闭，额度由 Go 编排层负责）；agent 越多，单次重写越贵。
+		 2. 关键后果：一个 5 agent 的 research 任务，重写一次就是 20480 tokens 的输出额度；MaxRetries=2 只够一次重写（评估→重写→评估），所以最多一次这样的调用。
+		 3. 状态落点：返回的 SynthesisResult 带回 TokensUsed / InputTokens / CompletionTokens / ModelUsed / Provider，reflection.go 再用这些字段补记账（inTok 为 0 时按 6:4 反推）。
+		 4. 为什么这样设计：综合是最容易截断的一步，宁可多给额度也不要在报告中途停；代价是账单不可预测，只能靠事后看 token_usage 表。
+	*/
 	maxTokens := 10240 + (len(input.AgentResults) * 2048)
 	// For deep research (comprehensive style), enforce a 50k floor before provider headroom clamp.
 	// comprehensive 风格的 deep research 先保底 50k，再做 provider 的 headroom 收敛。
@@ -1506,6 +1540,11 @@ Section requirements:
 		zap.Int("max_tokens", maxTokens),
 	)
 
+	/*
+		[CH11][→下一站] 请求体里 allowed_tools 被显式置空，agent_id 固定成 synthesis，context.mode 固定成 synthesis——这三处决定了重写「只写不查」。
+		 1. 可观测性：这次调用在 llm-service 侧看起来和普通综合一模一样，没有任何 reflection 标记；要区分只能靠 Go 侧的 activity 名与 metadata.phase=reflection_synth。
+		 2. 下一站：python/llm-service/llm_service/api/agent.py :: /agent/query | 跨边界字段变化：HTTP JSON {query,context,max_tokens,model_tier} -> Python QueryRequest；query（已含 IMPORTANT 段与上一版全文）变成最后一条 user message，context 里的 reflection_feedback 落在白名单外、不进 prompt。
+	*/
 	reqBody := map[string]any{
 		"query":         b.String(),
 		"context":       contextMap,

@@ -1,0 +1,124 @@
+{
+ "errors": [],
+ "warnings": [],
+ "totals": {
+  "errors": 0,
+  "warnings": 0,
+  "items": 22,
+  "cards": 22,
+  "zed_links": 44,
+  "code_blocks": 24
+ },
+ "stats": {
+  "domains": {
+   "A": {
+    "items": 3,
+    "titles": [
+     "A1 别先启动 workflow 再补写任务行，写库失败接口照样回成功",
+     "A2 别把任务终态交给进程里的后台协程，它放弃时没人知道",
+     "A3 别把子任务失败只记进 metadata，调用方拿到的还是 nil"
+    ]
+   },
+   "B": {
+    "items": 4,
+    "titles": [
+     "B1 别用英文字符串表判断 ReAct 循环是否该结束",
+     "B2 别把反思的质量门建在两档硬编码的假分数上",
+     "B3 别用箭头和 Therefore: 去切分模型的推理步骤",
+     "B4 别把一次模型规划当成贯穿全程的不可改计划"
+    ]
+   },
+   "C": {
+    "items": 4,
+    "titles": [
+     "C1 工具结果要回原生 tool_result，别拼成 user 文本",
+     "C2 别把 POST {function,args} 当 MCP，要先握手",
+     "C3 工具授权别拿模型建议当白名单，OPA 得看得到工具名",
+     "C4 工具调用别整包塞一个 Activity，重试会重复副作用"
+    ]
+   },
+   "D": {
+    "items": 4,
+    "titles": [
+     "D1 压缩请求的目标 token 数在两端含义不同，越界 422 还被当成功",
+     "D2 别把几十个 agent 的全文一次塞进请求，只按字符数截断",
+     "D3 别让长期记忆分散在向量库、磁盘文件和会话缓存三处且互不相认",
+     "D4 别把整段会话历史当一个 JSON 整份覆盖写、按条数切窗口"
+    ]
+   },
+   "E": {
+    "items": 3,
+    "titles": [
+     "E1 别让可重试的 Activity 直接发流式事件却不带事件 id",
+     "E2 别把流式事件的序号放在会过期的 Redis 键上",
+     "E3 别让按类型过滤的客户端收不到流的结束信号"
+    ]
+   },
+   "F": {
+    "items": 4,
+    "titles": [
+     "F1 别把 token 预算只记在进程内存里，重启归零，库里的用量也不回填",
+     "F2 别在超预算后把 TokensUsed 改成上限再记账，账本会少记一截",
+     "F3 别让策略拒绝只返回 Success=false，调用方拿不到可判别的东西",
+     "F4 别让内层 gRPC 的等待时间比外层 Activity 的超时还长"
+    ]
+   }
+  },
+  "items_total": 22,
+  "cards": [
+   "a1",
+   "a2",
+   "a3",
+   "b1",
+   "b2",
+   "b3",
+   "b4",
+   "c1",
+   "c2",
+   "c3",
+   "c4",
+   "d1",
+   "d2",
+   "d3",
+   "d4",
+   "e1",
+   "e2",
+   "e3",
+   "f1",
+   "f2",
+   "f3",
+   "f4"
+  ],
+  "zed_links": 44,
+  "zed_ok": 44,
+  "code_blocks": 24,
+  "code_langs": {
+   "go": 12,
+   "json": 12
+  },
+  "jargon_hits": [],
+  "cjk_chars": 21641,
+  "browser": {
+   "mode": "headless-screenshot",
+   "shots": [
+    {
+     "file": "shots/interview_390.png",
+     "viewport": [
+      390,
+      1200
+     ],
+     "ok": true
+    },
+    {
+     "file": "shots/interview_1000.png",
+     "viewport": [
+      1000,
+      1200
+     ],
+     "ok": true
+    }
+   ],
+   "ok": true
+  }
+ }
+}

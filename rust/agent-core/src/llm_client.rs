@@ -13,11 +13,24 @@ use crate::config::Config;
 use crate::error::{AgentError, AgentResult};
 
 #[derive(Debug, Serialize)]
+/*
+[CH01][导读] 这个结构体就是 Go→Rust→Python 这条链上最后的契约快照，字段名与 JSON 键并不一一对应。
+ 1. 角色：组装发往 llm-service 的 /agent/query 请求体，并用 serde 改名字段（tools -> allowed_tools）。
+ 2. 必看：AgentQuery 定义、query_agent 里的 tools_vec 构造、max_tokens 的默认 16384。
+ 3. 可跳过：tier 推导与 trace header 传播，属可观测性细节。
+ 4. 上下游：上游是 grpc_server 的 tools_option；下游是 Python 的 AgentQuery 模型。
+*/
 pub struct AgentQuery<'a> {
     pub query: Cow<'a, str>,
     pub context: serde_json::Value,
     pub agent_id: Cow<'a, str>,
     pub mode: Cow<'a, str>,
+    /*
+    	[CH01][★核心] 这里把三态彻底压成两态：Option 在 unwrap_or_default 之后只剩「有值」与「空」。
+    	 1. 证据：query_agent 的 tools_vec = tools.unwrap_or_default().into_iter().map(Cow::Owned).collect()，None 与 Some(vec![]) 从此不可区分。
+    	 2. 后果：Python 侧 Optional[list[str]] 的 None 分支（意思是「用 role preset」）在这条路径上永远走不到，只能走「显式空」。
+    	 3. 教训：跨语言接口里凡是「缺省」都有语义，序列化时该用 skip_serializing_if 保留缺失态，而不是在构造阶段就抹平。
+    */
     #[serde(rename = "allowed_tools")]
     pub tools: Vec<Cow<'a, str>>,
     pub max_tokens: u32,

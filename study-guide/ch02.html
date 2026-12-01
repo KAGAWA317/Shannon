@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 章：ReAct 循环 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 2 章</span></nav>
+<h1>第 2 章：ReAct 循环</h1>
+
+<p class="lede">ReAct 在书里是「想一步、做一步、看结果」的三拍循环；在 Shannon 里它被切成两种粒度的两层。外层是 Go/Temporal：一轮就是 REASON 与 ACT 两次独立 Activity，各自带超时与重试，观测写进 Event History。内层是 Python：一次 ACT 调用里还能再跑 3–20 轮工具，Go 完全看不见。于是本章的真正看点是信息不对称——超时、预算、终止判据在两侧各有一套，谁也不认识谁。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch02-fig1">
+<figcaption>图 1 一轮 ReAct：两次 Activity 夹一次状态落盘，ACT 内部还有一层看不见的工具循环</figcaption>
+<svg class="dg" viewBox="0 0 900 507" role="img" aria-label="图 1 一轮 ReAct：两次 Activity 夹一次状态落盘，ACT 内部还有一层看不见的工具循环" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch02-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="320"/><text x="10" y="14.0">Go · Temporal workflow（一轮 = REASON + ACT）</text></g>
+<g class="dg-lane"><rect x="0" y="335" width="900" height="160"/><text x="10" y="349.0">Python · llm-service（一个 ACT 内部）</text></g>
+<path class="dg-edge" d="M180,79 L250,79" marker-end="url(#arw-ch02-fig1)"/>
+<path class="dg-edge" d="M450,79 L515,79 L515,173 L580,173" marker-end="url(#arw-ch02-fig1)"/>
+<text class="dg-edge-label" x="515" y="120" text-anchor="middle">current_thought</text>
+<path class="dg-edge" d="M580,173 L490,173 L490,254 L400,254" marker-end="url(#arw-ch02-fig1)"/>
+<text class="dg-edge-label" x="490" y="207.5" text-anchor="middle">结果落盘</text>
+<path class="dg-edge dashed" d="M300,215 L300,166.5 L350,166.5 L350,118" marker-end="url(#arw-ch02-fig1)"/>
+<text class="dg-edge-label" x="325" y="160.5" text-anchor="middle">重放：不重调模型</text>
+<path class="dg-edge dashed" d="M580,173 L580,173 L580,432 L580,432" marker-end="url(#arw-ch02-fig1)"/>
+<text class="dg-edge-label" x="580" y="296.5" text-anchor="middle">一次 Activity = 一次 HTTP</text>
+<g class="dg-node" data-group="go">
+<rect x="20" y="40" width="160" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="44" width="32" height="16" rx="8"/><text x="48" y="55.5">外壳</text></g>
+<text class="dg-node-text" x="32" y="82">ReactWorkflow</text>
+<text class="dg-node-text" x="32" y="100">备输入 · 收口</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="250" y="40" width="200" height="78" rx="6"/>
+<g class="nbadge"><rect x="262" y="44" width="91.6154" height="16" rx="8"/><text x="307.808" y="55.5">REASON · 5min/3</text></g>
+<text class="dg-node-text" x="262" y="82">只产出下一步计划</text>
+<text class="dg-node-text" x="262" y="100">不调工具</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="580" y="125" width="200" height="96" rx="6"/>
+<g class="nbadge"><rect x="592" y="129" width="75.6923" height="16" rx="8"/><text x="629.846" y="140.5">ACT · 5min/3</text></g>
+<text class="dg-node-text" x="592" y="167">带</text>
+<text class="dg-node-text" x="592" y="185">suggestedTools</text>
+<text class="dg-node-text" x="592" y="203">执行并观测</text>
+</g>
+<g class="dg-node" data-group="state">
+<rect x="200" y="215" width="200" height="78" rx="6"/>
+<g class="nbadge"><rect x="212" y="219" width="32" height="16" rx="8"/><text x="228" y="230.5">状态</text></g>
+<text class="dg-node-text" x="212" y="257">Event History</text>
+<text class="dg-node-text" x="212" y="275">每步结果落盘</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="180" y="375" width="400" height="114" rx="6"/>
+<g class="nbadge"><rect x="192" y="379" width="52" height="16" rx="8"/><text x="218" y="390.5">内层循环</text></g>
+<text class="dg-node-text" x="192" y="417">一次 HTTP 里再跑 3–20 轮</text>
+<text class="dg-node-text" x="192" y="435">模型 → 工具 → 结果回灌为 user 文本</text>
+<text class="dg-node-text" x="192" y="453">Go 只拿到最终文本与扁平</text>
+<text class="dg-node-text" x="192" y="471">tool_executions</text>
+</g>
+</svg></figure>
+
+<figure class="dg-fig" id="ch02-fig2">
+<figcaption>图 2 三条退出路径：只有 MaxIterations 是硬边界，另外两条都是文本启发式</figcaption>
+<svg class="dg" viewBox="0 0 900 412" role="img" aria-label="图 2 三条退出路径：只有 MaxIterations 是硬边界，另外两条都是文本启发式" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch02-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="400"/><text x="10" y="14.0">终止判定 · 每轮 ACT 之后执行一次</text></g>
+<path class="dg-edge" d="M330,60 L290,60 L290,189 L250,189" marker-end="url(#arw-ch02-fig2)"/>
+<text class="dg-edge-label" x="290" y="118.5" text-anchor="middle">轮次用完</text>
+<path class="dg-edge" d="M450,90 L450,120 L455,120 L455,150" marker-end="url(#arw-ch02-fig2)"/>
+<text class="dg-edge-label" x="452.5" y="114" text-anchor="middle">模型说完成</text>
+<path class="dg-edge" d="M570,60 L605,60 L605,207 L640,207" marker-end="url(#arw-ch02-fig2)"/>
+<text class="dg-edge-label" x="605" y="127.5" text-anchor="middle">每轮都判</text>
+<path class="dg-edge" d="M250,189 L290,189 L290,348 L330,348" marker-end="url(#arw-ch02-fig2)"/>
+<text class="dg-edge-label" x="290" y="262.5" text-anchor="middle">用尽</text>
+<path class="dg-edge" d="M455,264 L455,300" marker-end="url(#arw-ch02-fig2)"/>
+<text class="dg-edge-label" x="461" y="282" text-anchor="middle">命中且过门</text>
+<path class="dg-edge" d="M640,207 L610,207 L610,348 L580,348" marker-end="url(#arw-ch02-fig2)"/>
+<text class="dg-edge-label" x="610" y="271.5" text-anchor="middle">任一命中</text>
+<g class="dg-node" data-group="go">
+<rect x="330" y="30" width="240" height="60" rx="6"/>
+<text class="dg-node-text" x="342" y="54">本轮 ACT 结束</text>
+<text class="dg-node-text" x="342" y="72">iteration++</text>
+</g>
+<g class="dg-node" data-group="hard">
+<rect x="20" y="150" width="230" height="78" rx="6"/>
+<text class="dg-node-text" x="32" y="174">① MaxIterations</text>
+<text class="dg-node-text" x="32" y="192">唯一的硬边界</text>
+<text class="dg-node-text" x="32" y="210">失败也照样加一</text>
+</g>
+<g class="dg-node" data-group="soft">
+<rect x="330" y="150" width="250" height="114" rx="6"/>
+<text class="dg-node-text" x="342" y="174">② isTaskComplete</text>
+<text class="dg-node-text" x="342" y="192">英文子串命中</text>
+<text class="dg-node-text" x="342" y="210">+ MinIterations</text>
+<text class="dg-node-text" x="342" y="228">+ research 证据门</text>
+<text class="dg-node-text" x="342" y="246">+ 零观测门</text>
+</g>
+<g class="dg-node" data-group="soft">
+<rect x="640" y="150" width="240" height="114" rx="6"/>
+<text class="dg-node-text" x="652" y="174">③</text>
+<text class="dg-node-text" x="652" y="192">shouldStopReactLoop</text>
+<text class="dg-node-text" x="652" y="210">iteration &gt;= 2</text>
+<text class="dg-node-text" x="652" y="228">高置信措辞 / 两轮相似</text>
+<text class="dg-node-text" x="652" y="246">/ 引用数不增</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="330" y="300" width="250" height="96" rx="6"/>
+<g class="nbadge"><rect x="342" y="304" width="32" height="16" rx="8"/><text x="358" y="315.5">收尾</text></g>
+<text class="dg-node-text" x="342" y="342">synthesis</text>
+<text class="dg-node-text" x="342" y="360">第 2N+1 次调用</text>
+<text class="dg-node-text" x="342" y="378">全量过程一次塞入</text>
+</g>
+</svg></figure>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="step">
+<h3>Step 1 · 外壳：这一层不跑循环</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/react.go:45">在 Zed 打开 · react.go:45（ReactWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/react.go:45</span>
+<ul><li>ReactWorkflow 只做四件事：取配置、拉记忆、必要时压缩历史、调 patterns.ReactLoop，最后追加一次反思并收口。</li><li>它拿到的只有 Iterations 与 TokensUsed 两个汇总数字，看不到单次工具调用——想排障必须下沉到 Python 或翻 Event History。</li></ul>
+<p class="flow">跨层字段：TaskInput → ReactConfig + patterns.Options → ReactLoopResult</p>
+<p class="skip">本文件可略过：citations 组装、RecordPatternMetrics、token 60/40 估算</p>
+</div>
+
+
+<div class="step">
+<h3>Step 2 · 三套超时：改错一处等于没改</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/react.go:69">在 Zed 打开 · react.go:69（activityOptions）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/react.go:69</span>
+<ul><li>这里的 3min / 2 次只覆盖本层辅助 activity（取配置、压缩、记录、session 落库）。</li><li>REASON/ACT/synthesis 在 patterns 里各自重新 WithActivityOptions，用 5min / 3 次覆盖；SSE 事件又是 5s / 1 次。最近一次设置才生效。</li><li>再叠上 gRPC 的 AGENT_TIMEOUT_SECONDS+30s（compose 下 630s），外层 300s 的 Activity 会先超时重试，内层还在跑——工具被重复执行。</li></ul>
+<p class="flow">跨层字段：workflow.ActivityOptions → Activity 执行窗口（覆盖关系就近）</p>
+<p class="skip">本文件可略过：SSE 发射与心跳</p>
+</div>
+
+
+<div class="step">
+<h3>Step 3 · 一轮 = 两次 Activity，中间隔一次落盘</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:69">在 Zed 打开 · react.go:69（ReactLoop）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:69</span>
+<ul><li>REASON 只产出「下一步做什么」的自然语言，ACT 带着 suggestedTools 去执行；两次调用各有独立重试。</li><li>收益：进程崩溃后从最后一次 Activity 结果重放，不会重复调模型。代价：粒度停在「一次调用」，看不到内层单次工具。</li></ul>
+<p class="flow">跨层字段：observations/thoughts/actions（workflow 内存）→ Event History</p>
+<p class="skip">本文件可略过：PROGRESS 事件、token 记账</p>
+</div>
+
+
+<div class="step">
+<h3>Step 4 · 循环边界与 iteration 自增的位置</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:134">在 Zed 打开 · react.go:134（loop_bound）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:134</span>
+<ul><li>唯一硬边界是 iteration &lt; MaxIterations；ACT 失败只往 observations 塞一条 Error 文本，随后照常 iteration++，所以不会卡在同一轮。</li><li>轮次耗尽不做告警，直接进 synthesis——用户拿到的是「基于残缺观测的完整答案」。</li><li>书里的 TokenBudget 硬停止在代码里不存在：BudgetAgentMax 只作为单次调用的 max_tokens 传下去。</li></ul>
+<p class="flow">跨层字段：MaxIterations → loop 条件（真截断在 Python 的 3/20）</p>
+<p class="skip">本文件可略过：iteration 计数与 debug 日志</p>
+</div>
+
+
+<div class="step">
+<h3>Step 5 · 每轮重建 context，只带三样东西</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:169">在 Zed 打开 · react.go:169（reasonContext）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:169</span>
+<ul><li>reasonContext 每轮新建，跨轮只带 observations（窗口默认 3）、thoughts、actions；早期证据被挤出窗口，于是长任务容易重复搜同一件事。</li><li>同一份 observations 既进 context 又拼进 reasonQuery 字符串，模型看到两份措辞不同的同样内容。</li></ul>
+<p class="flow">跨层字段：observations[] → getRecentObservations(window) → context + prompt 文本</p>
+<p class="skip">本文件可略过：query/iteration 透传</p>
+</div>
+
+
+<div class="step">
+<h3>Step 6 · 完成判定：模型自述 + 代码复核</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:329">在 Zed 打开 · react.go:329（completion）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:329</span>
+<ul><li>canComplete 先由 isTaskComplete 判文本，再被 MinIterations、research 证据门、零观测门依次否决——这是少见的代码级否决权。</li><li>终止时机因此由提示词写法决定，改一句 prompt 就能改变循环长度。</li></ul>
+<p class="flow">跨层字段：reasonResult.Response → bool → 是否进入 synthesis</p>
+<p class="skip">本文件可略过：事件发射</p>
+</div>
+
+
+<div class="step">
+<h3>Step 7 · 工具清单是 Go 硬编码的</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:391">在 Zed 打开 · react.go:391（suggestedTools）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:391</span>
+<ul><li>force_research 或带 research_strategy → web_search / web_fetch / python_executor；否则只给 python_executor。每轮重算。</li><li>加一个工具要改这里并重新发版；名单一路传到 Python 变成 effective_allowed_tools，任何一环变空，模型就退化成纯聊天。</li></ul>
+<p class="flow">跨层字段：suggestedTools []string → allowedByRole → proto AvailableTools</p>
+<p class="skip">本文件可略过：bias 注释与 context 读取</p>
+</div>
+
+
+<div class="step">
+<h3>Step 8 · ACT 失败为什么不会被重试</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:578">在 Zed 打开 · react.go:578（act_error）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:578</span>
+<ul><li>错误被降级成一条观测文本（"Error: …"），Activity 本身返回成功，Temporal 因此不重试。</li><li>非幂等工具若已产生副作用无人回滚；下一轮 REASON 读到的是自然语言而不是结构化错误码。</li><li>正确切法：瞬时错误（网络/超时）应让 Activity 失败走重试，业务性失败才降级成观测。</li></ul>
+<p class="flow">跨层字段：err → observations[] 字符串</p>
+<p class="skip">本文件可略过：emit acting complete</p>
+</div>
+
+
+<div class="step">
+<h3>Step 9 · 完成判据是英文子串表</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:955">在 Zed 打开 · react.go:955（isTaskComplete）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:955</span>
+<ul><li>isTaskComplete 只认 task complete / found the answer / finished / done 等英文短语，而 REASON 的提示词要求用用户的语言回答。</li><li>中文任务于是永不自然终止，只能撞 MaxIterations；反向还会误判——"not done" 含 done，"unfinished" 含 finished。</li></ul>
+<p class="flow">跨层字段：response 文本 → strings.Contains → bool</p>
+<p class="skip">本文件可略过：同函数里的注释与列表常量</p>
+</div>
+
+
+<div class="step">
+<h3>Step 10 · 收尾：第 2N+1 次调用</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:744">在 Zed 打开 · react.go:744（synthesis）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:744</span>
+<ul><li>synthesis 把原问题 + 全部 thoughts/actions/observations 塞进一个 prompt，没有二次截断，长任务极可能超上下文。</li><li>超限时由 provider 侧截断或报错，用户拿到「答案被削掉一半」，而 workflow 仍记成功；合成与推理共用同一 tier，不能单独选便宜模型。</li></ul>
+<p class="flow">跨层字段：ReactLoopResult 全部字段 → 一个 prompt → 最终文本</p>
+<p class="skip">本文件可略过：预算分支</p>
+</div>
+
+
+<div class="step">
+<h3>Step 11 · Rust 把一个布尔当成三态用</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/grpc_server.rs:1329">在 Zed 打开 · grpc_server.rs:1329（has_suggested_tools）</a>
+<span class="copy-path">rust/agent-core/src/grpc_server.rs:1329</span>
+<ul><li>has_suggested_tools 只看 available_tools 是否为空，于是「未指定」与「空列表」合并；下游 tools_option 再变 None，最终 JSON 永远是 allowed_tools 数组。</li><li>后果：Python 收到显式空列表，role preset 分支在这条路上走不到；想用默认工具集只能在 Go 侧显式列名单。</li></ul>
+<p class="flow">跨层字段：AvailableTools → has_suggested_tools → Option&lt;Vec&gt; → allowed_tools: []</p>
+<p class="skip">本文件可略过：metrics 与 TokenUsage</p>
+</div>
+
+
+<div class="step">
+<h3>Step 12 · 内层：真正的多轮在 Python</h3>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:2364">在 Zed 打开 · agent.py:2364（inner_loop）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:2364</span>
+<ul><li>一次 HTTP 调用内部可能跑 3 轮（research 20）、5 次调用（25）、60000 字符（300000），连续 2 轮全失败才熔断。</li><li>预算在执行之后才判，越界那一轮的工具已经真跑完；三个 stop_reason 只写日志不随响应返回，Go 无法区分「答完了」与「被截断」。</li></ul>
+<p class="flow">跨层字段：allowed_tools → tools_param → tool_calls → 文本回灌 → stop_reason（仅日志）</p>
+<p class="skip">本文件可略过：cache_control 搬移、XML 兜底解析</p>
+</div>
+
+
+<p class="tip">Zed 里 <code>Cmd+Shift+F</code> 搜 <code>[CH02][★核心]</code> / <code>[CH02][!坑点]</code> / <code>[CH02][→下一站]</code>，可一键串起全章批注。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p>ReAct 压到最小只要六个件：一次 reason 调用、一个模型显式给出的完成信号、一次工具执行、一个只回灌最近 N 条的观测窗口、一条累计 token 硬上限、一条可重试与不可重试的错误分岔。下面的骨架每件各落一处，只用标准库，可直接 <code>go run</code>；它是对照组，不是 Shannon 的缩小版。</p>
+<details class="code-box"><summary>可编译骨架 · main.go（100 行）</summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span></div><pre><code class="lang-go"><span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;context&quot;</span>
+	<span class="tok-str">&quot;encoding/json&quot;</span>
+	<span class="tok-str">&quot;errors&quot;</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;strings&quot;</span>
+	<span class="tok-str">&quot;time&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">var</span> <span class="tok-type">ErrPermanent</span> <span class="tok-op">=</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;permanent&quot;</span><span class="tok-op">)</span> <span class="tok-com">// 参数错/工具不存在/鉴权失败：重试无意义</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Turn</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">Text</span>   <span class="tok-type">string</span>
+	<span class="tok-type">Tool</span>   <span class="tok-type">string</span> <span class="tok-com">// 空 = 本轮不调工具</span>
+	<span class="tok-type">Args</span>   <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-type">RawMessage</span>
+	<span class="tok-type">Done</span>   <span class="tok-type">bool</span> <span class="tok-com">// 完成与否由模型显式声明，不靠英文子串猜</span>
+	<span class="tok-type">Tokens</span> <span class="tok-type">int</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Config</span> <span class="tok-kw">struct</span><span class="tok-op">{</span> <span class="tok-type">MaxIterations</span><span class="tok-op">,</span> <span class="tok-type">Window</span><span class="tok-op">,</span> <span class="tok-type">TokenBudget</span><span class="tok-op">,</span> <span class="tok-type">MaxAttempts</span> <span class="tok-type">int</span> <span class="tok-op">}</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Loop</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">Config</span>
+	<span class="tok-type">Allowed</span> <span class="tok-op">[]</span><span class="tok-type">string</span> <span class="tok-com">// 工具白名单由调用方决定，模型只能在其中选</span>
+	<span class="tok-type">Reason</span>  <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">prompt</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">tools</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">maxTokens</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">Turn</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span>
+	<span class="tok-type">Tools</span>   <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">args</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-type">RawMessage</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span>
+	<span class="tok-var">obs</span>     <span class="tok-op">[]</span><span class="tok-type">string</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">l</span> <span class="tok-op">*</span><span class="tok-type">Loop</span><span class="tok-op">)</span> <span class="tok-fn">Run</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">task</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">used</span> <span class="tok-op">:=</span> <span class="tok-num">0</span>
+	<span class="tok-kw">for</span> <span class="tok-kw">range</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-type">MaxIterations</span> <span class="tok-op">{</span>
+		<span class="tok-var">left</span> <span class="tok-op">:=</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-type">TokenBudget</span> <span class="tok-op">-</span> <span class="tok-var">used</span>
+		<span class="tok-kw">if</span> <span class="tok-var">left</span> <span class="tok-op">&lt;=</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;budget exhausted: %d/%d tokens&quot;</span><span class="tok-op">,</span> <span class="tok-var">used</span><span class="tok-op">,</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-type">TokenBudget</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">turn</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">retry</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-type">MaxAttempts</span><span class="tok-op">,</span> <span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-op">(</span><span class="tok-fn">Turn</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+			<span class="tok-var">prompt</span> <span class="tok-op">:=</span> <span class="tok-var">task</span> <span class="tok-op">+</span> <span class="tok-str">&quot;\n\nObservations:\n&quot;</span> <span class="tok-op">+</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">Join</span><span class="tok-op">(</span><span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-var">obs</span><span class="tok-op">,</span> <span class="tok-str">&quot;\n&quot;</span><span class="tok-op">)</span>
+			<span class="tok-kw">return</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-fn">Reason</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">prompt</span><span class="tok-op">,</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-type">Allowed</span><span class="tok-op">,</span> <span class="tok-var">left</span><span class="tok-op">)</span> <span class="tok-com">// 剩余预算即本次 max_tokens</span>
+		<span class="tok-op">})</span>
+		<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">used</span> <span class="tok-op">+=</span> <span class="tok-var">turn</span><span class="tok-op">.</span><span class="tok-type">Tokens</span>
+		<span class="tok-kw">if</span> <span class="tok-var">turn</span><span class="tok-op">.</span><span class="tok-type">Done</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-var">turn</span><span class="tok-op">.</span><span class="tok-type">Text</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+		<span class="tok-op">}</span>
+		<span class="tok-kw">if</span> <span class="tok-var">turn</span><span class="tok-op">.</span><span class="tok-type">Tool</span> <span class="tok-op">==</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%w: neither done nor tool call&quot;</span><span class="tok-op">,</span> <span class="tok-type">ErrPermanent</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">obs</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-fn">act</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">turn</span><span class="tok-op">.</span><span class="tok-type">Tool</span><span class="tok-op">,</span> <span class="tok-var">turn</span><span class="tok-op">.</span><span class="tok-type">Args</span><span class="tok-op">)</span>
+		<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-var">obs</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-var">obs</span><span class="tok-op">,</span> <span class="tok-var">obs</span><span class="tok-op">)</span>
+		<span class="tok-kw">if</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-var">obs</span><span class="tok-op">)</span> <span class="tok-op">&gt;</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-type">Window</span> <span class="tok-op">{</span>
+			<span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-var">obs</span> <span class="tok-op">=</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-var">obs</span><span class="tok-op">[</span><span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-var">obs</span><span class="tok-op">)-</span><span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-type">Window</span><span class="tok-op">:]</span> <span class="tok-com">// 观测窗口：只回灌最近 N 条</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;hit MaxIterations=%d without done&quot;</span><span class="tok-op">,</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-type">MaxIterations</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">l</span> <span class="tok-op">*</span><span class="tok-type">Loop</span><span class="tok-op">)</span> <span class="tok-fn">act</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">name</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">args</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-type">RawMessage</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">tool</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-type">Tools</span><span class="tok-op">[</span><span class="tok-var">name</span><span class="tok-op">]</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">ok</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%w: unknown tool %q&quot;</span><span class="tok-op">,</span> <span class="tok-type">ErrPermanent</span><span class="tok-op">,</span> <span class="tok-var">name</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">retry</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-type">MaxAttempts</span><span class="tok-op">,</span> <span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-op">(</span><span class="tok-fn">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-fn">tool</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">args</span><span class="tok-op">)</span> <span class="tok-op">})</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;tool %q: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">name</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-str">&quot;Action result: &quot;</span> <span class="tok-op">+</span> <span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// retry 只重试瞬时错误；ErrPermanent 与 ctx 取消立刻上抛，不打满次数</span>
+<span class="tok-kw">func</span> <span class="tok-fn">retry</span><span class="tok-op">[</span><span class="tok-type">T</span> <span class="tok-type">any</span><span class="tok-op">](</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">n</span> <span class="tok-type">int</span><span class="tok-op">,</span> <span class="tok-var">fn</span> <span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-op">(</span><span class="tok-fn">T</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">))</span> <span class="tok-op">(</span><span class="tok-var">v</span> <span class="tok-type">T</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span> <span class="tok-op">:=</span> <span class="tok-num">0</span><span class="tok-op">;</span> <span class="tok-var">i</span> <span class="tok-op">&lt;</span> <span class="tok-var">n</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">ctx</span><span class="tok-op">.</span><span class="tok-fn">Err</span><span class="tok-op">()</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span><span class="tok-op">;</span> <span class="tok-var">i</span><span class="tok-op">++</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">v</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">=</span> <span class="tok-fn">fn</span><span class="tok-op">();</span> <span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">Is</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">,</span> <span class="tok-type">ErrPermanent</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-var">v</span><span class="tok-op">,</span> <span class="tok-var">err</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Sleep</span><span class="tok-op">(</span><span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Duration</span><span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">&lt;&lt;</span><span class="tok-var">i</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-num">200</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Millisecond</span><span class="tok-op">)</span> <span class="tok-com">// 指数退避</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">v</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%d attempts: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">n</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">turns</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">(</span><span class="tok-kw">chan</span> <span class="tok-type">Turn</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">)</span>
+	<span class="tok-var">turns</span> <span class="tok-op">&lt;-</span> <span class="tok-type">Turn</span><span class="tok-op">{</span><span class="tok-type">Tool</span><span class="tok-op">:</span> <span class="tok-str">&quot;upper&quot;</span><span class="tok-op">,</span> <span class="tok-type">Args</span><span class="tok-op">:</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-fn">RawMessage</span><span class="tok-op">(</span><span class="tok-str">`&quot;hi&quot;`</span><span class="tok-op">),</span> <span class="tok-type">Tokens</span><span class="tok-op">:</span> <span class="tok-num">40</span><span class="tok-op">}</span>
+	<span class="tok-var">turns</span> <span class="tok-op">&lt;-</span> <span class="tok-type">Turn</span><span class="tok-op">{</span><span class="tok-type">Text</span><span class="tok-op">:</span> <span class="tok-str">&quot;HI&quot;</span><span class="tok-op">,</span> <span class="tok-type">Done</span><span class="tok-op">:</span> <span class="tok-kw">true</span><span class="tok-op">,</span> <span class="tok-type">Tokens</span><span class="tok-op">:</span> <span class="tok-num">12</span><span class="tok-op">}</span>
+	<span class="tok-var">l</span> <span class="tok-op">:=</span> <span class="tok-op">&amp;</span><span class="tok-type">Loop</span><span class="tok-op">{</span><span class="tok-type">Config</span><span class="tok-op">:</span> <span class="tok-type">Config</span><span class="tok-op">{</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">1000</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">},</span> <span class="tok-type">Allowed</span><span class="tok-op">:</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-str">&quot;upper&quot;</span><span class="tok-op">},</span>
+		<span class="tok-type">Reason</span><span class="tok-op">:</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">Turn</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-op">&lt;-</span><span class="tok-var">turns</span><span class="tok-op">,</span> <span class="tok-kw">nil</span> <span class="tok-op">},</span>
+		<span class="tok-type">Tools</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-type">RawMessage</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">){</span>
+			<span class="tok-str">&quot;upper&quot;</span><span class="tok-op">:</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">_</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">a</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-type">RawMessage</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">ToUpper</span><span class="tok-op">(</span><span class="tok-fn">string</span><span class="tok-op">(</span><span class="tok-var">a</span><span class="tok-op">)),</span> <span class="tok-kw">nil</span> <span class="tok-op">},</span>
+		<span class="tok-op">}}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">l</span><span class="tok-op">.</span><span class="tok-fn">Run</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-str">&quot;shout&quot;</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-var">out</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;HI&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprint</span><span class="tok-op">(</span><span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">))</span> <span class="tok-com">// 自检：一轮工具调用后必须收到结构化 done</span>
+	<span class="tok-op">}</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+<p>读法：<code>Run</code> 是唯一的状态机，预算在每次 reason 之前检查、剩余额度直接当本次 <code>max_tokens</code>；<code>retry</code> 是所有外部调用的唯一入口，<code>ErrPermanent</code> 与 ctx 取消立刻上抛；<code>Done</code> 和 <code>ErrPermanent</code> 都是显式信号，没有一个靠猜。</p>
+<details class="code-box"><summary>真实 tool_call payload · POST /agent/query</summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">JSON</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span></div><pre><code class="lang-json"><span class="tok-op">{</span>
+  <span class="tok-var">&quot;request&quot;</span><span class="tok-op">:</span> <span class="tok-op">{</span>
+    <span class="tok-var">&quot;query&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;对比 pgvector 与 Qdrant 在 1 亿向量规模下的召回率与单查询成本&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">&quot;context&quot;</span><span class="tok-op">:</span> <span class="tok-op">{</span>
+      <span class="tok-var">&quot;force_research&quot;</span><span class="tok-op">:</span> <span class="tok-kw">true</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;max_tokens&quot;</span><span class="tok-op">:</span> <span class="tok-num">4096</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;model_tier&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;medium&quot;</span>
+    <span class="tok-op">},</span>
+    <span class="tok-var">&quot;agent_id&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;ch02-demo&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">&quot;allowed_tools&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span>
+      <span class="tok-str">&quot;web_search&quot;</span><span class="tok-op">,</span>
+      <span class="tok-str">&quot;web_fetch&quot;</span><span class="tok-op">,</span>
+      <span class="tok-str">&quot;python_executor&quot;</span>
+    <span class="tok-op">],</span>
+    <span class="tok-var">&quot;forced_tool_calls&quot;</span><span class="tok-op">:</span> <span class="tok-kw">null</span>
+  <span class="tok-op">},</span>
+  <span class="tok-var">&quot;assistant_turn&quot;</span><span class="tok-op">:</span> <span class="tok-op">{</span>
+    <span class="tok-var">&quot;output_text&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">&quot;function_call&quot;</span><span class="tok-op">:</span> <span class="tok-op">{</span>
+      <span class="tok-var">&quot;name&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;web_search&quot;</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;arguments&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;{\&quot;query\&quot;: \&quot;pgvector vs qdrant 100M vectors recall latency\&quot;, \&quot;max_results\&quot;: 5}&quot;</span>
+    <span class="tok-op">},</span>
+    <span class="tok-var">&quot;usage&quot;</span><span class="tok-op">:</span> <span class="tok-op">{</span>
+      <span class="tok-var">&quot;input_tokens&quot;</span><span class="tok-op">:</span> <span class="tok-num">1834</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;output_tokens&quot;</span><span class="tok-op">:</span> <span class="tok-num">42</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;total_tokens&quot;</span><span class="tok-op">:</span> <span class="tok-num">1876</span>
+    <span class="tok-op">}</span>
+  <span class="tok-op">}</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+<p>两段都是真实形状：<code>SuggestedTools</code> 经 proto 传到 Rust，再以 <code>allowed_tools</code> 打 <code>/agent/query</code>；模型回的是 <code>function_call</code>。注意 <code>arguments</code> 是 JSON 字符串而不是对象——Python 侧要 <code>json.loads</code> 一次；解析失败会被当成 <code>{}</code>，工具就收到空参数。</p>
+<div class="tw"><table>
+<tr><th>业界标准</th><th>Shannon 实现</th><th>代价</th></tr>
+<tr><td>循环边界：单层计数器，剩余时间与预算显式下传</td><td>Go 的 <code>ReactMaxIterations</code>（兜底 10、配置 15）与 Python 内层 3/20 轮两套计数并行</td><td>调参要同时改两处；Go 的上限对内层不可见，谁先停不由它决定</td></tr>
+<tr><td>预算：累计 token 超限即中断，剩余额度当单次上限</td><td><code>BudgetAgentMax</code> 只写进 <code>Context["max_tokens"]</code>，<code>totalTokens</code> 只累加不比较</td><td>长循环成本没有硬上限，只能事后看账</td></tr>
+<tr><td>完成信号：结构化字段或 JSON schema</td><td><code>isTaskComplete</code> 的 8 条英文子串匹配</td><td>中文任务永不自然终止；“not done” 误命中 done</td></tr>
+<tr><td>工具授权：调用方显式传入，空名单就是无工具</td><td>Go 硬编码三分支，空名单在 Rust/Python 被合并成“未指定”</td><td>加工具要改代码发版；白名单变空则退化成纯聊天</td></tr>
+<tr><td>错误：分可重试/不可重试，各自有退避与上限</td><td>ACT 失败只追加一行 <code>"Error: …"</code>，Activity 返回成功</td><td>Temporal 不重试，非幂等副作用无人回滚</td></tr>
+<tr><td>观测：全量保留，或按语义摘要压缩</td><td><code>ObservationWindow</code> 默认 3 条，硬截断</td><td>早期证据丢失，模型重复搜索</td></tr>
+</table></div>
+<h2>④ 架构权衡与生产静默坑汇总</h2>
+<div class="trap">
+<h3>坑一：三套超时互相矛盾，超时先发生在错的层</h3>
+<p>REASON 与 ACT 是 5 分钟 / 3 次（patterns 层就近生效），ReactWorkflow 的 3 分钟 / 2 次只管配置、记忆、session 落库这些辅助 activity，SSE 发射是 5 秒 / 1 次。而 <code>agent.go</code> 给 gRPC 的等待是 <code>AGENT_TIMEOUT_SECONDS + 30s</code>，compose 里 600 就是 630 秒——比 Activity 的 300 秒还长。结果 Activity 先超时重试，内层 Python 还在跑工具，非幂等工具被执行两次，谁生效取决于到达顺序。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/react.go:69">在 Zed 打开 · react.go:69（activityOptions）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/react.go:69</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/agent.go:1566">在 Zed 打开 · agent.go:1566（grpcTimeout）</a>
+<span class="copy-path">go/orchestrator/internal/activities/agent.go:1566</span>
+</div>
+<div class="trap">
+<h3>坑二：书中的 TokenBudget 硬停止在代码里不存在</h3>
+<p><code>BudgetAgentMax</code> 只做一件事：写进 <code>Context["max_tokens"]</code> 当作单次调用上限。循环里 <code>totalTokens</code> 一路累加，从不与任何上限比较，所以“累计超预算就停”这条护栏没有落点。真正截断的是 Python 内层的四个计数器（轮数 3/20、调用 5/25、输出字符 60000/300000、连续全失败 2 轮），而它们是请求内局部变量，Activity 一重试就归零。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:205">在 Zed 打开 · react.go:205（budget_agent）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:205</span>
+</div>
+<div class="trap">
+<h3>坑三：完成判定是一张英文子串表</h3>
+<p><code>isTaskComplete</code> 认的是 task complete / problem solved / found the answer / done 这类短语，而 REASON 的提示词明确要求用用户的语言回答。中文任务几乎不可能自然终止，循环长度由提示词语言决定，最后只能撞 <code>MaxIterations</code>。反方向也会错：“not done” 里包含 “done”，否定句被读成收工。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:955">在 Zed 打开 · react.go:955（isTaskComplete）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:955</span>
+</div>
+<div class="trap">
+<h3>坑四：ACT 失败被降级成一行文本，Temporal 不会重试</h3>
+<p>工具报错时循环不返回 error，只往 observations 追加一条 <code>"Error: …"</code>，然后照常 <code>iteration++</code>。对 Temporal 来说这次 Activity 是成功的，重试策略无从触发；对上层来说这一轮和成功的一轮没有区别。非幂等工具的副作用没有人回滚，这是“看起来成功”的最大来源。</p>
+<p><b>边界要分清</b>：工具返回业务错误时，循环把它折成文本、Activity 仍算成功，<b>Temporal 不重试</b>；只有 Activity 自身超时或崩溃，才会触发 3 次重试并重放整轮工具调用。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:578">在 Zed 打开 · react.go:578（act_error）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:578</span>
+</div>
+<div class="trap">
+<h3>坑五：stop_reason 只进日志，不进响应</h3>
+<p>内层循环有三个出口：budget、no_tool_call、consecutive_tool_failures，但它们只出现在一行日志里。Go 侧拿到的只有 tokens 汇总、每轮 2 条 <code>AgentResults</code> 和最终文本，返回结构里没有这个字段。于是一段短回答是“答完了”还是“预算耗尽”，上游分不出来，也无法重试或告警。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:865">在 Zed 打开 · react.go:865（loop_result）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:865</span>
+</div>
+<details class="detail-box"><summary>细碎枚举 · 最容易漏的十处</summary>
+<ul>
+<li><code>patterns/react.go:122</code> iteration 在 ACT 之后统一自增，失败也照样加一，同样吃掉配额。</li>
+<li><code>patterns/react.go:316</code> research 模式的证据门：没跑过工具或 observations 为空，直接否决完成。</li>
+<li><code>patterns/react.go:359</code> 白名单三分支硬编码在循环内，每轮重算一次，不在配置里。</li>
+<li><code>patterns/react.go:1012</code> <code>areSimilar</code> 用长度比 0.5–2.0 且长度大于 3 的词重叠超过 70%，短文本与模板化输出都会误命中。</li>
+<li><code>strategies/react.go:313</code> 反思不在循环里，是结束后按轮次决定要不要多付一次 LLM 调用。</li>
+<li><code>agent.go:1541</code> 只要有工具就关流式，ReAct 的每一轮都走 unary；SSE 里看到的是事件，不是 token。</li>
+<li><code>grpc_server.rs:601</code> 执行期工具名校验在列表为空时整体跳过——像权限控制，其实是个条件开关。</li>
+<li><code>grpc_server.rs:1317</code> <code>has_suggested_tools</code> 一个布尔把“未指定”和“空”合并，之后再也分不开。</li>
+<li><code>agent.py:2531</code> 三重预算在工具执行之后才检查，越界那轮的工具已真跑完；<code>agent.py:2513</code> 的熔断只统计整批全失败，部分成功永不触发。</li>
+</ul>
+</details>
+<details class="debt-box"><summary>历史债 · 这些坑为什么一直没修</summary>
+<ul>
+<li>proto 里 <code>AgentConfig.MaxIterations</code> 写死 10，Rust 侧从不读它；字段存在就被当成“已配置”，没人测契约字段是否真被消费。真正的旋钮是 Python 的 <code>max_tool_iterations</code> 与 Go 的 <code>ReactMaxIterations</code>，两个不同的东西。</li>
+<li>三套超时各读各的常量与环境变量，没有统一 deadline 下传；630 秒大于 300 秒的算术只在注释里写着，没人改。</li>
+<li>Python 内层的四个计数器是请求内局部变量，Activity 一重试就归零，重试等于重新买一遍预算。</li>
+<li><code>TokenBudget</code> 只活在文档与提示词层的描述里，代码没有对应字段，也没有迁移计划。</li>
+<li><code>stop_reason</code> 没有返回通道，监控只能 grep 日志；补它要同时改 Python 响应模型、Rust 透传与 Go 结果结构，一次跨三语言的契约变更没人愿意起头。</li>
+</ul>
+</details>
+
+<nav class="bottomnav">
+<a href="ch01.html">← 第 1 章</a>
+<a href="index.html">目录</a>
+<a href="ch03.html">第 3 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 2 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

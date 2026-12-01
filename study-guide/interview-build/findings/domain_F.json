@@ -1,0 +1,314 @@
+{
+  "domain": "F",
+  "domain_title": "预算控制、安全策略与超时治理",
+  "items": [
+    {
+      "id": "F1",
+      "title_zh": "别把 token 预算只记在进程内存里，重启归零，库里的用量也不回填",
+      "severity": "面试必考",
+      "shannon_what": "BudgetManager 把每个 session 的用量记在进程内的 sessionBudgets 这张 map 里：CheckBudget 查不到就按默认额度现造一个，RecordUsage 累加到同一结构体的 TaskTokensUsed 上，再另写一行进 Postgres 的 token_usage 表。这张 map 只活在 orchestrator 进程内存里，进程一重启，所有 session 的已用额度回到零；token_usage 里历史用量齐全，但读它的只有报表查询，启动时没有回填。更直接的是建结构体时 HardLimit 写成 false，全仓没有生产代码调 SetSessionBudget 打开它，所以超了也只是往 result.Warnings 加一句警告，CanProceed 照样是 true。",
+      "shannon_why": "预算检查最初是为了在调模型之前用一次本地判断挡住超额请求，不想为这个判断再查一次库，用量就留在进程里了。",
+      "anchors": [
+        {
+          "path": "go/orchestrator/internal/budget/manager.go",
+          "line": 156,
+          "anchor_text": "sessionBudgets: make(map[string]*TokenBudget),",
+          "what": "预算状态就是进程内的一个 map，没有 Redis 或数据库当共享来源"
+        },
+        {
+          "path": "go/orchestrator/internal/budget/manager.go",
+          "line": 253,
+          "anchor_text": "HardLimit:        false,",
+          "what": "CheckBudget 新建 session 预算时 HardLimit 写死 false，超额只产生 Warnings"
+        },
+        {
+          "path": "go/orchestrator/internal/budget/manager.go",
+          "line": 472,
+          "anchor_text": "FROM token_usage tu",
+          "what": "读 token_usage 的只有报表与模型归因查询，启动时不回填"
+        },
+        {
+          "path": "python/llm-service/llm_provider/manager.py",
+          "line": 1204,
+          "anchor_text": "if str(os.getenv(\"LLM_DISABLE_BUDGETS\", \"1\")).lower() in (",
+          "what": "Python 侧自己的 session 预算默认直接 return，第二套账也不拦"
+        }
+      ],
+      "risk": "多副本部署时每个 pod 各记一份，同一个 session 的消耗被切成几份，谁也算不出真实总额；pod 滚动重启后，一个已经烧掉几十万 token 的 session 会被当成全新 session 继续放行，直到 provider 那边限流。token_usage 里数字是齐的，但没有任何代码拿它决定下一次调用放不放，账单和闸门是两套数。",
+      "interview_probes": [
+        "BudgetManager 的计数在哪个进程里，水平扩容后同一个 session 的额度怎么合并？",
+        "orchestrator 重启之后，一个已经用掉 90% 配额的 session 会怎样？",
+        "HardLimit 默认 false，预算超了到底谁会收到信号、谁会真的被拦住？",
+        "token_usage 表里已经有数据，为什么启动时不拿来恢复计数？"
+      ],
+      "standard_what": "正规做法是把配额计数放在所有副本都能看到的地方，用一次原子操作同时完成检查和扣减：Redis 里用 Lua 脚本包住读改写，或者 Postgres 一条 UPDATE ... SET used = used + $1 WHERE used + $1 <= limit RETURNING used，返回空行就是超额，重启和扩容都不影响余额。OpenAI 与 Anthropic 的用量按账期从数据库聚合，LiteLLM 的 budget 也把 spend 落在 Postgres 或 Redis。",
+      "compare_rows": [
+        [
+          "对比维度",
+          "Shannon 的做法",
+          "业界正规做法"
+        ],
+        [
+          "计数存放位置",
+          "sessionBudgets 进程内 map",
+          "Redis 原子计数或 Postgres 单语句扣减"
+        ],
+        [
+          "重启之后",
+          "TaskTokensUsed 归零，历史不回填",
+          "计数在共享存储，重启不受影响"
+        ],
+        [
+          "超限行为",
+          "HardLimit=false，只写 Warnings 不阻断",
+          "扣减失败即拒绝，返回配额错误"
+        ],
+        [
+          "账本与闸门",
+          "token_usage 只用于报表",
+          "同一份计数既出账也拦请求"
+        ]
+      ],
+      "code_lang": "go",
+      "code_hint": "写一个 Postgres 版的配额扣减：1) 建 quota_usage(user_id, period, used_tokens) 表；2) 用一条 UPDATE ... WHERE used + delta <= quota RETURNING used 同时完成检查与扣减；3) 返回 0 行时返回 typed 的 ErrQuotaExceeded；4) 扣减与业务写入放同一事务，失败一起回滚。",
+      "json_contrast": "",
+      "talking_points": [
+        "预算这块初衷是对的：在调模型之前先用一次本地判断挡住超额请求。",
+        "但它记在 sessionBudgets 这张进程内 map 里，重启就归零，token_usage 只用来出报表。",
+        "而且建结构体时 HardLimit 写死 false，全仓没人调 SetSessionBudget，它其实只发警告。",
+        "我会把扣减挪到 Redis 或 Postgres 一条 update 里，超了就返回配额错误，计数和账单用同一份。"
+      ]
+    },
+    {
+      "id": "F2",
+      "title_zh": "别在超预算后把 TokensUsed 改成上限再记账，账本会少记一截",
+      "severity": "面试必考",
+      "shannon_what": "ReactLoop 把 opts.BudgetAgentMax 当成 MaxTokens 传进 ExecuteAgentWithBudget，后者写进 Context 的 max_tokens 键，Python 的 agent.py 拿它当这一次 completion 的 max_tokens。它限制的是单次调用能生成多少 token，不是整个循环累计能烧多少，循环每多跑一轮，同一个额度就再用一次。记账在 budget.go：result.TokensUsed 超过 input.MaxTokens 时，代码先把 TokensUsed 改成 MaxTokens，再按 6 比 4 拆成 inputTokens 和 outputTokens 写进 RecordUsage。实际生成 8 万、上限 1 万时，账本只记 1 万，超出的 7 万不存在。",
+      "shannon_why": "下游都假设 TokensUsed 不会超过调用方给的上限，改小之后按这个字段算的成本、报表和配额判断都能自洽。",
+      "anchors": [
+        {
+          "path": "go/orchestrator/internal/activities/budget.go",
+          "line": 357,
+          "anchor_text": "input.AgentInput.Context[\"max_tokens\"] = input.MaxTokens",
+          "what": "所谓 agent 预算被当成单次调用的 max_tokens 传给 Python"
+        },
+        {
+          "path": "go/orchestrator/internal/activities/budget.go",
+          "line": 390,
+          "anchor_text": "result.TokensUsed = input.MaxTokens // Cap at max budget 注：截断到最大预算",
+          "what": "超预算后不是拒绝，而是把已经发生的用量改写成预算值"
+        },
+        {
+          "path": "go/orchestrator/internal/activities/budget.go",
+          "line": 422,
+          "anchor_text": "result.InputTokens = result.TokensUsed * 6 / 10",
+          "what": "落库的输入输出拆分是从被改小的那个数反推的"
+        },
+        {
+          "path": "go/orchestrator/internal/workflows/patterns/react.go",
+          "line": 223,
+          "anchor_text": "MaxTokens: opts.BudgetAgentMax,",
+          "what": "ReactLoop 每一轮 REASON 都拿同一个 BudgetAgentMax 当 MaxTokens"
+        }
+      ],
+      "risk": "provider 按真实用量收钱，token_usage 里记的却是截断后的数，成本报表长期偏低，而且定位不到是哪一次调用超的。拿这份数据做租户配额，超额用户会被判定为还有额度，一直放行到 provider 限流；按 TokensUsed 做容量规划，则会低估机器和预算需求。",
+      "interview_probes": [
+        "BudgetAgentMax 起作用的是哪一行，它限制一次调用还是一整个循环？",
+        "模型实际用了 8 万 token，为什么 token_usage 里只有 1 万？",
+        "如果超预算要停，应该停在这轮调用之后还是下一次调用之前？",
+        "provider 的 usage 被你改过之后账单对不上，你从哪里开始查？"
+      ],
+      "standard_what": "记账和限额判断应该分开：usage 里的 prompt_tokens、completion_tokens、total_tokens 原样来自 provider 响应，不做改写；限额在读这份原始数据之后判断，超了就拒绝下一次调用并返回配额错误。OpenAI 的 usage 对象、Anthropic 的 usage.input_tokens 都是计费口径。max_tokens 只控制单次生成长度，不该回头改已经发生的用量。",
+      "compare_rows": [
+        [
+          "对比维度",
+          "Shannon 的做法",
+          "业界正规做法"
+        ],
+        [
+          "BudgetAgentMax 的语义",
+          "单次 completion 的 max_tokens",
+          "整个任务或循环的累计上限"
+        ],
+        [
+          "超预算之后",
+          "把 TokensUsed 改写成 MaxTokens 再记账",
+          "usage 原样记账，拒绝下一次调用"
+        ],
+        [
+          "账本可信度",
+          "token_usage 少记超支部分",
+          "usage 与 provider 账单一致"
+        ],
+        [
+          "停止点",
+          "没有停止，循环跑到 MaxIterations",
+          "超额即返回配额错误"
+        ]
+      ],
+      "code_lang": "go",
+      "code_hint": "把单次上限和累计预算拆成两个参数：1) provider 响应的 usage 原样落库；2) 累计值超过 budget 时返回 typed 的 ErrBudgetExceeded，而不是改 TokensUsed；3) max_tokens 只用于构造下一次请求；4) 记一条 budget_exceeded 事件，带上累计值和上限。",
+      "json_contrast": "",
+      "talking_points": [
+        "这里初衷是想给每个 agent 一个上限，别让它无限烧 token，方向没问题。",
+        "但 BudgetAgentMax 最后变成单次请求的 max_tokens，循环跑几轮就乘几倍，没人累计。",
+        "更麻烦的是超了以后它把 TokensUsed 改成上限再记账，账本直接少记一截。",
+        "我会把 usage 原样落库，累计超了就拒绝下一次调用，顺便发一个超额事件。"
+      ]
+    },
+    {
+      "id": "F3",
+      "title_zh": "别让策略拒绝只返回 Success=false，调用方拿不到可判别的东西",
+      "severity": "面试必考",
+      "shannon_what": "OPA 的裁决在 ExecuteAgent 内部：engine.IsEnabled() 为真时调 evaluateAgentPolicy，decision.Allow 为 false 就返回 Success 为 false 加一句 denied by policy，第二个返回值是 nil，注释写明不返回 error 以避免 workflow 失败。Activity 不报错，Temporal 就不重试，ReAct 循环把这一轮当成没产出，追加空 thought 继续下一轮，直到 MaxIterations 用完。网关更早，SubmitTask 已回 200 和 task_id，用户轮询到的是正常结束，只是没答案。Decision 只有一句 Reason，sendError 也只写一个 error 字段，没有 code 能让前端分流。",
+      "shannon_why": "策略拒绝是确定性结论，重试一万次结果一样；让 Activity 返回 error 会把一次拒绝放大成三次失败重试，还会把 workflow 标成失败。",
+      "anchors": [
+        {
+          "path": "go/orchestrator/internal/activities/agent.go",
+          "line": 993,
+          "anchor_text": "Error:   fmt.Sprintf(\"denied by policy: %s\", decision.Reason),",
+          "what": "拒绝只留下一句人读的字符串在 Error 字段里"
+        },
+        {
+          "path": "go/orchestrator/internal/activities/agent.go",
+          "line": 994,
+          "anchor_text": "}, nil // Don't return error to avoid workflow failure, just deny execution 注：不返回 error 以避免 workflow 失败，只拒绝本次执行",
+          "what": "第二个返回值是 nil，拒绝不会成为 Activity 错误，Temporal 也不重试"
+        },
+        {
+          "path": "go/orchestrator/internal/policy/engine.go",
+          "line": 645,
+          "anchor_text": "decision.Allow = true // Override to allow in dry-run 注：dry-run 下覆盖为放行",
+          "what": "dry-run 把已经算出来的拒绝直接改写成放行"
+        },
+        {
+          "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+          "line": 1648,
+          "anchor_text": "writeJSON(w, code, map[string]string{\"error\": message})",
+          "what": "网关的错误体只有一句字符串，没有错误码字段"
+        }
+      ],
+      "risk": "用户提交一个被策略拒绝的任务，接口返回 202，轮询最后是完成但没答案，界面分不清是权限不够、配额用完还是模型没答上来。运维侧也没法按原因分流，因为只有一句 reason 没有 code。更要紧的是出厂 config 里 mode 写的是 dry-run，applyModeToDecision 会把算出的 Allow 改回 true，连这个 Success=false 都不会出现。",
+      "interview_probes": [
+        "策略拒绝为什么不返回 error，是怕重试还是怕把 workflow 标失败？",
+        "前端拿到一个状态是完成但没有答案的任务，怎么知道是被策略拦了？",
+        "出厂配置 mode 是 dry-run，这条策略在默认部署里到底拦住了什么？",
+        "要在拒绝时区分越权、配额、复杂度超限，你改哪一层？"
+      ],
+      "standard_what": "拒绝应该是能被程序判别的结果，而不是这一轮没产出：gRPC 层用 codes.PermissionDenied，并在 google.rpc.Status 的 details 里放 ErrorInfo 或自定义的 reason、domain、metadata，网关按 code 映射成 HTTP 403 并带回机器可读的错误码；任务终态给明确的 DENIED。Kubernetes 的 admission webhook 也返回结构化的 allowed 与 violations。",
+      "compare_rows": [
+        [
+          "对比维度",
+          "Shannon 的做法",
+          "业界正规做法"
+        ],
+        [
+          "拒绝的载体",
+          "Success=false，error 为 nil",
+          "gRPC PermissionDenied 加 ErrorInfo details"
+        ],
+        [
+          "HTTP 表现",
+          "提交时返回 202，之后查是完成",
+          "返回 403 加错误码"
+        ],
+        [
+          "可判别性",
+          "只有一句 Reason 字符串",
+          "reason/domain/metadata 三个结构化字段"
+        ],
+        [
+          "默认部署",
+          "mode 为 dry-run，拒绝被改成放行",
+          "模式显式声明，enforce 才上线"
+        ]
+      ],
+      "code_lang": "go",
+      "code_hint": "把拒绝变成可判别的结果：1) 定义 PolicyDeniedError，带 code、reason、policy_version；2) Activity 返回 non-retryable 的 application error，避免 Temporal 重试；3) 任务终态落 DENIED，SSE 发一条 policy_denied 事件；4) 网关按 code 映射 HTTP 状态和错误体。",
+      "json_contrast": "",
+      "talking_points": [
+        "这个设计的初衷能理解：策略拒绝是确定性的，不想让 Temporal 白白重试三次。",
+        "但它把拒绝做成 Success=false 加 error=nil，循环把它当这一轮没产出，继续空转。",
+        "网关更早就回了 202，用户看到任务完成却没答案，也不知道是权限问题。",
+        "我会给拒绝一个 typed error 和非重试标记，终态写 DENIED，HTTP 回 403 带 code。"
+      ]
+    },
+    {
+      "id": "F4",
+      "title_zh": "别让内层 gRPC 的等待时间比外层 Activity 的超时还长",
+      "severity": "面试必考",
+      "shannon_what": "ReactLoop 给 REASON 和 ACT 设的 StartToCloseTimeout 是 5 分钟、最多 3 次；ExecuteAgent 发给 agent-core 的 gRPC deadline 是 grpcTimeout，等于 AGENT_TIMEOUT_SECONDS 加 30 秒，compose 默认 600，于是 630 秒。外层 300 秒就判超时并交给 Temporal 重试，内层还要再等 330 秒才放弃。重试是新的 Activity attempt，ExecuteAgent 用 AgentID 加 time.Now().UnixNano() 拼 TaskId，agent-core 和 Python 看到的是全新任务。两层各读各的环境变量，调大一个只会让错位更严重。",
+      "shannon_why": "为了让长任务不被误杀，compose 把 AGENT_TIMEOUT_SECONDS 放宽到 600 秒；Activity 的 5 分钟是按经验写的，两层各读自己的变量。",
+      "anchors": [
+        {
+          "path": "go/orchestrator/internal/workflows/patterns/react.go",
+          "line": 84,
+          "anchor_text": "StartToCloseTimeout: 5 * time.Minute,",
+          "what": "REASON 和 ACT 的外层上限是 300 秒"
+        },
+        {
+          "path": "go/orchestrator/internal/activities/agent.go",
+          "line": 1566,
+          "anchor_text": "grpcTimeout := time.Duration(timeoutSec+30) * time.Second // Agent timeout + 30s buffer 注：agent 超时 + 30s 缓冲",
+          "what": "内层 gRPC 等待时间是 AGENT_TIMEOUT_SECONDS 加 30 秒"
+        },
+        {
+          "path": "deploy/compose/docker-compose.release.yml",
+          "line": 148,
+          "anchor_text": "- AGENT_TIMEOUT_SECONDS=${AGENT_TIMEOUT_SECONDS:-600}",
+          "what": "compose 默认 600 秒，内层 deadline 是 630 秒，比外层 300 秒长一倍"
+        },
+        {
+          "path": "go/orchestrator/internal/activities/agent.go",
+          "line": 1489,
+          "anchor_text": "TaskId: fmt.Sprintf(\"%s-%d\", input.AgentID, time.Now().UnixNano()),",
+          "what": "每次 attempt 现造 TaskId，重试在内层看起来是一个新任务"
+        }
+      ],
+      "risk": "一个跑四分半的重工具任务会先被外层判超时，重试再跑一遍，工具调用费用翻倍；如果工具有副作用，比如发邮件、下单、写库，用户会收到两份。第一次的 gRPC 调用在 agent-core 侧还挂着，结果晚到只能被丢掉，日志里两次执行时间重叠，排查时很难对上哪次是重试。",
+      "interview_probes": [
+        "REASON 这次调用的超时到底由哪一层决定，patterns 还是 strategies？",
+        "Activity 300 秒超时了，agent-core 那边什么时候才会停？",
+        "重试进来的是一个新 TaskId，Python 怎么知道这是同一份工作？",
+        "内层超时应该设成外层的多少，这个数字由谁算出来传给谁？"
+      ],
+      "standard_what": "超时应该自顶向下派生：workflow 先算这次调用还剩多少时间，作为参数传给 Activity，Activity 再减掉固定开销作为 gRPC deadline，保证内层永远短于外层，常见取外层的 80%。Temporal 的建议是 StartToCloseTimeout 覆盖一次 attempt 的最长执行时间；gRPC 用 context deadline 传播，服务端发现到期要主动停手。跨进程重试还要带幂等键，让被调方认得出这是同一份工作。",
+      "compare_rows": [
+        [
+          "对比维度",
+          "Shannon 的做法",
+          "业界正规做法"
+        ],
+        [
+          "外层上限",
+          "Activity StartToCloseTimeout 300 秒",
+          "workflow 按任务预算算出并下传"
+        ],
+        [
+          "内层等待",
+          "gRPC deadline 630 秒（env 600 加 30）",
+          "外层剩余时间减固定开销，取约 80%"
+        ],
+        [
+          "超时先后",
+          "外层先超时，内层还在跑",
+          "内层先返回，外层才知道结果"
+        ],
+        [
+          "重试识别",
+          "每次 attempt 新造 TaskId",
+          "带幂等键，被调方去重"
+        ]
+      ],
+      "code_lang": "go",
+      "code_hint": "让超时只在一个地方算：1) workflow 把 deadline 作为参数传进 Activity；2) Activity 用剩余时间减固定开销得到 gRPC deadline，并校验它小于 StartToCloseTimeout；3) 用 workflow_id 加 iteration 做幂等键透传给 agent-core；4) 内层收到截止信号时主动中止工具循环。",
+      "json_contrast": "",
+      "talking_points": [
+        "超时这块初衷是好的：给 agent 一个宽松上限，长任务别被误杀。",
+        "但外层 Activity 是 5 分钟，内层 gRPC 是 600 加 30 秒，顺序反了。",
+        "外层先超时就会重试，重试又用一个新 TaskId，内层当成新任务再跑一遍。",
+        "我会让 workflow 算出剩余时间往下传，内层必须短于外层，再补一个幂等键。"
+      ]
+    }
+  ]
+}

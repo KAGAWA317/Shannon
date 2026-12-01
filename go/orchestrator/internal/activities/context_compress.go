@@ -1,3 +1,10 @@
+/*
+[CH07][导读] 这个 activity 是 Go 侧唯一跨进程去要摘要的地方：发一次 HTTP、做一次正则脱敏、写一条向量，然后把结果连错误一起塞进返回值。
+ 1. 角色：把历史交给 llm-service 的 /context/compress，拿回摘要，再写进向量库的 summaries 集合。
+ 2. 必看：83 行的 8 秒超时、101 行的非 2xx 处理（返回错误字段而不是 error）、160 行的载荷、114 行的脱敏。
+ 3. 可跳过：202 行起的脱敏正则表，七条规则照表扫一眼即可。
+ 4. 上下游：上游是各策略 workflow 的 activity 调用；下游是 Python 的 /context/compress 与 Qdrant。
+*/
 package activities
 
 import (
@@ -74,12 +81,25 @@ func CompressAndStoreContext(ctx context.Context, in CompressContextInput) (Comp
 	// Call llm-service /context/compress
 	// 调用 llm-service 的 /context/compress。
 	base := getenv("LLM_SERVICE_URL", "http://llm-service:8000")
+	/*
+		[CH07][→下一站] 这是 Go 侧唯一一次为「整理上下文」而发起的跨服务调用，请求体只有两个字段：历史与目标大小。
+		  1. 跨边界：历史被转成「角色/内容」的对象数组，目标大小是窗口乘 0.375 的整数；响应只读摘要一个字段，其它（节省的 token、用量）全部丢掉。
+		  2. 下一站：python/llm-service/llm_service/api/context.py::compress_context —— 它只取最后 20 条消息，用最小档模型生成摘要，再用 64 到 2000 的目标上限做参数校验。
+		  3. 注意：请求头只在有父 workflow 时才带 workflow 标识；没有它，这次摘要调用在追踪里是孤立的一跳。
+	*/
 	url := base + "/context/compress"
 	reqBody := map[string]any{
 		"messages":      in.History,
 		"target_tokens": in.TargetTokens,
 	}
 	buf, _ := json.Marshal(reqBody)
+	/*
+		[CH07][★核心] 摘要请求只给 8 秒，而它要跑一次完整的模型生成——这个预算比任何一次普通模型调用都短。
+		 1. 事实：客户端超时 8 秒，走的是带 workflow 标识的传输层；Activity 本身是 3 分钟超时、重试两次，所以超时之后 Temporal 会再发一次，每次都重新生成。
+		 2. 后果：模型稍慢（长历史加小模型排队）就必然超时，返回一个错误串，workflow 只看到「没有摘要」，静默跳过。
+		 3. 成本：重试两次意味着最多三次完整摘要调用，全部失败后什么也没留下，而每次调用都已经花了 token。
+		 4. 规避：摘要用独立的、更长的超时（比如 60 秒）并配心跳；或者异步化——先返回，摘要后台生成。
+	*/
 	client := &http.Client{Timeout: 8 * time.Second, Transport: interceptors.NewWorkflowHTTPRoundTripper(nil)}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(buf))
 	if err != nil {
@@ -98,6 +118,13 @@ func CompressAndStoreContext(ctx context.Context, in CompressContextInput) (Comp
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		logger.Warn("Context compress non-2xx", zap.Int("status", resp.StatusCode))
 		metrics.CompressionEvents.WithLabelValues("failed").Inc()
+		/*
+			[CH07][!坑点] 非 2xx 不返回 error，而是把状态码塞进结果字段——Temporal 认为这次 Activity 成功了，不会重试，调用方也拿不到异常。
+			  1. 事实：只有网络层错误才走 error 分支，HTTP 的 4xx 与 5xx 全部走这里；返回的 error 是空。
+			  2. 静默后果：422（参数校验失败）、500（provider 挂了）、504（网关超时）在 workflow 眼里都是「压缩没产出」，只留一行 Warn；失败计数器会涨，但没人拿它告警。
+			  3. 具体触发：Python 要求目标 token 在 64 到 2000 之间，而 Go 传的是窗口乘 0.375（medium 是 12000），FastAPI 直接 422——每次压缩都走这条路。
+			  4. 规避：4xx 当永久失败（不重试但要报错），5xx 当可重试错误返回；错误要么进 Temporal，要么进一个能告警的指标，不能只进结构体字段。
+		*/
 		return CompressContextResult{Summary: "", Stored: false, Error: fmt.Sprintf("status_%d", resp.StatusCode)}, nil
 	}
 	var out struct {
@@ -111,6 +138,13 @@ func CompressAndStoreContext(ctx context.Context, in CompressContextInput) (Comp
 	summary := out.Summary
 	// Basic PII redaction for safety (best-effort)
 	// 出于安全做基础 PII 脱敏，尽力而为。
+	/*
+		[CH07][!坑点] 隐私脱敏发生在模型已经读完原文之后——它保护的是向量库，不是这次调用。
+		 1. 顺序：历史先原样发给 llm-service，模型看到全部邮箱、手机号、卡号；回来的摘要才过脱敏，然后写进向量库。
+		 2. 正则的副作用：电话规则会把订单号、时间戳、版本号一起吃掉；IP 规则会把 1.2.3.4 这类版本号也替换掉，摘要里的关键数字可能变成占位符。
+		 3. 覆盖范围：只管邮箱、电话、社保号、信用卡、IPv4、接口密钥、口令七类；姓名、地址、身份证号、护照号都不在列表里。
+		 4. 业界做法：脱敏放在发送前（provider 的零保留模式或本地预处理），规则可配置而不是硬编码正则；这里的方向反了。
+	*/
 	summary = redactPII(summary)
 	if summary == "" {
 		// No summary produced; count as skipped
@@ -157,6 +191,13 @@ func CompressAndStoreContext(ctx context.Context, in CompressContextInput) (Comp
 			// Generate a deterministic summary ID for deduplication
 			// 生成确定性的 summary ID，用于去重。
 			summaryID := uuid.New().String()
+			/*
+				[CH07][★核心] 摘要的落点是向量库的一个点：向量是摘要本身的 embedding，载荷里带会话、租户、内容、时间与一个随机 id。
+				 1. 字段：会话 id、租户 id、类型标记 summary、Unix 秒时间戳、摘要正文、随机生成的摘要 id；检索时按会话与租户过滤，按向量相似度排序。
+				 2. 集合：配置里的 summaries（默认就叫 summaries）；如果它为空，写入会退到任务向量集合，而检索在它为空时直接返回空——写得进、读不回。
+				 3. 前置条件：向量服务与向量库客户端都必须非空；随仓库发布的配置里向量库是关闭的，此时连 embedding 都不生成，直接返回未存储。
+				 4. 重启影响：向量库是独立服务，重启 orchestrator 不影响已写入的摘要；但摘要不会回写会话历史，下一轮能不能用上取决于检索是否命中。
+			*/
 			payload := map[string]any{
 				"session_id": in.SessionID,
 				"tenant_id":  in.TenantID, // Add tenant_id for filtering 注：加 tenant_id 以便过滤

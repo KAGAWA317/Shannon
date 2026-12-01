@@ -1,3 +1,10 @@
+# ══════════════════════════════════════════════════════════════════
+# [CH04][导读] 本章真正的事实配置只有 mcp_tools 这一段：默认只装一个指向本机 mock 的工具，yaml 的 key 就是模型看到的工具名。
+#  1. 角色：给 startup 装载器提供 url、func_name、headers 和 schema 样本；文件以只读方式挂进容器，改完必须重启，所以文件头那句「热更新」在 MCP 这条路上不成立。
+#  2. 必看：`mcp_tools.test_config_tool`（唯一默认启用的条目，url 指向本进程 8000 端口的 /mcp/mock，等于自己调自己）、`cost_per_use`（写了 0.002 但工厂不读，实际按 MCP_COST_<NAME> 的缺省 0.001 记账）、`headers` 的 `${VAR}` 形态（只有整串才会被替换，混写原样发出去）、注释掉的 `gaode_maps`（演示 server 级 url 被摊平到每个工具）。
+#  3. 可跳过：从 `service:` 到 `circuit_breakers` 结束的服务/认证/会话段，以及 `openapi_tools:` 之后到文件末尾——前者是 Go 侧读的，llm-service 的 MCP 路径一行都不碰。
+#  4. 上下游：上游 容器只读挂载 `/app/config/shannon.yaml` 与 `SHANNON_CONFIG_PATH` → 本文件 → 下游 `python/llm-service/llm_service/api/tools.py::_load_mcp_tools_from_config`。
+# ══════════════════════════════════════════════════════════════════
 # Shannon Orchestrator Configuration
 # Shannon Orchestrator 配置
 # This file demonstrates the configuration system with hot-reload capability
@@ -63,10 +70,24 @@ mcp_tools:
   # 用于开发的测试 tool（使用 mock 端点）
   test_config_tool:
     enabled: true
+    # ══════════════════════════════════════════════════════════════════
+    # [CH04][!坑点] 随仓库发布的默认配置把一个测试桩当正式工具装载，而且 enabled: true。
+    #  1. 触发条件：任何按默认 config 启动的部署；这条 entry 会进 registry、进 /tools/list、进分解阶段的可用工具列表。
+    #  2. 静默后果：模型可能选中它、拿到 {"ok": true, "echo": {...}} 这种无信息量输出，浪费一次推理与一次工具预算；更糟的是它让工具清单里有个奇怪名字变成常态，掩盖真正的注册失败。
+    #  3. 业界做法：MCP 的 server 配置属于部署环境，示例配置与生产配置分离；OpenAI 侧的工具表也按环境注入，不会把 smoke test 工具带进生产。
+    #  4. 规避：把 mock 工具移到 config/examples 或默认 enabled: false，启动日志打印已装载的 MCP 工具名便于核对。
+    # ══════════════════════════════════════════════════════════════════
     url: "http://localhost:8000/mcp/mock"
     func_name: "echo"
     description: "Test MCP tool loaded from config - UPDATED"
     category: "test"
+    # ══════════════════════════════════════════════════════════════════
+    # [CH04][★核心] yaml 写了 cost_per_use: 0.002，工厂根本不读它，实际成本是环境变量缺省的 0.001。
+    #  1. 真实职责：这条配置想表达每次调用计价 0.002 美元，但 create_mcp_tool_class 的入参里没有成本，_get_metadata 只读 MCP_COST_<NAME> 环境变量。
+    #  2. 跨层变形：配置字段在装载器里被静默丢弃，成本从作者写的 0.002 变成代码默认的 0.001；没有警告，账单与配置从此对不上。
+    #  3. 同类字段：timeout 也无法从 yaml 配（工厂不接收），实际取 MCP_TIMEOUT_SECONDS 或 10 秒；rate_limit 同理只认环境变量。
+    #  4. 状态：成本在每次 _get_metadata 时重算，但 metadata 只在实例化时调用一次，运行期改环境变量无效。
+    # ══════════════════════════════════════════════════════════════════
     cost_per_use: 0.002
     parameters:
       - name: "message"
@@ -75,6 +96,11 @@ mcp_tools:
         description: "Message to echo"
 
   # Example: Gaode Maps API (uncomment to use)
+  # ══════════════════════════════════════════════════════════════════
+  # [CH04][跳过] 注释掉的 gaode 示例不生效，只用来看 headers 的 ${VAR} 写法。
+  #  1. 它演示的是 headers 里 X-API-Key: "${GAODE_API_KEY}" 这种整串形态，装载器只认 ${...} 整串，混写不会被展开。
+  #  2. 不需要读它的参数列表。
+  # ══════════════════════════════════════════════════════════════════
   # gaode_maps:
   #   enabled: true
   #   url: "https://api.gaode.com/mcp"
@@ -100,6 +126,11 @@ mcp_tools:
 # 重要：tool 域名必须在 OPENAPI_ALLOWED_DOMAINS 环境变量中
 # Use OPENAPI_ALLOWED_DOMAINS="*" to allow all domains (development only!)
 # 使用 OPENAPI_ALLOWED_DOMAINS="*" 可允许所有域名（仅限开发环境！）
+# ══════════════════════════════════════════════════════════════════
+# [CH04][→下一站] 下一站：python/llm-service/llm_service/api/mcp_mock.py :: mcp_mock | 跨边界字段变化：url/func_name 静态字符串 -> POST body {function,args} -> {"ok":true,"echo":{...}} JSON
+#  1. MCP 段到 openapi_tools: 为止，再往下是另一套 OpenAPI 装载，与本章无关。
+#  2. 下一站看这个 url 指向的默认服务端：它只认 echo、把 args 原样回显，回显体就是模型最终看到的观察值。
+# ══════════════════════════════════════════════════════════════════
 openapi_tools:
   # Add your OpenAPI tool integrations here.
   # 在此添加你的 OpenAPI tool 集成。

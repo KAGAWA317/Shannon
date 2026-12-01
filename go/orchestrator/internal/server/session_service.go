@@ -19,6 +19,13 @@ import (
 
 // SessionServiceImpl implements the Session gRPC service
 // SessionServiceImpl 实现 Session gRPC 服务
+/*
+[CH09][导读] 这是 Redis session 的 gRPC 门面，六个 RPC 里有两个是假的：ListSessions 永远返回空，CreateSession 的 max_history 参数写进去没人读。
+ 1. 角色：把 pb 请求翻译成 session.Manager 调用，再把结果转回 pb。真正的存储、TTL、缓存全在 manager 里，这里只做形状转换和错误码映射。
+ 2. 必看：sessionToProto（includeHistory 开关，以及 ExpiresAt 是算出来的而不是读出来的）、ListSessions（注释直说「目前返回空列表」）、AddMessage（拿 role/content 直接追加，没有归属校验）。
+ 3. 可跳过：DeleteSession、ClearHistory 的错误分支都是同一个模板（ErrSessionNotFound → STATUS_CODE_ERROR），扫一眼即可。
+ 4. 上下游：上游是任何走 gRPC 的内部调用方 → 本文件 → 下游 session.Manager（Redis）。注意：浏览器读历史不走这里，走网关的 Postgres 查询。
+*/
 type SessionServiceImpl struct {
 	pb.UnimplementedSessionServiceServer
 	manager *session.Manager
@@ -52,6 +59,11 @@ func (s *SessionServiceImpl) CreateSession(ctx context.Context, req *pb.CreateSe
 
 	// Set max history if provided
 	// 若提供了 max history 则设置
+	/*
+		[CH09][跳过] 这段把请求里的 max_history 塞进 initialContext["max_history"]，然后就没有然后了——manager 的 maxHistory 只从配置文件来。
+		 1. 结论：想按会话调整历史上限，这个参数是死的。真正生效的是 config/shannon.yaml 的 session.max_history（1000），代码兜底 500。
+		 2. 同段的 tenantID 提取值得看一眼：从 auth context 取，取不到就空串；manager 侧只在 tenant 非空时才做隔离比较，所以没有 auth context 的调用方直接跳过归属检查。
+	*/
 	if req.MaxHistory > 0 {
 		initialContext["max_history"] = req.MaxHistory
 	}
@@ -229,6 +241,12 @@ func (s *SessionServiceImpl) DeleteSession(ctx context.Context, req *pb.DeleteSe
 
 // ListSessions lists user sessions
 // ListSessions 列出用户的 session
+/*
+[CH09][!坑点] ListSessions 是个空实现：注释写着生产环境应该查 Redis，然后直接 return 空数组加 OK 状态。
+ 1. 触发条件：任何客户端调 ListSessions 都会得到 sessions=[]、total_count=0、status=OK。它不报错，所以调用方无法区分「这个用户没有会话」和「这个接口没实现」。
+ 2. 对照：真正能列出会话的是网关的 HTTP 接口 handlers/session.go::ListSessions，它查 Postgres 的 sessions 表并 LEFT JOIN task_executions。同一个语义，两个实现，一个真的一个假的。
+ 3. 规避：要么删掉这个 RPC（proto 里保留字段号），要么让它返回 Unimplemented；返回空列表加 OK 是最坏的一种——测试会过，线上会空。
+*/
 func (s *SessionServiceImpl) ListSessions(ctx context.Context, req *pb.ListSessionsRequest) (*pb.ListSessionsResponse, error) {
 	s.logger.Info("Listing sessions",
 		zap.String("user_id", req.UserId),
@@ -355,7 +373,19 @@ func (s *SessionServiceImpl) ClearHistory(ctx context.Context, req *pb.ClearHist
 
 // Helper function to convert internal session to protobuf
 // 把内部 session 转换为 protobuf 的辅助函数
+/*
+[CH09][→下一站] includeHistory 是这里唯一有分量的开关：false 时 history 字段整个不填，true 时逐条拷贝 id/role/content/timestamp——注意 token 与 cost 不拷。
+ 1. 也就是说，即使你把整段历史取回去，也拿不到每条消息花了多少 token；用量只能在 Metrics 里看总数（TotalMessages / TotalTokens / TotalCostUsd）。
+ 2. 下一站：go/orchestrator/cmd/gateway/internal/handlers/session.go —— 浏览器实际读历史的地方。它不碰这个 gRPC 服务，直接查 Postgres。
+*/
 func (s *SessionServiceImpl) sessionToProto(sess *session.Session, includeHistory bool) *pb.Session {
+	/*
+		[CH09][★核心] 返回给调用方的过期时间是算出来的：CreatedAt 加 720 小时，不是 session 里真实的 ExpiresAt。
+		 1. 机制：一个常量写死在转换函数里，注释写着 Default 30 days。无论 session 被 ExtendSession 续过多久、无论 CreateSession 时传的 ttl_seconds 是多少，proto 里的 ExpiresAt 永远是创建时间 + 30 天。
+		 2. 后果：客户端拿这个字段做「还有几天过期」的提示会一直算错；更隐蔽的是 CreateSession 那条路径返回的是按 req.TtlSeconds 算的 expiresAt（正确），GetSession 返回的是常量（错误）——同一个会话，两个接口两个答案。
+		 3. 为什么容易写错：Session 结构体里明明有 ExpiresAt 字段，转换时却重新算了一遍。这类 bug 编译器不管，单测不写就永远发现不了。
+		 4. 正确做法：直接 timestamppb.New(sess.ExpiresAt)，一行，且与 Redis 里的 TTL 天然一致。
+	*/
 	pbSession := &pb.Session{
 		Id:         sess.ID,
 		UserId:     sess.UserID,

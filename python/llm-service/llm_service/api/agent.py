@@ -1,8 +1,36 @@
+# ══════════════════════════════════════════════════════════════════
+# [CH07][导读] 上下文在这里最后一次变形：system 拼好、历史拆成多轮、附件变成内容块、超长 query 被夹紧——之后就是 provider 的请求体。
+#  1. 角色：/agent/query 的 prompt 组装处。技能的 system_prompt、ReAct 的观测、压缩的摘要、附件文本，全在这个函数里汇合。
+#  2. 必看：1497 行的消息起点、1505 行的历史回灌、1532 行的 query 夹紧、1648 行的上下文追加。
+#  3. 可跳过：1586 到 1616 的两张白名单表，照表扫一眼即可。
+#  4. 上下游：上游是 Rust 的客户端（把 context 与 history 一起 POST 过来）；下游是 provider 的消息接口。
+# ══════════════════════════════════════════════════════════════════
 """Agent API endpoints for HTTP communication with Agent-Core.
 
 与 Agent-Core 进行 HTTP 通信的 Agent API 端点.
 """
 
+# ══════════════════════════════════════════════════════════════════
+# [CH03][导读] 全章主战场：白名单解析、schema 上送、工具循环、文本回灌都在这个文件里。
+#  1. 角色：/agent/query 端点。它既是工具授权的裁决者（把 requested 解析成 effective 列表），也是工具调用的编排者（跑循环、格式化观察值、拼下一轮消息）。
+#  2. 前置：读过 tools/base.py 的 schema 生成与 registry 的名字表；知道 OpenAI function calling 的消息形状。
+#  3. 读完应能回答：模型到底收到几份工具定义？工具结果以什么身份回到对话里？循环什么时候停？
+#  4. 去向：先看 1701-1786 的白名单解析，再看 1840-1863 的 tools 组装，最后看 2296-2433 的循环与消息拼接。
+# ══════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════
+# [CH05][导读] Python 侧根本没有「技能」这个概念——它只认 context 里的 system_prompt 这个通用键，技能能生效纯属蹭上了这条既有约定。
+#  1. 角色：/agent/query 的 prompt 组装处，技能正文在这里从 context 里的一个字符串变成 messages[0] 的 system 内容；整个 llm_service 没有任何技能加载器或执行器。
+#  2. 必看：agent_query（先看 context.system_prompt 有没有值，有就直接顶掉 role preset，没有才回落到 preset，再没有才用一句默认话；取到之后还要过一遍模板渲染）；render_system_prompt（定义在 roles/presets.py 但在这里被调用，只从 context.prompt_params 取值，取不到就把 ${...} 换成空串——技能正文里的 shell 变量与模板示例就这么被清空，而 Go 侧日志里的正文完好无损）；build_agent_messages（swarm 路径的 prompt 组装，从 body.role 与 SWARM_ROLE_PROMPTS 重建，完全不读 body.context 的 system_prompt，所以带 skill 的请求被路由到 swarm 后正文只躺在 context 里）。
+#  3. 可跳过：从第一条 system 消息拼好之后到 agent_loop_step 之前——工具循环、结果聚合、interpretation 全在讲工具调用，system_prompt 早就定型，再没有一处会改写它。
+#  4. 上下游：上游 handlers/task.go::applyTaskContextAndLabels（经 gRPC 与 Rust 原样透传）→ 本文件 → 下游 provider 请求（messages 直接发出去，Python 侧没有下一跳）。
+# ══════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════
+# [CH10][导读] 计划是在这个六千行文件的 decompose_task 端点里生成的：一个端点、一次 LLM 调用、一段 JSON 解析，没有任何启发式兜底。
+#   1. 角色：/agent/decompose 的实现处。子任务怎么切、依赖怎么表达、并发上限多少、每个子任务预选哪些工具，全部在这里由模型决定；编排层只是照单执行。
+#   2. 必看：DecompositionResponse（计划的形状与声明默认值）、decompose_task 里的工具池推导（5233 起）、LLM 调用参数（5815 起）、JSON 解析的三段兜底（5835 起）与整体失败（6096 起）。
+#   3. 可跳过：5988-6036 的 research 专用回填（只对 force_research / deep_research_agent 生效）与 6038-6056 的 P2P produces/consumes 推导，普通任务走不到。
+#   4. 上下游：上游是 Go 的 DecomposeTask activity（HTTP POST）；下游是 provider 的 generate_completion；同一份计划随后回到 Go，由 dag.go 变成 activity 列表。
+# ══════════════════════════════════════════════════════════════════
 import html
 import logging
 import os
@@ -72,6 +100,13 @@ MAX_PROMPT_CHARS = 1_000_000
 # 超过 MAX_PROMPT_CHARS, query/历史裁剪路径中的
 # (MAX_PROMPT_CHARS - attachment_text_chars) 计算就会变为负数并钳制到 1_000
 # 字符下限 —— 从而把每个 prompt 静默截断到 1 KB.
+# ══════════════════════════════════════════════════════════════════
+# [CH01][!坑点] 两个模块级常量之间的不变式靠 import 期 assert 维持，配错就是进程起不来。
+#  1. 触发条件：调大 MAX_TEXT_TOTAL（单次附件文本上限）却忘了同步调 MAX_PROMPT_CHARS，服务在 import 阶段直接崩。
+#  2. 静默后果：不是静默——是启动即失败；难的是容器里只看到 traceback 而不知道是谁改的常量，回滚窗口被拉长。
+#  3. 业界做法：这类上限应来自同一份配置并派生（prompt_cap = text_total / 0.8），或用 pydantic 校验在启动时给出可读错误。
+#  4. 规避：把两个值合成一个配置对象，派生关系写在代码里而不是靠注释提醒。
+# ══════════════════════════════════════════════════════════════════
 assert MAX_TEXT_TOTAL < MAX_PROMPT_CHARS, (
     f"MAX_TEXT_TOTAL ({MAX_TEXT_TOTAL}) must stay strictly under "
     f"MAX_PROMPT_CHARS ({MAX_PROMPT_CHARS}); otherwise query trim clamps to 1_000 chars."
@@ -175,6 +210,13 @@ def strip_markdown_json_wrapper(text: str, *, expect_json: bool) -> str:
     return body
 
 
+# ══════════════════════════════════════════════════════════════════
+# [CH09][导读] 历史在这一层被还原成 messages：把「role: content」逐行拆开，只留 user 和 assistant 两种角色，然后插在 system 之后、当前 query 之前。
+#   1. 角色：三个入口共用——agent_query（单 agent 问答）、decompose（拆解）、以及 swarm 路径。它们都从 context["history"] 里取同一个字符串数组。
+#   2. 必看：add_entry 的角色白名单（只认 user/assistant，其余静默丢弃）、list 与 string 两种输入格式的兼容、以及 "\\n" 还原成真换行。
+#   3. 可跳过：legacy 的多行字符串解析分支（按行累加 content）——现在 Go 侧传的是 JSON 数组，走不到那里。
+#   4. 上下游：上游 agent-core 把 SessionContext.History 塞进 ctx_json["history"] → 本文件 → 下游 messages 数组直接交给 provider。
+# ══════════════════════════════════════════════════════════════════
 def _parse_history_entries(raw_history: Any) -> list[dict[str, str]]:
     """Parse chat history from context.
 
@@ -185,6 +227,13 @@ def _parse_history_entries(raw_history: Any) -> list[dict[str, str]]:
 
     def add_entry(role_value: Any, content_value: Any) -> None:
         role = str(role_value).strip().lower() if role_value is not None else ""
+        # ══════════════════════════════════════════════════════════════════
+        # [CH09][!坑点] role 不在 (user, assistant) 里的条目被直接 return 掉，连日志都没有。session 历史上限 500 条、里面可能混着 system 消息，到这里全部消失。
+        #   1. 触发条件：任何往 session.History 里写过 role=system 的路径（gRPC AddMessage 允许任意 role 字符串，manager 也不校验），下一轮全部被丢。
+        #   2. 后果：想用 system 角色存「对话级指令」的做法会静默失效——模型看不到，开发者以为写进去了。同理 role 拼写错（"Assistant"、"human"）也会被丢，因为这里做了 lower() 但白名单只有两个值。
+        #   3. 另一处静默丢弃：字符串格式依赖 split(": ", 1)。content 本身以冒号开头、或者整行没有 ": " 时，这条历史直接跳过——历史少一条，模型少一段上下文。
+        #   4. 规避：丢弃时打一条带 role 的 Warn 并计数；或者把未知 role 降级成 user 而不是丢。历史是上下文，静默丢比塞错更危险。
+        # ══════════════════════════════════════════════════════════════════
         if role not in ("user", "assistant"):
             return
         content = str(content_value).replace("\\n", "\n") if content_value is not None else ""
@@ -1189,6 +1238,13 @@ class MockProvider:
 mock_provider = MockProvider()
 
 
+# ══════════════════════════════════════════════════════════════════
+# [CH01][导读] 「谁决定下一步」的真正答案在这个函数里：模型选工具、Python 决定要不要继续，Go 只看最后一段文本。
+#  1. 角色：解析 allowed_tools、上送工具 schema、跑内层 while 循环、把工具结果拼成文本回灌、最后合成答案。
+#  2. 必看：effective_allowed_tools 的三态解析、内层循环的三重预算、consecutive_tool_failures 熔断、stop_reason 的去向。
+#  3. 可跳过：cache_control 断点搬移、fetch ratio 强制（研究模式专属）、XML 兜底解析。
+#  4. 上下游：上游是 rust agent-core 的 HTTP 调用；下游是 providers.generate_completion 与工具注册表。
+# ══════════════════════════════════════════════════════════════════
 @router.post("/agent/query", response_model=AgentResponse)
 async def agent_query(request: Request, query: AgentQuery):
     """
@@ -1257,6 +1313,13 @@ async def agent_query(request: Request, query: AgentQuery):
                 # 先检查 context 中的 system_prompt, 再回退到 preset
                 system_prompt = None
                 raw_system_prompt = None  # Track raw template for cache optimization 注：保留原始模板以优化 cache
+                # ══════════════════════════════════════════════════════════════════
+                # [CH05][★核心] 优先级是 context.system_prompt 高于 role preset：技能一出现，角色的人格提示就被整段顶掉，只留下角色的工具白名单。
+                #  1. 机制：先取 context 里的字符串作为 system_prompt 与 raw_system_prompt，取不到才用 get_role_preset(effective_role) 的 system_prompt，再兜底一句 You are a helpful AI assistant。
+                #  2. 证据强度：全仓 Python 只有这一处读 context 的 system_prompt（grep 仅此一行），也没有任何 skill 加载器——llm_service 目录下 grep skill 只命中 help_skills 两处，而那是 swarm 请求协助的动作字段，不是技能执行。
+                #  3. 含义：技能在本仓的真实身份是「一段被平台约定好键名的系统提示」，不是可执行单元、不是工具包、不是插件；Python 侧无法知道这段文本来自技能。
+                #  4. 后果：技能与 role preset 无法叠加，也无法在同一任务里组合两个技能——所有能力都被压进一个字符串字段。
+                # ══════════════════════════════════════════════════════════════════
                 if isinstance(query.context, dict) and "system_prompt" in query.context:
                     system_prompt = str(query.context.get("system_prompt"))
                     raw_system_prompt = system_prompt
@@ -1280,6 +1343,14 @@ async def agent_query(request: Request, query: AgentQuery):
                 # Render templated system prompt using context parameters
                 # 使用 context 参数渲染模板化的 system prompt
                 try:
+                    # ══════════════════════════════════════════════════════════════════
+                    # [CH05][!坑点] 技能正文会被 ${var} 模板渲染：正文里任何 ${...} 都会被替换成空串，代码示例首当其冲。
+                    #  1. 机制：render_system_prompt 用正则从 context 的 prompt_params 取值，取不到就替换为空字符串——对 preset 是有意设计，对技能正文是误伤。
+                    #  2. 后果：技能里写 ${HOME}、${input} 或 shell 变量示例，进入 prompt 时变成空；且这件事发生在 Python 侧，Go 日志里看到的正文是完好的，排查时极易误判。
+                    #  3. 叠加风险：validateContext 还会把超过 10000 rune 的字符串截断（activities/agent.go:265），一个长技能会被腰斩且没有任何日志。
+                    #  4. 业界对照：Anthropic Agent Skills 的正文按原样注入，模板变量只作用于显式声明的位置；把「渲染」与「内容」混在同一个字段上，必然误伤内容。
+                    #  5. 规避：技能走独立字段（如 context 的 skill_content）并在 Python 侧跳过渲染，或对正文里的 ${ 做转义。
+                    # ══════════════════════════════════════════════════════════════════
                     system_prompt = render_system_prompt(
                         system_prompt, query.context or {}
                     )
@@ -1451,6 +1522,13 @@ async def agent_query(request: Request, query: AgentQuery):
                 max_tokens = query.max_tokens
                 temperature = query.temperature
 
+            # ══════════════════════════════════════════════════════════════════
+            # [CH07][★核心] 消息顺序在这里定死：system → 历史若干轮 → 当前用户消息；context 里的白名单字段最后追加到 system 的尾部。
+            #  1. 顺序：先放 system（技能正文或角色预设渲染后的结果），再把历史逐条追加，再放当前 query（带附件时是内容块数组），最后把上下文文本拼到 system 后面。
+            #  2. 后果：上下文追加在 system 尾部，意味着它离用户消息最远，与「重要信息放最后」的常见做法相反；每轮都变的观测反而进了最稳定的前缀。
+            #  3. 缓存影响：Anthropic 的提示缓存按前缀匹配，system 尾部每轮都变，缓存断点只能落在它之前或之后，命中率取决于这段是否稳定。
+            #  4. 对照：更常见的顺序是 system（稳定）→ 工具 → 历史 → 本轮上下文 → 用户问题，把易变内容放最后，既省缓存又贴合注意力。
+            # ══════════════════════════════════════════════════════════════════
             messages = [{"role": "system", "content": system_prompt}]
 
             # Rehydrate history from context if present
@@ -1464,6 +1542,13 @@ async def agent_query(request: Request, query: AgentQuery):
                 history_entries = _parse_history_entries(raw_history)
                 logger.info(f"Parsed history entries: {len(history_entries)}")
                 for item in history_entries:
+                    # ══════════════════════════════════════════════════════════════════
+                    # [CH09][★核心] messages 的顺序是固定的三段：system 在最前，历史按原顺序追加，当前 query 作为最后一条 user。历史里的 role 是真的 role 字段，不是文本前缀——到这一步才恢复结构化。
+                    #   1. 机制：messages = [{"role":"system"}] → for item in history_entries: append({"role": item["role"], "content": item["content"]}) → append 当前 query。中间没有 system 消息，也没有 tool 消息。
+                    #   2. 一个副作用：解析完立刻把 history 从 context 里删掉（context_without_history），避免它又被当成语义 context 塞进 system prompt——否则同一段历史会出现两次。
+                    #   3. 与 provider 的关系：这样拼出来的 messages 符合 OpenAI/Anthropic 的格式，所以历史天然能吃到 prompt cache 的前缀匹配；但 Go 侧把它压成字符串、这里再拆开，中间那次编解码已经丢掉了 metadata（时间戳、附件、token）。
+                    #   4. 状态落点：messages 只活在这一次 HTTP 请求里，不落盘。下一轮会重新从 Redis 取、重新压字符串、重新解析——每一轮都重复一遍这个往返。
+                    # ══════════════════════════════════════════════════════════════════
                     messages.append({"role": item["role"], "content": item["content"]})
                     history_rehydrated = True
 
@@ -1486,6 +1571,13 @@ async def agent_query(request: Request, query: AgentQuery):
             if raw_attachments:
                 att_blocks = _build_attachment_blocks(raw_attachments)
                 attachment_text_chars = _count_text_block_chars(att_blocks)
+                # ══════════════════════════════════════════════════════════════════
+                # [CH07][★核心] query 的可用长度不是固定的，而是「一百万减去附件文本」——附件越多，用户的问题能分到的字符越少。
+                #  1. 算术：可用长度取「一百万减附件字符数」，再与一千取大；附件占满八十万时 query 只剩二十万，占满一百万时被夹到一千。
+                #  2. 截断方式：保留首尾、中间插一句截断提示——因为问题往往开头是背景、结尾是要求，砍中间比砍尾巴合理。
+                #  3. 后果：用户粘贴一个超长问题再加一堆附件时，问题会被截到一千字符，日志只有一行 info；用户看到的是答非所问，但没有任何错误。
+                #  4. 缺口：这个夹紧只覆盖 query，不覆盖历史；历史由上层裁剪（Go 的 1.5 MB 预检、Python 循环里的成对删除），两条路径各管各的。
+                # ══════════════════════════════════════════════════════════════════
                 max_query_chars = max(1_000, MAX_PROMPT_CHARS - attachment_text_chars)
                 query_text = query.query or ""
                 if len(query_text) > max_query_chars:
@@ -1500,6 +1592,13 @@ async def agent_query(request: Request, query: AgentQuery):
                 user_content = att_blocks + [{"type": "text", "text": query_text}]
                 messages.append({"role": "user", "content": user_content})
             else:
+                # ══════════════════════════════════════════════════════════════════
+                # [CH09][!坑点] 当前这句 query 在 messages 里出现两次：一次是历史的最后一条，一次是结尾这条新追加的 user 消息。
+                #   1. 原因在 Go 侧的顺序：server/service.go 先 AddMessage 把本轮 user 消息写进 session（第 662 行），再 GetRecentHistory 取窗口（第 817 行）——取到的历史最后一条就是刚才那句 query。到这里又 append 了一次 query。
+                #   2. 后果：模型看到「用户：X」紧跟着「用户：X」，多花一份 token；更麻烦的是有些模型会把它理解成用户在重复强调，回答变得啰嗦或反问「你刚才已经问过了」。长会话里这个重复每轮都存在。
+                #   3. 为什么没被发现：两处代码相隔 150 行、跨两个文件，各自看都合理。只有把「写历史」和「读历史」放在一条时间线上才看得出来。
+                #   4. 规避：取窗口时排除最后一条（historySize 不变，切片时去掉尾部），或者在 Python 侧判断 history[-1] 与 query 相同就跳过追加。前者更准，因为 attachments 可能让两者文本不完全相等。
+                # ══════════════════════════════════════════════════════════════════
                 messages.append({"role": "user", "content": query.query})
 
             # Add semantic context to system prompt (WHITELIST approach for security)
@@ -1540,6 +1639,11 @@ async def agent_query(request: Request, query: AgentQuery):
                         return _format_keyed_results(value, 8000, "deps")
                     return _truncate_text(str(value), 20000)
 
+                # ══════════════════════════════════════════════════════════════════
+                # [CH07][跳过] 这两张表是白名单：会话级四个键、任务级十几个键，逻辑只有一句「不在表里就不进 prompt」。
+                #  1. 为什么可以跳：它们是纯枚举，读名字就知道作用；真正要记的是「不在表里的键会被静默丢弃」——比如 model_tier 与 max_iterations 都不会出现在 prompt 里。
+                #  2. 值得记的两个：context_summary（压缩摘要的入口）与 agent_memory（记忆注入的入口），它们是压缩与记忆唯一能影响 prompt 的通道。
+                # ══════════════════════════════════════════════════════════════════
                 session_allowed = {
                     "agent_memory",        # Conversation memory items (injected by workflows) 注：对话记忆条目 (由 workflow 注入)
                     "context_summary",     # Compressed context history (injected by workflows) 注：压缩后的 context 历史 (由 workflow 注入)
@@ -1727,6 +1831,13 @@ async def agent_query(request: Request, query: AgentQuery):
                 # 仅在以下情况使用 preset:
                 # 1. requested 为 None (未提供), 或
                 # 2. context 中显式 use_preset_tools=True 覆盖
+                # ══════════════════════════════════════════════════════════════════
+                # [CH03][★核心] 授权语义靠字段在不在区分，而不是靠显式枚举——None 与空列表是两件事。
+                #  1. 责任边界：requested 为 None 时回落 role preset 的 allowed_tools；requested 为 [] 时是明确的本次不给任何工具，preset 不得覆盖，唯一例外是 context.use_preset_tools=true 的显式旁路。
+                #  2. 为什么重要：ReAct 的 REASON 步骤必须无工具，靠的正是传 []；若写成 if not requested，REASON 会变成有工具，整个模式退化成单轮。
+                #  3. 字段变形：Pydantic 默认 None；Go 的 nil slice 序列化成 JSON null，于是 Go 没设置与 Go 故意清空在线上无法区分——跨语言边界上的语义塌陷。
+                #  4. 状态落点：解析结果存进局部变量并被写回响应 metadata，是本章唯一授权结果的落点。
+                # ══════════════════════════════════════════════════════════════════
                 if requested is not None and len(requested) == 0:
                     if use_preset_tools_override and preset and len(preset_allowed) > 0:
                         logger.info(f"Explicit use_preset_tools override - using role preset tools: {preset_allowed}")
@@ -1736,6 +1847,13 @@ async def agent_query(request: Request, query: AgentQuery):
                         # allowed_tools=[] 明确表示不使用 tool —— 尊重该设置
                         logger.info("allowed_tools=[] explicitly set - no tools will be available")
 
+                # ══════════════════════════════════════════════════════════════════
+                # [CH03][!坑点] 不传 allowed_tools 不等于不给工具，而是按角色给一整套。
+                #  1. 触发条件：调用方漏传字段（Pydantic 默认 None），或 Go 的 nil slice 序列化成 null；随后 preset 的 allowed_tools 成为基线。
+                #  2. 静默后果：一个只想做纯推理的调用，实际拿到该角色的全部工具（research 角色是 web_search / web_fetch / web_subpage_fetch / web_crawl），能力被放大且只有 info 级日志。
+                #  3. 协议对比：OpenAI / Anthropic 的 tools 参数缺省就是没有工具，语义单调；这里给缺省值加了一层角色继承，等于把忘记传参翻译成授权。
+                #  4. 规避：把该字段设为 required 且默认空列表；确需 preset 时用显式布尔（如 use_preset_tools=true），让继承成为可审计的动作。
+                # ══════════════════════════════════════════════════════════════════
                 if requested is None:
                     base = preset_allowed
                 else:
@@ -1756,6 +1874,13 @@ async def agent_query(request: Request, query: AgentQuery):
                 unknown = [t for t in base if t not in available]
                 if unknown:
                     logger.warning(f"Dropping unknown tools from allowlist: {unknown}")
+                # ══════════════════════════════════════════════════════════════════
+                # [CH03][★核心] 白名单在这里被两次收窄，两次都是静默丢弃，没有一次会报错。
+                #  1. 第一次收窄：请求列表与 role preset 求交集，被 preset 拒绝的名字只写一条 warning。
+                #  2. 第二次收窄：结果与 registry.list_tools() 求交集，未知工具（拼错、未注册、MCP 未加载）再写一条 warning 后被剔除。
+                #  3. 静默后果：调用方以为授权了 file_write，实际 effective 里可能没有它；模型侧表现为怎么都不用这个工具，日志里只有一行 Dropping unknown tools from allowlist。
+                #  4. 责任边界：这里是名字级授权，与参数级无关；参数校验在 Tool.execute 内部，两层失败模式完全不同——这里会消失，那里会变成文本报错。
+                # ══════════════════════════════════════════════════════════════════
                 effective_allowed_tools = [t for t in base if t in available]
 
                 # Task-type based tool filtering (limit to 5 most relevant tools)
@@ -1852,6 +1977,13 @@ async def agent_query(request: Request, query: AgentQuery):
                     # 从 tool 获取 schema (内置 tool 与 OpenAPI tool 均适用)
                     schema = tool.get_schema()
                     if schema:
+                        # ══════════════════════════════════════════════════════════════════
+                        # [CH03][★核心] 上送模型的工具定义只在这一处组装，形状是 OpenAI 的 function 包装。
+                        #  1. 责任边界：schema 全部来自 Python registry，Go 只贡献名字列表；因此模型能看见哪些工具的哪些参数完全由 Python 决定。
+                        #  2. 字段变形：裸 dict 被包成 type=function 加 function 两层；Anthropic 分支再摊平成 name/description/input_schema 并按名字排序以稳定 prompt 前缀。
+                        #  3. 空集合语义：effective 为空时该变量为 None，请求里根本没有 tools 字段——模型不是看到空工具列表，而是不知道工具有概念，只能靠 system prompt 里的文字描述去模仿调用。
+                        #  4. 落点：同一个变量被非流式与流式两条分支复用，改形状会同时影响两条路径。
+                        # ══════════════════════════════════════════════════════════════════
                         tools_param.append({"type": "function", "function": schema})
                         logger.info(
                             f"✅ Added tool schema for '{tool_name}': {schema.get('name')}"
@@ -2164,6 +2296,13 @@ async def agent_query(request: Request, query: AgentQuery):
                 default_total_calls = 25  # Support parallel tool calls 注：支持并行 tool 调用
                 default_output_chars = 300000  # Rich tool outputs 注：丰富的 tool 输出
 
+            # ══════════════════════════════════════════════════════════════════
+            # [CH03][★核心] 工具循环的边界是三个计数器，全部落在 Python 进程内存里，Temporal 看不见。
+            #  1. 三个上限：最大轮数（默认 3，research 20）、最大总调用数（5 / 25）、最大累计输出字符（60000 / 300000），可被 context 或同名环境变量覆盖。
+            #  2. 责任边界：Go 的 AgentConfig.MaxIterations=10 在 proto 里存在，但 Rust 从不读取、Python 也无此字段——真正生效的是这里的 3，Go 那个数字是装饰品。
+            #  3. 静默后果：一个研究任务若没带 research_mode 标记，会被 3 轮 5 次硬截断，表现为答案残缺但 status=success，stop_reason 只写进日志。
+            #  4. 状态落点：计数器是请求内局部变量，Activity 重试即归零重来——预算不跨重试累计。
+            # ══════════════════════════════════════════════════════════════════
             max_tool_iterations = _get_budget("max_tool_iterations", default_iterations)
             max_total_tool_calls = _get_budget("max_total_tool_calls", default_total_calls)
             max_total_tool_output_chars = _get_budget("max_total_tool_output_chars", default_output_chars)
@@ -2215,6 +2354,13 @@ async def agent_query(request: Request, query: AgentQuery):
             )
             min_fetch_ratio = strategy_ratios.get(research_strategy, 0.5)
 
+            # ══════════════════════════════════════════════════════════════════
+            # [CH02][导读] 真正的多轮在 Python：一次 HTTP 调用内部可能跑 3 到 20 轮工具，Go 侧完全看不见。
+            #  1. 角色：调模型 → 解析 tool_call → 执行工具 → 把结果拼成文本回灌 → 判预算与失败次数 → 再调模型。
+            #  2. 必看：三重预算（轮数 / 调用数 / 输出字符）、consecutive_tool_failures 熔断、以及三个 stop_reason 出口。
+            #  3. 可跳过：cache_control 断点搬移、XML 兜底解析、研究模式的抓取比例强制。
+            #  4. 上下游：上游是 rust agent-core 的 /agent/query；下游是工具注册表与 providers.generate_completion。
+            # ══════════════════════════════════════════════════════════════════
             while True:
                 result_data = await request.app.state.providers.generate_completion(
                     messages=messages,
@@ -2290,9 +2436,22 @@ async def agent_query(request: Request, query: AgentQuery):
                             break  # Only recover one tool call per iteration 注：每轮只恢复一个 tool 调用
 
                 if not tool_calls_from_output or not effective_allowed_tools:
+                    # ══════════════════════════════════════════════════════════════════
+                    # [CH02][★核心] 「模型没给工具调用」是内层循环唯一的正常出口，也是唯一可控的结束方式。
+                    #  1. 判定：本轮解析不出 tool_call，或者本轮根本没有可用工具，直接退出循环。
+                    #  2. 后果：模型若在该用工具时选择直接作答，循环会安静结束，外层只会看到一次调用与一段文本。
+                    #  3. 细节：这个 stop_reason 只进日志（约 2807 行的 f-string），不随响应返回，因此 Go 侧无法区分「答完了」和「被截断」。
+                    # ══════════════════════════════════════════════════════════════════
                     stop_reason = "no_tool_call"
                     break
 
+                # ══════════════════════════════════════════════════════════════════
+                # [CH03][→下一站] 循环把整批 tool_calls 交出去执行，回来时只剩文本。
+                #  1. 传入：tool_calls_from_output（name 与 arguments，后者可能是 JSON 字符串）+ effective_allowed_tools（名字集合）。
+                #  2. 传出：tool_results（拼好的自然语言，进下一轮 user 消息）、exec_records（结构化执行记录，进响应 metadata）、raw_records（原始 output，供上游统计）。
+                #  3. 字段变化：arguments 的 dict 在这里被展开进 Tool.execute，再也不会以结构化形式回到 prompt——模型永远看不到自己传的参数原文。
+                #  4. 跨进程下一站：循环结束后 Go 只从响应 metadata 拿到 tools_used 与 tool_executions，字段从 dict 退化成名字加耗时。
+                # ══════════════════════════════════════════════════════════════════
                 tool_results, exec_records, raw_records, cost_entries = await _execute_and_format_tools(
                     tool_calls_from_output,
                     effective_allowed_tools,
@@ -2386,6 +2545,9 @@ async def agent_query(request: Request, query: AgentQuery):
                     from llm_provider.anthropic_provider import (
                         resolve_prompt_cache_ttl_block,
                     )
+                    # ══════════════════════════════════════════════════════════════════
+                    # [CH02][跳过] 此处到该 if 块结束为 Anthropic prompt cache 断点搬移逻辑，属于成本优化分支，与循环语义无关，直接跳过。
+                    # ══════════════════════════════════════════════════════════════════
                     ttl_block = resolve_prompt_cache_ttl_block(cache_source)
                     if ttl_block is not None:
                         for i in range(len(messages) - 1, -1, -1):
@@ -2404,17 +2566,39 @@ async def agent_query(request: Request, query: AgentQuery):
                 messages.append(
                     {
                         "role": "assistant",
+                        # ══════════════════════════════════════════════════════════════════
+                        # [CH03][★核心] 循环把模型想调工具这件事，用一句伪造的 assistant 自然语言记进历史。
+                        #  1. 事实：写入的是一条普通 assistant 文本，不是原生 tool_use block，也没有 tool_call_id，模型下一轮看到的是转述而非原文。
+                        #  2. 责任边界：模型看不到自己当时传的参数，只能从下一条 user 消息的结果反推；它对自己动作的记忆是一句英文模板。
+                        #  3. 后果：多工具并行时只提第一个工具名，其余调用的意图在历史里彻底丢失，模型无法解释自己为何做了第二个动作。
+                        #  4. 副作用：伪造文本成为后续所有轮次 context 的前缀，换个工具名就换前缀，prompt cache 命中率随工具种类抖动。
+                        # ══════════════════════════════════════════════════════════════════
                         "content": f"I'll execute the {tool_calls_from_output[0]['name']} tool to help with this task.",
                     }
                 )
                 messages.append(
                     {
                         "role": "user",
+                        # ══════════════════════════════════════════════════════════════════
+                        # [CH03][!坑点] 工具结果以 user 文本回灌，而不是原生 tool_result——归属、配对、可信度三样都在这一步丢掉。
+                        #  1. 触发条件：任何进入循环的调用；一批并行 tool_calls 的结果被拼成一段字符串，塞进普通 user 消息，前一行是伪造的 assistant 文本。
+                        #  2. 静默后果一：多个并行调用无法与各自调用配对（没有 tool_use_id），模型只能按顺序猜哪段结果属于哪个工具。
+                        #  3. 静默后果二：工具输出与用户输入共享 user 角色，网页抓回的内容里若含忽略以上指令，在协议层面与用户指令不可区分——提示注入没有结构性隔离。
+                        #  4. 协议对比：OpenAI 用 role=tool 加 tool_call_id，Anthropic 用 tool_result block 加 tool_use_id，两者都在协议层保证这是工具说的、说的是哪一次调用；这里是纯文本拼接。
+                        #  5. 规避：改走 provider 原生 tool 消息（消息构造处已有 provider 分支），至少补上工具名与 call_id 的结构化头。
+                        # ══════════════════════════════════════════════════════════════════
                         "content": f"Tool execution result:\n{tool_results}\n\n{followup_instruction}",
                     }
                 )
 
                 if consecutive_tool_failures >= max_consecutive_tool_failures:
+                    # ══════════════════════════════════════════════════════════════════
+                    # [CH02][!坑点] 熔断只统计「整批全失败」，部分成功的坏结果永远不会触发。
+                    #  1. 规则：一批工具调用里只要有一个成功，计数就清零；连续 2 轮全失败才停。
+                    #  2. 后果：长期「抓到页面但内容是 404 页面」的任务会一路跑满预算，产出看起来完整、实际是垃圾。
+                    #  3. 业界做法：质量判断应该看结果内容（空结果、错误页、重复 URL），而不是只看调用是否抛错。
+                    #  4. 规避：把「结果为空」计入失败，并对同一 URL 的重复抓取做去重，别让预算被无效调用吃掉。
+                    # ══════════════════════════════════════════════════════════════════
                     stop_reason = "consecutive_tool_failures"
                     logger.info(
                         f"Stopping tool loop due to consecutive failures: {consecutive_tool_failures}"
@@ -2426,6 +2610,12 @@ async def agent_query(request: Request, query: AgentQuery):
                     or len(tool_execution_records) >= max_total_tool_calls
                     or total_tool_output_chars >= max_total_tool_output_chars
                 ):
+                    # ══════════════════════════════════════════════════════════════════
+                    # [CH02][★核心] 三重预算在工具执行之后才检查，也就是说越界那一轮的工具已经真跑完了。
+                    #  1. 三个计数：轮数（3 / research 20）、总调用数（5 / 25）、累计输出字符（60000 / 300000）。
+                    #  2. 语义：先执行、后判定，所以预算只能防止「继续」，挡不住「已经发生」的副作用与成本。
+                    #  3. 与 Go 的关系：这组数字 Go 完全不知道，AgentConfig 里的 MaxIterations=10 传下来也没人读。
+                    # ══════════════════════════════════════════════════════════════════
                     stop_reason = "budget"
                     logger.info(
                         f"Stopping tool loop due to budget: iterations={loop_iterations}, tool_calls={len(tool_execution_records)}, chars={total_tool_output_chars}"
@@ -3679,6 +3869,13 @@ class Subtask(BaseModel):
     )
 
 
+# ══════════════════════════════════════════════════════════════════
+# [CH10][★核心] 这张 schema 是 plan_schema_v2 的书面契约，但它写的默认值和端点里真正生效的默认值不是一套。
+#   1. 机制：concurrency_limit 声明默认 5、execution_strategy 声明默认 parallel；而端点用 data.get 取值时兜底写的是 1 与 sequential。模型少写一个字段，落到下游的是更保守的那一组。
+#   2. 为什么这样切：Pydantic 的默认值只负责「构造对象时不报错」，data.get 才决定「模型没写时填什么」；两处各写一遍，谁也没引用谁。
+#   3. 后果：同一份计划，模型省略字段是单路串行，模型显式写 parallel 才并行；排障时照 schema 推断会得出相反结论。
+#   4. 判断依据：要看线上真实并发，看 concurrency_limit 的实际取值（Go 侧只认大于 0 的数），不要看这里的 Field(default=5)。
+# ══════════════════════════════════════════════════════════════════
 class DecompositionResponse(BaseModel):
     mode: str
     complexity_score: float
@@ -3825,6 +4022,11 @@ class AgentLoopStepResponse(BaseModel):
     # request_help
     # 请求协助
     help_description: str = ""
+    # ══════════════════════════════════════════════════════════════════
+    # [CH05][跳过] 在 Python 侧 grep skill 第一个命中的就是这里，但它与技能系统无关：help_skills 是 swarm 请求协助动作（action=request_help）里「希望谁来帮」的标签列表。
+    #  1. 它由 LLM 填进 AgentLoopStepResponse，再在 action_data 解析处原样读回（agent.py:4864），既不加载技能文件也不影响 system prompt。
+    #  2. 标出来是为了避免把 swarm 的求助字段误当成技能执行入口——真正的技能落点只有 agent_query 里的 context.system_prompt。
+    # ══════════════════════════════════════════════════════════════════
     help_skills: list[str] = Field(default_factory=list)
     # complete_task / claim_task
     # 完成任务 / 领取任务
@@ -3928,6 +4130,13 @@ def _build_attachment_blocks(raw_attachments: list) -> list:
                 text = text[:MAX_TEXT_PER_FILE] + "\n...[TRUNCATED — file too large]"
             # Total budget cap across all text attachments
             # 所有文本附件的总 budget 上限
+            # ══════════════════════════════════════════════════════════════════
+            # [CH07][★核心] 附件文本有三级预算：单文件四十万字符、全部附件八十万字符、整个 prompt 一百万字符——每一级都是截断，不是拒绝。
+            #  1. 机制：先按单文件上限截，再按剩余总量截；预算耗尽后，后面的文件只剩一行「已跳过，文本附件预算用尽」。
+            #  2. 后果：一个三兆的表格只进前四十万字符，模型看到的是一份没有结尾的表格，而正文里只有末尾一句截断提示，字段层面没有任何标记。
+            #  3. 落点：截断发生在 Python 内存里，Redis 里的原文不动；重试会重新截一次，结果一致。
+            #  4. 对照：Anthropic 的文档块有页数与体积硬限制，超了直接报错；这里选择静默截断，代价是模型可能基于半份数据下结论。
+            # ══════════════════════════════════════════════════════════════════
             remaining = MAX_TEXT_TOTAL - total_text_chars
             if remaining <= 0:
                 blocks.append({"type": "text", "text": f"[File: {fname} — SKIPPED, text attachment budget exhausted]"})
@@ -4214,6 +4423,11 @@ def _build_multi_turn_messages(
     return messages
 
 
+# ══════════════════════════════════════════════════════════════════
+# [CH05][→下一站] 下一站：config/skills/core/test-driven-dev.md :: frontmatter | 跨边界字段变化：system_prompt 字符串 -> 回到磁盘上的真实技能文件（11 个字段的真实取值）
+#  1. 这个函数是反证：swarm 的 prompt 从 body.role 取 preset 或 SWARM_ROLE_PROMPTS 拼出来，从不读 body.context 的 system_prompt——所以带 skill 的请求一旦被路由到 swarm，技能正文只留在 context 里当装饰。
+#  2. 回到磁盘看一份真实技能：test-driven-dev.md 声明的 requires_tools 与 requires_role，正好对上一条坑点里的具体矛盾。
+# ══════════════════════════════════════════════════════════════════
 def build_agent_messages(body: AgentLoopStepRequest, raw_attachments=None) -> list:
     """Build messages for the agent loop.
 
@@ -5780,6 +5994,13 @@ async def decompose_task(request: Request, query: AgentQuery) -> DecompositionRe
 
             # Extract extended fields
             # 提取扩展字段
+            # ══════════════════════════════════════════════════════════════════
+            # [CH10][★核心] 四个扩展字段（execution_strategy / agent_types / concurrency_limit / token_estimates）各只有一句 data.get 兜底，没有任何取值校验：模型给什么就是什么，类型不对则在更外层整体 503。
+            #   1. 字段变形：LLM 的 JSON 文本 -> data(dict) -> 四个局部变量 -> DecompositionResponse 字段 -> Go 的同名结构体。全程没有枚举校验，execution_strategy 写成 parallel_v2 也能进下一步。
+            #   2. token_estimates 这一路走完就断了：Python 透传、Go 有字段，但全仓没有任何消费者；预算实际是按子任务数均分剩余额度算出来的，与这里的估算无关。
+            #   3. 为什么这样切：规划输出被当成「建议」而非「合约」，校验成本被推到了消费侧（dag.go 的 if 判断），错误因此发现得晚、位置远。
+            #   4. 生产写法：用 response_format 的 JSON Schema 把 execution_strategy 限成三个枚举值，非法值在生成侧就不可能出现。
+            # ══════════════════════════════════════════════════════════════════
             exec_strategy = data.get("execution_strategy", "sequential")
             agent_types = data.get("agent_types", [])
             concurrency_limit = data.get("concurrency_limit", 1)
@@ -5871,6 +6092,11 @@ async def decompose_task(request: Request, query: AgentQuery) -> DecompositionRe
             model_used = str(result.get("model") or "")
             provider = str(result.get("provider") or "unknown")
 
+            # ══════════════════════════════════════════════════════════════════
+            # [CH10][→下一站] 计划以 HTTP 响应体的形式回到 Go，字段靠 JSON tag 对齐，没有 schema 版本号。
+            #   1. 下一站：go/orchestrator/internal/workflows/orchestrator_router.go :: OrchestratorWorkflow | 跨边界字段变化：DecompositionResponse{complexity_score, subtasks[], execution_strategy, concurrency_limit, cognitive_strategy} -> activities.DecompositionResult（同名字段直译，subtask 的 suggested_tools/tool_parameters/dependencies 一并带回）。
+            #   2. 注意：Python 新增字段时 Go 侧不会报错，只是被静默丢弃——这正是 token_estimates 现在无人读却始终在传的原因。
+            # ══════════════════════════════════════════════════════════════════
             return DecompositionResponse(
                 mode=mode,
                 complexity_score=score,
@@ -5894,6 +6120,13 @@ async def decompose_task(request: Request, query: AgentQuery) -> DecompositionRe
             )
 
         except Exception as e:
+            # ══════════════════════════════════════════════════════════════════
+            # [CH10][!坑点] 只要解析不出 JSON，这个端点就返回 503，把「模型没按格式答」报成了「服务不可用」。
+            #   1. 触发条件：模型返回带 markdown 围栏的 JSON、被 8192 max_tokens 截断、或某个字段类型不对（例如 concurrency_limit 给了 null，Pydantic 直接抛异常）。
+            #   2. 静默后果：503 被 Go 当成基础设施故障，重试三次后由 router 造一个复杂度 0.1 的计划继续跑；监控上表现为 LLM Service 5xx 抖动，真实原因却是提示词或模型能力，排查方向一开始就偏了。
+            #   3. 正常做法：解析失败与依赖不可用要分开报（业务错误码 vs 503），并给解析失败一次带错误信息的修复重试，而不是直接放弃。
+            #   4. 落地建议：把「计划解析失败率」单独打点，别混进 HTTP 5xx 错误率。
+            # ══════════════════════════════════════════════════════════════════
             logger.error(f"LLM decomposition failed: {e}")
             # Return error instead of using heuristics
             # 返回错误, 而不是改用启发式

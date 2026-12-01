@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 8 章：记忆架构 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 8 章</span></nav>
+<h1>第 8 章：记忆架构</h1>
+<p class="lede">Shannon 的「记忆」有三套，互不读写：Qdrant 存问答向量、按相似度召回，磁盘 <code>/memory</code> 存给 agent 自己看的 Markdown，supervisor 那五张表全仓零读写、绩效每次现算。本章拆开三条通道各自的写入者、读取者与判定链，再回到「一次召回给模型看了哪十条」。代价是三条都只写不删、出错一律返回空。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<p>先分清对象：Qdrant 里是问答向量，召回结果拼进 <code>context["agent_memory"]</code>；<code>/memory</code> 里是 markdown，agent 用文件工具读写、人通过网关看；supervisor 只是对 <code>agent_executions</code> 的一次聚合。三条之间没有箭头，代码里也没有调用。迁移脚本另建的五张 supervisor 表全仓零读写，只留一个虚框。</p>
+
+<figure class="dg-fig" id="ch08-fig1">
+<figcaption>图 1 三条记忆通道：各有各的写入者与读取者，彼此不读写</figcaption>
+<svg class="dg" viewBox="0 0 900 482" role="img" aria-label="图 1 三条记忆通道：各有各的写入者与读取者，彼此不读写" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch08-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="150"/><text x="10" y="14.0">① Qdrant 向量记忆 · task_embeddings / summaries / decomposition_patterns</text></g>
+<g class="dg-lane"><rect x="0" y="160" width="900" height="150"/><text x="10" y="174.0">② 磁盘 MEMORY 文件 · /tmp/shannon-users/&lt;uid&gt;/memory/</text></g>
+<g class="dg-lane"><rect x="0" y="320" width="900" height="150"/><text x="10" y="334.0">③ supervisor 记忆 · 计划层统计，表建了没人用</text></g>
+<path class="dg-edge" d="M295,79 L315,79" marker-end="url(#arw-ch08-fig1)"/>
+<text class="dg-edge-label" x="305" y="73" text-anchor="middle">upsert</text>
+<path class="dg-edge" d="M595,79 L615,79" marker-end="url(#arw-ch08-fig1)"/>
+<text class="dg-edge-label" x="605" y="73" text-anchor="middle">search</text>
+<path class="dg-edge" d="M295,239 L315,239" marker-end="url(#arw-ch08-fig1)"/>
+<text class="dg-edge-label" x="305" y="233" text-anchor="middle">写 md + 索引</text>
+<path class="dg-edge" d="M595,239 L615,239" marker-end="url(#arw-ch08-fig1)"/>
+<text class="dg-edge-label" x="605" y="233" text-anchor="middle">读盘</text>
+<path class="dg-edge" d="M295,399 L315,399" marker-end="url(#arw-ch08-fig1)"/>
+<text class="dg-edge-label" x="305" y="393" text-anchor="middle">SQL</text>
+<g class="dg-node" data-group="go">
+<rect x="15" y="40" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="27" y="44" width="32" height="16" rx="8"/><text x="43" y="55.5">写入</text></g>
+<text class="dg-node-text" x="27" y="82">RecordQuery 写入</text>
+<text class="dg-node-text" x="27" y="100">answer 向量，0.95 查重</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="315" y="40" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="327" y="44" width="32" height="16" rx="8"/><text x="343" y="55.5">存储</text></g>
+<text class="dg-node-text" x="327" y="82">task_embeddings 主集合</text>
+<text class="dg-node-text" x="327" y="100">无 delete，无 TTL</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="615" y="40" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="627" y="44" width="32" height="16" rx="8"/><text x="643" y="55.5">读取</text></g>
+<text class="dg-node-text" x="627" y="82">Fetch*Memory 一族</text>
+<text class="dg-node-text" x="627" y="100">阈值 + MMR + tenant</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="15" y="200" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="27" y="204" width="32" height="16" rx="8"/><text x="43" y="215.5">抽取</text></g>
+<text class="dg-node-text" x="27" y="242">LLM 抽取三元组</text>
+<text class="dg-node-text" x="27" y="260">只有 swarm 触发</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="315" y="200" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="327" y="204" width="32" height="16" rx="8"/><text x="343" y="215.5">落盘</text></g>
+<text class="dg-node-text" x="327" y="242">MEMORY.md + *.md</text>
+<text class="dg-node-text" x="327" y="260">triples 只写不读</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="615" y="200" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="627" y="204" width="32" height="16" rx="8"/><text x="643" y="215.5">读取</text></g>
+<text class="dg-node-text" x="627" y="242">agent 用 /memory 工具</text>
+<text class="dg-node-text" x="627" y="260">人用网关看列表/下载</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="15" y="360" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="27" y="364" width="32" height="16" rx="8"/><text x="43" y="375.5">聚合</text></g>
+<text class="dg-node-text" x="27" y="402">agent_executions</text>
+<text class="dg-node-text" x="27" y="420">GROUP BY strategy</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="315" y="360" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="327" y="364" width="32" height="16" rx="8"/><text x="343" y="375.5">现算</text></g>
+<text class="dg-node-text" x="327" y="402">四源 topK 5/3/2</text>
+<text class="dg-node-text" x="327" y="420">阈值 0.7，返回即丢</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="615" y="360" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="627" y="364" width="32" height="16" rx="8"/><text x="643" y="375.5">死表</text></g>
+<text class="dg-node-text" x="627" y="402">006 建的五张表</text>
+<text class="dg-node-text" x="627" y="420">全仓零读写</text>
+</g>
+</svg></figure>
+
+<p>图 2 是「到底给模型看了什么」：三路取数各有各的病，合并时按 key 去重，最后按拼接顺序截到十条。每一步都能独立失败，失败的样子都是「列表短了一点」。</p>
+
+<figure class="dg-fig" id="ch08-fig2">
+<figcaption>图 2 一次召回：三路取数、按 key 去重、截到 10 条、注入 prompt</figcaption>
+<svg class="dg" viewBox="0 0 900 730" role="img" aria-label="图 2 一次召回：三路取数、按 key 去重、截到 10 条、注入 prompt" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch08-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<path class="dg-edge" d="M450,98 L450,120" marker-end="url(#arw-ch08-fig2)"/>
+<text class="dg-edge-label" x="456" y="109" text-anchor="middle">是</text>
+<path class="dg-edge" d="M450,198 L450,220" marker-end="url(#arw-ch08-fig2)"/>
+<text class="dg-edge-label" x="456" y="209" text-anchor="middle">append</text>
+<path class="dg-edge" d="M450,298 L450,320" marker-end="url(#arw-ch08-fig2)"/>
+<text class="dg-edge-label" x="456" y="309" text-anchor="middle">append</text>
+<path class="dg-edge" d="M450,398 L450,420" marker-end="url(#arw-ch08-fig2)"/>
+<text class="dg-edge-label" x="456" y="409" text-anchor="middle">合并</text>
+<path class="dg-edge" d="M450,516 L450,540" marker-end="url(#arw-ch08-fig2)"/>
+<text class="dg-edge-label" x="456" y="528" text-anchor="middle">去重后</text>
+<path class="dg-edge" d="M450,618 L450,640" marker-end="url(#arw-ch08-fig2)"/>
+<text class="dg-edge-label" x="456" y="629" text-anchor="middle">10 条</text>
+<g class="dg-node" data-group="go">
+<rect x="250" y="20" width="400" height="78" rx="6"/>
+<g class="nbadge"><rect x="262" y="24" width="32" height="16" rx="8"/><text x="278" y="35.5">入口</text></g>
+<text class="dg-node-text" x="262" y="62">起跑前读 memory_retrieval_v1</text>
+<text class="dg-node-text" x="262" y="80">SessionID 非空？空则走会话记忆</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="140" y="120" width="620" height="78" rx="6"/>
+<g class="nbadge"><rect x="152" y="124" width="79.7692" height="16" rx="8"/><text x="191.885" y="135.5">recent · 先取</text></g>
+<text class="dg-node-text" x="152" y="162">Scroll 取 min(topK×3, 100) 条</text>
+<text class="dg-node-text" x="152" y="180">客户端按 timestamp 降序，只保证这批最新</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="140" y="220" width="620" height="78" rx="6"/>
+<g class="nbadge"><rect x="152" y="224" width="90.3846" height="16" rx="8"/><text x="197.192" y="235.5">semantic · 再取</text></g>
+<text class="dg-node-text" x="152" y="262">embedding → 阈值 0.75 → 可选 MMR</text>
+<text class="dg-node-text" x="152" y="280">按 qa_id 聚合 chunk，拼接砍 800 字符</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="140" y="320" width="620" height="78" rx="6"/>
+<g class="nbadge"><rect x="152" y="324" width="85.0769" height="16" rx="8"/><text x="194.538" y="335.5">summary · 最后</text></g>
+<text class="dg-node-text" x="152" y="362">同一条 query 再 embed 一次，最多 3 条</text>
+<text class="dg-node-text" x="152" y="380">这个分支不做 seen 去重</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="200" y="420" width="500" height="96" rx="6"/>
+<g class="nbadge"><rect x="212" y="424" width="32" height="16" rx="8"/><text x="228" y="435.5">去重</text></g>
+<text class="dg-node-text" x="212" y="462">memoryDedupKey：_point_id → id →</text>
+<text class="dg-node-text" x="212" y="480">query + answer[:100]</text>
+<text class="dg-node-text" x="212" y="498">chunk 没有 answer，key 退化成裸 query</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="250" y="540" width="400" height="78" rx="6"/>
+<g class="nbadge"><rect x="262" y="544" width="32" height="16" rx="8"/><text x="278" y="555.5">截断</text></g>
+<text class="dg-node-text" x="262" y="582">maxTotal = 10，按拼接顺序切</text>
+<text class="dg-node-text" x="262" y="600">5 + 5 已占满，summary 进不来</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="200" y="640" width="500" height="78" rx="6"/>
+<g class="nbadge"><rect x="212" y="644" width="32" height="16" rx="8"/><text x="228" y="655.5">注入</text></g>
+<text class="dg-node-text" x="212" y="682">context[agent_memory] → 白名单</text>
+<text class="dg-node-text" x="212" y="700">str() 截 20000 字符，拼到 prompt 尾部</text>
+</g>
+</svg></figure>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="step">
+  <h3>Step 1 · Initialize：一个进程一个客户端</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/vectordb/client.go:38">在 Zed 打开 · client.go:38（Initialize）</a>
+<span class="copy-path">go/orchestrator/internal/vectordb/client.go:38</span>
+  <ul>
+    <li>盯紧：只做三件事——拼 base URL（默认 6333、超时 5s）、记默认 <code>topK</code> 与集合名、把客户端塞进包级 <code>global</code>（<code>:60</code>）；它不建集合，维度与 distance 靠 Qdrant 侧先建好。</li>
+    <li>盯紧：<code>port: 0</code> 就整套不启用，<code>search</code> 返回 <code>"search called while disabled"</code>、写入被 <code>vdb == nil</code> 挡掉，全程无报错；启动时的维度校验失败只记 Warn，<code>main.go</code> 再 <code>Initialize</code> 一遍（不带校验），坏维度等第一次检索才炸。</li>
+  </ul>
+  <p class="flow">跨层字段：配置（host / port / timeout / top_k） → <code>global *Client</code> → 所有 activity 复用</p>
+  <p class="skip">本文件可略过：HTTP transport 调参与集合名常量。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · search：五个开关定死一次检索</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/vectordb/client.go:137">在 Zed 打开 · client.go:137（Client.search）</a>
+<span class="copy-path">go/orchestrator/internal/vectordb/client.go:137</span>
+  <ul>
+    <li>盯紧：五个字段一次成型：query 向量、<code>limit</code>、<code>score_threshold</code>（只有 &gt; 0 才下发，0 等于不设阈值）、<code>with_payload</code> 恒 true、<code>with_vector</code> 只在 MMR 打开时取。</li>
+    <li>盯紧：先打 <code>/points/query</code>，不是 200 就无条件再打 <code>/points/search</code>（<code>:158</code>）——401/403/500 与 404 同等待遇；错误返回后又被调用方吞成空列表，Qdrant 挂掉与「没有记忆」同形。</li>
+  </ul>
+  <p class="flow">跨层字段：<code>[]float32</code> → <code>qdrantQueryRequest{limit, score_threshold, with_payload, with_vector}</code> → <code>[]qdrantPoint</code></p>
+  <p class="skip">本文件可略过：<code>UpsertTaskEmbedding</code> 起的三个薄壳（<code>:248</code>）。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · scrollRecent：所谓「最近」是取一百条再排序</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/vectordb/search.go:102">在 Zed 打开 · search.go:102（scrollRecent / over-fetch）</a>
+<span class="copy-path">go/orchestrator/internal/vectordb/search.go:102</span>
+  <ul>
+    <li>盯紧：不走向量：按 <code>session_id</code> 过滤、不看分数，Scroll 取 <code>min(topK*3, 100)</code> 条，回 Go 里按 <code>timestamp</code> 降序截 topK——<code>FetchSessionMemory</code> 读的就是这条。</li>
+    <li>盯紧：100 条是硬上限，session 长过它就只拿回 Qdrant 内部顺序，排完只保证「这批里最新」；<code>timestamp</code> 被写成字符串的 point 永远沉底。</li>
+    <li>盯紧：同包 <code>FindSimilarQueries</code>（<code>:26</code>）的 tenant 过滤有条件：没有 <code>auth.UserContext</code> 或 tenant 全零就不加 must，查询跨所有租户。</li>
+  </ul>
+  <p class="flow">跨层字段：session_id → must filter → <code>Scroll(limit = min(topK*3, 100))</code> → 客户端排序 → topK</p>
+  <p class="skip">本文件可略过：<code>GetSessionContext</code> / <code>GetAgentContext</code>（<code>:154</code> 之后）。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · FetchHierarchicalMemory：recent 排第一，错误被吞</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/semantic_memory.go:90">在 Zed 打开 · semantic_memory.go:90（recent first）</a>
+<span class="copy-path">go/orchestrator/internal/activities/semantic_memory.go:90</span>
+  <ul>
+    <li>盯紧：顺序写死 recent → semantic → summary；<code>_source</code> 只给每条打标记，没有消费者拿它排序——拼接顺序就是优先级。</li>
+    <li>盯紧：recent 那一路的错误被一个 <code>_</code> 接住，宁可返回只剩 semantic 的列表也不让整次召回失败；session 路径不聚合 chunk，长答案以多条 <code>chunk_text</code> 碎片进来，共享一个 <code>qa_id</code>。</li>
+  </ul>
+  <p class="flow">跨层字段：<code>SessionID</code> → <code>FetchSessionMemory</code>（TopK 20）/ <code>FetchSemanticMemoryChunked</code> → 每条挂 <code>_source</code></p>
+  <p class="skip">本文件可略过：<code>FetchSemanticMemory</code> 的一行转发（<code>:44</code>）。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · 截断与去重：10 条硬上限，summary 最先出局</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/semantic_memory.go:236">在 Zed 打开 · semantic_memory.go:236（maxTotal）</a>
+<span class="copy-path">go/orchestrator/internal/activities/semantic_memory.go:236</span>
+  <ul>
+    <li>盯紧：<code>maxTotal = 10</code> 不按分数、不按时间，纯按拼接顺序切；recent 5 + semantic 5 已占满，summary 一条进不来，但仍为它付一次 embedding（<code>:154</code>）和一次检索。</li>
+    <li>盯紧：<code>memoryDedupKey</code>（<code>:248</code>）三级退化 <code>_point_id</code> → <code>id</code> → <code>query+answer[:100]</code>；recent 的 chunk 没有 answer，key 退化成裸 query，撞键就误删。</li>
+    <li>盯紧：summary 分支不做 seen 去重，同一条 query 在 semantic 与 summary 各 embed 一次——召回一次、两次 embedding。</li>
+  </ul>
+  <p class="flow">跨层字段：三路数组 → <code>memoryDedupKey</code> → <code>results[:min(maxTotal, len)]</code> → <code>agent_memory</code></p>
+  <p class="skip">本文件可略过：<code>_was_chunked</code> / <code>_similarity_score</code> 的赋值。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · ExtractMemoryActivity：只有 swarm 收尾会写磁盘</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/memory_extract.go:103">在 Zed 打开 · memory_extract.go:103（ExtractMemoryActivity）</a>
+<span class="copy-path">go/orchestrator/internal/activities/memory_extract.go:103</span>
+  <ul>
+    <li>盯紧：磁盘记忆唯一的写入者，调用点只有 swarm 收尾两处；react / simple / research / dag 跑完一个字都不写。</li>
+    <li>盯紧：进 LLM 前两道字节门（result &lt; 500 跳过、&gt; 4000 截断、query 截 1000），回来还有质量门（summary ≥ 20、content ≥ 100）；不合格与 LLM 挂掉共用 <code>skip()</code>，任务照样成功。</li>
+  </ul>
+  <p class="flow">跨层字段：query[:1000] + result[:4000] → LLM（SMALL）→ <code>{content, summary, triples, suggested_path}</code></p>
+  <p class="skip">本文件可略过：<code>appendMemoryTriples</code>（<code>:280</code>），JSONL 追加，全仓没有读者。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · validateMemoryPath：把模型输出当敌意输入</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/memory_extract.go:338">在 Zed 打开 · memory_extract.go:338（validateMemoryPath）</a>
+<span class="copy-path">go/orchestrator/internal/activities/memory_extract.go:338</span>
+  <ul>
+    <li>盯紧：文件名来自 LLM，按敌意输入处理：拒绝对路径、<code>Clean</code> 后仍含 <code>..</code> 就拒、<code>filepath.Base</code> 拍平、必须 <code>.md</code>、只允许 <code>^[a-z0-9][a-z0-9._-]*\.md$</code>，不合格整条 <code>skip("invalid_path")</code>。</li>
+    <li>盯紧：拍平丢目录结构（<code>caching/redis.md</code> → <code>redis.md</code>），同名文件第二次抽取覆盖第一次；之后还有第二道前缀检查（<code>:232</code>），<code>abs(target)</code> 必须在 <code>abs(userMemDir)</code> 之下。</li>
+  </ul>
+  <p class="flow">跨层字段：<code>suggested_path</code> → Clean → Base → 正则 → <code>&lt;uid&gt;/memory/&lt;name&gt;.md</code></p>
+  <p class="skip">本文件可略过：<code>src</code> 与 UTC 时间戳格式化。</p>
+</div>
+
+<div class="step">
+  <h3>Step 8 · updateMemoryIndex：一份 markdown 就是全部索引</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/memory_extract.go:520">在 Zed 打开 · memory_extract.go:520（updateMemoryIndex）</a>
+<span class="copy-path">go/orchestrator/internal/activities/memory_extract.go:520</span>
+  <ul>
+    <li>盯紧：<code>MEMORY.md</code> 是 agent 找记忆的唯一地图（<code>## 文件名</code> + <code>&lt;!-- updated:... --&gt;</code> + summary）：读整份、改一条、整份写回。</li>
+    <li>盯紧：注释写 <code>atomically updates</code>，实现是 <code>os.WriteFile</code>（truncate + write）；写一半被杀，<code>parseMemoryIndex</code> 会把残缺 section 当正常条目。</li>
+    <li>盯紧：锁 <code>memoryIndexMu</code>（<code>:55</code>）只在进程内；超 50 条按 <code>UpdatedAt</code> 淘汰，只删索引引用，<code>.md</code> 留在磁盘上再没有入口。</li>
+    <li>盯紧：对外只有网关两个端点，<code>user_id</code> 只从 token 拿；下载不限扩展名（<code>handlers/memory.go:176</code>），<code>MEMORY.md</code> 与 <code>triples.jsonl</code> 都能整份拉走。</li>
+  </ul>
+  <p class="flow">跨层字段：<code>{canonicalPath, summary, now}</code> → parse → 改 / 追加 → 截 50 → 写回 <code>MEMORY.md</code></p>
+  <p class="skip">本文件可略过：markdown 渲染模板与时间戳注释解析。</p>
+</div>
+
+<div class="step">
+  <h3>Step 9 · 抽取 prompt：该不该记，是 33 行英文写的</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/memory.py:45">在 Zed 打开 · memory.py:45（when to remember）</a>
+<span class="copy-path">python/llm-service/llm_service/api/memory.py:45</span>
+  <ul>
+    <li>盯紧：该不该记就是这 33 行英文 prompt：五条正向（偏好、身份、长期目标、明确要求记住、可复用结论）加四条负向，没有规则引擎兜底。</li>
+    <li>盯紧：要求严格 JSON（<code>worth_remembering</code> / <code>title</code> / <code>content</code> / <code>summary</code> / <code>triples</code> / <code>suggested_path</code>），解析不出来整条丢弃。</li>
+    <li>盯紧：没有 provider、JSON 解不出、调用抛异常全返回 <code>worth_remembering=False</code>（<code>:143</code>），与「模型认为不值得记」同一个返回值。</li>
+  </ul>
+  <p class="flow">跨层字段：query + result → <code>_SYSTEM_PROMPT</code> → JSON → <code>ExtractionResult</code></p>
+  <p class="skip">本文件可略过：provider 选择与温度、token 参数（<code>:96</code>）。</p>
+</div>
+
+<div class="step">
+  <h3>Step 10 · supervisor 记忆：每次现算的一份视图</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/supervisor_memory.go:245">在 Zed 打开 · supervisor_memory.go:245（four sources）</a>
+<span class="copy-path">go/orchestrator/internal/activities/supervisor_memory.go:245</span>
+  <ul>
+    <li>盯紧：<code>FetchSupervisorMemory</code> 一行都不写库，四源现拉（recent 5、semantic 3、summary 2、阈值 0.7），返回即丢。</li>
+    <li>盯紧：策略绩效是一条 <code>GROUP BY strategy</code> 查询（<code>:396</code>），从 <code>agent_executions</code> 现算；<code>WHERE (session_id = $1 OR user_id = $2)</code>（<code>:410</code>）把两种作用域混成一锅。</li>
+    <li>盯紧：<code>scoreCandidate</code>（<code>:626</code>）是成功率 + UCB + 关键词 0.05 − 惩罚，<code>clamp01</code> 后大量并列 1.0；<code>cleanupStrategyPerformance</code>（<code>:1001</code>）清的是每次新建的 map，TTL/LRU 永不触发。</li>
+  </ul>
+  <p class="flow">跨层字段：<code>agent_executions</code> → 聚合 → UCB 打分；唯一的写是 <code>RecordDecomposition</code> → <code>decomposition_patterns</code></p>
+  <p class="skip">本文件可略过：<code>calculateSimilarity</code>（<code>:855</code>），词重叠率。</p>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH08][★核心]</code> / <code>[CH08][!坑点]</code> / <code>[CH08][→下一站]</code> 可一键串起全章批注。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">一个能用的记忆层不是「存向量再检索」，而是四个决定同时成立：写时凭什么判重复、读时谁先占位、没人读的条目怎么消失、取不到时上游怎么知道。Shannon 把第一件做成了一次 0.95 相似度扫描，后三件基本没有。</p>
+
+<details class="code-box"><summary>可编译骨架 · main.go（幂等写入 / recent 保底 + 语义补足 / sim×decay / 带计数的召回错误）</summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span><span data-line="112">112</span><span data-line="113">113</span><span data-line="114">114</span><span data-line="115">115</span><span data-line="116">116</span><span data-line="117">117</span><span data-line="118">118</span><span data-line="119">119</span><span data-line="120">120</span><span data-line="121">121</span><span data-line="122">122</span><span data-line="123">123</span><span data-line="124">124</span><span data-line="125">125</span><span data-line="126">126</span><span data-line="127">127</span><span data-line="128">128</span><span data-line="129">129</span><span data-line="130">130</span><span data-line="131">131</span><span data-line="132">132</span><span data-line="133">133</span><span data-line="134">134</span><span data-line="135">135</span><span data-line="136">136</span><span data-line="137">137</span><span data-line="138">138</span><span data-line="139">139</span><span data-line="140">140</span><span data-line="141">141</span><span data-line="142">142</span><span data-line="143">143</span><span data-line="144">144</span><span data-line="145">145</span><span data-line="146">146</span><span data-line="147">147</span><span data-line="148">148</span><span data-line="149">149</span><span data-line="150">150</span><span data-line="151">151</span><span data-line="152">152</span><span data-line="153">153</span><span data-line="154">154</span><span data-line="155">155</span><span data-line="156">156</span><span data-line="157">157</span><span data-line="158">158</span></div><pre><code class="lang-go"><span class="tok-com">// 一个可用的 agent 记忆层：写前去重、召回配额、显式衰减、失败可分辨。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;context&quot;</span>
+	<span class="tok-str">&quot;crypto/sha256&quot;</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;math&quot;</span>
+	<span class="tok-str">&quot;sort&quot;</span>
+	<span class="tok-str">&quot;strings&quot;</span>
+	<span class="tok-str">&quot;sync&quot;</span>
+	<span class="tok-str">&quot;time&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Kind</span> <span class="tok-type">string</span>
+
+<span class="tok-kw">const</span> <span class="tok-op">(</span>
+	<span class="tok-type">Episodic</span>    <span class="tok-type">Kind</span> <span class="tok-op">=</span> <span class="tok-str">&quot;episodic&quot;</span> <span class="tok-com">// 发生过的事，按时间有用</span>
+	<span class="tok-type">Semantic</span>    <span class="tok-type">Kind</span> <span class="tok-op">=</span> <span class="tok-str">&quot;semantic&quot;</span> <span class="tok-com">// 提炼出的事实，按相似度有用</span>
+	<span class="tok-type">Summary</span>     <span class="tok-type">Kind</span> <span class="tok-op">=</span> <span class="tok-str">&quot;summary&quot;</span>  <span class="tok-com">// 压缩件，只在还有余量时进 prompt</span>
+	<span class="tok-var">recentFloor</span>      <span class="tok-op">=</span> <span class="tok-num">2</span>          <span class="tok-com">// 最近 N 条不看 query 像不像</span>
+	<span class="tok-var">maxK</span>             <span class="tok-op">=</span> <span class="tok-num">8</span>          <span class="tok-com">// prompt 预算的硬上限</span>
+	<span class="tok-var">maxChars</span>         <span class="tok-op">=</span> <span class="tok-num">40</span>         <span class="tok-com">// 单条进 prompt 的字符上限</span>
+	<span class="tok-var">dim</span>              <span class="tok-op">=</span> <span class="tok-num">64</span>
+	<span class="tok-var">halfLife</span>         <span class="tok-op">=</span> <span class="tok-num">24</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Hour</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">MemoryItem</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">UserID</span><span class="tok-op">,</span> <span class="tok-type">TenantID</span> <span class="tok-type">string</span>
+	<span class="tok-type">Kind</span>             <span class="tok-type">Kind</span>
+	<span class="tok-type">Text</span>             <span class="tok-type">string</span>
+	<span class="tok-type">TS</span>               <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Time</span>
+	<span class="tok-type">TTL</span>              <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Duration</span> <span class="tok-com">// 0 表示不过期</span>
+	<span class="tok-var">key</span>              <span class="tok-type">string</span>        <span class="tok-com">// user|tenant|kind|sha256(正文)</span>
+	<span class="tok-var">score</span>            <span class="tok-type">float64</span>       <span class="tok-com">// 召回时现算，不落库</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Store 没有 Delete：遗忘由 TTL 和读取时的惰性删除负责。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Store</span> <span class="tok-kw">interface</span> <span class="tok-op">{</span>
+	<span class="tok-fn">Put</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">it</span> <span class="tok-type">MemoryItem</span><span class="tok-op">)</span> <span class="tok-type">error</span>
+	<span class="tok-fn">Recall</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">q</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">k</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">([]</span><span class="tok-type">MemoryItem</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">MemStore</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">mu</span>   <span class="tok-var">sync</span><span class="tok-op">.</span><span class="tok-type">Mutex</span>
+	<span class="tok-var">data</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">MemoryItem</span> <span class="tok-com">// 去重键就是主键，写入天然幂等</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">s</span> <span class="tok-op">*</span><span class="tok-type">MemStore</span><span class="tok-op">)</span> <span class="tok-fn">Put</span><span class="tok-op">(</span><span class="tok-var">_</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">it</span> <span class="tok-type">MemoryItem</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-type">UserID</span> <span class="tok-op">==</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">||</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">TrimSpace</span><span class="tok-op">(</span><span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-type">Text</span><span class="tok-op">)</span> <span class="tok-op">==</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;put: empty user or text&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">sum</span> <span class="tok-op">:=</span> <span class="tok-var">sha256</span><span class="tok-op">.</span><span class="tok-fn">Sum256</span><span class="tok-op">([]</span><span class="tok-fn">byte</span><span class="tok-op">(</span><span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">TrimSpace</span><span class="tok-op">(</span><span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-type">Text</span><span class="tok-op">)))</span>
+	<span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-var">key</span> <span class="tok-op">=</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">Join</span><span class="tok-op">([]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-type">UserID</span><span class="tok-op">,</span> <span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-type">TenantID</span><span class="tok-op">,</span> <span class="tok-fn">string</span><span class="tok-op">(</span><span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-type">Kind</span><span class="tok-op">),</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;%x&quot;</span><span class="tok-op">,</span> <span class="tok-var">sum</span><span class="tok-op">[:</span><span class="tok-num">8</span><span class="tok-op">])},</span> <span class="tok-str">&quot;|&quot;</span><span class="tok-op">)</span>
+	<span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-var">data</span><span class="tok-op">[</span><span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-var">key</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">it</span> <span class="tok-com">// 同 key 即同内容：覆盖等价于只把时间戳推到现在</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">s</span> <span class="tok-op">*</span><span class="tok-type">MemStore</span><span class="tok-op">)</span> <span class="tok-fn">Recall</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">q</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">k</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">([]</span><span class="tok-type">MemoryItem</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">k</span> <span class="tok-op">=</span> <span class="tok-fn">max</span><span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-fn">min</span><span class="tok-op">(</span><span class="tok-var">k</span><span class="tok-op">,</span> <span class="tok-var">maxK</span><span class="tok-op">))</span>
+	<span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-var">now</span> <span class="tok-op">:=</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Now</span><span class="tok-op">()</span>
+	<span class="tok-var">live</span><span class="tok-op">,</span> <span class="tok-var">counts</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">([]</span><span class="tok-type">MemoryItem</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-var">data</span><span class="tok-op">)),</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">Kind</span><span class="tok-op">]</span><span class="tok-type">int</span><span class="tok-op">{}</span>
+	<span class="tok-kw">for</span> <span class="tok-var">key</span><span class="tok-op">,</span> <span class="tok-var">it</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-var">data</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-type">TTL</span> <span class="tok-op">&gt;</span> <span class="tok-num">0</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">now</span><span class="tok-op">.</span><span class="tok-fn">Sub</span><span class="tok-op">(</span><span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-type">TS</span><span class="tok-op">)</span> <span class="tok-op">&gt;</span> <span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-type">TTL</span> <span class="tok-op">{</span>
+			<span class="tok-fn">delete</span><span class="tok-op">(</span><span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-var">data</span><span class="tok-op">,</span> <span class="tok-var">key</span><span class="tok-op">)</span> <span class="tok-com">// 过期条目在读取路径上删掉，没有后台 GC</span>
+			<span class="tok-kw">continue</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">live</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">live</span><span class="tok-op">,</span> <span class="tok-var">it</span><span class="tok-op">)</span>
+		<span class="tok-var">counts</span><span class="tok-op">[</span><span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-type">Kind</span><span class="tok-op">]++</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">ctx</span><span class="tok-op">.</span><span class="tok-fn">Err</span><span class="tok-op">();</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span> <span class="tok-com">// 后端不可用：带 kind 计数报错，不返回空切片</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;recall failed (episodic=%d semantic=%d summary=%d): %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">counts</span><span class="tok-op">[</span><span class="tok-type">Episodic</span><span class="tok-op">],</span> <span class="tok-var">counts</span><span class="tok-op">[</span><span class="tok-type">Semantic</span><span class="tok-op">],</span> <span class="tok-var">counts</span><span class="tok-op">[</span><span class="tok-type">Summary</span><span class="tok-op">],</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">qv</span> <span class="tok-op">:=</span> <span class="tok-fn">embed</span><span class="tok-op">(</span><span class="tok-var">q</span><span class="tok-op">)</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">live</span> <span class="tok-op">{</span>
+		<span class="tok-var">live</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">].</span><span class="tok-var">score</span> <span class="tok-op">=</span> <span class="tok-fn">cos</span><span class="tok-op">(</span><span class="tok-var">qv</span><span class="tok-op">,</span> <span class="tok-fn">embed</span><span class="tok-op">(</span><span class="tok-var">live</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">].</span><span class="tok-type">Text</span><span class="tok-op">))</span> <span class="tok-op">*</span> <span class="tok-var">math</span><span class="tok-op">.</span><span class="tok-fn">Exp</span><span class="tok-op">(-</span><span class="tok-var">now</span><span class="tok-op">.</span><span class="tok-fn">Sub</span><span class="tok-op">(</span><span class="tok-var">live</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">].</span><span class="tok-type">TS</span><span class="tok-op">).</span><span class="tok-fn">Hours</span><span class="tok-op">()/</span><span class="tok-var">halfLife</span><span class="tok-op">.</span><span class="tok-fn">Hours</span><span class="tok-op">())</span>
+		<span class="tok-kw">if</span> <span class="tok-var">live</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">].</span><span class="tok-type">Kind</span> <span class="tok-op">==</span> <span class="tok-type">Summary</span> <span class="tok-op">{</span>
+			<span class="tok-var">live</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">].</span><span class="tok-var">score</span> <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-num">1</span> <span class="tok-com">// summary 垫底：只有还剩余量才轮到它</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-var">seen</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">([]</span><span class="tok-type">MemoryItem</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-var">k</span><span class="tok-op">),</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">bool</span><span class="tok-op">{}</span>
+	<span class="tok-var">put</span> <span class="tok-op">:=</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">it</span> <span class="tok-type">MemoryItem</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">out</span><span class="tok-op">)</span> <span class="tok-op">&gt;=</span> <span class="tok-var">k</span> <span class="tok-op">||</span> <span class="tok-var">seen</span><span class="tok-op">[</span><span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-var">key</span><span class="tok-op">]</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">seen</span><span class="tok-op">[</span><span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-var">key</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-kw">true</span>
+		<span class="tok-kw">if</span> <span class="tok-var">r</span> <span class="tok-op">:=</span> <span class="tok-op">[]</span><span class="tok-fn">rune</span><span class="tok-op">(</span><span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-type">Text</span><span class="tok-op">);</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">r</span><span class="tok-op">)</span> <span class="tok-op">&gt;</span> <span class="tok-var">maxChars</span> <span class="tok-op">{</span>
+			<span class="tok-var">it</span><span class="tok-op">.</span><span class="tok-type">Text</span> <span class="tok-op">=</span> <span class="tok-fn">string</span><span class="tok-op">(</span><span class="tok-var">r</span><span class="tok-op">[:</span><span class="tok-var">maxChars</span><span class="tok-op">])</span> <span class="tok-op">+</span> <span class="tok-str">&quot;…&quot;</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">out</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-var">it</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">sort</span><span class="tok-op">.</span><span class="tok-fn">Slice</span><span class="tok-op">(</span><span class="tok-var">live</span><span class="tok-op">,</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">i</span><span class="tok-op">,</span> <span class="tok-var">j</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-type">bool</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-var">live</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">].</span><span class="tok-type">TS</span><span class="tok-op">.</span><span class="tok-fn">After</span><span class="tok-op">(</span><span class="tok-var">live</span><span class="tok-op">[</span><span class="tok-var">j</span><span class="tok-op">].</span><span class="tok-type">TS</span><span class="tok-op">)</span> <span class="tok-op">})</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span> <span class="tok-op">:=</span> <span class="tok-num">0</span><span class="tok-op">;</span> <span class="tok-var">i</span> <span class="tok-op">&lt;</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">live</span><span class="tok-op">)</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">out</span><span class="tok-op">)</span> <span class="tok-op">&lt;</span> <span class="tok-var">recentFloor</span><span class="tok-op">;</span> <span class="tok-var">i</span><span class="tok-op">++</span> <span class="tok-op">{</span> <span class="tok-com">// 保底：最近 N 条先占位</span>
+		<span class="tok-kw">if</span> <span class="tok-var">live</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">].</span><span class="tok-type">Kind</span> <span class="tok-op">==</span> <span class="tok-type">Episodic</span> <span class="tok-op">{</span>
+			<span class="tok-fn">put</span><span class="tok-op">(</span><span class="tok-var">live</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">])</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">sort</span><span class="tok-op">.</span><span class="tok-fn">Slice</span><span class="tok-op">(</span><span class="tok-var">live</span><span class="tok-op">,</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">i</span><span class="tok-op">,</span> <span class="tok-var">j</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-type">bool</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-var">live</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">].</span><span class="tok-var">score</span> <span class="tok-op">&gt;</span> <span class="tok-var">live</span><span class="tok-op">[</span><span class="tok-var">j</span><span class="tok-op">].</span><span class="tok-var">score</span> <span class="tok-op">})</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">it</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">live</span> <span class="tok-op">{</span> <span class="tok-com">// 语义按 sim*decay 补足到 k</span>
+		<span class="tok-fn">put</span><span class="tok-op">(</span><span class="tok-var">it</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-kw">nil</span> <span class="tok-com">// 空切片 + nil error 才是「确实没有记忆」</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// embed 把文本打成 rune 哈希袋；接真 embedding 时只换这一个函数。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">embed</span><span class="tok-op">(</span><span class="tok-var">s</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">[]</span><span class="tok-type">float64</span> <span class="tok-op">{</span>
+	<span class="tok-var">v</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">([]</span><span class="tok-type">float64</span><span class="tok-op">,</span> <span class="tok-var">dim</span><span class="tok-op">)</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">r</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">ToLower</span><span class="tok-op">(</span><span class="tok-var">s</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-var">v</span><span class="tok-op">[</span><span class="tok-fn">int</span><span class="tok-op">(</span><span class="tok-var">r</span><span class="tok-op">)%</span><span class="tok-var">dim</span><span class="tok-op">]++</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">v</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// cos 现算余弦：哈希袋没有归一化，除两边的模长。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">cos</span><span class="tok-op">(</span><span class="tok-var">a</span><span class="tok-op">,</span> <span class="tok-var">b</span> <span class="tok-op">[]</span><span class="tok-type">float64</span><span class="tok-op">)</span> <span class="tok-type">float64</span> <span class="tok-op">{</span>
+	<span class="tok-kw">var</span> <span class="tok-var">dot</span><span class="tok-op">,</span> <span class="tok-var">na</span><span class="tok-op">,</span> <span class="tok-var">nb</span> <span class="tok-type">float64</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">a</span> <span class="tok-op">{</span>
+		<span class="tok-var">dot</span> <span class="tok-op">+=</span> <span class="tok-var">a</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">]</span> <span class="tok-op">*</span> <span class="tok-var">b</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">]</span>
+		<span class="tok-var">na</span> <span class="tok-op">+=</span> <span class="tok-var">a</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">]</span> <span class="tok-op">*</span> <span class="tok-var">a</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">]</span>
+		<span class="tok-var">nb</span> <span class="tok-op">+=</span> <span class="tok-var">b</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">]</span> <span class="tok-op">*</span> <span class="tok-var">b</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">]</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">na</span> <span class="tok-op">==</span> <span class="tok-num">0</span> <span class="tok-op">||</span> <span class="tok-var">nb</span> <span class="tok-op">==</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-num">0</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">dot</span> <span class="tok-op">/</span> <span class="tok-var">math</span><span class="tok-op">.</span><span class="tok-fn">Sqrt</span><span class="tok-op">(</span><span class="tok-var">na</span><span class="tok-op">*</span><span class="tok-var">nb</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">base</span> <span class="tok-op">:=</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Now</span><span class="tok-op">().</span><span class="tok-fn">Add</span><span class="tok-op">(-</span><span class="tok-num">2</span><span class="tok-op">*</span><span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Hour</span><span class="tok-op">)</span>
+	<span class="tok-var">st</span> <span class="tok-op">:=</span> <span class="tok-op">&amp;</span><span class="tok-type">MemStore</span><span class="tok-op">{</span><span class="tok-var">data</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">MemoryItem</span><span class="tok-op">{}}</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">it</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-op">[]</span><span class="tok-type">MemoryItem</span><span class="tok-op">{</span>
+		<span class="tok-op">{</span><span class="tok-type">UserID</span><span class="tok-op">:</span> <span class="tok-str">&quot;u1&quot;</span><span class="tok-op">,</span> <span class="tok-type">TenantID</span><span class="tok-op">:</span> <span class="tok-str">&quot;t1&quot;</span><span class="tok-op">,</span> <span class="tok-type">Kind</span><span class="tok-op">:</span> <span class="tok-type">Episodic</span><span class="tok-op">,</span> <span class="tok-type">Text</span><span class="tok-op">:</span> <span class="tok-str">&quot;部署失败先看 gateway 的 502 日志&quot;</span><span class="tok-op">,</span> <span class="tok-type">TS</span><span class="tok-op">:</span> <span class="tok-var">base</span><span class="tok-op">},</span>
+		<span class="tok-op">{</span><span class="tok-type">UserID</span><span class="tok-op">:</span> <span class="tok-str">&quot;u1&quot;</span><span class="tok-op">,</span> <span class="tok-type">TenantID</span><span class="tok-op">:</span> <span class="tok-str">&quot;t1&quot;</span><span class="tok-op">,</span> <span class="tok-type">Kind</span><span class="tok-op">:</span> <span class="tok-type">Episodic</span><span class="tok-op">,</span> <span class="tok-type">Text</span><span class="tok-op">:</span> <span class="tok-str">&quot;部署失败先看 gateway 的 502 日志&quot;</span><span class="tok-op">,</span> <span class="tok-type">TS</span><span class="tok-op">:</span> <span class="tok-var">base</span><span class="tok-op">.</span><span class="tok-fn">Add</span><span class="tok-op">(</span><span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Hour</span><span class="tok-op">)},</span> <span class="tok-com">// 重复</span>
+		<span class="tok-op">{</span><span class="tok-type">UserID</span><span class="tok-op">:</span> <span class="tok-str">&quot;u1&quot;</span><span class="tok-op">,</span> <span class="tok-type">TenantID</span><span class="tok-op">:</span> <span class="tok-str">&quot;t1&quot;</span><span class="tok-op">,</span> <span class="tok-type">Kind</span><span class="tok-op">:</span> <span class="tok-type">Episodic</span><span class="tok-op">,</span> <span class="tok-type">Text</span><span class="tok-op">:</span> <span class="tok-str">&quot;回滚要用上一个镜像 tag，不要重建&quot;</span><span class="tok-op">,</span> <span class="tok-type">TS</span><span class="tok-op">:</span> <span class="tok-var">base</span><span class="tok-op">.</span><span class="tok-fn">Add</span><span class="tok-op">(</span><span class="tok-num">30</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Minute</span><span class="tok-op">)},</span>
+		<span class="tok-op">{</span><span class="tok-type">UserID</span><span class="tok-op">:</span> <span class="tok-str">&quot;u1&quot;</span><span class="tok-op">,</span> <span class="tok-type">TenantID</span><span class="tok-op">:</span> <span class="tok-str">&quot;t1&quot;</span><span class="tok-op">,</span> <span class="tok-type">Kind</span><span class="tok-op">:</span> <span class="tok-type">Semantic</span><span class="tok-op">,</span> <span class="tok-type">Text</span><span class="tok-op">:</span> <span class="tok-str">&quot;gateway 的 502 多半是上游超时&quot;</span><span class="tok-op">,</span> <span class="tok-type">TS</span><span class="tok-op">:</span> <span class="tok-var">base</span><span class="tok-op">},</span>
+		<span class="tok-op">{</span><span class="tok-type">UserID</span><span class="tok-op">:</span> <span class="tok-str">&quot;u1&quot;</span><span class="tok-op">,</span> <span class="tok-type">TenantID</span><span class="tok-op">:</span> <span class="tok-str">&quot;t1&quot;</span><span class="tok-op">,</span> <span class="tok-type">Kind</span><span class="tok-op">:</span> <span class="tok-type">Summary</span><span class="tok-op">,</span> <span class="tok-type">Text</span><span class="tok-op">:</span> <span class="tok-str">&quot;本周排障集中在部署与回滚流程&quot;</span><span class="tok-op">,</span> <span class="tok-type">TS</span><span class="tok-op">:</span> <span class="tok-var">base</span><span class="tok-op">},</span>
+	<span class="tok-op">}</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">st</span><span class="tok-op">.</span><span class="tok-fn">Put</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">it</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">all</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">st</span><span class="tok-op">.</span><span class="tok-fn">Recall</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-str">&quot;部署 502&quot;</span><span class="tok-op">,</span> <span class="tok-var">maxK</span><span class="tok-op">)</span>
+	<span class="tok-var">got</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-var">st</span><span class="tok-op">.</span><span class="tok-fn">Recall</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-str">&quot;部署 502 日志&quot;</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">all</span><span class="tok-op">)</span> <span class="tok-op">!=</span> <span class="tok-num">4</span> <span class="tok-op">||</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">got</span><span class="tok-op">)</span> <span class="tok-op">!=</span> <span class="tok-num">3</span> <span class="tok-op">||</span> <span class="tok-var">got</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">].</span><span class="tok-type">Kind</span> <span class="tok-op">!=</span> <span class="tok-type">Episodic</span> <span class="tok-op">||</span> <span class="tok-var">got</span><span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">].</span><span class="tok-type">Kind</span> <span class="tok-op">!=</span> <span class="tok-type">Episodic</span> <span class="tok-op">||</span> <span class="tok-var">got</span><span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">].</span><span class="tok-type">Kind</span> <span class="tok-op">==</span> <span class="tok-type">Summary</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;自检失败: err=%v all=%d got=%d&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">all</span><span class="tok-op">),</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">got</span><span class="tok-op">)))</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">dead</span><span class="tok-op">,</span> <span class="tok-var">cancel</span> <span class="tok-op">:=</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">WithCancel</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">)</span>
+	<span class="tok-fn">cancel</span><span class="tok-op">()</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">st</span><span class="tok-op">.</span><span class="tok-fn">Recall</span><span class="tok-op">(</span><span class="tok-var">dead</span><span class="tok-op">,</span> <span class="tok-str">&quot;部署&quot;</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;服务故障没有返回 error&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-str">&quot;自检通过: 5 次写入 4 条, k=3 前两条是 recent, 故障可见&quot;</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+</code></pre></div></div></details>
+
+<p><code>Put</code> 把 <code>user|tenant|kind|sha256(正文)</code> 当 map 主键：重复写入落到同一个 key，覆盖后只剩新的 <code>TS</code>。Shannon 的 point ID 全是随机 UUID，幂等只能靠写前扫一遍本 session 的 0.95 相似度，跨 session 的重复照样各占一个 point。</p>
+<p><code>Recall</code> 分三段：先按时间取满 <code>recentFloor</code> 条 episodic，再把剩下的按 <code>sim×exp(-age/halfLife)</code> 补到 k，summary 的分数压到 -1，只有还有余量才轮得到。Shannon 是三个来源拼完再截 10。<code>counts</code> 只为错误分支存在：ctx 一取消就带三个 kind 计数返回，调用方能分开「没有记忆」和「记忆服务挂了」。</p>
+
+<div class="tw"><table>
+<thead><tr><th>维度</th><th>业界标准</th><th>Shannon 实现</th><th>代价</th></tr></thead>
+<tbody>
+<tr><td>存储后端</td><td>一套 schema 带删除与 TTL，读写同一入口</td><td>Qdrant 只增不减；磁盘 markdown 另一套；Postgres 五张表零读写</td><td>三套口径并存，删会话不传播</td></tr>
+<tr><td>去重</td><td>确定性幂等键（user + kind + 内容哈希）upsert</td><td>写前查本 session 的 0.95 相似度，命中就跳过</td><td>跨 session 与 0.9~0.95 的半重复堆积</td></tr>
+<tr><td>召回配额</td><td>recent 保底 N 条，语义补到 K，摘要只吃余量</td><td>recent→semantic→summary 拼接后硬截 10</td><td>5+5 占满后 summary 永远被挤掉</td></tr>
+<tr><td>错误语义</td><td><code>(items, err)</code>，错误带分类型计数</td><td>两处 <code>_ :=</code> 吞掉 error，返回空列表 + nil</td><td>Qdrant 挂了与「本来没记忆」同形</td></tr>
+<tr><td>衰减/时效</td><td><code>sim × exp(-age/halfLife)</code>，读时惰性删除</td><td>无 TTL、无 delete；supervisor 的 TTL/LRU 作用在每次新建的 map 上</td><td>旧条目与新条目同权，只靠条数截断兜底</td></tr>
+<tr><td>用户隔离</td><td>租户与用户写进主键，也写进每次查询</td><td>tenant 过滤只在 UserContext 存在且非全零 UUID 时加 must</td><td>缺上下文时查询跨租户，两侧口径不一</td></tr>
+<tr><td>写入路径校验</td><td>一个入口统一校验空值、长度、类型、scope</td><td>抽取路径靠 LLM 判断加路径白名单，向量路径只挡短答与错误答</td><td>同一条记忆两个准入标准，垃圾各走一路</td></tr>
+</tbody></table></div>
+
+<h2>④ 架构权衡与生产静默坑汇总</h2>
+<p class="mod-lede">五个坑同源：失败被折叠成「空」或「正常」。盯住一件事——记忆没取到时，谁还能把它和「本来就没有」分开。</p>
+
+<div class="trap">
+<h3>坑一：十条预算被前两段占满，summary 在截断前已经付过钱</h3>
+<p>拼接顺序是 recent → semantic → summary，截断在三者都进列表之后。React 与 simple workflow 传 5/5，正好十条，summary 一条都留不下。代价在截断前就付了：summary 分支为同一条 query 又生成一次 embedding、又打一次 Qdrant 检索，结果被 <code>Items[:10]</code> 整段丢弃；调用方拿不到截断信号，<code>Sources</code> 计数还是截断前的。规避：按 token 预算分配，或给每层留保底。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/semantic_memory.go:236">在 Zed 打开 · semantic_memory.go:236（FetchHierarchicalMemory / maxTotal）</a>
+<span class="copy-path">go/orchestrator/internal/activities/semantic_memory.go:236</span>
+</div>
+
+<div class="trap">
+<h3>坑二：两处 <code>_ :=</code> 把 Qdrant 故障变成「没有记忆」</h3>
+<p>recent 的 <code>FetchSessionMemory</code> 与 semantic 的 <code>FetchSemanticMemory</code> 都用下划线丢弃 error，下层其实已经吞过一轮：<code>FetchSemanticMemoryChunked</code> 在 Qdrant 不可达时返回空 Items 加 nil error。于是超时、鉴权失败、集合不存在，到 workflow 层全变成「这个 session 还没记忆」。指标更隐蔽：<code>MemoryFetches</code> 只分 miss 与 hit，error 没有单独一档。规避：错误带分类型计数上抛，由 workflow 决定是兜底还是失败。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/semantic_memory.go:90">在 Zed 打开 · semantic_memory.go:90（recentResult, _ := / error 被丢弃）</a>
+<span class="copy-path">go/orchestrator/internal/activities/semantic_memory.go:90</span>
+</div>
+
+<div class="trap">
+<h3>坑三：路径拍平让同名文件互相覆盖，索引里只剩一条</h3>
+<p><code>validateMemoryPath</code> 拒绝绝对路径与 <code>..</code>、含分隔符就取 <code>Base</code> 拍平、只允许小写字母数字与 <code>._-</code>、必须 <code>.md</code>。规则挡住了穿越，也把目录结构抹掉了：<code>caching/redis.md</code> 与 <code>queue/redis.md</code> 都变成 <code>redis.md</code>。用户反复问同一类问题时，模型会重复建议同一个基名，第二次抽取直接覆盖第一次的正文，<code>MEMORY.md</code> 里也只留一条。规避：拍平前拼短哈希后缀，或把索引 key 改成「主题 + 文件名」。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/memory_extract.go:338">在 Zed 打开 · memory_extract.go:338（validateMemoryPath）</a>
+<span class="copy-path">go/orchestrator/internal/activities/memory_extract.go:338</span>
+</div>
+
+<div class="trap">
+<h3>坑四：下载端点不限扩展名也不限大小，整份文件读进内存</h3>
+<p>目录里有什么就能下什么：<code>MEMORY.md</code>、<code>triples.jsonl</code>、agent 写进 <code>/memory</code> 的任何文件，都没有扩展名白名单。<code>os.ReadFile</code> 一次读进内存，文本走原文、二进制走 base64，响应是 JSON 不是流。沙箱内 agent 可往 <code>/memory</code> 写，单用户配额 10MB，抽取路径写 markdown 不查配额。10MB 文件变成进程内 10MB 加 base64 后约 13MB 的字符串，并发几个请求就是内存峰值。规避：扩展名白名单、大小上限、<code>io.Copy</code> 流式返回。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/memory.go:182">在 Zed 打开 · memory.go:182（DownloadMemoryFile / 任意扩展名）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/memory.go:182</span>
+</div>
+
+<div class="trap">
+<h3>坑五：清理函数作用在每次新建的 map 上，TTL 与 LRU 都不触发</h3>
+<p>三个条件同时不成立：<code>StrategyPerformance</code> 每次调用都新建，函数返回即丢；每条 <code>LastAccessed</code> 在写入后几行刚被设成 <code>time.Now()</code>；SQL 只返回 20 行，容量上限却是 100。于是 <code>cleanupStrategyPerformance</code> 里「超 TTL 删」与「超容量 LRU 删」两条路径永远走空。后果不是内存泄漏而是判断失真：读代码的人以为策略表现会衰减，实际它随 <code>agent_executions</code> 一直累积，旧策略永远和本周的策略同权参与打分。规避：删掉这段，或把缓存挪到跨请求存活的对象上再谈 TTL。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/supervisor_memory.go:1007">在 Zed 打开 · supervisor_memory.go:1007（cleanupStrategyPerformance）</a>
+<span class="copy-path">go/orchestrator/internal/activities/supervisor_memory.go:1007</span>
+</div>
+
+<details class="detail-box"><summary>细碎枚举：阈值、TopK、维度、TTL 散在四个文件里</summary>
+<ul>
+<li>阈值：<code>semantic_memory_chunked.go:61-64</code> 把负数改成 0.75，<code>0</code> 表示不下发 <code>score_threshold</code>；部署配 0.5，代码默认 0。</li>
+<li>TopK：分层 5/5、summary 默认 3、总数硬顶 10；session 记忆 20；supervisor 5/3/2、阈值 0.7；客户端默认 5、部署 10。</li>
+<li>维度：<code>ExpectedEmbeddingDim</code> 代码默认 0（等于不校验），部署配 1536；<code>decomposition_patterns</code> 建集合时写死 1536 维 COSINE。</li>
+<li>MMR：λ=0.7、候选池按 TopK×3 取，O(n²) 贪心；只在 activities 层做，向量库包只负责取回 vector。</li>
+<li>TTL 与配额：Qdrant 无；沙箱 <code>/memory</code> 10MB；<code>MEMORY.md</code> 50 条；supervisor 策略缓存 24h / 100 条（不生效）；抽取输入 query 截 1000 字节、结果截 4000 字节。</li>
+</ul>
+</details>
+
+<details class="debt-box"><summary>历史债：五张死表、一条只写不读的文件、一把进程内的锁</summary>
+<ul>
+<li>迁移建的五张表全仓零读写，但同一份迁移加的 <code>strategy</code> 列确实被用——「这次迁移没用」是错的，「五张表没用」才对。</li>
+<li>supervisor 的聚合 SQL 用一个 <code>OR</code> 把 session 与 user 两个作用域混在一起：同 session 里别的用户、同用户别的 session 都会进样本，后面的 <code>GROUP BY</code> 无法再分开。</li>
+<li><code>triples.jsonl</code> 只写不读：不参与召回、不参与去重、也不进 prompt。</li>
+<li><code>user_memory</code> 是个空键：Python 白名单留了位置，Go 侧没有任何地方写入；真正进 prompt 的只有 <code>agent_memory</code>。</li>
+<li><code>MEMORY.md</code> 注释写着原子更新，实现是 <code>os.WriteFile</code>；锁只在进程内，多副本抽同一用户就是各自 read-modify-write。</li>
+</ul>
+</details>
+
+<nav class="bottomnav">
+<a href="ch07.html">← 第 7 章</a>
+<a href="index.html">目录</a>
+<a href="ch09.html">第 9 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 8 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

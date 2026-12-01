@@ -1,0 +1,234 @@
+{
+ "domain": "E",
+ "domain_title": "流式事件与人机交互",
+ "items": [
+  {
+   "id": "E1",
+   "title_zh": "别让可重试的 Activity 直接发流式事件却不带事件 id",
+   "severity": "面试必考",
+   "shannon_what": "Shannon 把发流式事件交给 Temporal Activity：EmitTaskUpdate 写一条日志、调一次 Publish，然后无条件 return nil，Publish 自己也不返回错误，写 Redis 失败只在内部记一行日志。事件有没有送到，Activity 的返回值里看不出来，Temporal 也不会因为它失败而重试。事件体 EmitTaskUpdateInput 没有 event_id 这种身份字段，Event.Seq 是发布时现调 redis.Incr 拿的号，同一条逻辑事件重发一次就换一个新号。Postgres 的唯一索引 (workflow_id, type, seq) 挡的是同一条消息被重复入队，挡不住重跑一遍再发一遍。真正会重跑的是 agent.go 里的工具轮次：整包跑在一个 Activity 内，循环里直接调 Publish 发 TOOL_INVOKED，Activity 重试时前面发过的事件会带着新序号再发一遍。",
+   "shannon_why": "把事件发送做成一个普通 Activity，是为了让它跟着 workflow 的调度走，不额外引入消息队列；恒返回 nil 则是为了保证 Redis 抖动永远不会把主流程判成失败，事件丢了也只丢事件。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/activities/stream_events.go",
+     "line": 127,
+     "anchor_text": "streaming.Get().Publish(in.WorkflowID, streaming.Event{",
+     "what": "Activity 只转发一次 Publish，不检查结果、不记录送达状态"
+    },
+    {
+     "path": "go/orchestrator/internal/streaming/manager.go",
+     "line": 456,
+     "anchor_text": "seq, err := m.redis.Incr(ctx, m.seqKey(workflowID)).Result()",
+     "what": "序号是发布时才取的，不是事件自带的身份，重发必然换号"
+    },
+    {
+     "path": "go/orchestrator/internal/activities/agent.go",
+     "line": 2984,
+     "anchor_text": "streaming.Get().Publish(wfID, streaming.Event{",
+     "what": "工具轮次 Activity 内部直接发事件，Activity 重试就整批重发"
+    },
+    {
+     "path": "go/orchestrator/internal/db/event_log.go",
+     "line": 59,
+     "anchor_text": "ON CONFLICT (workflow_id, type, seq) WHERE seq IS NOT NULL DO NOTHING",
+     "what": "去重键用的是序号，序号一变就完全失效"
+    }
+   ],
+   "risk": "工具轮次超时重试一次，用户就会在界面上看到同一段思考、同一批工具调用出现两遍，而且序号是新的，前端按 id 去重完全无效。反过来，Redis 抖一下导致事件没发出去，Activity 照样返回成功，这一帧永久消失，日志里只有一行 Error，没有任何补发。对账时两边数量对不上，也查不出是哪一次丢的。",
+   "interview_probes": [
+    "EmitTaskUpdate 永远返回 nil，那你怎么知道事件真的写进 Redis 了？",
+    "同一个工具轮次 Activity 重试，之前发出去的事件会不会再发一遍，你靠什么去重？",
+    "数据库那个唯一索引为什么挡不住重试产生的重复？"
+   ],
+   "standard_what": "业界做法是让事件自带一个由生产方生成的稳定 id，比如 UUIDv7，或者 workflow_id:step:attempt:index 这种确定性键，消费端按 id 去重。Temporal 官方文档也建议把外部副作用放进幂等键里，重试时复用同一个键，而不是每次现取一个自增值。OpenAI 的流式 chunk 带 id 和 created，Anthropic 的 message_start 给整次响应一个 message id，客户端按它归并。发送失败还得让上层看得见：要么 Activity 返回错误交给 Temporal 重试，要么写本地 outbox 由 relay 至少投递一次。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "事件身份",
+     "没有 event_id，只有发布时现取的 seq",
+     "生产方生成的稳定 id（UUIDv7）"
+    ],
+    [
+     "重试后果",
+     "同一批事件带新序号重发",
+     "同一 id 重发，消费端去重"
+    ],
+    [
+     "投递失败",
+     "Activity 恒返回 nil，失败不可见",
+     "返回错误或写 outbox，至少投递一次"
+    ],
+    [
+     "去重键",
+     "(workflow_id, type, seq)，序号一变就失效",
+     "按事件 id 做唯一约束"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "1) 给 Event 加 EventID，由 workflow 侧生成后塞进 Activity 入参；2) Activity 内用 SETNX 或 Postgres 唯一索引按 EventID 去重；3) 持久化索引改成 (workflow_id, event_id)，seq 只负责排序；4) Publish 失败要作为错误返回，让 Temporal 重试。",
+   "json_contrast": "",
+   "talking_points": [
+    "事件这块我们一开始就是 Activity 里发，图省事，失败了也不影响主流程。",
+    "问题是这个 Activity 永远返回成功，发没发出去谁都不知道，重试还会整批重发。",
+    "重发的时候序号是现取的，数据库那个唯一索引根本挡不住。",
+    "我改的话，id 由 workflow 侧生成，Activity 拿 id 做幂等，索引也换成 id。"
+   ]
+  },
+  {
+   "id": "E2",
+   "title_zh": "别把流式事件的序号放在会过期的 Redis 键上",
+   "severity": "面试必考",
+   "shannon_what": "Publish 每次先 Incr 拿号再 XADD，并给 shannon:workflow:events:<wf> 续 24 小时、给它的 :seq 续 48 小时。seq 键只在有事件写进来时才续期，所以一个 workflow 只要 48 小时没发过事件，这个键就过期，下一次 Incr 从 1 开始。场景很具体：用户点暂停，CheckPausePoint 里的 workflow.Await 没有超时，挂三天再恢复，恢复后第一条事件的 seq 就是 1。而 event_logs 里还留着上一段 seq 1..N 的行，唯一索引加 ON CONFLICT DO NOTHING 会把恢复后同类型的事件当成重复吞掉，不报错也不告警。ReplaySince 又只保留 seq > since 的消息，客户端拿旧的数字序号续传，一条都拿不到。Incr 失败时 seq 直接置 0，那一批事件全撞在 0 号上。",
+   "shannon_why": "seq 放在 Redis 里，是为了让 SSE 的 Last-Event-ID 不查库就能续传，省掉一次数据库往返；48 小时 TTL 想在计数器别丢和键别永久占内存之间取个折中，实际只是把问题推远了。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/streaming/manager.go",
+     "line": 514,
+     "anchor_text": "m.redis.Expire(ctx, m.seqKey(workflowID), 48*time.Hour)",
+     "what": "计数器只有 48 小时寿命，且只在 Publish 时才续期"
+    },
+    {
+     "path": "go/orchestrator/internal/streaming/manager.go",
+     "line": 461,
+     "anchor_text": "seq = 0",
+     "what": "Incr 失败时序号被置 0，0 也会被当成合法值写库"
+    },
+    {
+     "path": "go/orchestrator/internal/streaming/manager.go",
+     "line": 949,
+     "anchor_text": "if seq, ok := streamSeq(msg); ok && seq <= since {",
+     "what": "按数字序号续传时，比 since 小的新事件会被全部过滤掉"
+    },
+    {
+     "path": "go/orchestrator/internal/db/event_log.go",
+     "line": 59,
+     "anchor_text": "ON CONFLICT (workflow_id, type, seq) WHERE seq IS NOT NULL DO NOTHING",
+     "what": "重置后的小序号撞上旧行，新事件被静默吞掉"
+    }
+   ],
+   "risk": "用户周五暂停一个任务，周一点继续。恢复后的工具调用、思考、完成事件在实时界面里都能看到，因为 Redis 那份还在；但一刷新看历史，这一段全没了，event_logs 里被唯一索引当成重复吞掉，数据库没有任何错误记录。用户看到的是历史在某个时间点之后突然空白，开发和客服都查不出原因。",
+   "interview_probes": [
+    "seq 的 TTL 是 48 小时，一个暂停三天的任务恢复后序号会变成什么？",
+    "序号重置之后，Postgres 那个唯一索引会怎么处理新事件？",
+    "客户端拿着旧的 seq 来续传，ReplaySince 会返回什么？"
+   ],
+   "standard_what": "顺序号应该放在不会过期的存储里：Postgres 序列或事件表的自增列，Redis 只做缓存；或者干脆用 UUIDv7、ULID 这种自带时间序的 id，客户端按 id 比较而不是按计数器。要保留 Redis 计数器，就得让 TTL 跟业务生命周期一致，并且 Incr 失败时把 seq 写成 NULL，让 WHERE seq IS NOT NULL 这个条件真正生效，而不是塞一个 0。Kafka 的做法是分区内 offset 单调且持久，消费端提交 offset，从不依赖缓存键的存活。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "序号存储",
+     "Redis INCR，48 小时 TTL",
+     "Postgres 序列或事件表自增列"
+    ],
+    [
+     "过期之后",
+     "从 1 重来，撞上旧行",
+     "单调递增，永不回退"
+    ],
+    [
+     "取号失败",
+     "seq = 0 照写",
+     "写 NULL 或直接失败重试"
+    ],
+    [
+     "续传依据",
+     "seq 或 Redis stream ID 二选一",
+     "持久 offset 或事件 id"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "1) 序号改成 Postgres 序列或事件表自增列，Redis 只缓存；2) 保留 Redis 计数器时，TTL 跟随 workflow 保留期，并且失败时写 NULL 不写 0；3) 唯一索引改成 (workflow_id, event_id)，seq 只排序；4) 续传统一用 stream ID 或事件 id，废弃数字 seq 分支。",
+   "json_contrast": "",
+   "talking_points": [
+    "seq 放 Redis 是为了 Last-Event-ID 不用查库就能续传，当时觉得挺划算。",
+    "但这个键只有 48 小时，暂停几天再恢复，序号就从 1 重来了。",
+    "数据库唯一索引是按序号去重的，新序号撞上旧行，直接被 DO NOTHING 吞掉。",
+    "要么把序号放数据库，要么失败时写 NULL，别拿 0 当有效值。"
+   ]
+  },
+  {
+   "id": "E3",
+   "title_zh": "别让按类型过滤的客户端收不到流的结束信号",
+   "severity": "面试必考",
+   "shannon_what": "同一条流有三份各写各的推送实现：handleSSE、handleWS、StreamTaskExecution，都支持 types 过滤，结束条件却不一样。SSE 在过滤之前先算 isStreamEnd 和 isCompleted，命中就 return 关掉连接，不给客户端补一帧结束；gRPC 只认 WORKFLOW_COMPLETED，不认 STREAM_END；WebSocket 最省事，类型不匹配就 continue，连 STREAM_END 都不看，连接永远不关。前端按「只看工具调用」订阅，任务结束时要么连接被悄悄关掉，要么一直挂着。重连更麻烦：EventSource 带着最后一帧的 id 回来，服务端把这之后的事件全过滤掉，lastSentStreamID 一直是空，startFrom 落到 $，从此只剩每 10 秒一条 ping，界面永远停在运行中。",
+   "shannon_why": "三条推送链路是分三次加的，先 SSE、再 WebSocket、最后 gRPC，每加一条就照着上一条抄一遍解析和过滤，结束条件各写各的，没有抽成共用的订阅函数。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/httpapi/streaming.go",
+     "line": 457,
+     "anchor_text": "if isStreamEnd || isCompleted {",
+     "what": "SSE 在过滤分支里直接 return，不写任何结束帧"
+    },
+    {
+     "path": "go/orchestrator/internal/httpapi/websocket.go",
+     "line": 162,
+     "anchor_text": "if err := conn.WriteJSON(ev); err != nil {",
+     "what": "WebSocket 只写不关，没有任何终止判断"
+    },
+    {
+     "path": "go/orchestrator/internal/server/streaming_service.go",
+     "line": 151,
+     "anchor_text": "isCompleted := ev.Type == \"WORKFLOW_COMPLETED\"",
+     "what": "gRPC 只认完成事件，不认 STREAM_END"
+    },
+    {
+     "path": "go/orchestrator/internal/httpapi/streaming.go",
+     "line": 334,
+     "anchor_text": "if lastSentStreamID != \"\" {",
+     "what": "重连起点取决于回放阶段有没有写出帧，全被过滤就退回 $"
+    }
+   ],
+   "risk": "前端按类型筛选时，任务结束那一刻连接被服务端直接关掉，没有任何结束帧。浏览器自动重连，之后只收到 ping，界面永远显示运行中，用户一直等一个早就结束的任务，还可能以为卡住而重跑一遍。WebSocket 那条更直接：连接根本不会关，客户端连重连的触发都没有，只能手动刷新页面。",
+   "interview_probes": [
+    "带 types 过滤的客户端，任务结束时它怎么知道结束了？",
+    "SSE、WebSocket、gRPC 三条链路的结束条件为什么不一样？",
+    "过滤掉的事件要不要推进续传位置，你现在的代码是怎么处理的？"
+   ],
+   "standard_what": "结束应该由协议消息表达，而不是靠连接被关闭来暗示。OpenAI 的流以 data: [DONE] 收尾，客户端见到它才停止重连；SSE 规范也允许服务端发一个自定义的结束事件。WebSocket 上对应的是显式的 close frame，RFC 6455 定义了 1000、1001 这些关闭码。三条链路应该共用同一个订阅函数：过滤只决定这一帧发不发，不决定流结不结束，终止事件即使被过滤也要先发一个结束信号再关。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "结束信号",
+     "SSE 直接关连接，WebSocket 不关",
+     "显式结束帧或 close code"
+    ],
+    [
+     "过滤影响",
+     "被过滤的终止事件直接吞掉",
+     "过滤只影响内容，不影响结束"
+    ],
+    [
+     "三端一致",
+     "SSE / WebSocket / gRPC 各写一套",
+     "共用一个订阅函数"
+    ],
+    [
+     "重连结果",
+     "落到 $，只剩心跳",
+     "按最后 id 续传并收到结束"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "1) 抽出唯一的 subscribe(wf, lastID, filter) 函数，三条链路都调它；2) 过滤只作用于下发，终止事件永远单独处理；3) 结束前显式写一帧 stream.end（SSE）或 close frame（WebSocket）；4) 续传位置单独用一个游标变量，不受过滤影响。",
+   "json_contrast": "",
+   "talking_points": [
+    "我们 SSE、WebSocket、gRPC 三条链路是分三次加的，每次都照着上一条抄一遍。",
+    "抄的时候结束条件就抄歪了，SSE 会关连接，WebSocket 压根不关。",
+    "带类型过滤的客户端最惨，结束事件被过滤掉，它就永远不知道任务完了。",
+    "这块应该抽一个共用的订阅函数，结束由协议帧说，不靠关连接暗示。"
+   ]
+  }
+ ]
+}

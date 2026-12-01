@@ -1,0 +1,221 @@
+<section class="iv-domain" id="dom-f">
+<h2>F · 预算控制、安全策略与超时治理</h2>
+<p class="iv-domain-lede">预算记在哪、策略拒绝长什么样、超时由哪一层决定——三件事其实是一条线：判断发生在哪层，后果就由谁承担。</p>
+
+<article class="iv-card" id="f1">
+<h3><span class="iv-idx">F1</span>别把 token 预算只记在进程内存里，重启归零，库里的用量也不回填<span class="iv-badge hot">面试必考</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>预算由 <code>go/orchestrator/internal/budget</code> 里的 <code>BudgetManager</code> 管。NewBudgetManager 建对象时顺手建了两张 map：sessionBudgets 和 userBudgets，已用额度都存在这两个 map 指向的 TokenBudget 结构体上，第 156 行就是那行初始化，背后既没有 Redis 也没有数据库。CheckBudget 的流程是：先按 sessionID 去 map 里查，查不到就现场造一个，TaskBudget 给默认 10000、SessionBudget 给默认 50000，HardLimit 这一行写死 false（第 253 行）。之后它把结构体里的 TaskTokensUsed 和 TaskBudget 比一下，没超就把 CanProceed 置 true 返回；HardLimit 是 false 的时候，超了也只是往 result.Warnings 里加一句话，调用方照样放行。真正记账在 RecordUsage：把这次调用的 token 加到同一个结构体的 TaskTokensUsed 上，再往 Postgres 的 token_usage 表写一行。问题是这张表只进不出——进程启动的时候，没有任何一段 SQL 把它读回来填进 TaskTokensUsed。所以进程一重启，map 是空的，每个 session 都被当成全新的，从零开始算。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:156">在 Zed 核对 · manager.go:156</a>
+<span class="copy-path">go/orchestrator/internal/budget/manager.go:156</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:253">在 Zed 核对 · manager.go:253</a>
+<span class="copy-path">go/orchestrator/internal/budget/manager.go:253</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk"><p>多副本部署时每个 pod 各记一份，同一个 session 的消耗被切成几份，谁也算不出真实总额。pod 滚动重启之后，一个已经烧掉几十万 token 的 session 会被当成新 session 继续放行，一直到 provider 那边返回 429 才停。token_usage 里的数字其实是齐的，可没有任何代码拿它决定下一次调用放不放，账单和闸门用的是两套数：财务看到账单涨了，系统里这个用户的配额还显示满的。</p></div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>BudgetManager 的计数在哪个进程里，水平扩容后同一个 session 的额度怎么合并？</li><li>orchestrator 重启之后，一个已经用掉 90% 配额的 session 会怎样？</li><li>HardLimit 默认 false，预算超了到底谁会收到信号、谁会真的被拦住？</li><li>token_usage 表里已经有数据，为什么启动时不拿来恢复计数？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr>
+<tr><td>计数存放位置</td><td>sessionBudgets 进程内 map</td><td>Redis 原子计数，或 Postgres 单语句扣减</td></tr>
+<tr><td>重启之后</td><td>TaskTokensUsed 归零，历史不回填</td><td>计数在共享存储，重启不受影响</td></tr>
+<tr><td>超限行为</td><td>HardLimit=false，只写 Warnings 不阻断</td><td>扣减失败即拒绝，返回配额错误</td></tr>
+<tr><td>账本与闸门</td><td>token_usage 只用于报表</td><td>同一份计数既出账也拦请求</td></tr>
+</table></div>
+<details class="code-box"><summary>Go 骨架 · 一条 UPDATE 完成检查与扣减，超额返回 typed error</summary><pre><code class="lang-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;database/sql&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+// ErrQuotaExceeded 表示这一笔扣减会让用量越过配额。
+var ErrQuotaExceeded = errors.New(&quot;quota exceeded&quot;)
+
+// Reserve 用一条 UPDATE 同时完成检查与扣减，返回 0 行就是超额。
+// 计数在 Postgres 里，进程重启或多副本部署都不会把余额清零。
+func Reserve(ctx context.Context, db *sql.DB, userID, period string, delta int64) (int64, error) {
+	const q = `UPDATE quota_usage
+   SET used_tokens = used_tokens + $3
+ WHERE user_id = $1
+   AND period = $2
+   AND used_tokens + $3 &lt;= quota
+ RETURNING used_tokens`
+
+	var used int64
+	err := db.QueryRowContext(ctx, q, userID, period, delta).Scan(&amp;used)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, fmt.Errorf(&quot;%w: user=%s period=%s delta=%d&quot;, ErrQuotaExceeded, userID, period, delta)
+	}
+	if err != nil {
+		return 0, err
+	}
+	return used, nil
+}
+
+func main() {
+	err := fmt.Errorf(&quot;%w: user=u1&quot;, ErrQuotaExceeded)
+	fmt.Println(errors.Is(err, ErrQuotaExceeded)) // true
+}
+</code></pre></details>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp"><li>预算这块初衷是对的：在调模型之前先用一次本地判断挡住超额请求。</li><li>但它记在 sessionBudgets 这张进程内 map 里，重启就归零，token_usage 只用来出报表。</li><li>而且建结构体时 HardLimit 就写死成 false，超了只往 Warnings 里加一句话，请求照样放行。</li><li>我会把扣减挪到 Redis 或 Postgres 一条 update 里，超了就返回配额错误，计数和账单用同一份。</li></ul>
+</div>
+</article>
+
+<article class="iv-card" id="f2">
+<h3><span class="iv-idx">F2</span>别在超预算后把 TokensUsed 改成上限再记账，账本会少记一截<span class="iv-badge hot">面试必考</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>这一条把两件事混在了一起：单次调用最多生成多少 token，和整个 agent 循环累计能烧多少 token。ReactLoop 每一轮 REASON 都把 <code>opts.BudgetAgentMax</code> 塞进 ActivityInput 的 MaxTokens 字段（react.go 第 223 行），ExecuteAgentWithBudget 拿到后，在 budget.go 第 357 行把它写进 Context 的 <code>max_tokens</code> 键，随 gRPC 请求发给 Python，Python 的 agent 直接拿它当这一次 completion 的 max_tokens。它管的是单次生成长度，不是循环总量，循环多跑一轮，同一个额度就再用一次。记账在同一个文件的后半段：第 385 行比较 result.TokensUsed 和 input.MaxTokens，超了先在第 390 行把 TokensUsed 改写成 MaxTokens，再在第 422 行按 6 比 4 拆成 InputTokens 和 OutputTokens 交给 RecordUsage。上限 1 万、模型实际生成 8 万的时候，账本上只会出现 1 万，超出的 7 万在 token_usage 里根本不存在。整个循环也没有累计判断，超了不停，一直跑到 MaxIterations 才收手。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/budget.go:390">在 Zed 核对 · budget.go:390</a>
+<span class="copy-path">go/orchestrator/internal/activities/budget.go:390</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:223">在 Zed 核对 · react.go:223</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:223</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk"><p>provider 按真实用量扣费，token_usage 里记的却是截断后的数。月底对账时账单比报表高出一大截，而且查不到是哪一次调用超的，因为超出的部分从来没落过库。拿这份数据做租户配额，一个早就超支的用户在系统里仍然显示还有额度，会一直放行到 provider 限流；拿它做容量规划，机器和预算都会按偏小的数字买，真跑起来不够用。</p></div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>BudgetAgentMax 起作用的是哪一行，它限制一次调用还是一整个循环？</li><li>模型实际用了 8 万 token，为什么 token_usage 里只有 1 万？</li><li>如果超预算要停，应该停在这轮调用之后还是下一次调用之前？</li><li>provider 的 usage 被你改过之后账单对不上，你从哪里开始查？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr>
+<tr><td>BudgetAgentMax 的语义</td><td>单次 completion 的 max_tokens</td><td>整个任务或循环的累计上限</td></tr>
+<tr><td>超预算之后</td><td>把 TokensUsed 改写成 MaxTokens 再记账</td><td>usage 原样记账，拒绝下一次调用</td></tr>
+<tr><td>账本可信度</td><td>token_usage 少记超支部分</td><td>usage 与 provider 账单一致</td></tr>
+<tr><td>停止点</td><td>没有停止，循环跑到 MaxIterations</td><td>超额即返回配额错误</td></tr>
+</table></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp"><li>这里初衷是想给每个 agent 一个上限，别让它无限烧 token，方向没问题。</li><li>但 BudgetAgentMax 最后变成单次请求的 max_tokens，循环跑几轮就乘几倍，没人累计。</li><li>更麻烦的是超了以后它把 TokensUsed 改成上限再记账，账本直接少记一截。</li><li>我会把 usage 原样落库，累计超了就拒绝下一次调用，顺便发一个超额事件。</li></ul>
+</div>
+</article>
+
+<article class="iv-card" id="f3">
+<h3><span class="iv-idx">F3</span>别让策略拒绝只返回 Success=false，调用方拿不到可判别的东西<span class="iv-badge hot">面试必考</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>策略裁决发生在 <code>ExecuteAgent</code> 内部，位置是 activities/agent.go。流程是：<code>engine.IsEnabled()</code> 为真就调 evaluateAgentPolicy，拿到 Decision 后看 Allow。Allow 为 false 且模式是 enforce 时，代码 return 一个 AgentExecutionResult{Success: false, Error: "denied by policy: &lt;Reason&gt;"} 加一个 nil —— 第 993 行拼的就是这句字符串，第 994 行的第二个返回值明写 nil，注释说不返回 error 是为了避免 workflow 失败。这个选择连锁出三个后果：Activity 不报错，Temporal 也就不重试，这半边本来是对的；ReAct 循环拿到 Success=false 不知道怎么处理，当成这一轮没产出，追加一条空 thought 进入下一轮，一直转到 MaxIterations 用完；网关侧 SubmitTask 早就回了 202 和 task_id，用户轮询到的是完成，只是没有答案。更早一层还有 policy/engine.go 第 645 行：dry-run 模式下 applyModeToDecision 把已经算出来的 decision.Allow 改回 true，而出厂 config 的 mode 就是 dry-run，默认部署里这条策略连 Success=false 都不会出现。最后是错误体，task.go 第 1648 行 writeJSON 只写 {"error": message} 一个字段，前端没有 code 可以分流。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/agent.go:994">在 Zed 核对 · agent.go:994</a>
+<span class="copy-path">go/orchestrator/internal/activities/agent.go:994</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/policy/engine.go:645">在 Zed 核对 · engine.go:645</a>
+<span class="copy-path">go/orchestrator/internal/policy/engine.go:645</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk"><p>用户提交一个被策略拒绝的任务，接口返回 202 加 task_id，前端开始轮询；几十秒后状态变成完成，但没有答案。界面上分不清是权限不够、配额用完还是模型没答上来，只能显示一句很笼统的失败。运维想按原因做统计也做不了，因为落库的只有一句 Reason 字符串，没有 code 可以先分组。默认部署更彻底：mode 是 dry-run，连 Success=false 都不会出现，策略看起来上线了，实际什么都没拦。</p></div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>策略拒绝为什么不返回 error，是怕重试还是怕把 workflow 标失败？</li><li>前端拿到一个状态是完成但没有答案的任务，怎么知道是被策略拦了？</li><li>出厂配置 mode 是 dry-run，这条策略在默认部署里到底拦住了什么？</li><li>要在拒绝时区分越权、配额、复杂度超限，你改哪一层？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr>
+<tr><td>拒绝的载体</td><td>Success=false，error 为 nil</td><td>gRPC PermissionDenied 加 ErrorInfo details</td></tr>
+<tr><td>HTTP 表现</td><td>提交时返回 202，之后查是完成</td><td>返回 403 加机器可读错误码</td></tr>
+<tr><td>可判别性</td><td>只有一句 Reason 字符串</td><td>reason、domain、metadata 三个结构化字段</td></tr>
+<tr><td>默认部署</td><td>mode 为 dry-run，拒绝被改成放行</td><td>模式显式声明，enforce 才上线</td></tr>
+</table></div>
+<details class="code-box"><summary>Go 骨架 · 拒绝做成带 code / reason / retryable 的 typed error</summary><pre><code class="lang-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+// PolicyDenied 是可以被程序判别的拒绝：Code 给网关映射状态码，
+// Retryable 恒为 false，Temporal 收到不可重试标记就不再重试。
+type PolicyDenied struct {
+	Code          string
+	Reason        string
+	PolicyVersion string
+	Retryable     bool
+}
+
+func (e *PolicyDenied) Error() string {
+	return fmt.Sprintf(&quot;policy denied [%s]: %s (policy=%s retryable=%t)&quot;,
+		e.Code, e.Reason, e.PolicyVersion, e.Retryable)
+}
+
+func Deny(reason, policyVersion string) error {
+	return &amp;PolicyDenied{
+		Code:          &quot;agent_policy_denied&quot;,
+		Reason:        reason,
+		PolicyVersion: policyVersion,
+		Retryable:     false,
+	}
+}
+
+// StatusFor 演示网关按 code 分流，而不是去猜一句字符串。
+func StatusFor(err error) (int, string) {
+	var d *PolicyDenied
+	if errors.As(err, &amp;d) {
+		if d.Code == &quot;quota_exceeded&quot; {
+			return 429, d.Code
+		}
+		return 403, d.Code
+	}
+	return 500, &quot;internal&quot;
+}
+
+func main() {
+	err := Deny(&quot;tool network_egress not allowed&quot;, &quot;v7&quot;)
+	status, code := StatusFor(err)
+	fmt.Println(status, code) // 403 agent_policy_denied
+}
+</code></pre></details>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp"><li>不返回 error 的动机很清楚：策略拒绝是确定性的，重试也救不回来，还不想因此把整个 workflow 标成失败。</li><li>但它把拒绝做成 Success=false 加 error=nil，循环把它当这一轮没产出，继续空转。</li><li>网关更早就回了 202，用户看到任务完成却没答案，也不知道是权限问题。</li><li>我会给拒绝一个 typed error 和非重试标记，终态写 DENIED，HTTP 回 403 带 code。</li></ul>
+</div>
+</article>
+
+<article class="iv-card" id="f4">
+<h3><span class="iv-idx">F4</span>别让内层 gRPC 的等待时间比外层 Activity 的超时还长<span class="iv-badge hot">面试必考</span></h3>
+
+<div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
+<p>一条 REASON 或 ACT 的超时牵扯四层。最外层是 workflow 给 Activity 设的 ActivityOptions：patterns/react.go 第 84 行 StartToCloseTimeout 写成 <code>5 * time.Minute</code>，也就是 300 秒，RetryPolicy 的 MaximumAttempts 是 3。Activity 内部 ExecuteAgent 要连 agent-core，它自己读环境变量 AGENT_TIMEOUT_SECONDS（agent.go 第 1481 行，默认 30），再在第 1566 行加 30 秒缓冲算出 grpcTimeout；compose 的 release 文件第 148 行把这个变量设成 600，于是 grpcTimeout 是 630 秒。流式那条路 runStreaming 用的是同一个 grpcCtx（第 1595 行），整条 StreamExecuteTask 流也只受这 630 秒约束，单帧 Recv 没有自己的超时。四层摆在一起就是：compose 600、Activity 300、gRPC 630、流式同样 630。外层 300 秒先到点，Temporal 判失败并重试；可 agent-core 那边的调用还挂着，还要再等 330 秒才放弃。重试是新的 attempt，第 1489 行用 AgentID 加 time.Now().UnixNano() 拼 TaskId，内层看到的是一个全新任务，没有幂等键能认出这是同一份工作。</p>
+<div class="tw"><table>
+<tr><th>超时层级</th><th>数值</th><th>出处</th><th>和外层的关系</th></tr>
+<tr><td>compose 环境变量</td><td>AGENT_TIMEOUT_SECONDS=600</td><td>deploy/compose/docker-compose.release.yml:148</td><td>内层 deadline 的源头</td></tr>
+<tr><td>Activity</td><td>StartToCloseTimeout=300s，最多 3 次</td><td>go/orchestrator/internal/workflows/patterns/react.go:84</td><td>最外层，先到点</td></tr>
+<tr><td>gRPC</td><td>600+30=630s</td><td>go/orchestrator/internal/activities/agent.go:1566</td><td>比外层长 330s，倒挂</td></tr>
+<tr><td>流式 StreamExecuteTask</td><td>复用同一 630s，单帧 Recv 无超时</td><td>go/orchestrator/internal/activities/agent.go:1595</td><td>同样倒挂</td></tr>
+</table></div>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:84">在 Zed 核对 · react.go:84</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:84</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/agent.go:1566">在 Zed 核对 · agent.go:1566</a>
+<span class="copy-path">go/orchestrator/internal/activities/agent.go:1566</span>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">②</span>为什么照抄这个在面试里会扣分</h4>
+<div class="iv-risk"><p>一个跑四分半的重工具任务会先被外层判超时，重试再跑一遍，工具调用费用直接翻倍。如果工具有副作用，比如发邮件、下单、写库，用户会收到两份。第一次的 gRPC 调用在 agent-core 侧还挂着，结果晚到只能被丢掉，日志里两次执行的时间重叠在一起，排查时很难对上哪次是重试。</p></div>
+<div class="iv-probe"><b>面试官大概率会反问：</b><ol><li>REASON 这次调用的超时到底由哪一层决定，patterns 还是 strategies？</li><li>Activity 300 秒超时了，agent-core 那边什么时候才会停？</li><li>重试进来的是一个新 TaskId，Python 怎么知道这是同一份工作？</li><li>内层超时应该设成外层的多少，这个数字由谁算出来传给谁？</li></ol></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">③</span>正规生产实现应该怎么做</h4>
+<div class="tw"><table>
+<tr><th>对比维度</th><th>Shannon 的做法</th><th>业界正规做法</th></tr>
+<tr><td>外层上限</td><td>Activity StartToCloseTimeout 300 秒</td><td>workflow 按任务预算算出并下传</td></tr>
+<tr><td>内层等待</td><td>gRPC deadline 630 秒（env 600 加 30）</td><td>外层剩余时间减固定开销，取约 80%</td></tr>
+<tr><td>超时先后</td><td>外层先超时，内层还在跑</td><td>内层先返回，外层才知道结果</td></tr>
+<tr><td>重试识别</td><td>每次 attempt 新造 TaskId</td><td>带幂等键，被调方去重</td></tr>
+</table></div>
+</div>
+
+<div class="iv-step"><h4><span class="iv-num">④</span>面试加分话术（怎么把坑聊成亮点）</h4>
+<ul class="iv-tp"><li>超时这块初衷是好的：给 agent 一个宽松上限，长任务别被误杀。</li><li>但外层 Activity 是 5 分钟，内层 gRPC 是 600 加 30 秒，顺序反了。</li><li>外层先超时就会重试，重试又用一个新 TaskId，内层当成新任务再跑一遍。</li><li>我会让 workflow 算出剩余时间往下传，内层必须短于外层，再补一个幂等键。</li></ul>
+</div>
+</article>
+</section>

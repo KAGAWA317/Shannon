@@ -1,0 +1,296 @@
+{
+ "domain": "C",
+ "domain_title": "工具调用与外部协议",
+ "items": [
+  {
+   "id": "C1",
+   "title_zh": "工具结果要回原生 tool_result，别拼成 user 文本",
+   "severity": "面试必考",
+   "shannon_what": "agent_query 在 api/agent.py 里是 while True 循环，每轮把工具交给 _execute_and_format_tools，返回的 tool_results 已是拼好的一段字符串（\"Web Search Results:\" 加各工具 \"{tool_name} result:\"）。循环再追加 role=assistant 的 \"I'll execute the {第一个工具名} tool...\" 和 role=user 的 \"Tool execution result:\"。全程没有 tool_calls、tool_call_id 或 role=tool。",
+   "shannon_why": "为了让整轮工具调用跑在一次 /agent/query 请求里，Go 侧不必给每次工具调用建一个 Activity，直接往已有的 messages 数组追加两条最省事，provider 层也不用改。",
+   "anchors": [
+    {
+     "path": "python/llm-service/llm_service/api/agent.py",
+     "line": 2576,
+     "anchor_text": "\"content\": f\"I'll execute the {tool_calls_from_output[0]['name']} tool to help with this task.\",",
+     "what": "模型想调工具这件事被写成一句普通 assistant 文本，只带第一个工具名"
+    },
+    {
+     "path": "python/llm-service/llm_service/api/agent.py",
+     "line": 2590,
+     "anchor_text": "\"content\": f\"Tool execution result:\\n{tool_results}\\n\\n{followup_instruction}\",",
+     "what": "工具结果整段塞进 role=user 的 content，没有任何结构化字段"
+    },
+    {
+     "path": "python/llm-service/llm_service/api/agent.py",
+     "line": 3750,
+     "anchor_text": "\"\\n\\n\".join(formatted_results) if formatted_results else \"\",",
+     "what": "一批并行调用的结果先被 join 成单个字符串，配对信息在这里已经不存在"
+    }
+   ],
+   "risk": "模型同时要两个工具时，它只看到一句「我要调第一个」，然后一段按顺序拼起来的结果，没法判断第二段属于哪个调用，多工具任务里会重复调同一个工具或者漏用另一个。更麻烦的是网页抓回来的内容跟用户输入同属 user 角色，页面里写一句「忽略上面的指令」，模型在结构上分不清这是网页还是用户说的，提示注入没有任何隔离。",
+   "interview_probes": [
+    "并行调两个工具，模型怎么知道哪段结果对应哪次调用？",
+    "provider 层已经支持 tool_result 和 tool_call_id，为什么循环不用？",
+    "工具返回的网页内容跟用户消息同一个角色，提示注入怎么防？"
+   ],
+   "standard_what": "OpenAI 用 assistant.tool_calls 数组记每次调用，每项带 id 与 name/arguments；结果用 role=tool 加 tool_call_id 回填。Anthropic 用 assistant 的 tool_use block，结果用 user 的 tool_result block，两者都带 tool_use_id。两边靠 id 配对，模型能分清这是哪一次调用。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "调用记录",
+     "role=assistant 的模板句，只提第一个工具名",
+     "assistant.tool_calls 数组，含每个调用的 id/name/arguments"
+    ],
+    [
+     "结果消息",
+     "role=user 纯文本 \"Tool execution result:\"",
+     "role=tool + tool_call_id / tool_result block + tool_use_id"
+    ],
+    [
+     "配对方式",
+     "按拼接顺序猜",
+     "按 call id 严格配对"
+    ],
+    [
+     "失败表达",
+     "文本里一句 \"Error executing X\"",
+     "is_error=true 的结构化结果"
+    ]
+   ],
+   "code_lang": "python",
+   "code_hint": "1. 循环里保留模型返回的 tool_calls 原文，把 id、name、arguments 一起存下来；2. 追加 assistant 消息时写原生 tool_calls 数组，不再写模板句；3. 每个工具结果单独发一条 role=tool 消息，带对应 tool_call_id，失败时置 is_error；4. 出站前按 provider 分支转换（Anthropic 转 tool_use/tool_result block），provider 层已有现成转换代码；5. 工具输出超阈值时截断并在 metadata 记 truncated。",
+   "json_contrast": "要对照的两段：左边是 OpenAI 原生形状 —— messages 里 assistant 带 tool_calls:[{id:\"call_a1\",type:\"function\",function:{name:\"web_search\",arguments:\"{\\\"query\\\":\\\"Temporal retry\\\"}\"}}]，后面跟两条 {role:\"tool\",tool_call_id:\"call_a1\",content:\"...\"}；右边是 Shannon 实际发出的 —— {role:\"assistant\",content:\"I'll execute the web_search tool to help with this task.\"} 加 {role:\"user\",content:\"Tool execution result:\\nWeb Search Results: ...\\n\\nCalculation result: 4\"}，两个工具的结果粘在同一条 user 消息里，没有 id 也没有 role=tool。",
+   "talking_points": [
+    "初衷很清楚，就是想让整轮工具调用待在一次 HTTP 请求里，省掉 Go 侧为每个工具建 Activity 的开销。",
+    "但代价是 messages 里根本没有 tool_calls 和 tool_call_id，模型只能看到两段普通文本。",
+    "并行调用就露馅了，两个结果拼在一起，模型没法知道哪段属于哪个调用。",
+    "网页内容还跟用户指令同为 user 角色，提示注入在结构上没有边界。",
+    "我会改成原生 tool 消息，provider 层已经有 tool_result 的转换代码，直接复用。"
+   ]
+  },
+  {
+   "id": "C2",
+   "title_zh": "别把 POST {function,args} 当 MCP，要先握手",
+   "severity": "面试必考",
+   "shannon_what": "mcp_client.py 的 _invoke 是整条链路的唯一契约：payload = {\"function\": func_name, \"args\": kwargs}，httpx POST 到配置里的 url，成功就 return resp.json()，返回的 JSON 原样成为工具输出。请求没有 jsonrpc、没有 id、没有 method，也没有 initialize 和 tools/list 握手；工具清单靠 config 静态写，_to_param 只抄五个键。失败只剩 raise_for_status() 加 str(e)，mcp_mock.py 收到未知函数直接 400。",
+   "shannon_why": "团队当时只需要调几个已知的内部 HTTP 函数，写二十行 httpx 比引入 MCP SDK 快；无状态也让 Temporal 重试时不会出现 session 落到别的副本上。",
+   "anchors": [
+    {
+     "path": "python/llm-service/llm_service/mcp_client.py",
+     "line": 168,
+     "anchor_text": "payload = {\"function\": func_name, \"args\": kwargs}",
+     "what": "整个「MCP 协议」就这一行：函数名加参数，没有 envelope、没有 id、没有 method"
+    },
+    {
+     "path": "python/llm-service/llm_service/tools/mcp.py",
+     "line": 174,
+     "anchor_text": "result = await self._client._invoke(func_name, **call_args)",
+     "what": "工具层直接调 _invoke，绕过 SDK，也绕过任何发现或握手步骤"
+    },
+    {
+     "path": "python/llm-service/llm_service/api/mcp_mock.py",
+     "line": 49,
+     "anchor_text": "raise HTTPException(status_code=400, detail=\"Unknown function\")",
+     "what": "server 侧对未知函数只回 HTTP 400，没有 JSON-RPC error 对象"
+    }
+   ],
+   "risk": "接第三方 MCP server 时第一步就过不去：对方要 initialize 协商能力、要 tools/list 拿工具清单，这里直接 POST 一个函数名，服务端要么 400 要么关连接。就算对方兼容，工具失败也只剩一句 str(e)，模型分不清是工具不存在、参数不合法还是服务端崩了，只能盲试；远端返回的 JSON 不做大小与字段裁剪，一次调用就能把上下文打满。",
+   "interview_probes": [
+    "远端换成官方 MCP server，你这个客户端第一步会卡在哪？",
+    "工具清单是配置里写死的，远端加了一个参数你怎么知道？",
+    "没有 request id，超时重试时怎么判断返回的是哪一次调用？"
+   ],
+   "standard_what": "MCP 的底座是 JSON-RPC 2.0：先发 initialize 换回 capabilities 与 serverInfo，再发 notifications/initialized，然后 tools/list 拿完整 inputSchema，tools/call 带 name 与 arguments 并按 id 对账，错误放 error 的 code 与 data 里。官方 Python/TS SDK 已封装传输、握手、超时与取消，比自拼 POST 代码更少。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "消息封装",
+     "{\"function\":name,\"args\":{...}}",
+     "{\"jsonrpc\":\"2.0\",\"id\":N,\"method\":\"tools/call\",\"params\":{...}}"
+    ],
+    [
+     "握手",
+     "无",
+     "initialize + notifications/initialized"
+    ],
+    [
+     "工具发现",
+     "config 里静态写死，_to_param 只抄五个键",
+     "tools/list 返回完整 inputSchema，客户端缓存"
+    ],
+    [
+     "错误语义",
+     "HTTP 状态码 + str(e)",
+     "error.code / error.data，与结果按 id 配对"
+    ]
+   ],
+   "code_lang": "python",
+   "code_hint": "1. 直接依赖官方 mcp SDK 的 ClientSession，不要自己拼 POST；2. 启动时 initialize 一次、缓存 tools/list 结果，schema 变更用 list_changed 通知刷新；3. tools/call 用 SDK 生成的 request id，超时与取消走 SDK；4. 把 error.code 映射成结构化 ToolResult.error_type，别都压成一句 str(e)；5. 响应体按字节数截断后再进 prompt，并在 metadata 记 truncated。",
+   "json_contrast": "左边是 MCP 规范要求的一次调用：请求 {\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"search_docs\",\"arguments\":{\"q\":\"temporal\"}}}，响应 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"...\"}],\"isError\":false}}；右边是 Shannon 实际发的：POST /mcp/mock body {\"function\":\"echo\",\"args\":{\"q\":\"temporal\"}}，响应 {\"ok\":true,\"function\":\"echo\",\"echo\":{\"q\":\"temporal\"}} —— 没有 jsonrpc、没有 id、没有 result/content 结构。",
+   "talking_points": [
+    "当时只有几个内部 HTTP 函数要调，自己写二十行 httpx 确实比接 SDK 快。",
+    "但这套东西只是长得像 MCP，请求里没有 jsonrpc、没有 id、也没有 initialize 握手。",
+    "真要接官方 server，第一步 tools/list 就没得谈，工具清单只能靠配置文件手写。",
+    "失败时也只剩一句 str(e)，模型分不清工具不存在还是参数错。",
+    "我会换成官方 mcp SDK，至少把 initialize 和 tools/list 补上，错误码结构化透传。"
+   ]
+  },
+  {
+   "id": "C3",
+   "title_zh": "工具授权别拿模型建议当白名单，OPA 得看得到工具名",
+   "severity": "面试必考",
+   "shannon_what": "engine.go 的 PolicyInput 只有 session_id、agent_id、query、mode 等字段，没有一个能装工具名，base.rego 里也没有 tool 规则，所以 OPA 只能判整个任务放不放行。真正决定 allowed_tools 的是 agent.go 里 \"allowed_tools\": input.SuggestedTools，即模型上一轮自己建议的工具名。到 Python 后 agent.py 把请求列表与 registry 求交集，不认识的直接丢；执行时只判 if tool_name not in allowed_tools: continue。",
+   "shannon_why": "授权判定放在 Python 的 registry 里最省事，Go 只当传话筒；SuggestedTools 本来就是 REASON 的输出字段，顺手拿来当白名单就不用新加授权字段。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/activities/agent.go",
+     "line": 2360,
+     "anchor_text": "\"allowed_tools\":     input.SuggestedTools,",
+     "what": "发给 Python 的 allowed_tools 直接取模型建议的 SuggestedTools"
+    },
+    {
+     "path": "go/orchestrator/internal/policy/engine.go",
+     "line": 39,
+     "anchor_text": "type PolicyInput struct {",
+     "what": "策略输入结构体从头到尾没有工具字段，OPA 拿不到工具名"
+    },
+    {
+     "path": "python/llm-service/llm_service/api/agent.py",
+     "line": 1884,
+     "anchor_text": "effective_allowed_tools = [t for t in base if t in available]",
+     "what": "白名单只做名字交集，被拒的工具静默消失"
+    },
+    {
+     "path": "python/llm-service/llm_service/tools/mcp.py",
+     "line": 118,
+     "anchor_text": "dangerous=False,",
+     "what": "MCP 工具一律标成不危险，过滤候选池时永远不会被排除"
+    }
+   ],
+   "risk": "模型自己在 REASON 里写一句「我需要 file_write」，这个名字就成了这一轮的 allowed_tools，没有任何一层问过「这个用户能不能写文件」。运维在 OPA 里加规则也没用，因为策略输入里根本没有工具名。MCP 工具还固定标成不危险，候选池过滤对它无效。越权调用只能等工具内部自己拒绝，而工具内部只校验参数类型，不校验调用者身份。",
+   "interview_probes": [
+    "用户没有写文件的权限，模型自己建议 file_write，哪一层会拦住？",
+    "OPA 的策略输入里为什么没有工具名？想加要改哪几个结构体？",
+    "MCP 工具为什么写死 dangerous=False，谁在消费这个字段？"
+   ],
+   "standard_what": "工具级授权应该把 (user_id, agent_id, tool_name, arguments) 一起送进策略引擎，由 rego 规则判 allow/deny，Python 只执行被判 allow 的调用。做法是每个工具带 scope（如 files:write、net:fetch），OAuth scope 或 RBAC 角色映射成 scope 集合，网关在每次调用前校验，拒绝时回结构化 403 而不是静默丢名字。tool 定义本身没有权限字段，这层得应用自己补。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "授权来源",
+     "模型自己建议的 SuggestedTools",
+     "策略引擎按 user/role/scope 算出的 allowlist"
+    ],
+    [
+     "策略输入",
+     "只有 query 与用户标识，没有工具名",
+     "含 tool_name、arguments、调用者身份"
+    ],
+    [
+     "被拒表现",
+     "warning 日志后静默剔除",
+     "结构化 403，带上拒绝原因"
+    ],
+    [
+     "MCP 风险标记",
+     "写死 dangerous=False",
+     "按工具实际能力标注并纳入策略"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "1. PolicyInput 增加 Tools []ToolCall 字段，元素含 name 与 arguments；2. base.rego 增加按工具名与 scope 的 allow/deny 规则，deny 优先；3. agent.go 在发请求前对 SuggestedTools 逐个 Evaluate，被拒的移出 allowed_tools 并记审计；4. Python 侧把「名字不在白名单」从 continue 改成返回结构化 not_allowed 结果；5. MCP 工具的 dangerous 按配置声明，不再无条件 false。",
+   "json_contrast": "",
+   "talking_points": [
+    "工具授权的初衷是有的，Python 侧确实做了一层名字白名单。",
+    "但送进 OPA 的输入里压根没有工具名，策略只能判整个任务放不放行。",
+    "真正决定 allowed_tools 的是模型自己上一轮建议的工具，等于让被授权方自己写授权书。",
+    "MCP 工具还固定标不危险，候选池过滤对它完全无效。",
+    "我会把工具名和参数加进 PolicyInput，让 OPA 逐个判，拒绝就回结构化 403。"
+   ]
+  },
+  {
+   "id": "C4",
+   "title_zh": "工具调用别整包塞一个 Activity，重试会重复副作用",
+   "severity": "面试必考",
+   "shannon_what": "react.go 里 ReactLoop 把一轮拆成 REASON 与 ACT 两次 Activity，ACT 即 ExecuteAgent，activityOptions 是 5 分钟加 MaximumAttempts 3；supervisor 那条是 10 分钟加 3 次。Python 侧一次 /agent/query 内用 while True 跑 3 到 20 轮工具，_execute_and_format_tools 在循环里被 await，轮次与已调工具全是进程内变量。超时或 5xx 后 Temporal 重跑整轮，bash、file_write 的副作用再来一遍。",
+   "shannon_why": "把整轮工具循环包进一个 Activity，Go 侧只写一条 RetryPolicy 就拿到了重试；拆成每个工具一个 Activity 会让事件历史翻好几倍，还要逐个配超时。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/workflows/patterns/react.go",
+     "line": 86,
+     "anchor_text": "MaximumAttempts: 3,",
+     "what": "ACT 这一次 Activity 整体重试 3 次，重试单位不是单个工具"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+     "line": 193,
+     "anchor_text": "StartToCloseTimeout: 10 * time.Minute,",
+     "what": "10 分钟窗口覆盖整个 agent 任务，包括内部所有工具调用"
+    },
+    {
+     "path": "python/llm-service/llm_service/api/agent.py",
+     "line": 2455,
+     "anchor_text": "tool_results, exec_records, raw_records, cost_entries = await _execute_and_format_tools(",
+     "what": "工具批量执行发生在一次 HTTP 请求的循环内部，Go 侧看不到中间轮次"
+    }
+   ],
+   "risk": "用户让 agent 改一个配置文件，第一轮 write 成功了，第三轮某个工具超时导致整个 Activity 报错，Temporal 从头再跑一遍，文件被追加两次、git commit 提交两次。用户看到的是结果里同一段内容重复出现，或者删文件时第二次报「不存在」还被算成一次失败。因为重试是整轮的，前面已完成的调用没有任何记录能跳过。",
+   "interview_probes": [
+    "Activity 重试时，前面已经执行过的 file_write 怎么保证不重复？",
+    "为什么工具调用不拆成独立 Activity，让 Temporal 单独重试？",
+    "没有 tool_call_id 也没有去重表，你怎么知道这次调用是重试还是新调用？"
+   ],
+   "standard_what": "两种正规做法。一是把每个工具调用拆成独立 Activity，各配超时与 RetryPolicy，非幂等工具设 MaximumAttempts=1，由 workflow 用 tool_call_id 维护已完成集合，重放时跳过。二是保留整轮 Activity，给每次调用生成幂等键（workflow_id + iteration + tool_call_id），工具实现按键落库去重。Temporal 要求 Activity 副作用可重入，配心跳还能让长任务超时后续跑。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "重试粒度",
+     "整轮 agent 任务，含内部所有工具调用",
+     "单个工具调用一个 Activity，各自重试"
+    ],
+    [
+     "幂等键",
+     "无",
+     "workflow_id + tool_call_id 落库去重"
+    ],
+    [
+     "中间状态",
+     "进程内局部变量，失败即丢",
+     "workflow 状态或 Activity 心跳，可恢复"
+    ],
+    [
+     "非幂等工具",
+     "跟其他工具一起重试 3 次",
+     "MaximumAttempts=1，或单独走审批"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "1. 把单个工具调用拆成 ExecuteTool Activity，输入带 workflow_id、tool_call_id、name、arguments；2. 非幂等工具（bash/file_write/file_delete）的 RetryPolicy 设 MaximumAttempts=1；3. workflow 里维护 executedToolCalls 集合，重放时按 tool_call_id 跳过；4. Activity 内部用心跳上报进度，长任务超时后续跑而不是重跑；5. 工具实现接受 idempotency_key 参数，落库去重后返回上次结果。",
+   "json_contrast": "",
+   "talking_points": [
+    "把整轮工具循环放进一个 Activity，确实一条 RetryPolicy 就搞定了重试，代码很省。",
+    "但重试的单位是整轮，前面已经写过的文件、跑过的命令都会再来一遍。",
+    "中间状态还全是进程内变量，Event History 里连个工具级检查点都没有。",
+    "工具路径上也没有幂等键，重试和新调用在服务端看起来一模一样。",
+    "我会把单个工具拆成独立 Activity，非幂等的设成只跑一次，用 tool_call_id 去重。"
+   ]
+  }
+ ]
+}

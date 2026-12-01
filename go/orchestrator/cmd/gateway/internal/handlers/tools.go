@@ -1,3 +1,10 @@
+/*
+[CH03][导读] 网关是工具的第二个入口，也是唯一一个只靠布尔标记做授权的入口。
+ 1. 角色：暴露工具列表/详情/执行三个端点，做登录态校验、危险工具拦截、代理到 Python 的 /tools/execute，并记一次用量。
+ 2. 前置：知道 Python 的 /tools/execute 不做白名单校验；知道网关中间件里的 Idempotency-Key 只作用于任务提交，不作用于工具。
+ 3. 读完应能回答：一个登录用户能不能直接执行 file_write？拦住它的是策略还是标记？
+ 4. 去向：与 Rust 的白名单对照，本章的三处校验、三种语义到此集齐。
+*/
 package handlers
 
 import (
@@ -294,6 +301,13 @@ func (h *ToolsHandler) ExecuteTool(w http.ResponseWriter, r *http.Request) {
 		h.sendError(w, fmt.Sprintf("Tool '%s' not found", toolName), http.StatusNotFound)
 		return
 	}
+	/*
+		[CH03][★核心] 网关的授权模型只有一条：工具 metadata 里的危险标记加有效登录态。
+		 1. 责任边界：没有角色白名单、没有按租户的工具授权、没有对工具调用次数的限制；危险判定来自 Python registry，网关只读缓存。
+		 2. 静默后果：危险标记是全局静态布尔，不区分调用者——标了否的工具任何租户的任意用户都能执行，标了是的工具连管理员也走不通这条路，只能绕回 agent。
+		 3. 字段变形：metadata 由工具详情端点拉取并缓存，运行期改标记不会立刻生效，缓存与真实授权状态可能短暂不一致。
+		 4. 落点：授权结果不写审计表，只写一条用量记录；事后追责看不到谁被拒绝过。
+	*/
 	if meta.Dangerous {
 		h.sendError(w, "Tool not available via direct execution", http.StatusForbidden)
 		return
@@ -321,6 +335,12 @@ func (h *ToolsHandler) ExecuteTool(w http.ResponseWriter, r *http.Request) {
 		sessionCtx["session_id"] = req.SessionID
 	}
 
+	/*
+		[CH03][→下一站] 网关把 HTTP body 改写成 Python 的请求结构，字段名与语义都变。
+		 1. 传入：arguments 与 session_id；传出：tool_name、parameters、session_context。
+		 2. 字段变化：arguments 改名为 parameters，结构不变；session_context 只保留 user_id 与 session_id，tenant_id 会被 Python 的 sanitizer 丢弃。
+		 3. 下一站：Python 用 **parameters 直接展开进 Tool.execute，因此这里多一个键就会触发 Unknown parameters 失败。
+	*/
 	proxyBody := toolExecuteProxyRequest{
 		ToolName:       toolName,
 		Parameters:     req.Arguments,
@@ -335,6 +355,13 @@ func (h *ToolsHandler) ExecuteTool(w http.ResponseWriter, r *http.Request) {
 
 	requestID := uuid.New().String()
 
+	/*
+		[CH03][!坑点] 直连路径绕过白名单、绕过循环预算，还换了一套结果文本。
+		 1. 触发条件：走工具执行端点而不是让 agent 调用；请求直接代理到 Python 的 /tools/execute，中间没有 allowed_tools、没有 Rust 校验。
+		 2. 静默后果：同一工具在两条路径上行为不同——直连不受最大调用次数约束，可以无限次打；返回文本还被 text_formatter 截到 6000 字符并剥掉 metadata。
+		 3. 协议对比：OpenAI / Anthropic 都没有工具执行 HTTP 端点这一概念，工具执行是应用内部行为；这里把内部能力直接暴露成 API，安全边界从 prompt 加白名单退化成布尔标记。
+		 4. 规避：该端点要求服务间 token 且默认关闭；把危险标记升级为调用者角色白名单，并在网关记拒绝审计。
+	*/
 	proxyURL := h.llmServiceURL + "/tools/execute"
 	proxyReq, err := http.NewRequestWithContext(ctx, http.MethodPost, proxyURL, bytes.NewReader(bodyBytes))
 	if err != nil {
@@ -401,6 +428,11 @@ func (h *ToolsHandler) ExecuteTool(w http.ResponseWriter, r *http.Request) {
 
 	// Fire-and-forget usage recording
 	// 异步记录用量，不等待结果
+	/*
+		[CH03][跳过] 用量与配额记账（把 cost_usd 折成 synthetic_tokens），属于计费章节。
+		 1. 逻辑是先取响应 metadata 的 cost_usd，取不到就用工具 metadata 的 cost_per_use，再折成 token 记账。
+		 2. 与工具调用协议无关，可以整段跳过。
+	*/
 	go h.recordToolUsage(userCtx.UserID, userCtx.TenantID, requestID, toolName, syntheticTokens, costUSD)
 
 	h.logger.Info("Tool executed",

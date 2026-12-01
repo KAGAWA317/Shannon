@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 15 章：Swarm 模式 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 15 章</span></nav>
+<h1>第 15 章：Swarm 模式</h1>
+<p class="lede">这一章讲的不是「多个模型并行跑」，而是指挥权放在哪一层：Lead 只决定下一步做什么，能不能起、能不能停、什么时候收尾，全由 Go 主循环里的几次比较算出。主干在 <code>swarm_workflow.go</code> 一个文件里，外面挂着 Redis 上的任务板、信箱、工作区三份共享状态，以及一次到 Python 的决策 RPC。代价是验收权也在 Lead 手里——它说「完成」要过状态表核对，它写的总结只要够五十个字符就能当最终答案——而验收的就是写总结的那个模型。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch15-fig1">
+<figcaption>图 1 多 agent 与共享状态：全局视图只在内存，跨进程只剩 Redis 与磁盘</figcaption>
+<svg class="dg" viewBox="0 0 900 402" role="img" aria-label="图 1 多 agent 与共享状态：全局视图只在内存，跨进程只剩 Redis 与磁盘" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch15-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="120"/><text x="10" y="14.0">① 父 workflow 内存 · 状态表 / 结果表 / 预算只活在这里</text></g>
+<g class="dg-lane"><rect x="0" y="130" width="900" height="130"/><text x="10" y="144.0">② Redis · 跨进程唯一可见的共享层（48h TTL）</text></g>
+<g class="dg-lane"><rect x="0" y="270" width="900" height="120"/><text x="10" y="284.0">③ 子 workflow · 每个 agent 一份 AgentLoop，产物落磁盘工作区</text></g>
+<path class="dg-edge" d="M300,63 L460,63 L460,72 L620,72" marker-end="url(#arw-ch15-fig1)"/>
+<text class="dg-edge-label" x="460" y="61.5" text-anchor="middle">决策 RPC</text>
+<path class="dg-edge" d="M160,102 L160,127 L135,127 L135,152" marker-end="url(#arw-ch15-fig1)"/>
+<text class="dg-edge-label" x="147.5" y="121" text-anchor="middle">revise_plan</text>
+<path class="dg-edge" d="M300,63 L292.5,63 L292.5,191 L285,191" marker-end="url(#arw-ch15-fig1)"/>
+<text class="dg-edge-label" x="292.5" y="121" text-anchor="middle">代发</text>
+<path class="dg-edge" d="M280,331 L282.5,331 L282.5,191 L285,191" marker-end="url(#arw-ch15-fig1)"/>
+<text class="dg-edge-label" x="282.5" y="255" text-anchor="middle">send_message</text>
+<path class="dg-edge" d="M570,331 L565,331 L565,191 L560,191" marker-end="url(#arw-ch15-fig1)"/>
+<text class="dg-edge-label" x="565" y="255" text-anchor="middle">publish_data</text>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="24" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="28" width="54.4615" height="16" rx="8"/><text x="59.2308" y="39.5">Temporal</text></g>
+<text class="dg-node-text" x="32" y="66">SwarmWorkflow 事件循环</text>
+<text class="dg-node-text" x="32" y="84">状态表 + 结果表 + 预算</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="620" y="24" width="260" height="96" rx="6"/>
+<g class="nbadge"><rect x="632" y="28" width="33.2308" height="16" rx="8"/><text x="648.615" y="39.5">HTTP</text></g>
+<text class="dg-node-text" x="632" y="66">LeadDecision（</text>
+<text class="dg-node-text" x="632" y="84">Python）</text>
+<text class="dg-node-text" x="632" y="102">只收快照，只回动作</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="152" width="230" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="156" width="38.5385" height="16" rx="8"/><text x="51.2692" y="167.5">tasks</text></g>
+<text class="dg-node-text" x="32" y="194">TaskList 任务板</text>
+<text class="dg-node-text" x="32" y="212">依赖 + 完成标记</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="285" y="152" width="240" height="78" rx="6"/>
+<g class="nbadge"><rect x="297" y="156" width="33.2308" height="16" rx="8"/><text x="313.615" y="167.5">mbox</text></g>
+<text class="dg-node-text" x="297" y="194">per-agent 信箱</text>
+<text class="dg-node-text" x="297" y="212">seq 游标增量读</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="560" y="152" width="320" height="78" rx="6"/>
+<g class="nbadge"><rect x="572" y="156" width="22.6154" height="16" rx="8"/><text x="583.308" y="167.5">ws</text></g>
+<text class="dg-node-text" x="572" y="194">共享工作区：全局 seq</text>
+<text class="dg-node-text" x="572" y="212">一对多广播，按 rune 截断</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="292" width="260" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="296" width="43.8462" height="16" rx="8"/><text x="53.9231" y="307.5">worker</text></g>
+<text class="dg-node-text" x="32" y="334">AgentLoop #1：先拉增量再</text>
+<text class="dg-node-text" x="32" y="352">跑一步</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="310" y="292" width="260" height="78" rx="6"/>
+<g class="nbadge"><rect x="322" y="296" width="43.8462" height="16" rx="8"/><text x="343.923" y="307.5">worker</text></g>
+<text class="dg-node-text" x="322" y="334">AgentLoop #2：看不到别人</text>
+<text class="dg-node-text" x="322" y="352">上下文</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="600" y="292" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="612" y="296" width="43.8462" height="16" rx="8"/><text x="633.923" y="307.5">worker</text></g>
+<text class="dg-node-text" x="612" y="334">AgentLoop #N：idle 后</text>
+<text class="dg-node-text" x="612" y="352">等 new-task</text>
+</g>
+</svg></figure>
+
+<p>图 1 的重点是「谁看得见什么」：父 workflow 内存里的状态表是唯一带全局视图的地方，Lead 每次决策拿到的就是它的快照；子 workflow 互不可见，能交换的只有 Redis 的信箱、工作区与磁盘文件。<code>revise_plan</code> 必须先于 <code>spawn_agent</code>，就是因为任务号要先落进 <code>TaskList</code>，子 agent 才引得到它。</p>
+
+<figure class="dg-fig" id="ch15-fig2">
+<figcaption>图 2 一轮之内的状态流转：idle 上报 → 合并排空 → 闸门 → 派活或收尾</figcaption>
+<svg class="dg" viewBox="0 0 900 432" role="img" aria-label="图 2 一轮之内的状态流转：idle 上报 → 合并排空 → 闸门 → 派活或收尾" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch15-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="120"/><text x="10" y="14.0">① 子 workflow 收工：报的是 idle，不是 done</text></g>
+<g class="dg-lane"><rect x="0" y="130" width="900" height="140"/><text x="10" y="144.0">② 父 workflow 同一轮：先排空缓冲，再过闸门，最后才可能问模型</text></g>
+<g class="dg-lane"><rect x="0" y="280" width="900" height="140"/><text x="10" y="294.0">③ 出口只有收尾与合成；都不成立就回到 select 阻塞等待</text></g>
+<path class="dg-edge" d="M300,63 L330,63" marker-end="url(#arw-ch15-fig2)"/>
+<path class="dg-edge" d="M580,63 L610,63" marker-end="url(#arw-ch15-fig2)"/>
+<text class="dg-edge-label" x="595" y="57" text-anchor="middle">同一批</text>
+<path class="dg-edge" d="M610,63 L440,63 L440,197 L270,197" marker-end="url(#arw-ch15-fig2)"/>
+<text class="dg-edge-label" x="440" y="124" text-anchor="middle">先排空</text>
+<path class="dg-edge" d="M270,197 L300,197" marker-end="url(#arw-ch15-fig2)"/>
+<text class="dg-edge-label" x="285" y="191" text-anchor="middle">未超限</text>
+<path class="dg-edge" d="M570,197 L585,197 L585,206 L600,206" marker-end="url(#arw-ch15-fig2)"/>
+<text class="dg-edge-label" x="585" y="195.5" text-anchor="middle">未成立</text>
+<path class="dg-edge dashed" d="M145,236 L145,272 L160,272 L160,308" marker-end="url(#arw-ch15-fig2)"/>
+<text class="dg-edge-label" x="152.5" y="266" text-anchor="middle">超限 → 跳出</text>
+<path class="dg-edge dashed" d="M300,347 L330,347" marker-end="url(#arw-ch15-fig2)"/>
+<text class="dg-edge-label" x="315" y="341" text-anchor="middle">不过门</text>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="24" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="28" width="43.8462" height="16" rx="8"/><text x="53.9231" y="39.5">worker</text></g>
+<text class="dg-node-text" x="32" y="66">agent-idle 信号</text>
+<text class="dg-node-text" x="32" y="84">摘要 + 文件 + 团队知识</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="330" y="24" width="250" height="78" rx="6"/>
+<g class="nbadge"><rect x="342" y="28" width="32" height="16" rx="8"/><text x="358" y="39.5">改写</text></g>
+<text class="dg-node-text" x="342" y="66">done 一律改写成 idle</text>
+<text class="dg-node-text" x="342" y="84">退出权收回 Lead</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="610" y="24" width="270" height="78" rx="6"/>
+<g class="nbadge"><rect x="622" y="28" width="32" height="16" rx="8"/><text x="638" y="39.5">合并</text></g>
+<text class="dg-node-text" x="622" y="66">ReceiveAsync 排空</text>
+<text class="dg-node-text" x="622" y="84">peer 与其他 idle 并成一条</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="158" width="250" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="162" width="22.6154" height="16" rx="8"/><text x="43.3077" y="173.5">Go</text></g>
+<text class="dg-node-text" x="32" y="200">预算闸门</text>
+<text class="dg-node-text" x="32" y="218">调用数 / token / 墙钟</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="300" y="158" width="270" height="78" rx="6"/>
+<g class="nbadge"><rect x="312" y="162" width="22.6154" height="16" rx="8"/><text x="323.308" y="173.5">Go</text></g>
+<text class="dg-node-text" x="312" y="200">终态三条件：全 idle</text>
+<text class="dg-node-text" x="312" y="218">无 running、无待办</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="600" y="158" width="280" height="96" rx="6"/>
+<g class="nbadge"><rect x="612" y="162" width="27.9231" height="16" rx="8"/><text x="625.962" y="173.5">LLM</text></g>
+<text class="dg-node-text" x="612" y="200">LeadDecision 一轮</text>
+<text class="dg-node-text" x="612" y="218">spawn / assign /</text>
+<text class="dg-node-text" x="612" y="236">broadcast</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="308" width="280" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="312" width="32" height="16" rx="8"/><text x="48" y="323.5">收尾</text></g>
+<text class="dg-node-text" x="32" y="350">摘要 → 最多 5 轮决策</text>
+<text class="dg-node-text" x="32" y="368">reply ≥50 字才放行</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="330" y="308" width="260" height="78" rx="6"/>
+<g class="nbadge"><rect x="342" y="312" width="32" height="16" rx="8"/><text x="358" y="323.5">兜底</text></g>
+<text class="dg-node-text" x="342" y="350">SynthesizeResultsLLM</text>
+<text class="dg-node-text" x="342" y="368">medium 档，只拿结果</text>
+</g>
+</svg></figure>
+
+<p>图 2 把一轮拆成三段：Agent 报 idle 不报 done；父 workflow 先排空同一秒到达的信号、再过预算与终态两道闸门，都没命中才花一次模型调用。出口只有收尾与合成，都不成立就回到 <code>select</code> 阻塞，无事件不烧 token。human-input 与两分钟定时器走同一条合并路径。</p>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="steps">
+<div class="step">
+  <h3>Step 1 · 初始化：六个数字决定后面所有闸门</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:1947">在 Zed 打开 · swarm_workflow.go:1947（cfg）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:1947</span>
+  <ul>
+    <li>盯紧：agent 上限、单 agent 轮数、总调用、总 token、墙钟、子 workflow 超时这六项只读一次，读不到就地兜底；随后抄进局部变量，主循环所有闸门比的都是这份副本。</li>
+    <li>盯紧：同一段按用途把 Activity 上下文拆成六个超时（5 秒到 10 分钟）——发一条流式事件不该等模型，跑一次决策才配拿 150 秒；文件那档留 30 秒，因为磁盘工作区比 Redis 慢一个量级。</li>
+    <li>盯紧：兜底只覆盖这六项，工作区注入条数与截断长度由 AgentLoop 自己再兜一次，所以配置读失败不会让工作区被注入成空。</li>
+  </ul>
+  <p class="flow">跨层字段：WorkflowConfig{SwarmMaxAgents…} → maxLLMCalls / maxTokens / maxWallClockSeconds</p>
+  <p class="skip">本文件可略过：<code>GetVersion</code> 分支里为旧任务保留的那几条路径（<code>swarm_p2p_v1</code>、<code>swarm_cache_aware_budget_v1</code> 等），只看新版本分支就够。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · 规划：一个动作数组定下这一轮的形状</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:2164">在 Zed 打开 · swarm_workflow.go:2164（LeadDecision）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:2164</span>
+  <ul>
+    <li>盯紧：动作是分流执行而不是按数组顺序执行——<code>revise_plan</code> 先写 TaskList，<code>spawn_agent</code> 才引得到任务号；先后由代码保证不靠提示词，顺序反了，就是拿一个还不存在的任务号去标进行中。</li>
+    <li>盯紧：这里还套着一层最多五轮的内循环：Lead 可以先要 <code>file_read</code> / <code>tool_call</code>，Go 执行完塞回 <code>FileContents</code> 再问一次，直到它不再要输入输出动作。</li>
+    <li>盯紧：规划没起出任何 agent 直接返回失败，不退化成单 agent 硬跑——下游闸门全按 agent 计数，退化会让计数与终态判定同时失效。</li>
+  </ul>
+  <p class="flow">跨层字段：LeadDecisionInput{Event, TaskList:空, Budget} → POST /lead/decide → Actions[]</p>
+  <p class="skip">本文件可略过：<code>interim_reply</code> 的流式上报（只在首轮发）与该轮工具循环体。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · 起人：四件事必须在同一处做完</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:2389">在 Zed 打开 · swarm_workflow.go:2389（spawnAgent）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:2389</span>
+  <ul>
+    <li>盯紧：查容量、取名字、追加名单、起子 workflow 挤在一个闭包里；<code>spawnCount</code> 既是名字序号也是容量计数，到上限就返回空，调用方据此决定要不要把应完成数加一——拆开写，计数和实例数必然对不上。</li>
+    <li>盯紧：名字 = 哈希(workflow 标识) + 序号，再对写死的站名池取模，所以重放时第几个 agent 还叫同一个名字；换成随机数或遍历 map，恢复后信号就发到不存在的 ID 上了。</li>
+    <li>盯紧：roster 是 spawn 那一刻的快照，后起的 agent 不会出现在先起者的提示里，横向协作只能靠工作区与信箱补足。</li>
+  </ul>
+  <p class="flow">跨层字段：spawnCount + workflowID → GetAgentName → roster[] → AgentLoop 子 workflow</p>
+  <p class="skip">本文件可略过：上下文浅拷贝里四个 model / provider 覆盖键。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · 干活：Agent 只能说「我停了」，不能说「我做完了」</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:956">在 Zed 打开 · swarm_workflow.go:956（TeamRoster）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:956</span>
+  <ul>
+    <li>盯紧：<code>done</code> 在这一层被改写成 <code>idle</code>，退出权收回 Lead：agent 只能停下来等派新活或等关停；闲置十分钟没人派活才自行退出，那是唯一不经 Lead 的退出路径。</li>
+    <li>盯紧：idle 前的两次拉取都带游标——信箱与工作区各记一个 <code>lastSeq</code>，信箱只取最近 200 条、工作区每个话题只取最近 5 条，再按 seq 丢掉读过的，所以 agent 越多、发得越多，单轮新增上下文仍是那几条。</li>
+    <li>盯紧：idle 载荷里的 summary / files / teamKnowledge 是 Lead 验收时看到的主要材料；模型把工具入参当文本吐出来的裸 JSON 会被清空并记警告，否则污染决策上下文。</li>
+  </ul>
+  <p class="flow">跨层字段：lastMailboxSeq / lastWorkspaceSeq → 信箱与工作区增量 → 下一轮前移游标</p>
+  <p class="skip">本文件可略过：工具执行整块（搜索、抓取、退避、缓存命中）与历史截断——单 agent 的执行细节，与共享状态无关。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · 轮次推进：四路事件，空闲信号改三处状态</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:2686">在 Zed 打开 · swarm_workflow.go:2686（completedCount）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:2686</span>
+  <ul>
+    <li>盯紧：四路多路复用——空闲、完成、两分钟定时器、人类输入，谁先到处理谁；循环条件是已完成数小于应完成数，而应完成数会因新起 agent 而涨，这就是中途加人能成立的原因。</li>
+    <li>盯紧：每次选中后先 <code>ReceiveAsync</code> 排空缓冲信号，再做预算与终态判定，最后才可能调 Lead——三个 agent 同秒收工只花一次决策。状态表、结果表、决策历史全在内存，重启靠事件历史重放重建。</li>
+    <li>盯紧：一条 idle 要写三处——内存状态表、Redis 任务板的完成标记、团队知识合并；漏掉任务板那步，下游依赖检查会永久停在待办，而界面上所有 agent 都显示已完成。</li>
+  </ul>
+  <p class="flow">跨层字段：AgentIdleSignal{Summary, Files, TeamKnowledge} → agentStates[] + TaskList 完成标记 → 合并事件</p>
+  <p class="skip">本文件可略过：checkpoint 分支里组装事件的字段拷贝、裸 JSON 判定的正则、每次 emit 的流式上报。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · 消息路由：投递与唤醒是两件事</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:2955">在 Zed 打开 · swarm_workflow.go:2955（agentStates）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:2955</span>
+  <ul>
+    <li>盯紧：整条转发路径不调模型——消息落 Redis 信箱是 activity，唤醒是 Go 直接发 Temporal 信号，且只叫真正空闲的接收方；在跑的 agent 下一轮开头自己会轮询到。</li>
+    <li>盯紧：发送方不知道对端子 workflow 的标识，路由表在父 workflow 手里；这条分工是 agent 不需要全局拓扑的原因，也是它不能自己 @ 别人的原因。</li>
+    <li>盯紧：信箱单条上限 1MB、48 小时过期，超限是写失败返回错误而不是静默截断；但发信方拿到这个错误并不重试，所以大内容要先落文件、消息里只发路径。</li>
+  </ul>
+  <p class="flow">跨层字段：SendAgentMessage(Redis list) → agent-message-sent 信号 → 父 workflow 转发</p>
+  <p class="skip">本文件可略过：五种消息类型的常量与任务板状态机——类型实际只发 info。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · 闸门与收敛：预算能算，终态也由 Go 判</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:3088">在 Zed 打开 · swarm_workflow.go:3088（budgetTotalLLMCalls）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:3088</span>
+  <ul>
+    <li>盯紧：调用数只按「一次单步决策」累加，工具 token 由 agent 侧记账，这里再算就双倍；token 要把缓存读写折进去——缓存命中时账面数字远低于真实成本，不折算这道门就是摆设。超限是跳出不是取消——在跑的交给收尾关停并尽量取回结果。</li>
+    <li>盯紧：终态三条件缺一不可——全部空闲、没有在跑的、任务板上没有可执行的待办；待办只算依赖已满足的，被挡住的既不算活也不算完成。收工前先发关停信号，再用空闲快照补结果表。</li>
+    <li>盯紧：Lead 返回 <code>done</code> / <code>reply</code> 时先扫状态表，还有在跑的就整条丢弃并记日志——合成只读结果表，提前收工等于把在跑的活静默扔掉。</li>
+  </ul>
+  <p class="flow">跨层字段：budgetTotalLLMCalls / budgetTotalTokens / elapsed + agentStates + TaskList → 跳出或收工</p>
+  <p class="skip">本文件可略过：<code>recordLeadTokens</code> 按事件分类的几行，与人类消息的两轮宽限计数。</p>
+</div>
+
+<div class="step">
+  <h3>Step 8 · 收尾：五轮材料，一道字数门</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:4066">在 Zed 打开 · swarm_workflow.go:4066（buildClosingSummary）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:4066</span>
+  <ul>
+    <li>盯紧：摘要是重新组织的材料不是拼接：每个 agent 的编号、角色、成败与截断后的自述，加上文件清单；本轮写出的给全文，以往轮次只给路径与大小。</li>
+    <li>盯紧：文件清单扫磁盘不读 Redis，所以上一轮的产物也在这里出现，跨轮次协作靠文件系统承接；摘要不落库，重启后由结果表与磁盘重拼，截断长度是唯一丢失点。</li>
+    <li>盯紧：放行条件只有「去掉空白后不少于 50 个字符」，第二个入参（工作区文件列表）从头到尾没读过——过门就把它当最终答案直接返回，不过门才落到合成（这一条为什么是坑，见 ④）。</li>
+  </ul>
+  <p class="flow">跨层字段：ListWorkspaceFiles(磁盘) → buildClosingSummary → closing_checkpoint ×5 → reply 或 Synthesis</p>
+  <p class="skip">本文件可略过：三处 <code>EmitTaskUpdate</code> 流式上报——真正被 OpenAI 兼容流取走的只有 <code>AgentID=="final_output"</code> 那条，其余只影响前端。</p>
+</div>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH15][★核心]</code> 串主干，搜 <code>[CH15][!避坑]</code> 看六段做对的地方，搜 <code>[CH15][!防学歪]</code> 看那条验收坑，搜 <code>[CH15][跳过]</code> 确认哪些块能直接翻页，搜 <code>[CH15][→下一站]</code> 跟到下游的决策接口与合成函数。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">业界做多 agent 的最小闭环是四件事：一份所有 agent 都能写、但只交出增量的共享状态；一条把 Lead 的话广播出去而不叫醒任何人的通道；一组不靠模型自述的停止条件；一个任何一轮都能立刻止血的花费上限。下面这份是单进程版本，四件事各占一段，<code>main</code> 里带自检；Shannon 把每一件都换成了跨进程的介质，差异见后表。</p>
+
+<details class="code-box"><summary><span class="code-lang">Go</span><span class="code-title">最小可运行骨架 · 共享状态 / 广播 / 收敛 / 预算</span><span class="code-meta">约 100 行 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span></div><pre><code class="lang-go"><span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;sync&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Entry</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">Seq</span>    <span class="tok-type">int64</span>
+	<span class="tok-type">Author</span> <span class="tok-type">string</span>
+	<span class="tok-type">Body</span>   <span class="tok-type">string</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Workspace 是唯一的共享状态：写入分配全局序号，读取按话题且只取游标之后的条目。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Workspace</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">mu</span>     <span class="tok-var">sync</span><span class="tok-op">.</span><span class="tok-type">Mutex</span> <span class="tok-com">// 单锁足够；协作规模到几十个 agent 再按话题分片</span>
+	<span class="tok-var">seq</span>    <span class="tok-type">int64</span>
+	<span class="tok-var">topics</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">][]</span><span class="tok-type">Entry</span>
+	<span class="tok-var">cursor</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int64</span> <span class="tok-com">// agent -&gt; 已读到的序号，随 agent 重启一起恢复</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">w</span> <span class="tok-op">*</span><span class="tok-type">Workspace</span><span class="tok-op">)</span> <span class="tok-fn">Append</span><span class="tok-op">(</span><span class="tok-var">topic</span><span class="tok-op">,</span> <span class="tok-var">author</span><span class="tok-op">,</span> <span class="tok-var">body</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-type">int64</span> <span class="tok-op">{</span>
+	<span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-var">seq</span><span class="tok-op">++</span>
+	<span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-var">topics</span><span class="tok-op">[</span><span class="tok-var">topic</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-var">topics</span><span class="tok-op">[</span><span class="tok-var">topic</span><span class="tok-op">],</span> <span class="tok-type">Entry</span><span class="tok-op">{</span><span class="tok-type">Seq</span><span class="tok-op">:</span> <span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-var">seq</span><span class="tok-op">,</span> <span class="tok-type">Author</span><span class="tok-op">:</span> <span class="tok-var">author</span><span class="tok-op">,</span> <span class="tok-type">Body</span><span class="tok-op">:</span> <span class="tok-var">body</span><span class="tok-op">})</span>
+	<span class="tok-kw">return</span> <span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-var">seq</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Since 只交出没见过的条目并推进游标：全量重读会让上下文随协作规模平方增长。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">w</span> <span class="tok-op">*</span><span class="tok-type">Workspace</span><span class="tok-op">)</span> <span class="tok-fn">Since</span><span class="tok-op">(</span><span class="tok-var">agent</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">topics</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">[]</span><span class="tok-type">Entry</span> <span class="tok-op">{</span>
+	<span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-kw">var</span> <span class="tok-var">out</span> <span class="tok-op">[]</span><span class="tok-type">Entry</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">t</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">topics</span> <span class="tok-op">{</span>
+		<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">e</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-var">topics</span><span class="tok-op">[</span><span class="tok-var">t</span><span class="tok-op">]</span> <span class="tok-op">{</span>
+			<span class="tok-kw">if</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-type">Seq</span> <span class="tok-op">&gt;</span> <span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-var">cursor</span><span class="tok-op">[</span><span class="tok-var">agent</span><span class="tok-op">]</span> <span class="tok-op">{</span>
+				<span class="tok-var">out</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-var">e</span><span class="tok-op">)</span>
+			<span class="tok-op">}</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">n</span> <span class="tok-op">:=</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">out</span><span class="tok-op">);</span> <span class="tok-var">n</span> <span class="tok-op">&gt;</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+		<span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-var">cursor</span><span class="tok-op">[</span><span class="tok-var">agent</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">out</span><span class="tok-op">[</span><span class="tok-var">n</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">].</span><span class="tok-type">Seq</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">out</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Broadcast 写进 round 话题就够：收件方下一轮自己来取，不发信号、不唤醒任何 agent。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">w</span> <span class="tok-op">*</span><span class="tok-type">Workspace</span><span class="tok-op">)</span> <span class="tok-fn">Broadcast</span><span class="tok-op">(</span><span class="tok-var">author</span><span class="tok-op">,</span> <span class="tok-var">body</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-type">int64</span> <span class="tok-op">{</span>
+	<span class="tok-kw">return</span> <span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-fn">Append</span><span class="tok-op">(</span><span class="tok-str">&quot;round&quot;</span><span class="tok-op">,</span> <span class="tok-var">author</span><span class="tok-op">,</span> <span class="tok-var">body</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Budget</span> <span class="tok-kw">struct</span><span class="tok-op">{</span> <span class="tok-type">Calls</span><span class="tok-op">,</span> <span class="tok-type">MaxCalls</span><span class="tok-op">,</span> <span class="tok-type">Tokens</span><span class="tok-op">,</span> <span class="tok-type">MaxTokens</span> <span class="tok-type">int</span> <span class="tok-op">}</span>
+
+<span class="tok-com">// Spend 是所有花费的唯一入口：任一维越界就报错，由主循环转收尾而不是等 agent 收工。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">b</span> <span class="tok-op">*</span><span class="tok-type">Budget</span><span class="tok-op">)</span> <span class="tok-fn">Spend</span><span class="tok-op">(</span><span class="tok-var">tokens</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+	<span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-type">Calls</span><span class="tok-op">++</span>
+	<span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-type">Tokens</span> <span class="tok-op">+=</span> <span class="tok-var">tokens</span>
+	<span class="tok-kw">if</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-type">Calls</span> <span class="tok-op">&gt;</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-type">MaxCalls</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;调用数超限：%d &gt; %d&quot;</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-type">Calls</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-type">MaxCalls</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-type">Tokens</span> <span class="tok-op">&gt;</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-type">MaxTokens</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;token 超限：%d &gt; %d&quot;</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-type">Tokens</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-type">MaxTokens</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Converged 三层信号，命中任意一层就停这一轮，把控制权交回 Lead。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">Converged</span><span class="tok-op">(</span><span class="tok-var">round</span><span class="tok-op">,</span> <span class="tok-var">maxRounds</span><span class="tok-op">,</span> <span class="tok-var">noToolRounds</span><span class="tok-op">,</span> <span class="tok-var">permErrs</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">bool</span><span class="tok-op">,</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">switch</span> <span class="tok-op">{</span>
+	<span class="tok-kw">case</span> <span class="tok-var">round</span> <span class="tok-op">&gt;=</span> <span class="tok-var">maxRounds</span><span class="tok-op">:</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">true</span><span class="tok-op">,</span> <span class="tok-str">&quot;达到轮数上限&quot;</span>
+	<span class="tok-kw">case</span> <span class="tok-var">noToolRounds</span> <span class="tok-op">&gt;=</span> <span class="tok-num">3</span><span class="tok-op">:</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">true</span><span class="tok-op">,</span> <span class="tok-str">&quot;连续三轮没有工具调用&quot;</span>
+	<span class="tok-kw">case</span> <span class="tok-var">permErrs</span> <span class="tok-op">&gt;=</span> <span class="tok-num">3</span><span class="tok-op">:</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">true</span><span class="tok-op">,</span> <span class="tok-str">&quot;连续三次永久工具错误&quot;</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">false</span><span class="tok-op">,</span> <span class="tok-str">&quot;&quot;</span>
+<span class="tok-op">}</span>
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">ws</span> <span class="tok-op">:=</span> <span class="tok-op">&amp;</span><span class="tok-type">Workspace</span><span class="tok-op">{</span><span class="tok-var">topics</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">][]</span><span class="tok-type">Entry</span><span class="tok-op">{},</span> <span class="tok-var">cursor</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int64</span><span class="tok-op">{}}</span>
+	<span class="tok-var">ws</span><span class="tok-op">.</span><span class="tok-fn">Append</span><span class="tok-op">(</span><span class="tok-str">&quot;findings&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;agent-1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;确认 p2p.go 用 Redis list 存信箱&quot;</span><span class="tok-op">)</span>
+	<span class="tok-var">ws</span><span class="tok-op">.</span><span class="tok-fn">Broadcast</span><span class="tok-op">(</span><span class="tok-str">&quot;lead&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;本轮统一按 findings 口径写结论&quot;</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">n</span> <span class="tok-op">:=</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">ws</span><span class="tok-op">.</span><span class="tok-fn">Since</span><span class="tok-op">(</span><span class="tok-str">&quot;agent-2&quot;</span><span class="tok-op">,</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-str">&quot;findings&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;round&quot;</span><span class="tok-op">}));</span> <span class="tok-var">n</span> <span class="tok-op">!=</span> <span class="tok-num">2</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;首轮应读到两条，实得 %d&quot;</span><span class="tok-op">,</span> <span class="tok-var">n</span><span class="tok-op">))</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">n</span> <span class="tok-op">:=</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">ws</span><span class="tok-op">.</span><span class="tok-fn">Since</span><span class="tok-op">(</span><span class="tok-str">&quot;agent-2&quot;</span><span class="tok-op">,</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-str">&quot;findings&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;round&quot;</span><span class="tok-op">}));</span> <span class="tok-var">n</span> <span class="tok-op">!=</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;第二轮不应重复注入，实得 %d&quot;</span><span class="tok-op">,</span> <span class="tok-var">n</span><span class="tok-op">))</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">b</span> <span class="tok-op">:=</span> <span class="tok-op">&amp;</span><span class="tok-type">Budget</span><span class="tok-op">{</span><span class="tok-type">MaxCalls</span><span class="tok-op">:</span> <span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-type">MaxTokens</span><span class="tok-op">:</span> <span class="tok-num">1000</span><span class="tok-op">}</span>
+	<span class="tok-var">_</span> <span class="tok-op">=</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-fn">Spend</span><span class="tok-op">(</span><span class="tok-num">400</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-fn">Spend</span><span class="tok-op">(</span><span class="tok-num">700</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;token 越界应报错&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">ok</span><span class="tok-op">,</span> <span class="tok-var">why</span> <span class="tok-op">:=</span> <span class="tok-fn">Converged</span><span class="tok-op">(</span><span class="tok-num">9</span><span class="tok-op">,</span> <span class="tok-num">20</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">);</span> <span class="tok-op">!</span><span class="tok-var">ok</span> <span class="tok-op">||</span> <span class="tok-var">why</span> <span class="tok-op">==</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;连续三轮没有工具调用应判定收敛&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">ok</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-fn">Converged</span><span class="tok-op">(</span><span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">20</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">);</span> <span class="tok-var">ok</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;正常轮次不应收敛&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-str">&quot;增量读取不重复、广播不唤醒、预算越界报错、三层收敛可判定&quot;</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+</code></pre></div></div></details>
+
+<p><code>Append</code> 先拿锁再自增全局序号，条目带着序号与作者进对应话题的列表——序号跨话题，读者只记一个数就知道自己落后多少。<code>Since</code> 用这个数做过滤，只交出游标之后的条目，并在返回前把游标推到本批最后一条；游标挂在 agent 名下而不是挂在条目上，因为「读到哪」是读者的状态，写的人不该知道谁读了多少。<code>Broadcast</code> 只有一行：把话写进 <code>round</code> 话题，所有 agent 下一轮照常拉取就收到了——这是广播该有的形状，写入方不遍历收件人，也不产生任何信号。<code>Spend</code> 是唯一会改动预算的地方，两个维度各自比较、谁越界谁报错，主循环拿到错误就去收尾，而不是继续等 agent 汇报。<code>Converged</code> 把三层信号收成一个纯函数：轮数、连续无工具调用、连续永久错误，任一条成立就返回原因，调用方不必关心这几个数从哪来。<code>main</code> 里四条断言分别验：首轮读到两条、次轮读到零条、预算越界报错、三层信号能区分真收敛与正常轮次；广播那一步只是往同一份状态里写了一条 <code>round</code>。</p>
+
+<p>这份骨架的边界也很清楚：状态在进程内存里，重启即丢；广播与指名消息共用一份状态，没有收件人隔离；没有 Lead，下一步做什么由调用方决定；停止条件是三个入参，并没有和真实循环绑在一起。这四条正是 Shannon 多出来的部分，也是下表每一行的来源。</p>
+
+<details class="code-box"><summary><span class="code-lang">JSON</span><span class="code-title">一条 agent → agent 消息在信箱里的形状</span><span class="code-meta">真实字段 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">JSON</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span></div><pre><code class="lang-json"><span class="tok-op">{</span>
+  <span class="tok-var">&quot;seq&quot;</span><span class="tok-op">:</span> <span class="tok-num">42</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;from&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;agent-2&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;to&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;agent-1&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;type&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;info&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;payload&quot;</span><span class="tok-op">:</span> <span class="tok-op">{</span>
+    <span class="tok-var">&quot;summary&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;工作区键按话题分列表，写入时另起一个全局递增序号&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">&quot;files&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-str">&quot;notes/redis-keys.md&quot;</span><span class="tok-op">],</span>
+    <span class="tok-var">&quot;needs&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;确认 ws:seq 是按 workflow 还是按会话自增&quot;</span>
+  <span class="tok-op">},</span>
+  <span class="tok-var">&quot;ts&quot;</span><span class="tok-op">:</span> <span class="tok-num">1764486611482000000</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+
+<p><code>seq</code> 由 Redis 的 <code>INCR</code> 分配，<code>ts</code> 由 <code>workflow.Now()</code> 传进来——两样都不在 activity 里现取，重放时顺序与时间才不会漂。<code>payload</code> 是自由结构的 map，所以「发现」「待确认的问题」「文件路径」都能塞进去；类型字段只有 <code>request</code> / <code>offer</code> / <code>accept</code> / <code>delegation</code> / <code>info</code> 五个，生产代码里 Lead 与 worker 实际发的全是 <code>info</code>，其余四个只存在于常量表。收件人下一次拉取时先按列表长度截两百条，再按自己的已读序号丢掉旧的，剩下的才进提示。</p>
+
+<div class="tw"><table>
+<thead><tr><th>能力</th><th>最小骨架的做法</th><th>Shannon 补齐了什么</th></tr></thead>
+<tbody>
+<tr><td>共享状态放哪</td><td><code>map</code> 加一把锁，进程退出即丢</td><td>任务板、P2P 信箱、共享工作区三套 Redis 键，加上磁盘工作区；workflow 重启靠 Temporal 重放重建内存里的状态</td></tr>
+<tr><td>广播与指名</td><td>共用一份状态，写 <code>round</code> 话题即广播</td><td>拆成两套介质：话题工作区给所有 agent，每个 agent 一个独立信箱给指名消息，避免私人请求进所有人的上下文</td></tr>
+<tr><td>消息体积</td><td>不设上限</td><td>写前序列化量长度，超 1MB 直接拒绝，并过一遍团队动作策略留审计；工作区写入同一套做法</td></tr>
+<tr><td>增量读取</td><td>游标存在 <code>Workspace</code> 里，随对象存活</td><td>游标放在 agent 循环里（<code>lastMailboxSeq</code> / <code>lastWorkspaceSeq</code>），信箱侧再截最近两百条、工作区侧每话题 5 条，都先 <code>LLen</code> 再 <code>LRange</code></td></tr>
+<tr><td>收敛判定</td><td>三层信号收在一个纯函数里，判定与循环分离</td><td>三条路在循环不同位置触发且都返回部分结果；另有终态三条件（全 idle、无 running、无待办）由 Go 自己收工</td></tr>
+<tr><td>成本上限</td><td>调用数与 token 两个计数，越界即返回错误</td><td>三项（调用数、token、墙钟）任一超限就跳合成；另有 spawn 容量闸门、每 agent 重派活上限 2 次、总轮数封顶 80</td></tr>
+<tr><td>谁决定结束</td><td>没有 Lead，由调用方决定</td><td>Go 算闸门、LLM 只决定下一步；Lead 的结束动作还要先过一遍 agent 状态检查</td></tr>
+<tr><td>确定性从哪来</td><td>骨架里不需要，名字与时间都不存在</td><td>时间戳由 <code>workflow.Now</code> 传入，名字由 <code>fnv(workflowID)</code> 加序号取模固定池，重放后键与顺序不变</td></tr>
+</tbody></table></div>
+
+<h2>④ 核心工程避坑亮点与防学歪提醒</h2>
+<p class="mod-lede">这五个做法都不是功能，是「让系统在没人盯着的时候依然正确」的约束。每一个都能单独抄走，抄之前要知道它在替谁挡什么。</p>
+
+<div class="trap">
+<h3>Agent 只能说「我停下来等」，不能说「我做完了」</h3>
+<p>平时写多 agent，最省事的是子 agent 返回完成就退出，父级拿到的只是一段自述——一个只查了两页的 agent 和一个查了二十页的 agent，在下游看起来一模一样，Lead 再没有机会验收。这段在 <code>AgentLoop</code> 里把 <code>done</code> 改写成 <code>idle</code>：agent 停下来，把摘要、写过的文件、团队知识一起上报，然后阻塞在 new-task / shutdown / peer-message 三个信号上，空闲十分钟没人派活才自行退出。退出权收归 Lead，由它决定派新活还是关停。避开的是生命周期归属错位——agent 一旦能自裁，重试与追问就无处安放，团队规模一上来就会互相踩。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:956">在 Zed 打开 · swarm_workflow.go:956（TeamRoster）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:956</span>
+</div>
+
+<div class="trap">
+<h3>共享工作区只交增量，而且窗口有上限</h3>
+<p>多 agent 最容易把共享区做成每轮全量重读：五个 agent 各发十条，每个 agent 每轮读五十条重复内容，token 会先于任务量爆炸。这段给每个 agent 两个游标，每轮开头只取游标之后的新条目；服务端那头再截一次窗口——每个话题只取最近 5 条、最多扫 20 个话题，再按调用方给的上限收口，先取列表长度再按范围读，不做全量扫描。避开的是上下文随协作规模平方增长。还有一个细节值得抄：游标不落 Redis，重启后从重放的循环状态里恢复同一个值，因此不会出现两个进程同时读同一信箱的竞态。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:719">在 Zed 打开 · swarm_workflow.go:719（WorkspaceListAllActivity）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:719</span>
+</div>
+
+<div class="trap">
+<h3>发消息只投递，不负责把人叫醒</h3>
+<p>顺手把「发信」和「叫醒对方」写在一起，是这类系统最典型的成本陷阱：每发一条消息就起一轮模型调用，花费随消息数线性上涨，而绝大多数消息只是同步一下进度。这段把发信做成纯写入——消息进收件人的信箱列表，再补两个流式事件（发送方视角、接收方视角），前端因此能画出一条带方向的线；收件方下一轮开头自己来取，取不到就继续干活。避开的是「协作越密越贵」的螺旋：消息量与模型调用量解耦之后，agent 之间可以高频对表而不产生额外花费。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:2955">在 Zed 打开 · swarm_workflow.go:2955（agentStates）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:2955</span>
+</div>
+
+<div class="trap">
+<h3>信箱写入之前先量体积</h3>
+<p>信箱是共享介质，最容易被单个 agent 一次灌爆——比如把整份抓取结果当消息体发出去，几十条就能把 Redis 内存顶穿。这段在写之前先把 payload 序列化量一次长度，超过 1MB 直接报错拒绝，同时过一遍团队动作策略留下审计痕迹；工作区写入用的是同一套做法。避开的是两类只在流量上来后才现身的线上事故：单条消息打爆内存，以及绕过策略的私聊通道——两者功能测试都测不出来。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/p2p.go:71">在 Zed 打开 · p2p.go:71（SendAgentMessage）</a>
+<span class="copy-path">go/orchestrator/internal/activities/p2p.go:71</span>
+</div>
+
+<div class="trap">
+<h3>「结束」这个动作要过一遍事实检查</h3>
+<p>模型经常一边在摘要里写「等待其他 agent 完成」，一边返回一个结束动作；照单全收的话，还在跑的那个 agent 的成果会在合成前被丢掉，而且没有任何报错。这段在收到 <code>done</code> / <code>reply</code> 时先扫一遍 <code>agentStates</code>，只要还有 <code>running</code> 就整条丢弃并记日志，让这一轮白跑。避开的是截断式丢数据：合成阶段只看得见 results 里的条目，提前收工等于把在跑的活直接扔掉，事后只能从答案莫名变短猜到出过问题。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:3841">在 Zed 打开 · swarm_workflow.go:3841（hasRunning）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:3841</span>
+</div>
+
+<h3>如果照抄会踩的架构坑</h3>
+
+<div class="trap">
+<h3>验收权和派活权一起交给了同一个模型</h3>
+<p>收尾放行只看一个条件：去掉空白后不少于五十个字符；第二个入参（工作区文件列表）收了，从头到尾没读过一次。这不是阈值调小了——改成五百字也还是同一个坑：判定的是「总结够不够长」，不是「活干没干完」，而写总结的和派活的又是同一个模型。照抄不会崩，只会系统性误判：agent 少做一半、文件只有三行，只要 Lead 愿意写一段像样的总结，任务就以成功状态返回，调用方拿到一份看起来完整的报告。正确做法是把验收拆出去，给验收方一个能判定的契约——文件必须含哪几段、引用能否解析、测试是否通过——长度只当兜底。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:4199">在 Zed 打开 · swarm_workflow.go:4199（isLeadReplyValid）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:4199</span>
+</div>
+
+<nav class="bottomnav">
+<a href="ch14.html">← 第 14 章</a>
+<a href="index.html">目录</a>
+<a href="ch16.html">第 16 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 15 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

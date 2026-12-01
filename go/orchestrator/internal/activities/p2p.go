@@ -1,3 +1,10 @@
+/*
+[CH15][导读] 多 agent 的共享状态全在这个文件里实现，三种介质各一套键：点对点信箱、按话题分的共享工作区、以及任务板。
+ 1. 角色：协作基础设施。workflow 侧只决定发什么、发给谁，存与取都在这里，因此它同时决定了重放确定性、过期清理与体积上限。
+ 2. 必看：发消息与写工作区的键布局与自增序号、读消息的两段式窗口、单条体积上限。
+ 3. 可跳过：任务板的状态迁移校验与认领（文件后半段），它是给 Lead 和 agent 共用的任务读写外壳，语义在前面已经讲完。
+ 4. 上下游：上游 AgentLoop 与 SwarmWorkflow 的 activity 调用 → 本文件 → 下游 Redis 列表与流式事件。
+*/
 package activities
 
 import (
@@ -42,6 +49,12 @@ type SendAgentMessageResult struct {
 
 // SendAgentMessage stores a message under deterministic Redis keys and publishes a streaming event
 // SendAgentMessage 把消息写入确定性的 Redis key 下，并发布 streaming event。
+/*
+[CH15][★核心] 发消息不是投递到对方的运行态，而是写进对方的信箱再补两个流式事件：一个按发送方视角、一个按接收方视角，前端因此能画出一条带方向的线。
+ 1. 键由 workflow 与收件人拼成，序号由 Redis 自增，时间戳由 workflow 传入而不是本地取——这三样一起决定了重放时消息的顺序与时间与首次完全一致。
+ 2. 四十八小时的过期时间是资源回收边界：swarm 结束后信箱不会被主动删，靠过期清理；多轮会话超过这个窗口就看不到旧消息，而代码不会提示。
+ 3. 写失败会把错误返回给调用方，但 agent 侧对这次调用的结果不做处理——发信失败在系统里的表现只是对方没收到，没有任何重试或补偿。
+*/
 func (a *Activities) SendAgentMessage(ctx context.Context, in SendAgentMessageInput) (SendAgentMessageResult, error) {
 	if in.WorkflowID == "" || in.To == "" || in.From == "" {
 		return SendAgentMessageResult{}, fmt.Errorf("invalid message args")
@@ -49,6 +62,12 @@ func (a *Activities) SendAgentMessage(ctx context.Context, in SendAgentMessageIn
 
 	// Validate payload size to prevent memory exhaustion
 	// 校验 payload 大小，防止内存耗尽。
+	/*
+		[CH15][!避坑] 信箱是共享介质，最容易被单个 agent 一次灌爆——比如把整份抓取结果当消息体发出去，几十条就能把 Redis 内存顶穿。
+		 1. 这里在写之前先量序列化后的长度，超过一兆直接报错拒绝，同时过一遍团队动作策略（发消息、写工作区各有一条），留下审计痕迹。
+		 2. 避开的是两类线上事故：单条消息打爆内存，以及绕过策略的私聊通道——两者都不会在功能测试里暴露，只会在流量上来后出现。
+		 3. 工作区写入用的是同一套做法，说明这不是顺手加的检查，而是这类共享介质的标准配置。
+	*/
 	const maxPayloadSize = 1 * 1024 * 1024 // 1MB limit 注：上限 1MB。
 	payloadSize := lenMust(in.Payload)
 	if payloadSize > maxPayloadSize {
@@ -118,6 +137,12 @@ type AgentMessage struct {
 
 // FetchAgentMessages returns messages for an agent after SinceSeq (best-effort)
 // FetchAgentMessages 返回某 agent 在 SinceSeq 之后的消息（best-effort）。
+/*
+[CH15][★核心] 读消息是两段式：先按列表长度截一个窗口（默认两百条），再按已读序号丢掉读过的，剩下的才交给模型。
+ 1. 两段式而不是全量扫描：信箱只增不减，全量读会随会话长度线性变慢，也会把历史对话整段带进上下文，token 白烧。
+ 2. 已读位置由 agent 自己在循环里维护，不落 Redis——重启后从重放的循环状态里恢复同一个值，因此没有多进程同时读同一信箱的竞态。
+ 3. 代价是窗口外的消息永久丢失：一次积压超过两百条时最早的会被截掉，序号会跳过它们，之后也不会再读到——系统不提示，只表现为某个 agent 好像没看见。
+*/
 func (a *Activities) FetchAgentMessages(ctx context.Context, in FetchAgentMessagesInput) ([]AgentMessage, error) {
 	if in.WorkflowID == "" || in.AgentID == "" {
 		return nil, fmt.Errorf("invalid args")
@@ -179,6 +204,12 @@ func (a *Activities) WorkspaceAppend(ctx context.Context, in WorkspaceAppendInpu
 	// Policy 校验。
 	_, _ = AuthorizeTeamAction(ctx, TeamActionInput{Action: "workspace_append", Metadata: map[string]any{"topic": in.Topic, "size": entrySize}})
 	rc := a.sessionManager.RedisWrapper().GetClient()
+	/*
+		[CH15][★核心] 共享工作区的写是每条一个全局序号、按话题分列表：话题决定谁在哪个议题下协作，全局序号决定跨话题的先后。
+		 1. 全局序号的价值在读侧：任何 agent 都用同一个游标拉上次之后所有话题的新条目，不必为每个话题各记一个位置，这也是增量读取能成立的前提。
+		 2. 写侧不校验话题是否存在——拼错话题不会报错，只会让这条数据没人读到；这是隐式共享的固有代价：没有订阅关系就没有投递确认。
+		 3. 数据只在 Redis 且四十八小时过期；要跨轮次保留的成果必须落磁盘工作区，两套存储互不备份。
+	*/
 	seqKey := fmt.Sprintf("wf:%s:ws:seq", in.WorkflowID)
 	seq := rc.Incr(ctx, seqKey).Val()
 	listKey := fmt.Sprintf("wf:%s:ws:%s", in.WorkflowID, in.Topic)
@@ -256,6 +287,11 @@ type WorkspaceListAllInput struct {
 
 // WorkspaceListAll returns recent entries from ALL workspace topics for a workflow.
 // WorkspaceListAll 返回某 workflow 全部 workspace topic 的近期 entry。
+/*
+[CH15][→下一站] agent 每轮开头看到的别人的发现就是从这里出去的：跨全部话题取最近条目，带上作者与序号，供上层按长度截断后注入提示。
+ 1. 它和信箱的分工是广播与点对点：这里不需要知道收件人，谁读到算谁的；信箱必须指定收件人，而收件人不在时消息只躺在 Redis 里。
+ 2. 下一站：go/orchestrator/internal/workflows/swarm_workflow.go :: AgentLoop 的共享数据拉取 | 跨边界字段变化：工作区条目列表 → 带作者与序号的片段，截断后注入提示的团队数据段。
+*/
 func (a *Activities) WorkspaceListAll(ctx context.Context, in WorkspaceListAllInput) ([]WorkspaceEntry, error) {
 	if in.WorkflowID == "" {
 		return nil, fmt.Errorf("invalid args: empty workflow_id")
@@ -565,6 +601,11 @@ func fetchAllTasks(ctx context.Context, rc *redis.Client, workflowID string) []S
 // ValidateStatusTransition 检查状态流转是否允许。
 // 允许的流转：pending->in_progress、in_progress->completed、pending->completed、
 // completed->in_progress（重新激活以继续）、in_progress->in_progress（重新指派）。
+/*
+[CH15][跳过] 此处到文件末尾是任务板的状态迁移校验、任务认领与描述更新，阅读时直接跳过——它们是给 Lead 与 agent 共用的任务读写外壳。
+ 1. 值得记的只有一条：状态迁移有白名单，非法迁移报错而不是静默写入，所以任务板上不会出现从完成退回待办这类脏状态。
+ 2. 结论：任务板的语义（谁在待办、谁被依赖挡住）在主干那一节已经讲完，这里只是它的读写实现。
+*/
 func ValidateStatusTransition(from, to string) error {
 	switch {
 	case from == "pending" && to == "in_progress":

@@ -1,3 +1,17 @@
+/*
+[CH03][导读] Go 在工具链里的真实职责：搬运名字、补默认值、把参数塞进 context——它不认识任何具体工具。
+ 1. 角色：ExecuteAgent Activity。决定这次任务允许哪些工具（allowedByRole），把白名单送进 agent-core，并在需要时走 forced-tool 旁路。
+ 2. 前置：读过 supervisor 的 ActivityOptions；知道 proto 里 AvailableTools 是字符串数组。
+ 3. 读完应能回答：Go 有没有工具 schema？它怎么校验参数？为什么没有建议工具时反而给了 python_executor？
+ 4. 去向：看 1022-1050 的默认工具策略，再跳到 1411 的 gRPC 请求字段，最后到 Rust 看白名单在哪落地。
+*/
+/*
+[CH07][导读] 这是整条链上唯一会静默改写用户上下文的地方：键会被丢、字符串会被截、类型会被过滤，而调用方拿不到任何错误。
+ 1. 角色：ExecuteAgent 在把 context 转成 proto 之前跑一遍清洗；它不校验业务语义，只保证「能序列化、不过长、不含危险类型」。
+ 2. 必看：validateContext（195）的键长与内部字段黑名单、sanitizeContextValue（255）的字符串截断与类型分派、递归里没有深度上限这件事。
+ 3. 可跳过：sanitizeToolCall 与 sanitizeToolParameters（327 起），它们清洗的是模型产出的工具调用，不是用户上下文。
+ 4. 上下游：上游是 patterns 传下来的 Context，下游是 structpb → Rust → Python 的 system 尾部追加段。
+*/
 package activities
 
 // TODO: Add unit tests for:
@@ -221,6 +235,13 @@ func validateContext(ctx map[string]any, logger *zap.Logger) map[string]any {
 			continue
 		}
 
+		/*
+			[CH07][★核心] 键长上限是 100 字节，超了就整条丢弃——不是截短键名保留值，是连值一起扔。
+			 1. 细节：判断用字节数，日志里却按字符截到 100 再打印；中文键 34 个字就到 100 字节，英文键能到 100 个字符，同一个限制对两种语言的实际宽度不同。
+			 2. 后果：用户自定义的长键（比如把一整段 JSON 当键名）会让整条上下文消失，只在日志留一行 Skipping context key exceeding length；请求照常成功，模型只是少了一个输入。
+			 3. 嵌套层还有一道：map 内部的键同样卡 100 字节，超了只跳过那一个键（277 行），父 map 保留，所以丢失是局部的、更难看出来的。
+			 4. 对照：OpenAI 的 metadata 限制是键 64 字符、值 512 字符，超了返回 400；这里选择了不打断请求，代价是调用方永远不知道丢了什么。
+		*/
 		if len(key) > 100 {
 			keyRunes := []rune(key)
 			truncatedKey := key
@@ -233,6 +254,13 @@ func validateContext(ctx map[string]any, logger *zap.Logger) map[string]any {
 
 		// Validate and sanitize values while preserving arbitrary keys
 		// 校验并清洗各 value，同时保留任意 key
+		/*
+			[CH07][!坑点] 这里用「返回空」同时表示两种事——值是 null、值不合法——于是两种都被删掉，调用方无法区分。
+			 1. 触发条件：用户传一个显式的 null，或者传了不支持的类型；两条路径都返回空，243 行的判断把键从结果里剔除。
+			 2. 静默后果：模型看到的 context 比用户发的少一个键，而删除只写 Debug 日志（生产通常不开）；排查「为什么模型没看到这个参数」时，网关、proto、Rust 三层都看不出问题。
+			 3. 语义问题：null 在 JSON 里是有意义的值（显式清空），在这里被解释成「不要这个键」；下游拿到的是「未设置」而不是「设为空」。
+			 4. 规避：把「丢弃」做成显式返回值并记进响应 metadata；或者保留 null，用 proto 的空值类型表达。
+		*/
 		if sanitizedValue := sanitizeContextValue(value, key, logger); sanitizedValue != nil {
 			validated[key] = sanitizedValue
 		} else {
@@ -255,6 +283,13 @@ func sanitizeContextValue(value any, key string, logger *zap.Logger) any {
 		// Limit string length to prevent DoS (UTF-8 safe)
 		// 限制字符串长度以防 DoS（UTF-8 安全）
 		runes := []rune(v)
+		/*
+			[CH07][★核心] 字符串值超过 10000 个字符就从尾部截断，system_prompt 也在这条规则里——技能正文、用户粘贴的长文档、上游塞的摘要，一视同仁。
+			 1. 计数单位：按字符不是按字节，所以中文一万字刚好在界内，英文一万字符也在界内；但一万个中文字大约是 15k token，对 8k 窗口的小档已经超了。
+			 2. 后果：截断处没有任何标记，模型看到的是一句戛然而止的话；日志只有一行 Truncating oversized string value，带原长度，不在响应里。
+			 3. 连锁：被截的如果是一段 JSON 或代码，下游解析会失败，而失败点离截断点很远，排查时很难联想到这一层。
+			 4. 业界做法：Anthropic 的上下文由调用方自己拼，服务端不裁剪；OpenAI 超长直接报 context_length_exceeded。这里的做法是「帮你裁，但不告诉你」。
+		*/
 		if len(runes) > 10000 {
 			logger.Warn("Truncating oversized string value", zap.String("key", key), zap.Int("original_length", len(runes)))
 			return string(runes[:10000])
@@ -283,6 +318,13 @@ func sanitizeContextValue(value any, key string, logger *zap.Logger) any {
 		// Security: Filter out unsafe types that could cause panics or security issues
 		// 安全：过滤掉可能引发 panic 或安全问题的类型
 		switch reflected.Kind() {
+		/*
+			[CH07][!坑点] 类型过滤只挡通道、函数、裸指针三种，其它未知类型一律丢弃，而递归没有深度上限。
+			 1. 触发条件：context 里出现时间对象、UUID、自定义结构体、字节切片——它们既不是基础类型也不是 map 或 slice，走到默认分支被判成结构体后返回空，键被删。
+			 2. 静默后果：网关侧完全看不出来（JSON 解码只会产出 map、slice、字符串、数字、布尔、空值），但只要有一层 Go 代码往 context 里塞了结构体，它就会在这一步消失，只留一行 Warn。
+			 3. 另一个缺口：递归对嵌套 map 与 slice 没有深度参数，全文件也搜不到 depth；一个十万层嵌套的 JSON 能把这层递归打爆栈，而 40 MB 的体积限制拦不住这种形状。
+			 4. 规避：入口先做深度与节点数限制（比如 32 层、十万节点），未知类型显式报错而不是静默删键；或者只允许 JSON 原生类型并在网关侧校验。
+		*/
 		case reflect.Chan, reflect.Func, reflect.UnsafePointer:
 			logger.Warn("Filtering unsafe type from context (security)",
 				zap.String("key", key),
@@ -777,6 +819,13 @@ func roleFromContext(ctx map[string]any) string {
 // This is used by both ExecuteAgent and ExecuteSimpleTask activities to avoid
 // activities calling other activities directly
 // 两条 activity（ExecuteAgent 与 ExecuteSimpleTask）共用的 gRPC 执行逻辑，避免 activity 之间直接互调。
+/*
+[CH01][导读] Go 侧最后一个还懂业务语义的地方，再往外就只剩裸 gRPC 与字符串列表。
+ 1. 角色：把 AgentExecutionInput 变成 ExecuteTaskRequest——推导工具白名单、过策略引擎、填 proto、再把响应翻译回 AgentExecutionResult。
+ 2. 必看：策略门（deny 的返回形态）、allowedByRole 的三条分支、AgentConfig 组装、streaming/unary 双通道。
+ 3. 可跳过：personas 死代码、prompt_params 兼容镜像、humanizeToolCall 与截断辅助函数。
+ 4. 上下游：上游是 patterns/react.go 的 REASON/ACT；下游是 rust agent-core 的 gRPC 服务。
+*/
 func executeAgentCore(ctx context.Context, input AgentExecutionInput, logger *zap.Logger) (AgentExecutionResult, error) {
 	// Ensure we have a valid logger
 	// 确保 logger 可用
@@ -801,6 +850,9 @@ func executeAgentCore(ctx context.Context, input AgentExecutionInput, logger *za
 			Tools        []string
 		}
 		var persona *Persona
+		/*
+			[CH01][跳过] 此处到该 if 块结束为未实现的 personas 分支：err 恒不为 nil，代码永远走不到，纯死代码，直接跳过。
+		*/
 		err := fmt.Errorf("personas package not yet implemented")
 		if err != nil {
 			logger.Warn("Failed to load persona, using defaults",
@@ -897,6 +949,12 @@ func executeAgentCore(ctx context.Context, input AgentExecutionInput, logger *za
 			}, fmt.Errorf("policy evaluation failed: %w", err)
 		}
 
+		/*
+			[CH01][★核心] 策略拒绝时返回 Success=false 但 error=nil——这是刻意的语义选择，不是遗漏。
+			 1. 动机：Activity 返回 error 会触发 Temporal 重试，而策略拒绝是确定性结论，重试一万次也一样被拒。
+			 2. 后果：workflow 把这次调用当「这一轮没产出」，ReAct 记一条失败观测继续下一轮，直到轮次耗尽。
+			 3. 代价：拒绝原因只剩 result.Error 里的一句话，没有结构化错误码，下游无法按原因分流（限流 vs 越权 vs 缺配额）。
+		*/
 		if !decision.Allow {
 			// Check if we're in dry-run mode - if so, don't block execution
 			// 检查是否处于 dry-run 模式：是则不阻断执行
@@ -1019,6 +1077,20 @@ func executeAgentCore(ctx context.Context, input AgentExecutionInput, logger *za
 	// 优先使用 LLM 建议的 tool，否则默认 python_executor，避免 LLM 把 <tool_call> 当纯文本输出而不真正执行；
 	// 代价是关闭 agent streaming（tool 调用无法走 streaming），取舍为真实 tool 执行优先于 streaming 体验。
 	// DISABLE_DEFAULT_TOOLS=1 可恢复旧行为（不注入默认 tool、保留 streaming）。
+	/*
+		[CH01][!坑点] 同一个开关，代码默认关、compose 默认开，本地与生产是两个不同的系统。
+		 1. 触发条件：不显式设置该变量时，代码默认 0 = 注入 python_executor；而 compose 里默认 1 = 不注入任何工具。
+		 2. 静默后果：本地 REASON 能调 Python 执行器，生产不能；同一提示词在两边表现不同，本地复现不了线上的「只会说话不会做事」。
+		 3. 业界做法：默认值只留一个真源（配置文件里写死并随代码评审），环境变量只做覆盖；启动时把 effective 配置整体打一条日志。
+		 4. 规避：集成测试固定这些开关；把 effective 配置纳入 /healthz 或启动自检输出，让「跑的是哪套配置」可查。
+	*/
+	/*
+		[CH03][!坑点] 一个环境变量决定默认给不给工具，并顺手决定能不能流式输出。
+		 1. 触发条件：该变量默认 0，即默认注入 python_executor；设为 1 则允许集合为空。
+		 2. 静默后果：翻转它不只改工具可用性，还让流式分支改变——有工具走非流式（为了拿 tool_cost_entries），无工具才走流式；运维只看到今天没有流式了。
+		 3. 协议对比：OpenAI / Anthropic 的 tools 是请求级参数，由调用方每次显式给出，不存在进程级默认工具；这里把默认值放在环境变量里，等于让部署环境隐式参与 prompt 构造。
+		 4. 规避：默认工具做成显式配置项并写进响应 metadata；把 streaming 与 tools 解耦，流式也透传 metadata。
+	*/
 	disableDefaultTools := getenvInt("DISABLE_DEFAULT_TOOLS", 0) > 0
 	var allowedByRole []string
 	if len(input.SuggestedTools) > 0 {
@@ -1042,6 +1114,13 @@ func executeAgentCore(ctx context.Context, input AgentExecutionInput, logger *za
 			// Note: Firecracker VM has no network; only pure computation works.
 			// 无建议 tool：默认 python_executor 以支持计算。
 			// 注意：Firecracker VM 无网络，只能做纯计算。
+			/*
+				[CH03][★核心] 没有建议工具被翻译成给一个 python_executor，这是全链路最隐蔽的能力授予。
+				 1. 责任边界：Go 只决定名字集合，不检查该工具是否需要参数、是否危险；python_executor 的沙箱与网络限制全在 Python 与 Rust 侧。
+				 2. 设计动机：注释写明是为了防止模型把 tool_call 当纯文本输出而不执行——用至少给一个工具来强制走 function calling 分支。
+				 3. 副作用：只要该集合非空，流式输出就被强制关闭；于是没有建议工具的任务也失去流式，而调用方无从得知原因。
+				 4. 状态落点：该变量是 Activity 内局部变量，随 Activity 结束消失；既没进 Event History，也没进响应 metadata，只有一行 final_tools 日志。
+			*/
 			allowedByRole = []string{"python_executor"}
 			logger.Info("No tools suggested, defaulting to python_executor",
 				zap.String("agent_id", input.AgentID),
@@ -1302,6 +1381,12 @@ func executeAgentCore(ctx context.Context, input AgentExecutionInput, logger *za
 
 	// Validate and sanitize context before protobuf conversion to prevent injection
 	// 转 protobuf 前校验并清洗 context，防止注入
+	/*
+		[CH07][→下一站] 清洗完立刻转 proto，转换失败就退化成只带 tool_parameters 的空结构——上下文整包丢失，请求继续。
+		 1. 失败语义：转换报错时（典型是值里混进 NaN 或无法序列化的类型），1352 行只记 Error，然后用一个空结构顶上；模型收到的是没有 system_prompt、没有 role、没有历史的请求。
+		 2. 跨进程：清洗后的 context 进 ExecuteTaskRequest.Context；History 走另一条字段 SessionContext.History（1027 行），两条路在 Rust 的 grpc_server.rs 里重新合并成 context.history 数组。
+		 3. 下一站：python/llm-service/llm_service/api/agent.py::agent_query —— 它把 context 里的白名单字段追加到 system 消息尾部，把 history 拆成多轮消息。
+	*/
 	validatedContext := validateContext(input.Context, logger)
 	st, err := structpb.NewStruct(validatedContext)
 	if err != nil {
@@ -1386,9 +1471,19 @@ func executeAgentCore(ctx context.Context, input AgentExecutionInput, logger *za
 
 	// Agent runtime config derived from env (or can be made dynamic by policy in future)
 	// agent 运行时配置取自环境变量（后续也可由 policy 动态设置）
+	/*
+		[CH01][!坑点] 三层超时互不知情：代码 30 秒、compose 600 秒、外层 Activity 300 秒。
+		 1. 事实：gRPC deadline = timeoutSec + 30 秒缓冲；compose 设 600 时 deadline 是 630 秒，而 patterns 里的 Activity StartToCloseTimeout 只有 300 秒。
+		 2. 静默后果：Activity 先超时并被重试，可内层 Python 工具循环还在跑；工具被重复执行，成本翻倍，结果可能被后到的那次覆盖。
+		 3. 业界做法：内层超时必须严格小于外层（通常取 80%），并把剩余预算作为参数往下传，而不是让每层各自读环境变量。
+		 4. 规避：超时只有一个来源（workflow 侧计算后透传），内层只做「剩余时间不足则快速失败」。
+	*/
 	timeoutSec := getenvInt("AGENT_TIMEOUT_SECONDS", 30)
 	memLimitMB := getenvInt("AGENT_MEMORY_LIMIT_MB", 256)
 
+	/*
+		[CH01][→下一站] 下一站：rust/agent-core/src/grpc_server.rs :: execute_task | 跨边界字段变化：AvailableTools []string -> proto repeated string -> Vec<String> -> JSON allowed_tools
+	*/
 	req := &agentpb.ExecuteTaskRequest{
 		Metadata: &commonpb.TaskMetadata{ // minimal metadata 注：最小 metadata
 			TaskId: fmt.Sprintf("%s-%d", input.AgentID, time.Now().UnixNano()),
@@ -1408,7 +1503,20 @@ func executeAgentCore(ctx context.Context, input AgentExecutionInput, logger *za
 		Context:        st,
 		Mode:           emode,
 		SessionContext: sessionCtx,
+		/*
+			[CH03][★核心] 跨进程只传名字：AvailableTools 是字符串数组，Go 侧不存在任何工具 schema 或参数定义。
+			 1. 责任边界：Go 能做的最强校验是名字在白名单里，以及参数 map 的 JSON 可序列化清洗；类型、必填、枚举一概不管。
+			 2. 字段变形：ToolParameters 是 map[string]any，经 proto Struct 变成 prost 的键值树，Rust 再转成 serde 的 Map——三次序列化，键名不变、类型信息全丢。
+			 3. 后果：structpb 只有 number(double) 一种数值类型，int64 与 float64 都塌成 double（超过 2^53 丢精度），但字符串与数字仍是两种类型；真正的类型裁决留到 Python 的强转与校验。
+			 4. 落点：同一请求里的 AgentConfig.MaxIterations=10 也是传了没人用的字段——Rust 从不读取它。
+		*/
 		AvailableTools: allowedByRole,
+		/*
+			[CH01][★核心] 这个 Config 块有五个字段，跨过 gRPC 之后只有一个半真正生效。
+			 1. 事实：Rust 只读取 timeout_seconds 与 memory_limit_mb（用于沙箱设置）；MaxIterations 在这里写 10，但 Rust 侧从不读它，循环上限其实在 Python。
+			 2. 设计问题：proto 是跨语言契约，却没有任何测试保证字段被消费；字段存在即被当作「已配置」是这类系统的通病。
+			 3. 影响：调 MaxIterations 不会有任何效果，真正的旋钮是 Python 的 max_tool_iterations 与 Go 的 ReactMaxIterations，两个不同的东西。
+		*/
 		Config: &agentpb.AgentConfig{
 			MaxIterations:  10,
 			TimeoutSeconds: int32(timeoutSec),
@@ -1448,6 +1556,13 @@ func executeAgentCore(ctx context.Context, input AgentExecutionInput, logger *za
 
 	// Create a timeout context for gRPC call - use agent timeout + buffer
 	// 为 gRPC 调用创建超时 context —— 用 agent 超时加缓冲
+	/*
+		[CH02][!坑点] gRPC 等待时间比外层 Activity 的超时还长，超时先发生在错误的层。
+		 1. 算术：compose 里 AGENT_TIMEOUT_SECONDS=600 → 这里等 630 秒；而 patterns 的 Activity StartToCloseTimeout 只有 300 秒。
+		 2. 静默后果：Activity 先超时并被重试，可内层 Python 的工具循环还在跑；工具重复执行、成本翻倍，两次结果谁生效取决于到达顺序。
+		 3. 业界做法：内层等待必须短于外层超时（常见取 80%），并把剩余预算显式传下去，而不是每层各读一个环境变量。
+		 4. 规避：超时只在 workflow 侧计算一次，向下传递；内层发现剩余时间不足就快速失败。
+	*/
 	grpcTimeout := time.Duration(timeoutSec+30) * time.Second // Agent timeout + 30s buffer 注：agent 超时 + 30s 缓冲
 	llmServiceURL := getenv("LLM_SERVICE_URL", "http://llm-service:8000")
 	// MCP_COST_TO_TOKENS: legacy path for tool cost -> token conversion.
@@ -1463,6 +1578,13 @@ func executeAgentCore(ctx context.Context, input AgentExecutionInput, logger *za
 	// If this constraint changes, runStreaming must also propagate metadata.
 	// streaming 是可选路径，仅在无 tool 时启用；有 tool 时强制走 unary，
 	// 以便拿到 ExecuteTaskResponse.metadata（含 tool_cost_entries）用于 budget 记录；若放宽该限制，runStreaming 也必须透传 metadata。
+	/*
+		[CH02][导读] 这个分支决定一次模型调用走流式还是 unary，而它只看「有没有工具」。
+		 1. 角色：有工具、或强制工具调用、或带工具参数时一律关流式，走 unary 一次性收结果。
+		 2. 原因：流式响应里拿不到工具级成本明细与完整的 tool_executions，Streaming 只在纯对话场景才有意义。
+		 3. 后果：ReAct 的每一轮都必然走 unary，于是「流式输出」这个卖点在有工具的任务上等于不存在；SSE 里看到的是事件，不是 token。
+		 4. 上下游：上游是 patterns 传入的 SuggestedTools；下游是 runStreaming / runUnary 两个闭包。
+	*/
 	useStreaming := getenvInt("ENABLE_AGENT_STREAMING", 1) > 0
 	if len(allowedByRole) > 0 || len(selectedToolCalls) > 0 || len(input.ToolParameters) > 0 {
 		useStreaming = false
@@ -2224,6 +2346,13 @@ func ExecuteAgentWithForcedTools(ctx context.Context, input AgentExecutionInput)
 		"has_session_id", input.Context["session_id"] != nil,
 	)
 
+	/*
+		[CH03][★核心] forced-tool 旁路直接打 /agent/query，这里 nil 会变成 Python 眼里的 None。
+		 1. 责任边界：这条路径绕过 agent-core gRPC，自己拼 JSON；Rust 的白名单校验在这条路上完全不生效，唯一约束是 Python 侧的白名单解析。
+		 2. 字段变形：经 ExecuteAgent 进入时 SuggestedTools 必非空；直接调度该 activity 时可为 nil，序列化成 null → Pydantic None → 回落 role preset。Go 的空与 Python 的未提供在这里被抹平。
+		 3. 后果：该 activity 已单独注册（registry.go:181），workflow 直接调度时 SuggestedTools 可以是空的；一旦为 nil，Python 会回落 role preset 拿到整套角色工具，痕迹只在 info 日志。
+		 4. 落点：forced_tool_calls 与 allowed_tools 并列放在同一个 payload，前者先执行、后者约束后续循环。
+	*/
 	agentQueryPayload := map[string]any{
 		"query":             input.Query,
 		"context":           input.Context,

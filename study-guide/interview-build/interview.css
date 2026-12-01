@@ -1,0 +1,188 @@
+/* interview.css — 面试手册专用层，叠在 common.css 之上。
+   只用 common.css 已有的变量与 .tok-* 配色；不写死任何超过 360px 的 width。 */
+
+.iv-page { max-width: 1000px; }
+
+/* ---------- 顶部定调 ---------- */
+.iv-hero {
+  margin: 6px 0 26px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.iv-hero h1 { margin-top: 0; }
+.iv-hero .lead { margin-bottom: 0; }
+
+.iv-kpi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 18px 0 4px;
+}
+.iv-kpi > div {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+.iv-kpi b {
+  display: block;
+  font-size: 20px;
+  line-height: 1.2;
+  color: var(--accent);
+}
+.iv-kpi span { font-size: 12px; color: var(--muted); }
+
+/* ---------- 锚点导航 ---------- */
+.iv-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.iv-nav li { margin: 0; }
+.iv-nav a {
+  display: inline-block;
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 13px;
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.iv-nav a:hover { border-color: var(--accent); color: var(--accent); }
+.iv-nav a b { color: var(--accent); margin-right: 5px; }
+
+/* ---------- 域 ---------- */
+.iv-domain { margin-top: 44px; }
+.iv-domain > h2 { margin-top: 0; }
+.iv-domain-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- 卡片 ---------- */
+.iv-card {
+  margin: 22px 0;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.iv-card > h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.iv-card > h3 .iv-idx {
+  display: inline-block;
+  min-width: 1.9em;
+  margin-right: 8px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 700 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: center;
+  vertical-align: 2px;
+}
+
+.iv-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 9px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 2px;
+  white-space: nowrap;
+}
+.iv-badge.hot { color: var(--debt); }
+.iv-badge.freq { color: var(--warn); }
+
+/* 四段小标题 */
+.iv-step { margin-top: 16px; }
+.iv-step > h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--accent);
+  letter-spacing: .01em;
+}
+.iv-step > h4 .iv-num {
+  display: inline-block;
+  margin-right: 6px;
+  font: 700 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.iv-step p { margin: 8px 0; }
+
+/* 面试话术 */
+.iv-tp { list-style: none; margin: 10px 0 0; padding: 0; }
+.iv-tp li {
+  position: relative;
+  margin: 8px 0;
+  padding: 8px 12px 8px 30px;
+  border-radius: 0 8px 8px 0;
+  background: var(--panel-2);
+  border-left: 3px solid var(--accent);
+  font-size: 15px;
+}
+.iv-tp li::before {
+  content: "“";
+  position: absolute;
+  left: 9px;
+  top: 4px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--accent);
+  opacity: .55;
+}
+
+/* 反问句 */
+.iv-probe {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+.iv-probe b { color: var(--warn); }
+.iv-probe ol { margin: 6px 0 4px; }
+
+/* 风险条 */
+.iv-risk {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--debt);
+  border-radius: 0 8px 8px 0;
+  background: var(--debt-soft);
+  font-size: 15px;
+}
+
+/* 回溯目录 */
+.iv-toc {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  column-gap: 20px;
+  font-size: 14px;
+}
+.iv-toc li { margin: 0 0 4px; break-inside: avoid; }
+.iv-toc a { text-decoration: none; }
+.iv-toc a:hover { text-decoration: underline; }
+
+@media (max-width: 600px) {
+  .iv-card { padding: 14px 13px 16px; }
+  .iv-card > h3 { font-size: 16px; }
+  .iv-toc { columns: 1; }
+  .iv-tp li { padding-left: 26px; }
+}

@@ -18,6 +18,13 @@ web_search with nested results + relevance filtering).
 web_search 的嵌套结果与相关性过滤）。
 """
 
+# ══════════════════════════════════════════════════════════════════
+# [CH03][导读] 另一套工具结果文本化实现，只服务直连端点，与 agent 循环里那套不是同一份代码。
+#  1. 角色：给 /tools/execute 的响应补一个 text 字段，让 CLI 与外部客户端拿到能直接喂给 LLM 的字符串。
+#  2. 前置：先读 tools/base.py 的 ToolResult 结构；本文件只消费 output 与 metadata，不碰执行。
+#  3. 读完应能回答：同一个工具、同一次执行，为什么网关调用方看到的文本和模型看到的不一样？
+#  4. 去向：与 api/agent.py 里的分支格式化对照阅读，两者差异就是本章的坑点之一。
+# ══════════════════════════════════════════════════════════════════
 import html
 import json
 import logging
@@ -59,9 +66,23 @@ def format_tool_text(
     若注册了按 tool 格式化器则使用，否则回退到通用格式化。
     从不抛 exception——失败时返回 None。
     """
+    # ══════════════════════════════════════════════════════════════════
+    # [CH03][★核心] 文本化策略是按工具名查表加通用回退，表里没有的工具自动获得一个合理默认。
+    #  1. 责任边界：只做展示层折叠——剥离内部 metadata 键、列表最多 20 条、content 超 3000 字符截断；不改变 ToolResult.output 本体，原始 JSON 仍在响应里。
+    #  2. 字段变形：剥离黑名单里的键（provider、attempts、partial_success、truncated 等）在文本里消失，却在结构化 output/metadata 里保留，同一响应里存在两份事实。
+    #  3. 设计意图：新工具零成本接入，不写 formatter 也能用；代价是默认格式化对嵌套结构只能压平成键值串。
+    #  4. 状态落点：纯函数、无状态、无缓存，任何异常返回 None 由调用方兜底。
+    # ══════════════════════════════════════════════════════════════════
     formatter = _FORMATTERS.get(tool_name, _format_generic)
     try:
         result = formatter(output, metadata)
+        # ══════════════════════════════════════════════════════════════════
+        # [CH03][!坑点] 两套文本化路径给出不同长度、不同字段的结果，取决于你从哪个门进来。
+        #  1. 触发条件：同一工具分别经 /tools/execute（本文件，6000 字符上限并剥 metadata）与 agent 工具循环（api/agent.py 的分支格式化，单条不截断，仅受 60000 字符总预算约束）。
+        #  2. 静默后果：网关侧调试看到的完整结果其实是截断版，模型看到的是全量（可能几十万字符），两边排障时对不上同一份证据，且都没有 truncated 标记。
+        #  3. 协议对比：Anthropic 的 tool_result 由应用原样回填，截断与否必须显式决定并写进 content；OpenAI 同理。这里两处各自截断、都不标注，属于协议之外的私货。
+        #  4. 规避：统一成一个 format 入口；截断时在文本尾部追加 [truncated N chars] 并同步 metadata.truncated=true。
+        # ══════════════════════════════════════════════════════════════════
         if result and len(result) > _MAX_TEXT_LEN:
             result = result[:_MAX_TEXT_LEN] + "..."
         return result

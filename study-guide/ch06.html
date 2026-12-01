@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 6 章：Hooks 与事件系统 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 6 章</span></nav>
+<h1>第 6 章：Hooks 与事件系统</h1>
+<p class="lede">想在工具调用前拦一下，Shannon 没有钩子（全仓零 <code>PreToolUse</code>／<code>PostToolUse</code>）——只有一条<b>只写不拦</b>的事件总线：Python 侧同步入队、满即丢，Go 侧 <code>Publish</code> 一次写三处（Redis Stream / DB 队列 / 通知流），Redis 在场时订阅者各自 <code>XRead</code> 而不是内存扇出。代价是这些通道满了就静默丢，丢了不补也不告诉客户端，而唯一能说「不」的 <code>policy</code> 是任务级、编译期的，还默认 fail-open。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch06-fig1">
+<figcaption>图 1 一条事件从 emit() 到浏览器：Publish 一次写三处，读端各自 XRead</figcaption>
+<svg class="dg" viewBox="0 0 900 570" role="img" aria-label="图 1 一条事件从 emit() 到浏览器：Publish 一次写三处，读端各自 XRead" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch06-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="150"/><text x="10" y="14.0">① 生产与摄入 · Python 同步入队，满即丢</text></g>
+<g class="dg-lane"><rect x="0" y="160" width="900" height="150"/><text x="10" y="174.0">② Publish 一次写三处 · 内存广播只在 redis == nil 时发生</text></g>
+<g class="dg-lane"><rect x="0" y="330" width="900" height="210"/><text x="170" y="344.0">③ 读端 · 不是扇出：每个订阅者各自 XRead，再经 SSE 与网关到浏览器</text></g>
+<path class="dg-edge" d="M280,84 L540,84" marker-end="url(#arw-ch06-fig1)"/>
+<text class="dg-edge-label" x="410" y="78" text-anchor="middle">POST /events</text>
+<path class="dg-edge" d="M540,84 L430,84 L430,190 L150,190 L150,200" marker-end="url(#arw-ch06-fig1)"/>
+<path class="dg-edge" d="M540,84 L555,84 L555,190 L445,190 L445,200" marker-end="url(#arw-ch06-fig1)"/>
+<path class="dg-edge dashed" d="M710,123 L710,190 L745,190 L745,200" marker-end="url(#arw-ch06-fig1)"/>
+<path class="dg-edge" d="M150,278 L150,420" marker-end="url(#arw-ch06-fig1)"/>
+<text class="dg-edge-label" x="156" y="355">XRead ×N</text>
+<path class="dg-edge" d="M250,455 L300,455" marker-end="url(#arw-ch06-fig1)"/>
+<text class="dg-edge-label" x="275" y="447" text-anchor="middle">事件帧</text>
+<path class="dg-edge" d="M560,455 L610,455" marker-end="url(#arw-ch06-fig1)"/>
+<text class="dg-edge-label" x="585" y="447" text-anchor="middle">SSE</text>
+<text x="10" y="562" fill="var(--dg-muted)" font-size="11">虚线=降级/断头路径　箭头=数据流向　×N=每个在线客户端一份</text>
+<g class="dg-node" data-group="py">
+<rect x="20" y="45" width="260" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="49" width="43.8462" height="16" rx="8"/><text x="53.9231" y="60.5">Python</text></g>
+<text class="dg-node-text" x="32" y="87">emit() 同步入队</text>
+<text class="dg-node-text" x="32" y="105">队列 1000 · 满即丢</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="540" y="45" width="340" height="78" rx="6"/>
+<g class="nbadge"><rect x="552" y="49" width="49.1538" height="16" rx="8"/><text x="576.577" y="60.5">Publish</text></g>
+<text class="dg-node-text" x="552" y="87">一次调用写三处</text>
+<text class="dg-node-text" x="552" y="105">Stream · DB · 通知</text>
+</g>
+<g class="dg-node" data-group="redis">
+<rect x="20" y="200" width="260" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="204" width="75.6923" height="16" rx="8"/><text x="69.8462" y="215.5">Redis Stream</text></g>
+<text class="dg-node-text" x="32" y="242">MAXLEN≈256 · TTL 24h</text>
+<text class="dg-node-text" x="32" y="260">seqKey 另存 48h</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="320" y="200" width="250" height="78" rx="6"/>
+<text class="dg-node-text" x="332" y="224">persistCh 400</text>
+<text class="dg-node-text" x="332" y="242">100 条 / 100ms</text>
+<text class="dg-node-text" x="332" y="260">→ event_logs</text>
+</g>
+<g class="dg-node" data-group="dead">
+<rect x="610" y="200" width="270" height="78" rx="6"/>
+<g class="nbadge"><rect x="622" y="204" width="32" height="16" rx="8"/><text x="638" y="215.5">断头</text></g>
+<text class="dg-node-text" x="622" y="242">notifications:global</text>
+<text class="dg-node-text" x="622" y="260">没有 reader</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="420" width="230" height="70" rx="6"/>
+<text class="dg-node-text" x="32" y="444">每客户端一条 XRead</text>
+<text class="dg-node-text" x="32" y="462">channel 256 · 满即丢</text>
+<text class="dg-node-text" x="32" y="480">需落库的事件再入队一次</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="300" y="420" width="260" height="70" rx="6"/>
+<text class="dg-node-text" x="312" y="444">handleSSE：三档起点</text>
+<text class="dg-node-text" x="312" y="462">回放 → 订阅 → mapEvent</text>
+<text class="dg-node-text" x="312" y="480">id 优先写 StreamID</text>
+</g>
+<g class="dg-node" data-group="gw">
+<rect x="610" y="420" width="270" height="70" rx="6"/>
+<text class="dg-node-text" x="622" y="444">网关代理 · 每帧 flush</text>
+<text class="dg-node-text" x="622" y="462">FlushInterval = -1</text>
+<text class="dg-node-text" x="622" y="480">剥 token → EventSource</text>
+</g>
+</svg></figure>
+
+<figure class="dg-fig" id="ch06-fig2">
+<figcaption>图 2 三条去向的失败语义：终点都是「事件没了，界面正常」</figcaption>
+<svg class="dg" viewBox="0 0 900 410" role="img" aria-label="图 2 三条去向的失败语义：终点都是「事件没了，界面正常」" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch06-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<path class="dg-edge" d="M330,50 L310,50 L310,179 L290,179" marker-end="url(#arw-ch06-fig2)"/>
+<path class="dg-edge" d="M450,80 L450,140" marker-end="url(#arw-ch06-fig2)"/>
+<path class="dg-edge" d="M570,50 L590,50 L590,179 L610,179" marker-end="url(#arw-ch06-fig2)"/>
+<path class="dg-edge" d="M290,179 L295,179 L295,359 L300,359" marker-end="url(#arw-ch06-fig2)"/>
+<path class="dg-edge" d="M450,218 L450,320" marker-end="url(#arw-ch06-fig2)"/>
+<path class="dg-edge" d="M610,179 L605,179 L605,359 L600,359" marker-end="url(#arw-ch06-fig2)"/>
+<g class="dg-node" data-group="go">
+<rect x="330" y="20" width="240" height="60" rx="6"/>
+<g class="nbadge"><rect x="342" y="24" width="42" height="16" rx="8"/><text x="363" y="35.5">分歧点</text></g>
+<text class="dg-node-text" x="342" y="62">事件离开 Publish</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="140" width="270" height="78" rx="6"/>
+<text class="dg-node-text" x="32" y="164">a · 慢客户端</text>
+<text class="dg-node-text" x="32" y="182">channel 满就丢</text>
+<text class="dg-node-text" x="32" y="200">critical 只升日志</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="315" y="140" width="270" height="78" rx="6"/>
+<text class="dg-node-text" x="327" y="164">b · DB 慢或队列满</text>
+<text class="dg-node-text" x="327" y="182">batch[:0] 整批清空</text>
+<text class="dg-node-text" x="327" y="200">只剩一行 Warn</text>
+</g>
+<g class="dg-node" data-group="redis">
+<rect x="610" y="140" width="270" height="78" rx="6"/>
+<text class="dg-node-text" x="622" y="164">c · 断线超过窗口</text>
+<text class="dg-node-text" x="622" y="182">超 MAXLEN 或 24h TTL</text>
+<text class="dg-node-text" x="622" y="200">重放补不回</text>
+</g>
+<g class="dg-node" data-group="dead">
+<rect x="300" y="320" width="300" height="78" rx="6"/>
+<g class="nbadge"><rect x="312" y="324" width="52" height="16" rx="8"/><text x="338" y="335.5">共同终态</text></g>
+<text class="dg-node-text" x="312" y="362">事件没了</text>
+<text class="dg-node-text" x="312" y="380">UI 看起来正常</text>
+</g>
+</svg></figure>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="step">
+  <h3>Step 1 · Publish：一次调用，三处落点</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:443">在 Zed 打开 · manager.go:443（Manager.Publish）</a>
+<span class="copy-path">go/orchestrator/internal/streaming/manager.go:443</span>
+  <ul>
+    <li>盯紧：真实顺序是五步——<code>INCR</code> 取号、<code>XAdd</code> 写 workflow 流（MAXLEN≈256、Approx）、两条 <code>Expire</code>（stream 24h / seqKey 48h）、完成或失败事件再写通知流、白名单类型进 <code>persistCh</code>；内存广播被 <code>redis == nil</code> 挡住，正常部署不走。</li>
+    <li>盯紧：每一步失败都只落日志，不回滚——Incr 挂了 seq=0 继续、XAdd 挂了事件只可能在 DB、Expire 错误被忽略、通知流写失败只 Error，而 <code>Publish</code> 本身没有返回值。</li>
+    <li>盯紧：三处落点寿命不同——Stream 24h（每次 Publish 续期）、seqKey 48h、通知流 48h、DB 永久但可能整批缺。</li>
+  </ul>
+  <p class="flow">跨层字段：Payload 在 Redis 是 JSON 字符串、进库才是 JSONB；Timestamp → <code>ts_nano</code>；Seq → 十进制字符串</p>
+  <p class="skip">略过：metrics 计数与 debug 日志。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · 订阅端：每个客户端一条 XRead，不是扇出</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:216">在 Zed 打开 · manager.go:216（streamReaderFrom）</a>
+<span class="copy-path">go/orchestrator/internal/streaming/manager.go:216</span>
+  <ul>
+    <li>盯紧：<code>SubscribeFrom</code> 先登记 channel，再起一个 <code>streamReaderFrom</code>；Redis 在场时这条协程循环 <code>XRead</code>（Count 10、Block 5s），把同一批消息为这个客户端重新反序列化一遍。</li>
+    <li>盯紧：投递是 <code>select/default</code>，channel 256 满就丢；<code>isCriticalEvent</code> 的五个类型只把日志升到 Error，丢帧不重试、不补发、不告诉客户端。</li>
+    <li>盯紧：读循环里还会再调一次 <code>enqueuePersistEvent</code>——读到需要落库的事件时，每个订阅者都会再入一次库队列，靠唯一索引吸收重复。</li>
+  </ul>
+  <p class="flow">跨层字段：XMessage → Event（解析 seq 与 ts_nano）→ channel(256) → SSE</p>
+  <p class="skip">略过：XRead 出错时的指数退避（1s 翻倍到 30s）。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · SSE 起点：一个 header 决定补多少历史</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/httpapi/streaming.go:333">在 Zed 打开 · streaming.go:333（handleSSE / startFrom）</a>
+<span class="copy-path">go/orchestrator/internal/httpapi/streaming.go:333</span>
+  <ul>
+    <li>盯紧：<code>Last-Event-ID</code> 先看 header 再看 <code>last_event_id</code> query；含 <code>-</code> 当 Redis Stream ID、纯数字当 seq，两种格式决定走 <code>ReplayFromStreamID</code> 还是 <code>ReplaySince</code>。</li>
+    <li>盯紧：回放同步写完再 <code>SubscribeFrom</code>：有 StreamID 从它之后读、只有 seq 先全量 XRange 再从最后重放到的 StreamID 接上、什么都没有从 <code>0-0</code> 全量回放；只有一条都没重放到时，<code>startFrom</code> 才退回 <code>$</code>。</li>
+    <li>盯紧：seq 型续传补不到被 MAXLEN 裁掉的那段，历史接上新消息、中间缺口没有任何信号；<code>STREAM_END</code> 立即关流，<code>WORKFLOW_COMPLETED</code> 后最多再等 30 秒静默。</li>
+    <li>盯紧：<code>writeEvent</code> 的 id 优先取 StreamID、没有才用 seq；两者都没有时不写 id，这类帧不会成为浏览器下次重连的起点。</li>
+  </ul>
+  <p class="flow">跨层字段：Last-Event-ID → StreamID 或 seq → <code>Replay*</code> → <code>SubscribeFrom(wf, 256, start)</code></p>
+  <p class="skip">略过：10 秒心跳与首事件 30 秒的 Temporal 探测分支。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · 网关代理：改路径、摘凭证、把 flush 拉到最急</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/proxy/streaming.go:116">在 Zed 打开 · streaming.go:116（FlushInterval）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/proxy/streaming.go:116</span>
+  <ul>
+    <li>盯紧：Director 削掉 <code>/api/v1</code> 前缀，再把 query 里的 <code>token</code> 与 <code>api_key</code> 删除——EventSource 不能自定义 header，凭证只能放 URL，而 URL 会进日志。</li>
+    <li>盯紧：<code>FlushInterval = -1</code> 让每个 Write 立刻 flush；Go 的 ReverseProxy 默认会攒批，不改这一行，服务端已经写出、浏览器却一批一批才到。</li>
+    <li>盯紧：ModifyResponse 只对 <code>text/event-stream</code> 补 no-cache、keep-alive、<code>X-Accel-Buffering: no</code>；最后一头是给 nginx 的，少一层缓冲。</li>
+  </ul>
+  <p class="flow">请求方向：浏览器 <code>/api/v1/stream/sse</code> → 网关 <code>/stream/sse</code>（query 去凭证）→ httpapi；响应原路逐帧返回</p>
+  <p class="skip">略过：WebSocket 分支，原样交给同一个 ReverseProxy。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · Python 生产端：入队不 await，丢了不留痕</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/events.py:89">在 Zed 打开 · events.py:89（EventEmitter.emit）</a>
+<span class="copy-path">python/llm-service/llm_service/events.py:89</span>
+  <ul>
+    <li>盯紧：<code>emit</code> 组完 dict 只做 <code>put_nowait</code>；队列默认 1000（<code>main.py</code> 未传参，实际不可配）满了抛 <code>QueueFull</code>，被一个 <code>pass</code> 吞掉——没有 await、没有返回值、没有计数器。</li>
+    <li>盯紧：单 worker 先 await 取一条，再 <code>get_nowait</code> 补 50 条，最多 51 条一次 POST；任何异常只 sleep 0.1 秒，已取出的那批不回队。</li>
+    <li>盯紧：时间戳用 <code>%Y-%m-%dT%H:%M:%S</code>，没有时区也没有小数秒；Go 的 <code>RFC3339Nano</code> 解析必失败、回落 <code>time.Now()</code>，DB 里的 timestamp 变成摄入时刻。</li>
+  </ul>
+  <p class="flow">跨层字段：dict → Queue(1000) → 每轮 ≤51 条 → <code>POST /events</code></p>
+  <p class="skip">略过：start/close 的 lifespan 钩子与 httpx client 复用。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · Go Activity：一行 Publish，永远返回 nil</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/stream_events.go:127">在 Zed 打开 · stream_events.go:127（EmitTaskUpdate）</a>
+<span class="copy-path">go/orchestrator/internal/activities/stream_events.go:127</span>
+  <ul>
+    <li>盯紧：先 <code>logger.Info</code> 再 <code>Publish</code> 同一个结构体，然后 <code>return nil</code>；Activity 的成败与事件是否送达完全解耦。</li>
+    <li>盯紧：事件类型是字符串常量而不是枚举，拼错不会编译失败，会一路写到 Redis 与 DB；改函数名只影响按名字调用的 Temporal，编译器不报错。</li>
+    <li>盯紧：它永不返回错误，所以 Temporal 不会为事件失败重试；上层逻辑若再次调用会拿到新 seq，唯一索引按 seq 去重挡不住。</li>
+  </ul>
+  <p class="flow">跨层字段：<code>EmitTaskUpdateInput</code> → Event（string type）→ Publish</p>
+  <p class="skip">略过：四十多个常量的拼写，用到再查。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · 落库队列：400 个槽位，满了就丢</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:846">在 Zed 打开 · manager.go:846（enqueuePersistEvent / 丢弃分支）</a>
+<span class="copy-path">go/orchestrator/internal/streaming/manager.go:846</span>
+  <ul>
+    <li>盯紧：<code>persistCh</code> 容量 <code>batchSize*4</code>（默认 100 → 400）；入队 <code>select/default</code>，非 critical 只 Warn、critical 才 Error，单条不重试。</li>
+    <li>盯紧：每个订阅者的 XRead 读到需要落库的事件都会再入队一次，N 个在线客户端就是 N+1 份；唯一索引吸收重复，但队列压力按连接数放大。</li>
+    <li>盯紧：<code>persistWorker</code> 单协程，默认 100 条或 100ms 触发 flush，整批共用一个 5 秒 context；第一条卡住后面全 deadline，随后 <code>batch[:0]</code> 无条件清空。</li>
+  </ul>
+  <p class="flow">跨层字段：Event → persistCh(400) → batch(100) → 逐条 INSERT</p>
+  <p class="skip">略过：shutdown 时的 drain 与 persistMu。</p>
+</div>
+
+<div class="step">
+  <h3>Step 8 · 写库：唯一索引如何吸收 seq=0</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/db/event_log.go:59">在 Zed 打开 · event_log.go:59（SaveEventLog / ON CONFLICT）</a>
+<span class="copy-path">go/orchestrator/internal/db/event_log.go:59</span>
+  <ul>
+    <li>盯紧：<code>SaveEventLog</code> 补 uuid 与 timestamp、空串转 NULL，然后 <code>INSERT ... ON CONFLICT (workflow_id, type, seq) WHERE seq IS NOT NULL DO NOTHING</code>。</li>
+    <li>盯紧：seq 是 uint64 直传，0 也是合法值，所以 <code>WHERE seq IS NOT NULL</code> 永远为真——一次 Incr 失败后，该 workflow 同类型事件全被 DO NOTHING 吸收，返回 nil。</li>
+    <li>盯紧：正常路径下这条索引挡住重复投递（同 seq 同 type 只留一行），这是它存在的理由；问题只在零被当成有效号。</li>
+  </ul>
+  <p class="flow">跨层字段：EventLog → event_logs 行；payload 转 JSONB；空 agent_id/stream_id → NULL</p>
+  <p class="skip">略过：字段声明与迁移脚本的逐列对照。</p>
+</div>
+
+<div class="step">
+  <h3>Step 9 · policy：唯一能说「不」的地方，但默认不说</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/policy/engine.go:245">在 Zed 打开 · engine.go:245（OPAEngine.Evaluate / fail-open）</a>
+<span class="copy-path">go/orchestrator/internal/policy/engine.go:245</span>
+  <ul>
+    <li>盯紧：三层语义方向并不一致——引擎未启用直接放行（<code>Allow</code> 取 <code>!FailClosed</code>）、求值报错按 FailClosed、解析不到匹配规则反而默认拒绝（<code>Allow</code> 初始为 false）。</li>
+    <li>盯紧：粒度是任务级：输入是 query、session、user、agent、mode、复杂度、预算、相似历史与风险画像，没有工具名与参数，拦不住某一次 bash 调用。</li>
+    <li>盯紧：dry-run 把已算出的 <code>Allow</code> 改写成 true，只在 Reason 前加 DRY-RUN；enforce 下拒绝也只回 Success=false、不返回 error，避免 Temporal 重试把一次拒绝放大成故障。</li>
+  </ul>
+  <p class="flow">跨层字段：任务上下文 → Rego → Decision{Allow, Reason} → dry-run / enforce</p>
+  <p class="skip">略过：1000 条 / 5 分钟的决策缓存与 canary 哈希。</p>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH06][★核心]</code> / <code>[CH06][!坑点]</code> / <code>[CH06][→下一站]</code> 可一键串起全章批注。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">生产级事件总线的骨架只有四件事：一条可裁剪的 Stream、一个能重投的 consumer group、一条会丢但会记账的队列、一个能说不的 hook 注册表。第一件与第三件 Shannon 各做了半套，第二件与第四件完全没有。</p>
+
+<details class="code-box"><summary>可编译骨架 · main.go（XADD / group / ack / 丢弃计数 / pre-tool 拦断；需 go get github.com/redis/go-redis/v9）</summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span><span data-line="112">112</span><span data-line="113">113</span><span data-line="114">114</span><span data-line="115">115</span><span data-line="116">116</span><span data-line="117">117</span><span data-line="118">118</span><span data-line="119">119</span><span data-line="120">120</span><span data-line="121">121</span><span data-line="122">122</span><span data-line="123">123</span><span data-line="124">124</span><span data-line="125">125</span><span data-line="126">126</span><span data-line="127">127</span><span data-line="128">128</span><span data-line="129">129</span><span data-line="130">130</span><span data-line="131">131</span><span data-line="132">132</span><span data-line="133">133</span><span data-line="134">134</span><span data-line="135">135</span><span data-line="136">136</span><span data-line="137">137</span><span data-line="138">138</span><span data-line="139">139</span><span data-line="140">140</span><span data-line="141">141</span></div><pre><code class="lang-go"><span class="tok-com">// 事件总线骨架：XADD / group / ack / 丢弃计数 / pre-tool 拦断。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;context&quot;</span>
+	<span class="tok-str">&quot;errors&quot;</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;strings&quot;</span>
+	<span class="tok-str">&quot;sync/atomic&quot;</span>
+	<span class="tok-str">&quot;time&quot;</span>
+
+	<span class="tok-str">&quot;github.com/redis/go-redis/v9&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">const</span> <span class="tok-var">streamKey</span> <span class="tok-op">=</span> <span class="tok-str">&quot;events:demo&quot;</span>
+
+<span class="tok-com">// Bus 把「写」与「读」拆成两条独立路径：写端只追加，读端按 consumer group 分摊。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Bus</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">rdb</span>     <span class="tok-op">*</span><span class="tok-var">redis</span><span class="tok-op">.</span><span class="tok-type">Client</span>
+	<span class="tok-var">in</span>      <span class="tok-kw">chan</span> <span class="tok-var">redis</span><span class="tok-op">.</span><span class="tok-type">XMessage</span> <span class="tok-com">// 有界投递队列：给慢消费者兜一圈，满了丢最老</span>
+	<span class="tok-var">dropped</span> <span class="tok-var">atomic</span><span class="tok-op">.</span><span class="tok-type">Uint64</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">NewBus</span><span class="tok-op">(</span><span class="tok-var">rdb</span> <span class="tok-op">*</span><span class="tok-var">redis</span><span class="tok-op">.</span><span class="tok-type">Client</span><span class="tok-op">,</span> <span class="tok-var">capacity</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">*</span><span class="tok-type">Bus</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">capacity</span> <span class="tok-op">&lt;=</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+		<span class="tok-var">capacity</span> <span class="tok-op">=</span> <span class="tok-num">1</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-op">&amp;</span><span class="tok-type">Bus</span><span class="tok-op">{</span><span class="tok-var">rdb</span><span class="tok-op">:</span> <span class="tok-var">rdb</span><span class="tok-op">,</span> <span class="tok-var">in</span><span class="tok-op">:</span> <span class="tok-fn">make</span><span class="tok-op">(</span><span class="tok-kw">chan</span> <span class="tok-var">redis</span><span class="tok-op">.</span><span class="tok-type">XMessage</span><span class="tok-op">,</span> <span class="tok-var">capacity</span><span class="tok-op">)}</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Publish 追加一条事件。MAXLEN 只是近似裁剪，历史留多久由 TTL 决定，不由容量决定。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">b</span> <span class="tok-op">*</span><span class="tok-type">Bus</span><span class="tok-op">)</span> <span class="tok-fn">Publish</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">typ</span><span class="tok-op">,</span> <span class="tok-var">wf</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">payload</span> <span class="tok-op">[]</span><span class="tok-type">byte</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">id</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">rdb</span><span class="tok-op">.</span><span class="tok-fn">XAdd</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-op">&amp;</span><span class="tok-var">redis</span><span class="tok-op">.</span><span class="tok-type">XAddArgs</span><span class="tok-op">{</span>
+		<span class="tok-type">Stream</span><span class="tok-op">:</span> <span class="tok-var">streamKey</span><span class="tok-op">,</span> <span class="tok-type">MaxLen</span><span class="tok-op">:</span> <span class="tok-num">256</span><span class="tok-op">,</span> <span class="tok-type">Approx</span><span class="tok-op">:</span> <span class="tok-kw">true</span><span class="tok-op">,</span>
+		<span class="tok-type">Values</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;type&quot;</span><span class="tok-op">:</span> <span class="tok-var">typ</span><span class="tok-op">,</span> <span class="tok-str">&quot;workflow_id&quot;</span><span class="tok-op">:</span> <span class="tok-var">wf</span><span class="tok-op">,</span> <span class="tok-str">&quot;payload&quot;</span><span class="tok-op">:</span> <span class="tok-var">payload</span><span class="tok-op">},</span>
+	<span class="tok-op">}).</span><span class="tok-fn">Result</span><span class="tok-op">()</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;xadd %s: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">typ</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">_</span> <span class="tok-op">=</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">rdb</span><span class="tok-op">.</span><span class="tok-fn">Expire</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">streamKey</span><span class="tok-op">,</span> <span class="tok-num">24</span><span class="tok-op">*</span><span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Hour</span><span class="tok-op">)</span> <span class="tok-com">// 条数与时间分开算：MAXLEN 管条数，TTL 管保留期</span>
+	<span class="tok-kw">return</span> <span class="tok-var">id</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Offer 永不阻塞读循环：队列满就挤掉最老的一条再入队，挤掉多少都记账。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">b</span> <span class="tok-op">*</span><span class="tok-type">Bus</span><span class="tok-op">)</span> <span class="tok-fn">Offer</span><span class="tok-op">(</span><span class="tok-var">m</span> <span class="tok-var">redis</span><span class="tok-op">.</span><span class="tok-type">XMessage</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">for</span> <span class="tok-op">{</span>
+		<span class="tok-kw">select</span> <span class="tok-op">{</span>
+		<span class="tok-kw">case</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">in</span> <span class="tok-op">&lt;-</span> <span class="tok-var">m</span><span class="tok-op">:</span>
+			<span class="tok-kw">return</span>
+		<span class="tok-kw">default</span><span class="tok-op">:</span>
+			<span class="tok-kw">select</span> <span class="tok-op">{</span>
+			<span class="tok-kw">case</span> <span class="tok-op">&lt;-</span><span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">in</span><span class="tok-op">:</span>
+				<span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">dropped</span><span class="tok-op">.</span><span class="tok-fn">Add</span><span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">)</span> <span class="tok-com">// 丢的是最老的，不是最新的；但至少丢了多少有数</span>
+			<span class="tok-kw">default</span><span class="tok-op">:</span>
+			<span class="tok-op">}</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Stats 交给 /metrics：队里还有多少、累计挤掉多少。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">b</span> <span class="tok-op">*</span><span class="tok-type">Bus</span><span class="tok-op">)</span> <span class="tok-fn">Stats</span><span class="tok-op">()</span> <span class="tok-op">(</span><span class="tok-var">depth</span> <span class="tok-type">int</span><span class="tok-op">,</span> <span class="tok-var">dropped</span> <span class="tok-type">uint64</span><span class="tok-op">)</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">in</span><span class="tok-op">),</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">dropped</span><span class="tok-op">.</span><span class="tok-fn">Load</span><span class="tok-op">()</span> <span class="tok-op">}</span>
+
+<span class="tok-com">// Consume 成功才 ack，失败留在 PEL 等 XAutoClaim 重投——这是至少一次的唯一来源。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">Consume</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">rdb</span> <span class="tok-op">*</span><span class="tok-var">redis</span><span class="tok-op">.</span><span class="tok-type">Client</span><span class="tok-op">,</span> <span class="tok-var">group</span><span class="tok-op">,</span> <span class="tok-var">consumer</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">handle</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">redis</span><span class="tok-op">.</span><span class="tok-type">XMessage</span><span class="tok-op">)</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+	<span class="tok-var">_</span> <span class="tok-op">=</span> <span class="tok-var">rdb</span><span class="tok-op">.</span><span class="tok-fn">XGroupCreateMkStream</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">streamKey</span><span class="tok-op">,</span> <span class="tok-var">group</span><span class="tok-op">,</span> <span class="tok-str">&quot;0&quot;</span><span class="tok-op">).</span><span class="tok-fn">Err</span><span class="tok-op">()</span> <span class="tok-com">// BUSYGROUP=组已存在，忽略</span>
+	<span class="tok-kw">for</span> <span class="tok-var">ctx</span><span class="tok-op">.</span><span class="tok-fn">Err</span><span class="tok-op">()</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-var">res</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">rdb</span><span class="tok-op">.</span><span class="tok-fn">XReadGroup</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-op">&amp;</span><span class="tok-var">redis</span><span class="tok-op">.</span><span class="tok-type">XReadGroupArgs</span><span class="tok-op">{</span>
+			<span class="tok-type">Group</span><span class="tok-op">:</span> <span class="tok-var">group</span><span class="tok-op">,</span> <span class="tok-type">Consumer</span><span class="tok-op">:</span> <span class="tok-var">consumer</span><span class="tok-op">,</span>
+			<span class="tok-type">Streams</span><span class="tok-op">:</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-var">streamKey</span><span class="tok-op">,</span> <span class="tok-str">&quot;&gt;&quot;</span><span class="tok-op">},</span>
+			<span class="tok-type">Count</span><span class="tok-op">:</span>   <span class="tok-num">16</span><span class="tok-op">,</span> <span class="tok-type">Block</span><span class="tok-op">:</span> <span class="tok-num">2</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Second</span><span class="tok-op">,</span>
+		<span class="tok-op">}).</span><span class="tok-fn">Result</span><span class="tok-op">()</span>
+		<span class="tok-kw">switch</span> <span class="tok-op">{</span>
+		<span class="tok-kw">case</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">Is</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">,</span> <span class="tok-var">redis</span><span class="tok-op">.</span><span class="tok-type">Nil</span><span class="tok-op">):</span> <span class="tok-com">// 本轮没新消息</span>
+			<span class="tok-kw">continue</span>
+		<span class="tok-kw">case</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span><span class="tok-op">:</span>
+			<span class="tok-kw">if</span> <span class="tok-var">ctx</span><span class="tok-op">.</span><span class="tok-fn">Err</span><span class="tok-op">()</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+				<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+			<span class="tok-op">}</span>
+			<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;xreadgroup: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+		<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">m</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">res</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">].</span><span class="tok-type">Messages</span> <span class="tok-op">{</span>
+			<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">handle</span><span class="tok-op">(</span><span class="tok-var">m</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+				<span class="tok-kw">continue</span> <span class="tok-com">// 不 ack：留着重投，别把失败当成功</span>
+			<span class="tok-op">}</span>
+			<span class="tok-var">rdb</span><span class="tok-op">.</span><span class="tok-fn">XAck</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">streamKey</span><span class="tok-op">,</span> <span class="tok-var">group</span><span class="tok-op">,</span> <span class="tok-var">m</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Hook 在工具执行前同步调用；返回 error 即阻断本次调用，错误文本原样回给模型。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Hook</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">tool</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">args</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">)</span> <span class="tok-type">error</span>
+
+<span class="tok-com">// Hooks 按工具名注册拦截器：先跑精确匹配，再跑 &quot;*&quot; 兜底；任一钩子报错即拒绝。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Hooks</span> <span class="tok-kw">struct</span><span class="tok-op">{</span> <span class="tok-var">m</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">][]</span><span class="tok-type">Hook</span> <span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">NewHooks</span><span class="tok-op">()</span> <span class="tok-op">*</span><span class="tok-type">Hooks</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-op">&amp;</span><span class="tok-type">Hooks</span><span class="tok-op">{</span><span class="tok-var">m</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">][]</span><span class="tok-type">Hook</span><span class="tok-op">{}}</span> <span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">h</span> <span class="tok-op">*</span><span class="tok-type">Hooks</span><span class="tok-op">)</span> <span class="tok-fn">Register</span><span class="tok-op">(</span><span class="tok-var">tool</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">fn</span> <span class="tok-type">Hook</span><span class="tok-op">)</span> <span class="tok-op">{</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">m</span><span class="tok-op">[</span><span class="tok-var">tool</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">m</span><span class="tok-op">[</span><span class="tok-var">tool</span><span class="tok-op">],</span> <span class="tok-var">fn</span><span class="tok-op">)</span> <span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">h</span> <span class="tok-op">*</span><span class="tok-type">Hooks</span><span class="tok-op">)</span> <span class="tok-fn">BeforeTool</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">tool</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">args</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+	<span class="tok-var">keys</span> <span class="tok-op">:=</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-var">tool</span><span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">tool</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;*&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-var">keys</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">keys</span><span class="tok-op">,</span> <span class="tok-str">&quot;*&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">key</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">keys</span> <span class="tok-op">{</span>
+		<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">fn</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">m</span><span class="tok-op">[</span><span class="tok-var">key</span><span class="tok-op">]</span> <span class="tok-op">{</span>
+			<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">fn</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">tool</span><span class="tok-op">,</span> <span class="tok-var">args</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+				<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;deny %s: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">tool</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+			<span class="tok-op">}</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">cancel</span> <span class="tok-op">:=</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">WithTimeout</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-num">3</span><span class="tok-op">*</span><span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Second</span><span class="tok-op">)</span>
+	<span class="tok-kw">defer</span> <span class="tok-fn">cancel</span><span class="tok-op">()</span>
+	<span class="tok-var">bus</span> <span class="tok-op">:=</span> <span class="tok-fn">NewBus</span><span class="tok-op">(</span><span class="tok-var">redis</span><span class="tok-op">.</span><span class="tok-fn">NewClient</span><span class="tok-op">(&amp;</span><span class="tok-var">redis</span><span class="tok-op">.</span><span class="tok-type">Options</span><span class="tok-op">{</span><span class="tok-type">Addr</span><span class="tok-op">:</span> <span class="tok-str">&quot;127.0.0.1:6379&quot;</span><span class="tok-op">}),</span> <span class="tok-num">2</span><span class="tok-op">)</span>
+
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">bus</span><span class="tok-op">.</span><span class="tok-fn">Publish</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-str">&quot;TOOL_INVOKED&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;wf_1&quot;</span><span class="tok-op">,</span> <span class="tok-op">[]</span><span class="tok-fn">byte</span><span class="tok-op">(</span><span class="tok-str">`{&quot;tool&quot;:&quot;file_write&quot;}`</span><span class="tok-op">));</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-str">&quot;redis 不可用，跳过发布:&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span> <span class="tok-op">:=</span> <span class="tok-num">0</span><span class="tok-op">;</span> <span class="tok-var">i</span> <span class="tok-op">&lt;</span> <span class="tok-num">4</span><span class="tok-op">;</span> <span class="tok-var">i</span><span class="tok-op">++</span> <span class="tok-op">{</span> <span class="tok-com">// 容量 2 投 4 条：观察背压计数，而不是让它静默消失</span>
+		<span class="tok-var">bus</span><span class="tok-op">.</span><span class="tok-fn">Offer</span><span class="tok-op">(</span><span class="tok-var">redis</span><span class="tok-op">.</span><span class="tok-type">XMessage</span><span class="tok-op">{</span><span class="tok-type">ID</span><span class="tok-op">:</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprint</span><span class="tok-op">(</span><span class="tok-var">i</span><span class="tok-op">),</span> <span class="tok-type">Values</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;seq&quot;</span><span class="tok-op">:</span> <span class="tok-var">i</span><span class="tok-op">}})</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">depth</span><span class="tok-op">,</span> <span class="tok-var">dropped</span> <span class="tok-op">:=</span> <span class="tok-var">bus</span><span class="tok-op">.</span><span class="tok-fn">Stats</span><span class="tok-op">()</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Printf</span><span class="tok-op">(</span><span class="tok-str">&quot;buffered=%d dropped=%d\n&quot;</span><span class="tok-op">,</span> <span class="tok-var">depth</span><span class="tok-op">,</span> <span class="tok-var">dropped</span><span class="tok-op">)</span> <span class="tok-com">// 4 进 2 格：buffered=2 dropped=2</span>
+
+	<span class="tok-var">hooks</span> <span class="tok-op">:=</span> <span class="tok-fn">NewHooks</span><span class="tok-op">()</span>
+	<span class="tok-var">hooks</span><span class="tok-op">.</span><span class="tok-fn">Register</span><span class="tok-op">(</span><span class="tok-str">&quot;file_write&quot;</span><span class="tok-op">,</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">tool</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">args</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">p</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-var">args</span><span class="tok-op">[</span><span class="tok-str">&quot;path&quot;</span><span class="tok-op">].(</span><span class="tok-type">string</span><span class="tok-op">);</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">HasPrefix</span><span class="tok-op">(</span><span class="tok-var">p</span><span class="tok-op">,</span> <span class="tok-str">&quot;/etc/&quot;</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;protected path %s&quot;</span><span class="tok-op">,</span> <span class="tok-var">p</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+	<span class="tok-op">})</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">hooks</span><span class="tok-op">.</span><span class="tok-fn">BeforeTool</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-str">&quot;file_write&quot;</span><span class="tok-op">,</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;path&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;/etc/passwd&quot;</span><span class="tok-op">});</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-str">&quot;blocked:&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span> <span class="tok-com">// 这里才是 Shannon 缺的那一环：拒绝发生在工具执行之前</span>
+	<span class="tok-op">}</span>
+<span class="tok-op">}</span>
+</code></pre></div></div></details>
+
+<p>五组代码对五处缺口：<code>MaxLen</code> 加 <code>Approx</code> 只是近似裁剪，保留期另由 <code>Expire</code> 管；<code>Consume</code> 只在 <code>handle</code> 返 nil 时 <code>XAck</code>，失败留在 PEL 等 <code>XAutoClaim</code> 抢回——至少一次的唯一来源；<code>Offer</code> 满则挤最老的一条并 <code>dropped.Add(1)</code>，丢可以，丢得没数不行；<code>Stats</code> 接到 <code>/metrics</code> 才有得看；<code>BeforeTool</code> 在调用前返回 error，才是真正的「拦」。Shannon 兑现了第一组的裁剪与 TTL；group/ack、丢弃计数、pre-tool 拦断这三件都没有。</p>
+
+<details class="code-box"><summary>同一段输出在 SSE 线上的样子 · 帧与续传</summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">JSON</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span></div><pre><code class="lang-json"><span class="tok-op">{</span>
+  <span class="tok-var">&quot;delta_frame&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;id: 1732689451123-0\nevent: thread.message.delta\ndata: {\&quot;delta\&quot;:\&quot;先读 runbook\&quot;,\&quot;workflow_id\&quot;:\&quot;wf_9c1\&quot;,\&quot;agent_id\&quot;:\&quot;agent_3\&quot;,\&quot;seq\&quot;:41,\&quot;stream_id\&quot;:\&quot;1732689451123-0\&quot;}\n\n&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;completed_frame&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;id: 1732689451450-0\nevent: thread.message.completed\ndata: {\&quot;response\&quot;:\&quot;已改写 3 个文件\&quot;,\&quot;workflow_id\&quot;:\&quot;wf_9c1\&quot;,\&quot;agent_id\&quot;:\&quot;agent_3\&quot;,\&quot;seq\&quot;:44,\&quot;stream_id\&quot;:\&quot;1732689451450-0\&quot;}\n\n&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;end_frame&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;id: 1732689451888-0\nevent: done\ndata: [DONE]\n\n&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;resume&quot;</span><span class="tok-op">:</span> <span class="tok-op">{</span>
+    <span class="tok-var">&quot;request&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;GET /api/v1/stream/sse?workflow_id=wf_9c1&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">&quot;header&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;Last-Event-ID: 1732689451123-0&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">&quot;server_reads&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;先看 header，再看 last_event_id query；带 - 的当 Redis ID，纯数字当 seq&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">&quot;window&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;能补多少 = MAXLEN≈256 与 24h TTL 里先到的那个&quot;</span>
+  <span class="tok-op">}</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+
+<div class="tw"><table>
+<thead><tr><th>维度</th><th>生产级事件总线</th><th>Shannon 现状</th><th>代价</th></tr></thead>
+<tbody>
+<tr><td>投递语义</td><td>consumer group 分摊，成功才 ack，失败重投</td><td>订阅者各自 <code>XRead</code>，各自推进游标，无组无 ack</td><td>断线超过窗口就永久缺段，且无落后信号</td></tr>
+<tr><td>扇出成本</td><td>一次写、组内分摊，一份读流量</td><td>N 个客户端 N 个协程，同批消息反序列化 N 次</td><td>成本随在线数线性上涨</td></tr>
+<tr><td>背压</td><td>有界队列 + 丢弃计数 + 队列深度指标</td><td><code>select/default</code> 丢，critical 只把日志升到 Error</td><td>UI 仍显示「进行中」，前端永久转圈</td></tr>
+<tr><td>顺序凭据</td><td>单调序号，失败重试或换号器，不落回 0</td><td>Redis <code>INCR</code>，无重试，失败即 <code>seq=0</code></td><td>唯一索引 <code>DO NOTHING</code> 吸收整类事件</td></tr>
+<tr><td>持久化</td><td>outbox：业务与事件同事务，relay 至少一次</td><td>先写 Redis（24h）再异步批写 PG，队列满即丢</td><td>两处都可能缺，无对账</td></tr>
+<tr><td>续传</td><td><code>Last-Event-ID</code> + 有界 backlog + 落后信号</td><td>三档起点都在，新连接从 <code>0-0</code> 全量回放</td><td>补不到历史时静默缺段</td></tr>
+<tr><td>拦截</td><td>pre-tool 注册表，返回 error 阻断本次调用</td><td>无 Hooks；<code>policy</code> 任务级、fail-open、缓存 5 分钟</td><td>能观测一切，拦不住任何一次调用</td></tr>
+</tbody></table></div>
+
+<h2>④ 架构权衡与生产静默坑汇总</h2>
+<p class="mod-lede">五个坑同源：这条总线只是旁路观测，每一处失败都只值一行日志。盯住一件事——失败之后，谁还能知道事件没了。</p>
+
+<div class="trap">
+<h3>坑一：落库队列一满就丢，一批 100 条共用一个 5 秒 context</h3>
+<p>队列容量是 <code>batchSize*4</code> 即 400，入队用 <code>select/default</code>；消费端 <code>persistWorker</code> 单协程，flush 时逐条 INSERT 且整批共用一个 5 秒 context。数据库一慢，第一条卡满 5 秒，后面全部 <code>context deadline exceeded</code>，随后 <code>batch = batch[:0]</code> 无条件清空。压力还被人为放大：每个订阅者的 XRead 读到事件后都会再入队一次，N 个在线客户端就是 N+1 份，唯一索引只负责吸收重复、不减少入队次数。Redis 里的副本只活 24 小时，超过一天回看，这段历史彻底不存在。规避：一条事件一个 context，或整批失败退回队列重试。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:846">在 Zed 打开 · manager.go:846（enqueuePersistEvent / 丢弃分支）</a>
+<span class="copy-path">go/orchestrator/internal/streaming/manager.go:846</span>
+</div>
+
+<div class="trap">
+<h3>坑二：通知流只有生产端，没有消费端</h3>
+<p><code>isNotifiableEvent</code> 只放行 <code>WORKFLOW_COMPLETED</code> 与 <code>WORKFLOW_FAILED</code>，写进 <code>shannon:notifications:global</code>（MAXLEN 10000、TTL 48 小时）。全仓没有任何 <code>XReadGroup</code> 读这个 key——唯一的那个在 daemon 的 <code>dispatch_bridge.go</code>，读的是派发流。于是「完成即通知」在仓库内等于不存在，而写入仍然成功、指标仍然干净。规避：删掉这条管道，或给它 group 和 ack。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:527">在 Zed 打开 · manager.go:527（isNotifiableEvent 写通知流）</a>
+<span class="copy-path">go/orchestrator/internal/streaming/manager.go:527</span>
+</div>
+
+<div class="trap">
+<h3>坑三：不带 Last-Event-ID 的新连接从 <code>0-0</code> 全量回放</h3>
+<p>起点三档：有 stream ID 从它之后读、只有数字 seq 先 <code>ReplaySince</code> 再订最新、什么都没有就 <code>0-0</code> 读全量。麻烦在两种「什么都没有」行为不一致——<code>EventSource</code> 自动重连带 <code>Last-Event-ID</code> 走增量，手动刷新走全量，前端按追加渲染就重复，按 seq 去重得自己写。再叠一层：回放窗口只有 <code>MAXLEN≈256</code> 与 24 小时，超出即静默缺段，<code>done</code> 照常到达，没有任何「你落后了」的信号。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/httpapi/streaming.go:348">在 Zed 打开 · streaming.go:348（handleSSE / 0-0 起点）</a>
+<span class="copy-path">go/orchestrator/internal/httpapi/streaming.go:348</span>
+</div>
+
+<div class="trap">
+<h3>坑四：Python 事件的时间戳必被摄入时刻覆盖</h3>
+<p>Python 侧用 <code>"%Y-%m-%dT%H:%M:%S"</code> 产出 <code>2026-11-27T01:54:12</code>，没有时区后缀也没有小数秒；Go 侧 <code>time.Parse(time.RFC3339Nano, ...)</code> 必然报 <code>cannot parse</code>，于是回落到 <code>time.Now()</code>。结果 <code>event_logs.timestamp</code> 全部等于摄入时刻，而同一行的 <code>ts_nano</code> 只是这个回退时刻的纳秒精度版本，两列同源、并不矛盾，但都不是事件真实发生时刻；跨服务时序分析仍然失真，越忙偏差越大。规避：发 RFC3339Nano 带 <code>Z</code>，或直接发 UnixNano；解析失败要报错，别用 now 兜底。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/events.py:78">在 Zed 打开 · events.py:78（emit / timestamp）</a>
+<span class="copy-path">python/llm-service/llm_service/events.py:78</span>
+</div>
+
+<div class="trap">
+<h3>坑五：dry-run 把已经算出来的 deny 改写成 allow</h3>
+<p><code>policy</code> 是全章唯一能说不的地方，却被三处削弱：默认 fail-open（加载失败、求值报错、未启用，全放行）；dry-run 不是「只记录」，它把已算出的 <code>Allow</code> 直接改写为 true，只在 <code>Reason</code> 前加 <code>DRY-RUN</code> 前缀；决策缓存 5 分钟，策略更新后仍按旧结论执行。于是「先开着观察一下」在生产里等于全放行，日志里却满是合理的拒绝理由。规避：dry-run 只写旁路日志不动 decision；拒绝要返回 error，否则上层当成「这轮没产出」。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/policy/engine.go:645">在 Zed 打开 · engine.go:645（applyModeToDecision / dry-run）</a>
+<span class="copy-path">go/orchestrator/internal/policy/engine.go:645</span>
+</div>
+
+<details class="detail-box"><summary>细碎枚举：散在四个通道里的数字</summary>
+<ul>
+<li><code>seq</code> 来自一次无重试的 <code>INCR</code>，失败归零；唯一索引是 <code>(workflow_id, type, seq)</code> 且 <code>seq</code> 永不为 NULL，所以 <code>0</code> 一旦写进去，该 workflow 之后所有同类型事件全被 <code>DO NOTHING</code> 吃掉——<code>WHERE seq IS NOT NULL</code> 这条保护运行期一次都不生效。</li>
+<li>容量与时长：stream <code>MAXLEN≈256</code> / TTL 24h；seqKey 48h；通知流 10000 / 48h；blob 7 天；persist 100 条 / 100ms / 队列 400；订阅缓冲 256；Python 队列 1000。</li>
+<li>定时器：SSE 心跳 10s、首事件 30s、完成事件后静默 30s 才关流；网关 <code>FlushInterval = -1</code>，每个 Write 立刻 flush。</li>
+<li>分级只改日志级别，不改补发：<code>isCriticalEvent</code> 5 类，<code>isNotifiableEvent</code> 2 类，<code>shouldPersistEvent</code> 显式拒绝 4 类、其余 default true。</li>
+</ul>
+</details>
+
+<details class="debt-box"><summary>历史债：两个写入方、一条断头管道、零 trace span</summary>
+<ul>
+<li>网关还有第二个生产端直接 <code>XAdd</code> 同一个 key：<code>MaxLen</code> 硬编码 256，不设 TTL、不写通知流、跳过 <code>isNotifiableEvent</code>。同一份数据两个写入方，语义各写各的。</li>
+<li><code>default: true</code> 意味着新事件类型一上线就开始写库，没人评审写放大，也没人负责删旧类型。</li>
+<li>事件、日志、指标三处没有共享 trace span，排障只能靠 <code>workflow_id</code> 手工串；它也始终不是 Temporal Event History——写失败只 Warn，不能当状态来源，最终仍以 Temporal 为准。</li>
+</ul>
+</details>
+
+<nav class="bottomnav">
+<a href="ch05.html">← 第 5 章</a>
+<a href="index.html">目录</a>
+<a href="ch07.html">第 7 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 6 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

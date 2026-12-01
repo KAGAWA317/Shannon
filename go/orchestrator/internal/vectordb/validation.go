@@ -25,6 +25,13 @@ func (e DimensionMismatchError) Error() string {
 
 // ValidateEmbeddingDimensions checks if the embedding dimensions match the collection configuration
 // ValidateEmbeddingDimensions 检查 embedding 维度是否与集合配置一致
+/*
+[CH08][导读] 142 行只做一件事：启动时问 Qdrant 一句「你这个集合是多少维」，和配置里的 expected_embedding_dim 比一比。
+ 1. 角色：读集合元信息（getCollectionInfo 读 config.params.vectors.size），与 ExpectedEmbeddingDim 比较；只检查 TaskEmbeddings 和 Summaries，decomposition_patterns 不在检查范围。
+ 2. 必看：expectedDim > 0 才比较（validation.go:50），等于 0 等于关掉校验；失败时 getCollectionInfo 报错只 Warn 然后 continue，把「查不到」当成「没问题」。
+ 3. 可跳过：DimensionMismatchError 的 Error() 文本与 getCollectionInfo 的 JSON 解析结构，照表扫一眼即可。
+ 4. 上下游：上游 go/orchestrator/main.go:340 的 ValidateAndInitialize → 本文件 → 下游 main.go:345 在失败后调 Initialize 重来一遍。
+*/
 func (c *Client) ValidateEmbeddingDimensions(ctx context.Context) error {
 	if c == nil || !c.cfg.Enabled {
 		return nil
@@ -38,6 +45,13 @@ func (c *Client) ValidateEmbeddingDimensions(ctx context.Context) error {
 	for _, collection := range collections {
 		info, err := c.getCollectionInfo(ctx, collection)
 		if err != nil {
+			/*
+				[CH08][!坑点] 维度校验是「建议性」的：查询失败只记 Warn 继续，校验失败又被 main.go 的兜底路径绕过，最后只有一条 Warn 留在日志里。
+				 1. 触发条件：Qdrant 还没起来、集合还没建、或者 embedding 模型换了（text-embedding-3-small 是 1536，换 ada-002 也是 1536，换 bge-m3 就是 1024）。
+				 2. 静默后果：main.go:340-346 收到 DimensionMismatchError 后打一条 Warn，然后直接 vectordb.Initialize(vcfg) 无校验启动；写入会在第一次 upsert 时被 Qdrant 拒（400），召回则在 search 里报错并被 activities 吞成空结果。
+				 3. 业界对照：pgvector 用列类型 vector(1536) 把维度写进 schema，插入即失败，错在写入那一刻而不是在启动日志里；这里把约束做成了运行时检查，还给了绕过通道。
+				 4. 规避：校验失败就退出进程（fail-fast），或把维度写进集合命名（task_embeddings_1536），让不同模型天然不共用一个集合。
+			*/
 			c.log.Warn("Failed to get collection info during validation",
 				zap.String("collection", collection),
 				zap.Error(err))

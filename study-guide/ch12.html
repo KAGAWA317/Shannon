@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 12 章：Chain-of-Thought · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 12 章</span></nav>
+<h1>第 12 章：Chain-of-Thought</h1>
+<p class="lede">这一章讲的是「让模型把推理写出来」在 Shannon 里怎么落地：Go 侧自己拼一段英文 prompt，要求模型用「→」分步，再用字符串前缀把步骤抠回来，置信度是本地按步骤数与连接词算出来的格式分。整条链递过去的只有一段 prompt，推理强度、思考预算、期望步数都不在跨进程的请求体里；Python 侧的原生 thinking 与 reasoning_effort 走另一个 HTTP 入口，两条线在任何一层都没有交汇点。代价是模型不画箭头就没有步骤、配了分隔符也不生效、思考块过了 agent-core 就消失，三件事都不报错。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch12-fig1">
+<figcaption>图 1 显式 CoT 的跨服务调用链：Go 只递一段 prompt，Python 侧两条推理线各走各的</figcaption>
+<svg class="dg" viewBox="0 0 900 576" role="img" aria-label="图 1 显式 CoT 的跨服务调用链：Go 只递一段 prompt，Python 侧两条推理线各走各的" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch12-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="136"/><text x="10" y="14.0">① Go orchestrator · 推理全靠一段英文 prompt</text></g>
+<g class="dg-lane"><rect x="0" y="146" width="900" height="158"/><text x="10" y="160.0">② 跨进程 · 推理参数在这一跳被裁掉</text></g>
+<g class="dg-lane"><rect x="0" y="314" width="900" height="250"/><text x="10" y="328.0">③ Python provider · 两条 CoT 线各走各的，没有交汇点</text></g>
+<path class="dg-edge" d="M280,78 L310,78" marker-end="url(#arw-ch12-fig1)"/>
+<path class="dg-edge" d="M570,78 L600,78" marker-end="url(#arw-ch12-fig1)"/>
+<text class="dg-edge-label" x="585" y="72" text-anchor="middle">cotPrompt</text>
+<path class="dg-edge" d="M740,126 L740,176" marker-end="url(#arw-ch12-fig1)"/>
+<path class="dg-edge" d="M600,224 L585,224 L585,233 L570,233" marker-end="url(#arw-ch12-fig1)"/>
+<text class="dg-edge-label" x="585" y="222.5" text-anchor="middle">AgentQuery</text>
+<path class="dg-edge" d="M440,290 L440,317 L450,317 L450,344" marker-end="url(#arw-ch12-fig1)"/>
+<text class="dg-edge-label" x="445" y="311" text-anchor="middle">只剩 prompt</text>
+<path class="dg-edge" d="M310,392 L300,392 L300,500 L290,500" marker-end="url(#arw-ch12-fig1)"/>
+<text class="dg-edge-label" x="300" y="440" text-anchor="middle">Go 侧</text>
+<path class="dg-edge dashed" d="M590,392 L615,392 L615,500 L640,500" marker-end="url(#arw-ch12-fig1)"/>
+<text class="dg-edge-label" x="615" y="440" text-anchor="middle">直通</text>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="30" width="260" height="96" rx="6"/>
+<g class="nbadge"><rect x="32" y="34" width="54.4615" height="16" rx="8"/><text x="59.2308" y="45.5">workflow</text></g>
+<text class="dg-node-text" x="32" y="72">ScientificWorkflow</text>
+<text class="dg-node-text" x="32" y="90">装配 cotConfig</text>
+<text class="dg-node-text" x="32" y="108">MaxSteps=假设条数</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="310" y="30" width="260" height="96" rx="6"/>
+<g class="nbadge"><rect x="322" y="34" width="49.1538" height="16" rx="8"/><text x="346.577" y="45.5">pattern</text></g>
+<text class="dg-node-text" x="322" y="72">ChainOfThought</text>
+<text class="dg-node-text" x="322" y="90">拼五步模板</text>
+<text class="dg-node-text" x="322" y="108">要求「→」与 Therefore:</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="600" y="30" width="280" height="96" rx="6"/>
+<g class="nbadge"><rect x="612" y="34" width="54.4615" height="16" rx="8"/><text x="639.231" y="45.5">activity</text></g>
+<text class="dg-node-text" x="612" y="72">ExecuteActivity</text>
+<text class="dg-node-text" x="612" y="90">Query=cotPrompt</text>
+<text class="dg-node-text" x="612" y="108">Mode=&quot;reasoning&quot;</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="600" y="176" width="280" height="96" rx="6"/>
+<g class="nbadge"><rect x="612" y="180" width="33.2308" height="16" rx="8"/><text x="628.615" y="191.5">gRPC</text></g>
+<text class="dg-node-text" x="612" y="218">activities 进程</text>
+<text class="dg-node-text" x="612" y="236">agent-core:50051</text>
+<text class="dg-node-text" x="612" y="254">只搬 Query/History</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="310" y="176" width="260" height="114" rx="6"/>
+<g class="nbadge"><rect x="322" y="180" width="33.2308" height="16" rx="8"/><text x="338.615" y="191.5">Rust</text></g>
+<text class="dg-node-text" x="322" y="218">POST /agent/query</text>
+<text class="dg-node-text" x="322" y="236">无 thinking 字段</text>
+<text class="dg-node-text" x="322" y="254">无 reasoning_effort</text>
+<text class="dg-node-text" x="322" y="272">reasoning→medium</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="310" y="344" width="280" height="96" rx="6"/>
+<g class="nbadge"><rect x="322" y="348" width="32" height="16" rx="8"/><text x="338" y="359.5">分叉</text></g>
+<text class="dg-node-text" x="322" y="386">providers 层</text>
+<text class="dg-node-text" x="322" y="404">两条 CoT 线分头</text>
+<text class="dg-node-text" x="322" y="422">tier 恒为 medium</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="452" width="270" height="96" rx="6"/>
+<g class="nbadge"><rect x="32" y="456" width="43.8462" height="16" rx="8"/><text x="53.9231" y="467.5">Go CoT</text></g>
+<text class="dg-node-text" x="32" y="494">thinking 恒为空</text>
+<text class="dg-node-text" x="32" y="512">provider 全用默认值</text>
+<text class="dg-node-text" x="32" y="530">格式只写在 prompt 里</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="640" y="452" width="260" height="96" rx="6"/>
+<g class="nbadge"><rect x="652" y="456" width="32" height="16" rx="8"/><text x="668" y="467.5">原生</text></g>
+<text class="dg-node-text" x="652" y="494">走 /v1/completions</text>
+<text class="dg-node-text" x="652" y="512">thinking→10000</text>
+<text class="dg-node-text" x="652" y="530">reasoning_effort</text>
+</g>
+</svg></figure>
+
+<p>图 1 的重点是三条竖线：<code>scientific.go</code> 把参数装进 config，<code>ChainOfThought</code> 把 config 变成一段英文，Activity 之后这段英文就是全部——<code>Mode</code> 的值到 Rust 侧只用来选一个模型档位，之后再没人读它。</p>
+
+<figure class="dg-fig" id="ch12-fig2">
+<figcaption>图 2 一段 response 怎么变成步骤、分数和最终答案：每层都不报错，每层都在猜</figcaption>
+<svg class="dg" viewBox="0 0 900 588" role="img" aria-label="图 2 一段 response 怎么变成步骤、分数和最终答案：每层都不报错，每层都在猜" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch12-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="280"/><text x="10" y="14.0">① 步骤解析 · 分隔符配置不参与，只有六个硬编码前缀</text></g>
+<g class="dg-lane"><rect x="0" y="290" width="900" height="140"/><text x="10" y="304.0">② 置信度 · 先给 0.5 底分，再按格式加项</text></g>
+<g class="dg-lane"><rect x="0" y="440" width="900" height="136"/><text x="10" y="454.0">③ 判定与回填 · 0.7 是唯一分界线，步骤不落任何存储</text></g>
+<path class="dg-edge" d="M260,78 L285,78 L285,69 L310,69" marker-end="url(#arw-ch12-fig2)"/>
+<path class="dg-edge" d="M560,69 L590,69 L590,78 L620,78" marker-end="url(#arw-ch12-fig2)"/>
+<text class="dg-edge-label" x="590" y="67.5" text-anchor="middle">命中</text>
+<path class="dg-edge" d="M435,108 L435,150" marker-end="url(#arw-ch12-fig2)"/>
+<text class="dg-edge-label" x="441" y="129" text-anchor="middle">不命中</text>
+<path class="dg-edge" d="M750,126 L750,320" marker-end="url(#arw-ch12-fig2)"/>
+<path class="dg-edge" d="M435,264 L435,300 L680,300 L680,320" marker-end="url(#arw-ch12-fig2)"/>
+<text class="dg-edge-label" x="470" y="293">兜底 steps</text>
+<text class="dg-edge-label" x="756" y="223" text-anchor="middle">steps</text>
+<path class="dg-edge" d="M620,368 L590,368" marker-end="url(#arw-ch12-fig2)"/>
+<path class="dg-edge" d="M320,368 L310,368 L310,518 L300,518" marker-end="url(#arw-ch12-fig2)"/>
+<path class="dg-edge" d="M300,518 L630,518" marker-end="url(#arw-ch12-fig2)"/>
+<text class="dg-edge-label" x="465" y="512" text-anchor="middle">是</text>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="30" width="240" height="96" rx="6"/>
+<g class="nbadge"><rect x="32" y="34" width="32" height="16" rx="8"/><text x="48" y="45.5">输入</text></g>
+<text class="dg-node-text" x="32" y="72">response 全文</text>
+<text class="dg-node-text" x="32" y="90">按换行切行</text>
+<text class="dg-node-text" x="32" y="108">逐行 TrimSpace</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="310" y="30" width="250" height="78" rx="6"/>
+<g class="nbadge"><rect x="322" y="34" width="32" height="16" rx="8"/><text x="338" y="45.5">判定</text></g>
+<text class="dg-node-text" x="322" y="72">前缀命中六个？</text>
+<text class="dg-node-text" x="322" y="90">→ Step 1. 2. 3. •</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="620" y="30" width="260" height="96" rx="6"/>
+<g class="nbadge"><rect x="632" y="34" width="32" height="16" rx="8"/><text x="648" y="45.5">命中</text></g>
+<text class="dg-node-text" x="632" y="72">整行收进 steps</text>
+<text class="dg-node-text" x="632" y="90">一行一条不去重</text>
+<text class="dg-node-text" x="632" y="108">分隔符参数没被读</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="310" y="150" width="250" height="114" rx="6"/>
+<g class="nbadge"><rect x="322" y="154" width="52" height="16" rx="8"/><text x="348" y="165.5">全不命中</text></g>
+<text class="dg-node-text" x="322" y="192">按「. 」切句</text>
+<text class="dg-node-text" x="322" y="210">取 &gt;20 字符</text>
+<text class="dg-node-text" x="322" y="228">最多 5 段</text>
+<text class="dg-node-text" x="322" y="246">中文无「. 」→ 整段算 1 步</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="620" y="320" width="260" height="96" rx="6"/>
+<g class="nbadge"><rect x="632" y="324" width="32" height="16" rx="8"/><text x="648" y="335.5">起分</text></g>
+<text class="dg-node-text" x="632" y="362">0.5 起分</text>
+<text class="dg-node-text" x="632" y="380">步骤 ≥3 加 0.2</text>
+<text class="dg-node-text" x="632" y="398">连接词 ≥3 加 0.15</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="320" y="320" width="270" height="96" rx="6"/>
+<g class="nbadge"><rect x="332" y="324" width="32" height="16" rx="8"/><text x="348" y="335.5">加项</text></g>
+<text class="dg-node-text" x="332" y="362">有 Step 或 → 加 0.1</text>
+<text class="dg-node-text" x="332" y="380">有 therefore 加 0.05</text>
+<text class="dg-node-text" x="332" y="398">封顶 1.0</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="470" width="280" height="96" rx="6"/>
+<g class="nbadge"><rect x="32" y="474" width="32" height="16" rx="8"/><text x="48" y="485.5">判定</text></g>
+<text class="dg-node-text" x="32" y="512">Confidence &lt; 0.7</text>
+<text class="dg-node-text" x="32" y="530">且解释开关是开的</text>
+<text class="dg-node-text" x="32" y="548">半预算重问一次</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="630" y="470" width="250" height="96" rx="6"/>
+<g class="nbadge"><rect x="642" y="474" width="32" height="16" rx="8"/><text x="658" y="485.5">回填</text></g>
+<text class="dg-node-text" x="642" y="512">PatternResult</text>
+<text class="dg-node-text" x="642" y="530">答案 + token + 分数</text>
+<text class="dg-node-text" x="642" y="548">步骤在这一层丢掉</text>
+</g>
+</svg></figure>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="steps">
+<div class="step">
+  <h3>Step 1 · 入口：一个函数扛两种预算</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:8">在 Zed 打开 · chain_of_thought.go:8（ChainOfThought）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:8</span>
+  <ul>
+    <li>盯紧：函数开头只给 MaxSteps、StepDelimiter、ModelTier 补默认值，随后按 BudgetAgentMax 分成预算与非预算两条 Activity 分支，只有预算那条把 MaxTokens 带下去。</li>
+    <li>盯紧：非预算路径自己查模型名、按六四拆 token 再记账，预算路径交给 Activity 内部；两条记账互斥，改一处漏另一处就重复计费。</li>
+  </ul>
+  <p class="flow">跨层字段：ChainOfThoughtConfig + Options → cotPrompt → AgentExecutionInput{Query, Mode, History}</p>
+  <p class="skip">略过：RecordTokenUsage 里按档位反查模型名那几行。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · 装配点：全仓只有这里打开两个开关</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/scientific.go:95">在 Zed 打开 · scientific.go:95（cotConfig）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/scientific.go:95</span>
+  <ul>
+    <li>盯紧：MaxSteps 取科学 workflow 的假设条数，代码兜底 3、配置文件写 5，最终生效 5——三层默认值谁也没对齐，问「默认几步」要先问取哪一层。</li>
+    <li>盯紧：RequireExplanation 与 ShowIntermediateSteps 全仓只在这里为真：前者让澄清分支通电，后者把答案拼成「Reasoning: … Final Answer: …」。</li>
+  </ul>
+  <p class="flow">跨层字段：ScientificMaxHypotheses → ChainOfThoughtConfig.MaxSteps → 模板里的「列出恰好 N 条」</p>
+  <p class="skip">略过：memory 检索的两个版本开关，它只往 context 里塞一项 agent_memory。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · 模板：分隔符是写死在 prompt 里的</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:361">在 Zed 打开 · chain_of_thought.go:361（buildChainOfThoughtPrompt）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:361</span>
+  <ul>
+    <li>盯紧：自定义模板只做 {query} 的字符串替换，没有 Sprintf，模板里任何 %s、%d 都会原样发给模型，科学 workflow 那份两个都有。</li>
+    <li>盯紧：默认模板要求「→」标步骤、Therefore: 收尾，解析器只认六个固定前缀——模板和解析器是两份独立的字符串约定，改一处不会提醒另一处。</li>
+  </ul>
+  <p class="flow">跨层字段：PromptTemplate（或默认模板）+ query → 一整段英文 → AgentExecutionInput.Query</p>
+  <p class="skip">略过：默认模板里那五行编号文案本身。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · 跨进程：推理参数在这一跳被裁掉</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:127">在 Zed 打开 · chain_of_thought.go:127（ExecuteAgent）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:127</span>
+  <ul>
+    <li>盯紧：请求体只有 Query、Mode、History 与父 workflow ID，没有 reasoning_effort，也没有思考预算，provider 只能拿默认参数跑。</li>
+    <li>盯紧：Mode 填的是 "reasoning"，agent-core 只按 simple / complex 分流，其余一律 medium——这个字符串到 Rust 只换来一个档位名。</li>
+  </ul>
+  <p class="flow">跨层字段：AgentExecutionInput{Query, Mode:"reasoning"} → proto → AgentQuery{query, mode, model_tier}</p>
+  <p class="skip">略过：两条分支里各自重复取 parent_workflow_id 的那几行。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · 步骤解析：只认六个前缀，参数白收</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:392">在 Zed 打开 · chain_of_thought.go:392（parseReasoningSteps）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:392</span>
+  <ul>
+    <li>盯紧：逐行去空白后做前缀匹配，一行一条，不去重也不校验；delimiter 参数进函数后一次没被读，配成 "### " 与默认值结果一样。</li>
+    <li>盯紧：白名单只列到「3.」，第四步写成「4.」就漏；一条都没命中才按「. 」切句，中文没有半角句号，整段只能算一个超长片段——等于没解析。</li>
+  </ul>
+  <p class="flow">跨层字段：cotResult.Response（一整段字符串）→ []string steps</p>
+  <p class="skip">略过：按句切分时的长度阈值与段数上限。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · 结论定位：五个标记加三级兜底</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:438">在 Zed 打开 · chain_of_thought.go:438（extractFinalAnswer）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:438</span>
+  <ul>
+    <li>盯紧：五个标记按顺序找第一个命中，两边转小写比较，但必须带冒号，写成 Therefore, 就找不到，只能往兜底掉。</li>
+    <li>盯紧：Result: 极易误命中，中间步骤出现一次就被当结论截断，答案剩半句；取到标记后只截到下一个空行，不再校验。</li>
+  </ul>
+  <p class="flow">跨层字段：response + steps → FinalAnswer（字符串）</p>
+  <p class="skip">略过：兜底里的段落切分与 TrimSpace。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · 置信度：本地词频，不是模型自评</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:488">在 Zed 打开 · chain_of_thought.go:488（calculateReasoningConfidence）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:488</span>
+  <ul>
+    <li>盯紧：0.5 起分，步骤 ≥3 加 0.2、连接词命中 ≥3 次加 0.15、有箭头加 0.1、有 therefore 加 0.05，四项叠满封顶 1.0。</li>
+    <li>盯紧：连接词用子串计数，so 会把 also、some、solution 全算进去，两百词的英文必然凑够 3 次；这个分数衡量格式，不衡量对错。</li>
+  </ul>
+  <p class="flow">跨层字段：steps + response → Confidence float64 → PatternResult.Confidence</p>
+  <p class="skip">略过：函数末尾的封顶写法。</p>
+</div>
+
+<div class="step">
+  <h3>Step 8 · 科学模板：两个没被替换的字面量</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/scientific.go:184">在 Zed 打开 · scientific.go:184（hypothesisQuery）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/scientific.go:184</span>
+  <ul>
+    <li>盯紧：hypothesisQuery 已经是「生成恰好 N 个假设，针对：原文」的整句，再填进 {query}，模型收到的是两层「生成…假设」叠在一起。</li>
+    <li>盯紧：模板尾部还挂着 %s 与「列出恰好 %d 条」，ReplaceAll 不认这两个；任务照样成功，只有假设质量下降，没人会去读那段 prompt。</li>
+  </ul>
+  <p class="flow">跨层字段：input.Query + ScientificMaxHypotheses → hypothesisQuery → {query} 替换 → 最终 prompt</p>
+  <p class="skip">略过：context 克隆与 parent_workflow_id 注入。</p>
+</div>
+
+<div class="step">
+  <h3>Step 9 · 包装层：断言失败就静默退回默认值</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/wrappers.go:108">在 Zed 打开 · wrappers.go:108（chainOfThoughtPattern.Execute）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/wrappers.go:108</span>
+  <ul>
+    <li>盯紧：cfg 先给五步、不解释、不展示，再对 input.Config 做具体结构体断言；模板路径传进来的是 map，断言必然失败。</li>
+    <li>盯紧：失败不报错也不打日志，YAML 里写 max_steps、require_explanation 等于没写；不解释意味着澄清分支永远不通电。</li>
+  </ul>
+  <p class="flow">跨层字段：PatternInput.Config(any) → 断言失败 → ChainOfThoughtConfig{5, false, false}</p>
+  <p class="skip">略过：EstimateTokens 返回的固定 1500。</p>
+</div>
+
+<div class="step">
+  <h3>Step 10 · 原生推理：唯一能进门的入口</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:52">在 Zed 打开 · completions.py:52（generate_completion）</a>
+<span class="copy-path">python/llm-service/llm_service/api/completions.py:52</span>
+  <ul>
+    <li>盯紧：thinking 与 reasoning_effort 在这里只搬一次家，从请求体取出原样交给 provider 管理器，服务层不解释、不校验、不换算预算。</li>
+    <li>盯紧：它不经过 orchestrator，也不选工具，Go 那条 CoT 链路永远用不上它；反过来它也拿不到 Go 侧的会话与预算。</li>
+  </ul>
+  <p class="flow">跨层字段：HTTP body{thinking, reasoning_effort} → generate_completion → providers.generate_completion(...)</p>
+  <p class="skip">略过：没配 provider 时的 mock 分支。</p>
+</div>
+
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH12][★核心]</code> / <code>[CH12][!坑点]</code> / <code>[CH12][→下一站]</code> 可一键串起全章批注。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">业界把「让模型分步推理」拆成三件可以单独验收的事：推理预算交给 provider（Anthropic 的 <code>thinking.budget_tokens</code>、OpenAI 的 <code>reasoning_effort</code>），步骤形状交给结构化输出（<code>json_schema</code> 或工具参数），解析不出来就返回错误让调用方决定重试还是换路。Shannon 三件都没走：请求体里没有任何推理字段，步骤形状靠 prompt 里一句「用 → 标记」，解析靠六个硬编码前缀去抠。下面这份骨架把三件事按接口做一遍，每一项都能对着源码找出缺口。</p>
+
+<details class="code-box"><summary>可编译骨架 · main.go（原生推理预算 / 结构化步骤契约 / 解析失败显式报错）</summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span></div><pre><code class="lang-go"><span class="tok-com">// 最小骨架：原生 reasoning 预算 + 结构化输出契约 + 解析失败显式报错。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;bytes&quot;</span>
+	<span class="tok-str">&quot;context&quot;</span>
+	<span class="tok-str">&quot;encoding/json&quot;</span>
+	<span class="tok-str">&quot;errors&quot;</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;net/http&quot;</span>
+	<span class="tok-str">&quot;net/http/httptest&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">type</span> <span class="tok-op">(</span>
+	<span class="tok-var">message</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+		<span class="tok-type">Role</span>    <span class="tok-type">string</span> <span class="tok-str">`json:&quot;role&quot;`</span>
+		<span class="tok-type">Content</span> <span class="tok-type">string</span> <span class="tok-str">`json:&quot;content&quot;`</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">request</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+		<span class="tok-type">Messages</span>        <span class="tok-op">[]</span><span class="tok-var">message</span>      <span class="tok-str">`json:&quot;messages&quot;`</span>
+		<span class="tok-type">MaxTokens</span>       <span class="tok-type">int</span>            <span class="tok-str">`json:&quot;max_tokens&quot;`</span>
+		<span class="tok-type">Thinking</span>        <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span> <span class="tok-str">`json:&quot;thinking,omitempty&quot;`</span>
+		<span class="tok-type">ReasoningEffort</span> <span class="tok-type">string</span>         <span class="tok-str">`json:&quot;reasoning_effort,omitempty&quot;`</span>
+		<span class="tok-type">ResponseFormat</span>  <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span> <span class="tok-str">`json:&quot;response_format&quot;`</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">step</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+		<span class="tok-type">Index</span>  <span class="tok-type">int</span>    <span class="tok-str">`json:&quot;index&quot;`</span>
+		<span class="tok-type">Reason</span> <span class="tok-type">string</span> <span class="tok-str">`json:&quot;reason&quot;`</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">answer</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+		<span class="tok-type">Steps</span>       <span class="tok-op">[]</span><span class="tok-var">step</span>  <span class="tok-str">`json:&quot;steps&quot;`</span>
+		<span class="tok-type">FinalAnswer</span> <span class="tok-type">string</span>  <span class="tok-str">`json:&quot;final_answer&quot;`</span>
+		<span class="tok-type">Confidence</span>  <span class="tok-type">float64</span> <span class="tok-str">`json:&quot;confidence&quot;`</span>
+	<span class="tok-op">}</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">var</span> <span class="tok-op">(</span>
+	<span class="tok-type">ErrNoSteps</span>  <span class="tok-op">=</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;provider returned no reasoning steps&quot;</span><span class="tok-op">)</span>
+	<span class="tok-type">ErrOverflow</span> <span class="tok-op">=</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;provider returned more steps than allowed&quot;</span><span class="tok-op">)</span>
+	<span class="tok-type">ErrBudget</span>   <span class="tok-op">=</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;thinking budget must be smaller than max_tokens&quot;</span><span class="tok-op">)</span>
+<span class="tok-op">)</span>
+
+<span class="tok-com">// Reason 只接受结构化回复：没有 steps 就是错误，不猜哪一段像推理。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">Reason</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">hc</span> <span class="tok-op">*</span><span class="tok-var">http</span><span class="tok-op">.</span><span class="tok-type">Client</span><span class="tok-op">,</span> <span class="tok-var">url</span><span class="tok-op">,</span> <span class="tok-var">q</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">maxSteps</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">(*</span><span class="tok-var">answer</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">req</span> <span class="tok-op">:=</span> <span class="tok-var">request</span><span class="tok-op">{</span>
+		<span class="tok-type">Messages</span><span class="tok-op">:</span>       <span class="tok-op">[]</span><span class="tok-var">message</span><span class="tok-op">{{</span><span class="tok-type">Role</span><span class="tok-op">:</span> <span class="tok-str">&quot;user&quot;</span><span class="tok-op">,</span> <span class="tok-type">Content</span><span class="tok-op">:</span> <span class="tok-var">q</span><span class="tok-op">}},</span>
+		<span class="tok-type">MaxTokens</span><span class="tok-op">:</span>      <span class="tok-num">8192</span><span class="tok-op">,</span>
+		<span class="tok-type">Thinking</span><span class="tok-op">:</span>       <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;type&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;enabled&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;budget_tokens&quot;</span><span class="tok-op">:</span> <span class="tok-num">4096</span><span class="tok-op">},</span>
+		<span class="tok-type">ResponseFormat</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">any</span><span class="tok-op">{</span><span class="tok-str">&quot;type&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;json_schema&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;name&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;reasoning&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;strict&quot;</span><span class="tok-op">:</span> <span class="tok-kw">true</span><span class="tok-op">},</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">b</span> <span class="tok-op">:=</span> <span class="tok-var">req</span><span class="tok-op">.</span><span class="tok-type">Thinking</span><span class="tok-op">[</span><span class="tok-str">&quot;budget_tokens&quot;</span><span class="tok-op">].(</span><span class="tok-type">int</span><span class="tok-op">);</span> <span class="tok-var">b</span> <span class="tok-op">&gt;=</span> <span class="tok-var">req</span><span class="tok-op">.</span><span class="tok-type">MaxTokens</span> <span class="tok-op">{</span> <span class="tok-com">// 预算必须小于输出上限</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%w: %d &gt;= %d&quot;</span><span class="tok-op">,</span> <span class="tok-type">ErrBudget</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">,</span> <span class="tok-var">req</span><span class="tok-op">.</span><span class="tok-type">MaxTokens</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">raw</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-fn">Marshal</span><span class="tok-op">(</span><span class="tok-var">req</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;marshal request: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">hr</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">http</span><span class="tok-op">.</span><span class="tok-fn">NewRequestWithContext</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">http</span><span class="tok-op">.</span><span class="tok-type">MethodPost</span><span class="tok-op">,</span> <span class="tok-var">url</span><span class="tok-op">,</span> <span class="tok-var">bytes</span><span class="tok-op">.</span><span class="tok-fn">NewReader</span><span class="tok-op">(</span><span class="tok-var">raw</span><span class="tok-op">))</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;build request: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">resp</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">hc</span><span class="tok-op">.</span><span class="tok-fn">Do</span><span class="tok-op">(</span><span class="tok-var">hr</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;call provider: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">resp</span><span class="tok-op">.</span><span class="tok-type">Body</span><span class="tok-op">.</span><span class="tok-fn">Close</span><span class="tok-op">()</span>
+	<span class="tok-kw">if</span> <span class="tok-var">resp</span><span class="tok-op">.</span><span class="tok-type">StatusCode</span> <span class="tok-op">!=</span> <span class="tok-var">http</span><span class="tok-op">.</span><span class="tok-type">StatusOK</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;provider status %d&quot;</span><span class="tok-op">,</span> <span class="tok-var">resp</span><span class="tok-op">.</span><span class="tok-type">StatusCode</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">var</span> <span class="tok-var">out</span> <span class="tok-var">answer</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">json</span><span class="tok-op">.</span><span class="tok-fn">NewDecoder</span><span class="tok-op">(</span><span class="tok-var">resp</span><span class="tok-op">.</span><span class="tok-type">Body</span><span class="tok-op">).</span><span class="tok-fn">Decode</span><span class="tok-op">(&amp;</span><span class="tok-var">out</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;decode structured answer: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">switch</span> <span class="tok-op">{</span>
+	<span class="tok-kw">case</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">out</span><span class="tok-op">.</span><span class="tok-type">Steps</span><span class="tok-op">)</span> <span class="tok-op">==</span> <span class="tok-num">0</span><span class="tok-op">:</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-type">ErrNoSteps</span>
+	<span class="tok-kw">case</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">out</span><span class="tok-op">.</span><span class="tok-type">Steps</span><span class="tok-op">)</span> <span class="tok-op">&gt;</span> <span class="tok-var">maxSteps</span><span class="tok-op">:</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%w: %d &gt; %d&quot;</span><span class="tok-op">,</span> <span class="tok-type">ErrOverflow</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">out</span><span class="tok-op">.</span><span class="tok-type">Steps</span><span class="tok-op">),</span> <span class="tok-var">maxSteps</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-op">&amp;</span><span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">srv</span> <span class="tok-op">:=</span> <span class="tok-var">httptest</span><span class="tok-op">.</span><span class="tok-fn">NewServer</span><span class="tok-op">(</span><span class="tok-var">http</span><span class="tok-op">.</span><span class="tok-fn">HandlerFunc</span><span class="tok-op">(</span><span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">w</span> <span class="tok-var">http</span><span class="tok-op">.</span><span class="tok-type">ResponseWriter</span><span class="tok-op">,</span> <span class="tok-var">r</span> <span class="tok-op">*</span><span class="tok-var">http</span><span class="tok-op">.</span><span class="tok-type">Request</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-type">URL</span><span class="tok-op">.</span><span class="tok-type">Path</span> <span class="tok-op">==</span> <span class="tok-str">&quot;/plain&quot;</span> <span class="tok-op">{</span>
+			<span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">=</span> <span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-fn">Write</span><span class="tok-op">([]</span><span class="tok-fn">byte</span><span class="tok-op">(</span><span class="tok-str">`{&quot;final_answer&quot;:&quot;先看题，一步步算，最后 x=3。&quot;,&quot;confidence&quot;:0.5}`</span><span class="tok-op">))</span>
+			<span class="tok-kw">return</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">=</span> <span class="tok-var">w</span><span class="tok-op">.</span><span class="tok-fn">Write</span><span class="tok-op">([]</span><span class="tok-fn">byte</span><span class="tok-op">(</span><span class="tok-str">`{&quot;steps&quot;:[{&quot;index&quot;:1,&quot;reason&quot;:&quot;拆条件&quot;},{&quot;index&quot;:2,&quot;reason&quot;:&quot;化简&quot;}],&quot;final_answer&quot;:&quot;x=3&quot;,&quot;confidence&quot;:0.8}`</span><span class="tok-op">))</span>
+	<span class="tok-op">}))</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">srv</span><span class="tok-op">.</span><span class="tok-fn">Close</span><span class="tok-op">()</span>
+	<span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">hc</span> <span class="tok-op">:=</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-var">srv</span><span class="tok-op">.</span><span class="tok-fn">Client</span><span class="tok-op">()</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">Reason</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">hc</span><span class="tok-op">,</span> <span class="tok-var">srv</span><span class="tok-op">.</span><span class="tok-type">URL</span><span class="tok-op">,</span> <span class="tok-str">&quot;解方程&quot;</span><span class="tok-op">,</span> <span class="tok-num">5</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;结构化回复被误拒：%v&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">))</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">Reason</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">hc</span><span class="tok-op">,</span> <span class="tok-var">srv</span><span class="tok-op">.</span><span class="tok-type">URL</span><span class="tok-op">+</span><span class="tok-str">&quot;/plain&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;解方程&quot;</span><span class="tok-op">,</span> <span class="tok-num">5</span><span class="tok-op">);</span> <span class="tok-op">!</span><span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">Is</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">,</span> <span class="tok-type">ErrNoSteps</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;没有 steps 的回复应报 ErrNoSteps，实得 %v&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">))</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-str">&quot;结构化回复通过；只有最终答案、没有 steps 的回复被显式拒绝&quot;</span><span class="tok-op">)</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+
+<p><code>Reason</code> 分四段，每段对应 Shannon 的一处缺口。开头把思考预算和输出上限摆在一起比一次：Anthropic 要求 <code>budget_tokens</code> 严格小于 <code>max_tokens</code>，而直通代理从不检查这两个数，超了就把 provider 的 400 原样包成 500 抛出去。请求体里的 <code>response_format</code> 声明 <code>json_schema</code>，步骤是 schema 里的一个数组字段，provider 在生成时就被形状约束，不再是 prompt 里写「列出恰好 N 条」然后指望模型守规矩。解析只做一次 <code>json.Decode</code>：解不出来就是 decode 错误，<code>steps</code> 为空返回 <code>ErrNoSteps</code>，条数超过调用方给的上限返回 <code>ErrOverflow</code>——三种都是调用方能看见、能决定要不要重试的错误，而不是一个空切片。最后 <code>main</code> 用 httptest 起一个假 provider，两个路径各返回一种回答，验一遍：结构化的那条要通过，只给最终答案、没有 <code>steps</code> 的那条必须报错。</p>
+
+<details class="code-box"><summary>真实请求体 · POST /v1/completions（字段名取自直通入口，值均为示例）</summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">JSON</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span></div><pre><code class="lang-json"><span class="tok-op">{</span>
+  <span class="tok-var">&quot;messages&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span>
+    <span class="tok-op">{</span>
+      <span class="tok-var">&quot;role&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;user&quot;</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;content&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;证明根号 2 不是有理数&quot;</span>
+    <span class="tok-op">},</span>
+    <span class="tok-op">{</span>
+      <span class="tok-var">&quot;role&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;assistant&quot;</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;content&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span>
+        <span class="tok-op">{</span>
+          <span class="tok-var">&quot;type&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;thinking&quot;</span><span class="tok-op">,</span>
+          <span class="tok-var">&quot;thinking&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;先假设根号 2 = p/q 且互质，则 p^2 = 2q^2，p 必为偶数……&quot;</span><span class="tok-op">,</span>
+          <span class="tok-var">&quot;signature&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;EqQBCkYIBxgCKkD4m0Tq7yVv2hRk9sLpXe1aWc==&quot;</span>
+        <span class="tok-op">},</span>
+        <span class="tok-op">{</span>
+          <span class="tok-var">&quot;type&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;text&quot;</span><span class="tok-op">,</span>
+          <span class="tok-var">&quot;text&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;设根号 2 = p/q，两边平方得 p^2 = 2q^2，推出 p 与 q 同为偶数，与互质矛盾。&quot;</span>
+        <span class="tok-op">}</span>
+      <span class="tok-op">]</span>
+    <span class="tok-op">},</span>
+    <span class="tok-op">{</span>
+      <span class="tok-var">&quot;role&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;user&quot;</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;content&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;把最后一步补完整，并说明为什么不能约分&quot;</span>
+    <span class="tok-op">}</span>
+  <span class="tok-op">],</span>
+  <span class="tok-var">&quot;model_tier&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;large&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;specific_model&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;claude-opus-4-1-20250805&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;temperature&quot;</span><span class="tok-op">:</span> <span class="tok-num">1</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;max_tokens&quot;</span><span class="tok-op">:</span> <span class="tok-num">8192</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;stream&quot;</span><span class="tok-op">:</span> <span class="tok-kw">false</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;thinking&quot;</span><span class="tok-op">:</span> <span class="tok-op">{</span>
+    <span class="tok-var">&quot;type&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;enabled&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">&quot;budget_tokens&quot;</span><span class="tok-op">:</span> <span class="tok-num">10000</span>
+  <span class="tok-op">},</span>
+  <span class="tok-var">&quot;session_id&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;s-3f9a1c72&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;cache_source&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;oneshot_cli&quot;</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+
+<p>同一层入口里，Anthropic 和 OpenAI 的推理字段是二选一：<code>thinking</code> 给前者，<code>reasoning_effort</code> 给后者，两个都填时 provider 只认自己那一个。字段名都来自直通入口的请求模型，服务层对它们不解释、不校验，原样交给 provider。要注意 <code>messages</code> 里那条 assistant：它的 <code>content</code> 不是字符串而是块列表，上一轮返回的 <code>thinking</code> 块连同 <code>signature</code> 必须按原顺序带回来——少一块、或者把思考块挪到文本后面，Anthropic 会直接以「缺少应当保留的思考块」拒绝整轮请求。开思考时 provider 还会把 <code>temperature</code> 改成 1、把 <code>top_p</code> 删掉，所以这里写的就是 1；<code>max_tokens</code> 必须大于 <code>budget_tokens</code>，而这一层的默认值是 8192，比默认思考预算 10000 还小。</p>
+
+<div class="tw"><table>
+<thead><tr><th>维度</th><th>业界标准</th><th>Shannon 真实实现</th><th>代价</th></tr></thead>
+<tbody>
+<tr><td>推理能力从哪来</td><td><code>thinking.budget_tokens</code> 或 <code>reasoning_effort</code>，由 provider 分配预算</td><td>prompt 里写「用 → 标记每一步」；请求体没有推理字段，<code>Mode</code> 填的 <code>"reasoning"</code> 到 Rust 侧被映射成 medium 档位</td><td>模型可以不照做，能分几步完全取决于它是否愿意遵守这段英文散文</td></tr>
+<tr><td>步骤回收方式</td><td><code>json_schema</code> 或工具参数，字段级校验，不合法就是错误</td><td>逐行去空白做前缀白名单：<code>→</code> / <code>Step</code> / <code>1.</code> / <code>2.</code> / <code>3.</code> / <code>•</code></td><td>第四步写成 <code>4. …</code> 认不出来；中文没有 <code>. </code>，整段变成一个超长片段，等于没解析</td></tr>
+<tr><td>置信度</td><td>模型自评，或对多次采样做一致性比对</td><td>本地词频：0.5 起步，步骤 ≥3 加 0.2、连接词命中 ≥3 次加 0.15、出现 Step 或箭头加 0.1、出现 therefore 加 0.05</td><td>它衡量格式像不像推理，答错但结构完整的回答照样满分 1.0</td></tr>
+<tr><td>失败处理</td><td>解析失败返回错误，由调用方决定重试、降级还是报给用户</td><td>steps 为空不报错，置信度落 0.5，答案退到「最后一段」，任务照常成功</td><td>质量下降没有日志，事后只能从答案变短猜到出过问题</td></tr>
+<tr><td>思考块回传</td><td>响应里的 <code>content_blocks</code> 原样带回下一轮，顺序与签名都不动</td><td>provider 层实现了保序回传并写进缓存，但 Rust 的响应结构与 Go 的结果结构都没有这个字段</td><td>经编排器的调用拿不回思考块，跨进程这一跳静默丢弃</td></tr>
+<tr><td>参数是否生效</td><td>参数由 provider 校验，非法就 400</td><td><code>StepDelimiter</code> 传进解析函数后一次没读；<code>MaxSteps</code> 只当切片容量</td><td>配置写得再细也不改变行为，且没有任何一处告诉配置者它没生效</td></tr>
+</tbody></table></div>
+
+<h2>④ 架构权衡与生产静默坑汇总</h2>
+<p class="mod-lede">五个坑的共同点是没有任何一处抛错：任务成功、token 照记、置信度照写，只有最终答案比预期短一截。它们不是 bug，是「用文本协议模拟一个本来就有的接口」必然要付的账。</p>
+
+<div class="trap">
+<h3>坑一：推理强度这个字段，在编排链路上根本不存在</h3>
+<p><code>ChainOfThought</code> 发执行请求时只带了 Query、AgentID、Context、Mode、SessionID、UserID、History、ParentWorkflowID 八个字段，没有任何一个能表达「多想一会儿」。<code>Mode</code> 填的是字面量 <code>"reasoning"</code>，看着像开关，实际跨到 Rust 侧只参与一次档位映射：simple 走 small、complex 走 large、其余一律 medium——这个字符串落到 Python 时已经变成模型档位，之后再没有任何地方读它。于是面对 o 系列或 Claude，provider 收到的是一次普通补全，用默认值；「分步推理」只剩 prompt 里那句格式要求。正常做法是在这份输入里补一个推理强度字段，一路透到 <code>CompletionRequest</code> 的同名字段，由 provider 换算成思考预算或 effort，这样「分几步」才是预算决定的，不是模型自愿的。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:127">在 Zed 打开 · chain_of_thought.go:127（ExecuteAgent）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:127</span>
+</div>
+
+<div class="trap">
+<h3>坑二：分隔符参数是死的，白名单只列到 3.</h3>
+<p><code>parseReasoningSteps</code> 的第二个参数就是分隔符，函数体里一次都没读过——判定只有六个硬编码前缀：<code>→</code>、<code>Step</code>、<code>1.</code>、<code>2.</code>、<code>3.</code>、<code>•</code>。配置项 <code>StepDelimiter</code> 有默认值、也能自定义，看起来是生效的，实际只影响别处的字符串拼接与提示语。白名单只到 3.，模型规规矩矩写 <code>4. …</code> 那一行就掉出步骤集；中文回答没有 <code>". "</code>，按句兜底也切不出长度超过 20 的片段，最后交回一个空列表。而空列表不报错，置信度从 0.5 起算，整条链继续往下跑。业界做法是把步骤形状写进 schema，字段校验由 provider 做，回收失败就是一次失败，调用方至少知道该重试。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:392">在 Zed 打开 · chain_of_thought.go:392（parseReasoningSteps）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:392</span>
+</div>
+
+<div class="trap">
+<h3>坑三：置信度是本地数连接词，不是模型自评</h3>
+<p>分数从 0.5 起，四件事各加一点：步骤 ≥3 加 0.2、逻辑连接词命中 ≥3 次加 0.15、出现 Step 或箭头加 0.1、出现 therefore 或 final answer 加 0.05，封顶 1.0。连接词用 <code>strings.Count</code> 数子串，<code>so</code> 会把 also、some、solution、person 一起数进去，一段两百词的英文几乎必然凑够三次，白拿 0.15。所以这个数衡量的是「格式像不像推理」，不是「结论对不对」：步骤齐全但算错的回答能拿 1.0，一段中文短答只能拿 0.5。更麻烦的是它被包装层原样写进结果，随任务元数据外露给前端和监控——看板上那个「置信度」是格式分，却被当成可信度用。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:488">在 Zed 打开 · chain_of_thought.go:488（calculateReasoningConfidence）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:488</span>
+</div>
+
+<div class="trap">
+<h3>坑四：MaxSteps 只被当成切片容量，配 3 和配 50 一样</h3>
+<p>这个参数全函数只出现两次：初始化 <code>ReasoningSteps</code> 切片时当容量，以及写进启动日志。<code>parseReasoningSteps</code> 收完响应后不截断、不校验，配 3 不会少收，配 50 也不会多收。科学 workflow 传进来的其实是「假设条数」，所以「最多 N 步」这个承诺在任何分支上都不成立。真正限流的只有按句兜底那一段（最多 5 段），而它只在白名单一条都没命中时才跑——也就是说正常输出完全不受控。要硬约束，就在解析后按上限截断并记下被丢了几条，或者干脆把步骤交给 schema 生成，让 provider 在生成时就只给这么多。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:97">在 Zed 打开 · chain_of_thought.go:97（MaxSteps）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:97</span>
+</div>
+
+<div class="trap">
+<h3>坑五：思考块在 Rust 边界消失，而且消失得无声</h3>
+<p>Python 侧把回填这件事做到了位：响应结构里的 <code>content_blocks</code> 保留 assistant 消息中每个块的原始顺序，provider 管理器序列化响应时把它一并写进缓存，流式的 done 事件里也带一份——不这么做，命中缓存的那次调用就会退回旧形状，思考块凭空消失，下一轮直接被 Anthropic 拒绝。但 Rust 的响应结构只反序列化 response、tokens_used、model_used、provider、finish_reason、metadata 六个字段，<code>content_blocks</code> 被 serde 忽略；Go 的结果结构同样没有这个字段。于是经过 orchestrator 的每一次调用，思考块都在这一跳丢掉，且不留痕：Python 以为交出去了，Go 不知道有这个东西。只有不走编排器、直接打直通代理的客户端，才能把思考块原样带回下一轮。</p>
+<p>直通代理那条路也不干净：请求进 provider 之前会过一遍清理器，连续两条同角色消息只保留后一条——客户端若把一轮回答拆成「思考」和「文本」两条 assistant，前一条会连同 <code>signature</code> 一起被删掉，下一轮 Anthropic 就以缺少思考块为由拒绝，而调用方只看到一次 500。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_provider/base.py:294">在 Zed 打开 · base.py:294（content_blocks）</a>
+<span class="copy-path">python/llm-service/llm_provider/base.py:294</span> <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_provider/base.py:797">在 Zed 打开 · base.py:797（sanitize_completion_messages）</a>
+<span class="copy-path">python/llm-service/llm_provider/base.py:797</span>
+</div>
+
+<details class="detail-box"><summary>细碎枚举：一处一个数，谁也不管谁</summary>
+<ul>
+<li>CoT 的 Activity 超时 5 分钟、最多重试 3 次；三次都失败才往上抛，中间的重试不改变 prompt，也不改变预算。</li>
+<li>澄清门槛是严格小于 0.7，而步骤 ≥3 单项就把分数顶到 0.7——正常输出永远不触发第二次调用，这条保险丝实际是死的。澄清那次只用一半预算。</li>
+<li>按句兜底：片段长度要超过 20 字符、最多取 5 段；切分符是英文 <code>". "</code>，中文句号不参与。</li>
+<li>token 拿不到时按输入 6 / 输出 4 反推，不是真实 tokenizer 的结果。</li>
+<li>科学 workflow 的假设条数：代码兜底 3、配置 5、实际生效 5；CoT 自己的步数兜底也是 5。写「默认 3 步」或「默认 5 步」都只对了一层。</li>
+<li>开思考时 Anthropic 强制 <code>temperature=1</code>、删掉 <code>top_p</code>；<code>adaptive</code> 在非 opus 模型上被改写成 <code>enabled</code> 加固定预算 10000。</li>
+<li>直通入口 <code>max_tokens</code> 默认 8192、上限 32000；默认思考预算 10000 比默认输出上限还大，两者一起用会被 provider 以参数校验拒绝。</li>
+<li>Anthropic 的用量只做 input + output，没有思考 token 的独立字段，账上无法单独归因。</li>
+<li>CoT 的降级阈值：预算低于 4000 时整体换成 ReAct，只有走模板的 cognitive 节点会命中。</li>
+</ul>
+</details>
+
+<details class="debt-box"><summary>历史债：一份能跑的推理，留下的证据只有一段答案</summary>
+<ul>
+<li>推理步骤不落任何存储：任务结束后能看到的只有最终答案、token 数和一个 0.5–1.0 的分数。</li>
+<li><code>StepDurations</code> 名字是复数，实际只 append 了一次总耗时，不是每步耗时。</li>
+<li>包装层用 <code>any</code> 接配置再断言成具体结构体，模板路径传的是 map，断言必然失败，默认值（5 步、两个开关全关）静默生效。</li>
+<li><code>Mode: "reasoning"</code> 在 Rust 侧被折叠成 medium 档位之后，全仓没有任何读取点，这个字面量现在是注释。</li>
+<li>科学 workflow 的自定义模板里还留着 <code>%s</code> 与 <code>%d</code>，构建函数只替换 <code>{query}</code>，模型收到的是半截格式化字符串，任务照样成功。</li>
+<li>跨 provider 转换只保留 <code>type == "text"</code> 的块，思考块与签名在消息预处理里被丢掉；清理器合并连续同角色消息时，也会把带签名的思考块一起删掉。</li>
+</ul>
+</details>
+
+<nav class="bottomnav">
+<a href="ch11.html">← 第 11 章</a>
+<a href="index.html">目录</a>
+<a href="ch13.html">第 13 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 12 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

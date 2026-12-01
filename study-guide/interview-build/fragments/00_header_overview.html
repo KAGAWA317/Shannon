@@ -1,0 +1,42 @@
+<div class="iv-hero">
+<h1>Shannon 架构妥协面试手册</h1>
+<p class="lead">准备面 Agent 平台、工作流编排这类岗位，或者你手上正好有一个"把整轮 agent 交互塞进一个函数"的设计——这份手册帮你半小时内分清 Shannon 哪些地方能放心借鉴、哪些地方一抄就翻车。</p>
+
+<p>先说不该被这份手册带偏的部分。Shannon 的底盘是按生产标准搭的。Temporal 把每个 workflow 的事件历史完整存下来，orchestrator 进程崩了，重启后能从历史重放到出事前那一步，用户不用重跑。四种语言的切分不是随手选的：Go 只管编排和调度，Python 只管模型 provider 和工具定义，Rust 负责真正执行，Gateway 连业务语义都不解析，每个进程能碰到的数据范围是切开的。跨语言只认 proto 一份契约，字段增删在编译期就能发现。Rust 的 agent-core 用 WASI 预开沙箱跑用户脚本，还带 epoch 中断，脚本写出死循环也能从外面掐掉。这几处在面试里可以主动讲，经得起往下追问。</p>
+
+<p>妥协集中在一条主线上：把一整轮 agent 交互——模型想一步、调一个工具、看结果、再想下一步——完整塞进一次 Activity，有的路径干脆塞进一次 HTTP 请求里做完。动机很实际：一个 Activity 有统一的超时、重试和心跳，整轮包住最省事，不用为每一步设计检查点。代价是连锁的：Activity 重试会把工具副作用重放一遍；流式事件是 Activity 里的普通函数直接往 Redis 推的，没带事件 id，重试就重复；token 预算只能在进程内存里数，因为跨步骤的账没有落点。围绕这条主线还有三笔配套的账没算清：状态落在 Temporal、Postgres、Redis 三处各记一份，没有对账；协议形状被压扁，工具结果拼成纯文本，MCP 只实现了半个 JSON-RPC；预算账本在超额时把 TokensUsed 直接改成上限，事后算不出真实花费。</p>
+
+<p>所以这不是一份吐槽清单。22 条里每一条都按同一个顺序写：Shannon 当年为什么这么选、照抄到线上用户会看到什么、正规实现长什么样（会点名 OpenAI tool_calls、Anthropic tool_result、JSON-RPC 2.0、Temporal 幂等键这些具体规范），最后给四句话的面试说法——先承认动机，再点根因，再讲自己的改造方案。看完你应该能把"我读过一个有这些问题的系统"讲成"我知道每个取舍的边界在哪"。</p>
+
+<div class="iv-kpi">
+  <div><b>22</b><span>条架构级妥协</span></div>
+  <div><b>6</b><span>个架构域</span></div>
+  <div><b>4</b><span>段式面试话术（每一条都有）</span></div>
+  <div><b>40+</b><span>处精确源码锚点</span></div>
+</div>
+</div>
+
+<h2>先建立大局观：哪些能放心借鉴，哪些千万别照抄</h2>
+<div class="tw"><table>
+<tr><th>层</th><th>Shannon 的做法</th><th>面试定位</th></tr>
+<tr><td>编排</td><td>Temporal 存 workflow 事件历史，进程挂了能重放</td><td>✅ 强项，建议主动讲</td></tr>
+<tr><td>隔离</td><td>Rust WASI 沙箱 + epoch 中断，跑飞的脚本能硬停</td><td>✅ 强项，比多数项目扎实</td></tr>
+<tr><td>契约</td><td>proto 是唯一跨语言契约，Gateway 不碰业务语义</td><td>✅ 强项，边界划得清楚</td></tr>
+<tr><td>执行粒度</td><td>整轮工具循环包进一个 Activity，超时重试一把抓</td><td>❌ C4，重试会重放工具副作用</td></tr>
+<tr><td>工具协议</td><td>结果拼成 assistant + user 纯文本，没有 tool_result</td><td>❌ C1，面试官一定会追问</td></tr>
+<tr><td>推理模式</td><td>停止条件查英文子串表，相似度按词重叠率算</td><td>❌ B1，换个说法就判成没停</td></tr>
+<tr><td>状态存在哪</td><td>Temporal、Postgres、Redis 各记一份，没人对账</td><td>⚠️ A2、E2 的坑都在这儿</td></tr>
+<tr><td>记忆</td><td>向量库、磁盘文件、会话缓存三处互不相认</td><td>❌ D3，用户说"你上次答应过"就露馅</td></tr>
+<tr><td>预算</td><td>计数只在进程内存，重启归零，库里的用量不回填</td><td>❌ F1、F2，账永远对不上</td></tr>
+<tr><td>超时</td><td>内层 gRPC 等待时间比外层 Activity 超时还长</td><td>⚠️ F4，外层先死内层还在跑</td></tr>
+</table></div>
+
+<h2>按架构域直奔主题</h2>
+<ul class="iv-nav">
+<li><a href="#dom-a"><b>A</b>任务编排与状态持久化（3 条）</a><p class="muted">最硬的是 A2：任务终态交给网关进程里的后台协程去轮询，它一退出，数据库里的状态就永远停在 RUNNING。</p></li>
+<li><a href="#dom-b"><b>B</b>Agent 核心循环与推理模式（4 条）</a><p class="muted">最硬的是 B1：ReAct 该不该停，靠一张英文子串表加词重叠率来判断。</p></li>
+<li><a href="#dom-c"><b>C</b>工具调用与外部协议（4 条）</a><p class="muted">最硬的是 C1：工具结果被拼成纯文本塞进 user 消息，模型分不清哪句是工具说的。</p></li>
+<li><a href="#dom-d"><b>D</b>上下文工程与记忆架构（4 条）</a><p class="muted">最硬的是 D3：长期记忆在向量库、磁盘文件、会话缓存三处各存一份，彼此不知道对方存在。</p></li>
+<li><a href="#dom-e"><b>E</b>流式事件与人机交互（3 条）</a><p class="muted">最硬的是 E1：可重试的 Activity 直接往 Redis 推流式事件却不带事件 id，重试就重复一遍。</p></li>
+<li><a href="#dom-f"><b>F</b>预算控制、安全策略与超时治理（4 条）</a><p class="muted">最硬的是 F1：token 预算只记在进程内存，重启归零，事后没人算得出真实花了多少。</p></li>
+</ul>

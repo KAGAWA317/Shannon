@@ -1,3 +1,17 @@
+/*
+[CH03][导读] 工具循环的重试边界不在工具里，也不在 Python 里，而在这个文件的 ActivityOptions。
+ 1. 角色：为每个子任务派发一次 ExecuteAgent Activity，第 178-182 行定义这次 Activity 的超时与重试策略。
+ 2. 前置：知道 Temporal 的 Activity 重试语义——失败即重跑整个 Activity 函数体；不需要读 workflow 的分支逻辑。
+ 3. 读完应能回答：工具执行失败会不会重试？重试的是哪一层？为什么 file_write 可能被执行三次？
+ 4. 去向：接着读 activities/agent.go 看一次 Activity 内部做了什么，再回来算这笔重试的代价。
+*/
+/*
+[CH13][导读] 团队模式的实际执行器：逐个子任务派活、把前序结果塞进上下文、收集结果再合成；本章只关心它的派活循环，因为 agent 选择器只在这里被调用。
+ 1. 角色：拿到一份计划后顺序或并行地跑子任务，每一步都要先决定「由谁跑」。
+ 2. 必看：逐子任务循环里那次选择调用、前序结果如何注入上下文、预算键存在时走带预算的执行路径。
+ 3. 可跳过：结果合成的提示词拼装、进度事件发射、失败重试的日志细节。
+ 4. 上下游：上游是提交时显式指定的模式（自动路由不会到这里）；下游是 agent 选择器与执行活动。
+*/
 package workflows
 
 import (
@@ -176,9 +190,23 @@ func SupervisorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 	// Configure activities
 	// 配置 activities
 	actOpts := workflow.ActivityOptions{
+		/*
+			[CH03][★核心] 10 分钟窗口覆盖的是整个 agent 任务，包括它内部所有工具调用。
+			 1. 责任边界：Temporal 只知道 Activity 成功或失败，看不到 Python 内部循环；超时是任务级而非工具级，单个工具慢会把整轮拖死，而不是单独重试它。
+			 2. 状态落点：Activity 内的中间状态（第几轮、已调用哪些工具、累计字符数）都是进程内局部变量，失败即全部丢失，Event History 里没有工具级检查点。
+			 3. 代价：10 分钟内跑完的多次工具调用，只要最后一次失败导致 Activity 报错，前面几次的副作用已经发生且不可回滚。
+			 4. 对比：同文件里 emit / persist 类 Activity 都是最大 1 次，只有 agent 是 3 次——重试在这里是高价值但高代价的选择。
+		*/
 		StartToCloseTimeout: 10 * time.Minute,
 		RetryPolicy:         &temporal.RetryPolicy{MaximumAttempts: 3},
 	}
+	/*
+		[CH03][!坑点] Activity 重试会重跑整轮工具调用，而工具侧没有任何幂等键。
+		 1. 触发条件：ExecuteAgent 返回 error（LLM 超时、Python 5xx、网络断）或超过 StartToClose；Temporal 自动重试，最多 3 次。
+		 2. 静默后果：file_write / bash / file_delete 这类非幂等副作用会真实执行 2 到 3 次——append 重复追加、git 命令重复提交、删除第二次报不存在却被计为失败。全库搜 idempot 只在网关的任务提交中间件与 CLI 客户端出现，工具执行路径上一个都没有。
+		 3. 协议对比：OpenAI / Anthropic 的原生 tool 协议本身不提供幂等，但工具循环跑在应用进程内，应用可以给每次 tool_use 生成 id 做去重表；这里循环藏在 Activity 里，重试由 Temporal 发起，没有插入去重钩子的位置。
+		 4. 规避：把非幂等工具拆成独立 Activity（最大 1 次）并由 workflow 层用 tool_call_id 做去重；或给 Tool.execute 增加幂等键参数并在工具实现里落库。
+	*/
 	ctx = workflow.WithActivityOptions(ctx, actOpts)
 
 	// Version gate for enhanced supervisor memory
@@ -864,6 +892,12 @@ func SupervisorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 		// Performance-based agent selection (epsilon-greedy)
 		// 基于性能的 agent 选择（epsilon-greedy）
 		defaultAgentID := agentName
+		/*
+			[CH13][★核心] 选择器唯一的生产调用点在这里：每个子任务派活之前调一次，拿回一个 agent 名字。
+			 1. 候选池当前只有一个名字（默认 agent），所以这套探索/利用的算法在自动路由上等价于「还是用默认 agent」；读的时候把它当接口，别当成正在生效的调度策略，也别以为团队模式会自动挑人。
+			 2. 接口本身是完整的：候选名单、任务描述、会话范围都传进了选择器；要接上可用的 agent 注册表，只需把候选集换掉。
+			 3. 状态：选中的名字只进这一次调用的入参，不写回存储；想知道「为什么用这个 agent」，只能看这一步的输入。
+		*/
 		availableAgents := []string{defaultAgentID} // TODO: populate from registry 注：待从 registry 填充
 		selectedAgent, err := SelectAgentForTask(ctx, st.ID, availableAgents, defaultAgentID)
 		if err != nil {
@@ -916,6 +950,12 @@ func SupervisorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 					ModelTier: "medium",
 				}).Get(ctx, &res)
 			} else {
+				/*
+					[CH03][→下一站] 这一次 ExecuteActivity 把工具名字清单交给下一层。
+					 1. 传入字段：SuggestedTools（字符串列表，来自分解阶段，可为空）、ToolParameters（预构造参数 map，可为空）、Context（含 session_id 与 agent_id）。
+					 2. 字段变化：workflow 侧只有名字与参数 map，没有 schema；Activity 收到后原样塞进 gRPC 的 AvailableTools 与 Context。
+					 3. 下一站：activities/agent.go 决定要不要补默认工具，再经 agent-core 转给 Python。
+				*/
 				execErr = workflow.ExecuteActivity(ctx, activities.ExecuteAgent, activities.AgentExecutionInput{
 					Query:            st.Description,
 					AgentID:          selectedAgent,

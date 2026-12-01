@@ -1,3 +1,17 @@
+/*
+[CH10][导读] 计划在这里变成执行：子任务列表被翻成 activity 列表，依赖决定谁先跑，并发上限决定同时跑几个。
+ 1. 角色：DAGWorkflow 是计划的执行者，也是唯一会读 execution_strategy、concurrency_limit、dependencies 三个字段的地方；它默认不规划，复用上游的 PreplannedDecomposition。
+ 2. 必看：PreplannedDecomposition 的优先取用、ValidateDAGDependencies 的环检测、hasDependencies 决定走 hybrid、以及三处执行器对 concurrency_limit 的覆盖。
+ 3. 可跳过：文件末尾的向量库写入与合成阶段的 token 记账，都是收尾旁路，不影响主链。
+ 4. 上下游：上游是 OrchestratorWorkflow 传来的计划；下游是 execution 包的三个执行器，再往下才是 ExecuteAgent / ExecuteAgentWithBudget 两个 activity。
+*/
+/*
+[CH11][导读] 这是唯一「按配置决定要不要反思」的调用点：react / research / exploratory / scientific 都硬编码 Enabled: true，只有 DAG 读 features.yaml 的开关。
+ 1. 角色：DAG 策略在合成之后、写 session 之前插一段可选反思，用复杂度分数当门。
+ 2. 必看：三个与条件（开关、复杂度、无 synthesis 子任务）、反思结果的落点（finalResult 与 meta.quality_score）、以及指标里 Improved 的判据。
+ 3. 可跳过：hasSynthesisSubtask 的 else 分支与后面的 session/向量库写入，那是持久化不是反思。
+ 4. 上下游：上游 activities.GetWorkflowConfig 读 features.yaml → 本文件 → 下游 patterns/reflection.go。
+*/
 package strategies
 
 import (
@@ -27,6 +41,13 @@ import (
 // It composes parallel/sequential/hybrid execution patterns with optional reflection.
 // DAGWorkflow 使用抽取出的 pattern 实现更清晰的多 agent 编排。
 // 组合 parallel/sequential/hybrid 三种执行模式，并可选启用 reflection。
+/*
+[CH14][导读] 这一章的主链就在这个函数里：一份子任务清单进来，先被判成简单或复杂，再按依赖关系交给三种执行器之一，最后合成一份答案。
+ 1. 角色：DAG 策略的执行者，不负责规划——计划通常由上游路由层拆好后塞进输入，它只做结构校验、选执行器、收结果。
+ 2. 必看：依赖判定那个布尔、三个执行器各自怎么把子任务装成任务、以及合成前数成功条数；这三处决定了图怎么跑、失败怎么算。
+ 3. 可跳过：引用收集、反思、向量库写入与 token 兜底，都是收尾旁路，读不读都不影响理解调度。
+ 4. 上下游：上游是路由层传来的预设计划，下游是三个执行器，再往下才是 agent 活动。
+*/
 func DAGWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 	logger := workflow.GetLogger(ctx)
 	logger.Info("Starting DAGWorkflow with composed patterns",
@@ -44,6 +65,12 @@ func DAGWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 
 	// Configure activity options
 	// 配置 activity options
+	/*
+		[CH14][★核心] 这里声明的五分钟与三次重试只覆盖它自己发起的活动：规划、合成、记账；真正跑 agent 的那几次会在执行器内部重新声明一套更长的选项，把这层整体盖掉。
+		 1. 机制：活动选项随上下文继承，执行器拿到上下文后又设置了一次，于是 agent 的超时变成十分钟；它不是取两者较小值，而是后者直接替换前者。
+		 2. 为什么分开：一次规划或合成是单次模型调用，五分钟足够；一个 agent 可能连续调十几次工具，用五分钟会把正常的长任务判死。
+		 3. 读代码时容易误判：看到这里写五分钟，就以为所有子任务都受它约束，实际只有开头的分解与结尾的合成受约束。
+	*/
 	activityOptions := workflow.ActivityOptions{
 		StartToCloseTimeout: 5 * time.Minute,
 		RetryPolicy: &temporal.RetryPolicy{
@@ -111,6 +138,13 @@ func DAGWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 	// Step 1：分解 task（已有预设计划时直接复用）
 	var decomp activities.DecompositionResult
 	var err error
+	/*
+		[CH10][★核心] 有预设计划就直接用，没有才自己规划——同一个 workflow 因此有两种启动语义，失败处理也不同。
+		 1. 机制：PreplannedDecomposition 非空时只做一次值拷贝，不产生任何 activity；为空时才调 DecomposeTask，并且失败时直接返回错误（不像 router 那样造兜底计划）。
+		 2. 为什么两种语义：正常链路里规划已在 router 做过，再规划等于付两遍钱、还可能得到两份不一致的计划；直接启动 DAGWorkflow 的场景（测试、内部流程）才需要它自己规划。
+		 3. 差异点：这条自规划路径传空切片而非 nil，Python 侧同样走「自动从 registry 取工具」分支，行为一致；但失败是一硬一软，读代码时不能互相套用。
+		 4. 重启影响：计划在子 workflow 的输入事件里，重放不再调模型；模型那一次挂掉则子 workflow 从未启动，重试由父 workflow 决定。
+	*/
 	if input.PreplannedDecomposition != nil {
 		decomp = *input.PreplannedDecomposition
 	} else {
@@ -141,6 +175,13 @@ func DAGWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 				Dependencies: st.Dependencies,
 			}
 		}
+		/*
+			[CH10][★核心] 环检测是计划进入执行前的唯一一道结构校验，用 Kahn 拓扑排序实现。
+			 1. 机制：只在子任务数大于 1 时执行；把 ID 与依赖拍平成 SubtaskInfo，跑一遍拓扑排序，检测到环就返回失败、整个任务结束——不会带着环去执行然后挂死。
+			 2. 关键细节：cycle_detection.go 对「依赖了一个不存在的 ID」是跳过而不是报错，自依赖也跳过；所以模型幻觉出来的依赖 ID 能顺利通过这道校验，代价留给后面的等待超时来付。
+			 3. 为什么必须有：hybrid 的等待是基于 completedTasks 的轮询谓词，一旦成环谓词永假，只能等满超时；有这道校验至少把成环变成快速失败。
+			 4. 状态：检测结果不落库，只在失败时进 workflow 错误信息；通过时拓扑序被丢弃，执行顺序完全由 hybrid 的运行时调度决定。
+		*/
 		if cycleErr := validation.ValidateDAGDependencies(subtaskInfos); cycleErr != nil {
 			logger.Error("Cyclic dependency detected in task plan", "error", cycleErr)
 			return TaskResult{
@@ -185,6 +226,13 @@ func DAGWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 	//   A single tool-based subtask should use the pattern path, not the simple activity
 	// 分解返回零 subtask（LLM/schema 抖动）时退回 simple；
 	// 其余情况仅当无 tool、task 琐碎且低于阈值时才走 simple——单个依赖 tool 的 subtask 应走 pattern 路径。
+	/*
+		[CH14][★核心] 简单与复杂的界线不是「几个子任务」，而是「有没有工具」加「复杂度够不够低」：零子任务直接算简单，一个子任务还必须不带任何工具字段才算。
+		 1. 机制：先算形状布尔（零个，或一个且没有建议工具、没有依赖、没有产出与消费），再与复杂度阈值取与；两个条件同时成立才走单 agent 的简单活动。
+		 2. 为什么这么切：简单活动只发一次模型调用、不带工具循环；一个需要搜索的子任务送进去，会得到一个没有事实依据的回答，比多花一个 agent 更糟。
+		 3. 代价：一个子任务但带工具的计划会走并行执行器，并发上限是五而实际只有一个 agent 在跑，多一层封装但不影响结果。
+		 4. 这条判定只看计划形状，不看查询难度；复杂度分数由规划侧给出，估低了就会把一个多步任务塞进单 agent。
+	*/
 	simpleByShape := len(decomp.Subtasks) == 0 || (len(decomp.Subtasks) == 1 && !needsTools)
 	isSimple := len(decomp.Subtasks) == 0 || (decomp.ComplexityScore < config.SimpleThreshold && simpleByShape)
 
@@ -296,6 +344,13 @@ func DAGWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 
 	// Determine execution strategy
 	// 确定执行策略
+	/*
+		[CH14][★核心] 计划里的图从来没有被算成「层」：这里只问一句有没有任何一个子任务声明了依赖，有就整份交给依赖执行器，没有就整份并行或串行。
+		 1. 机制：遍历子任务看依赖数组是否为空得到一个布尔，再与计划里写的执行策略做二选一，依赖优先于策略。
+		 2. 为什么不分层：拓扑序在环检测里算过一次就被丢掉，执行器不按层调度，而是每个任务各自等自己的依赖满足——层的效果是运行时自然涌现的，不是预先切好的。
+		 3. 收益：计划不需要给出层号，模型只写谁等谁；同层并行度由依赖关系与并发许可共同决定，改一条依赖不用重算整张图。
+		 4. 状态：这个布尔与策略字符串都不落库，只进日志与结果元数据；重放时按同一份输入重新算，结果一致。
+	*/
 	hasDependencies := false
 	for _, subtask := range decomp.Subtasks {
 		if len(subtask.Dependencies) > 0 {
@@ -311,6 +366,13 @@ func DAGWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 		execStrategy = "parallel"
 	}
 
+	/*
+		[CH10][!坑点] 只要有一个子任务带依赖，计划里写的 execution_strategy 就直接失效——hybrid 无条件胜出。
+		 1. 触发条件：模型给了 execution_strategy=sequential 且某些子任务有 dependencies（这是最常见的组合），或给了 parallel 却手滑写了依赖。
+		 2. 静默后果：声明串行的计划被 hybrid 并发执行，只要依赖允许，多个 agent 会同时跑；日志里只有一行 Using hybrid execution pattern for dependencies，没有任何「策略被覆盖」的提示。
+		 3. 正常做法：策略与依赖冲突时应报错或至少记一条可见的降级事件；执行策略是要被遵守的契约，不是提示。
+		 4. 生产写法：把「声明策略」与「实际 pattern」都写进结果 metadata，让偏差可统计——现在这两个值一个在日志里、一个在代码分支里。
+	*/
 	if hasDependencies {
 		// Use hybrid execution for dependency management
 		// 有依赖时使用 hybrid 执行
@@ -720,6 +782,13 @@ func DAGWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 	qualityScore := 0.5
 	reflectionTokens := 0
 
+	/*
+		[CH11][★核心] 三个与条件同时成立才反思：开关为真、复杂度分数高于阈值（features.yaml 的 workflows.complexity.medium_threshold，默认 0.5）、且没有检测到 synthesis 子任务。
+		 1. 机制：shouldReflect 只是 complexity > threshold 的一行比较；第三个条件是为了不破坏用户指定的输出格式（比如要求中文报告的 synthesis 子任务）。
+		 2. 后果：简单任务（复杂度不高于 0.5）永不反思，复杂任务才补一刀；这与 ReAct 那边「轮次>5」的门是两套独立启发式，没有共享定义。
+		 3. 状态落点：qualityScore 初值 0.5，反思成功后被评估器分数覆盖；它随后进 meta.quality_score 与 RecordPatternMetrics 的 Improved 判据。
+		 4. 为什么这样设计：反思要花钱，用复杂度当代理指标是最便宜的过滤；代价是复杂度分数本身来自 decompose，估错了门就开错了。
+	*/
 	if config.ReflectionEnabled && shouldReflect(decomp.ComplexityScore, &config) && !hasSynthesisSubtask {
 		// Only reflect if we didn't detect a synthesis subtask
 		// This preserves user-specified output formats (e.g., Chinese text)
@@ -740,6 +809,13 @@ func DAGWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 			ModelTier:      modelTier,
 		}
 
+		/*
+			[CH11][★核心] 反思结果直接替换 finalResult，然后被写进 session 与向量库——用户最终看到的答案可能是反思重写版，而持久化的是同一份。
+			 1. 机制：improvedResult 覆盖 finalResult 后，updateSessionWithAgentUsage 与 recordToVectorStore 都用这份新文本；agentResults 里的旧文本不更新，两者从此不一致。
+			 2. 关键后果：下一轮对话的历史里是重写版，但 agent_executions 表里存的还是重写前的每个 agent 输出；想复现「模型当时看到了什么」，得回到 Temporal 的 activity payload。
+			 3. 跨层变形：Go 的 string -> Redis 的 session JSON 的 history 数组 -> 下一轮 TaskInput.History，这条链上没有任何「这段是反思产物」的标记。
+			 4. 生产规避：如果要做答案溯源，反思之后应当重写一份 agent_results，或者至少在 meta 里记 reflection_applied=true（现在只有 had_reflection 这个按复杂度算出来的布尔，不反映实际是否执行）。
+		*/
 		improvedResult, score, reflectionTokens, err := patterns.ReflectOnResult(
 			ctx,
 			input.Query,
@@ -760,6 +836,12 @@ func DAGWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 			)
 		}
 	} else if hasSynthesisSubtask && config.ReflectionEnabled {
+		/*
+			[CH11][跳过] 此处到 `// Step 6: Update session and persist` 为 hasSynthesisSubtask 的 else-if 分支，只有一句 Info 日志，属于格式保护的非主线逻辑，阅读时直接跳过。
+			 1. 它做的事：hasSynthesisSubtask 且开关为真时打一条日志，说明「为保留用户指定格式不做反思」。
+			 2. 为什么保留：synthesis 子任务的输出是用户明确要求的结构（比如固定 Markdown 模板），重写会破坏它。
+			 3. 跳过它不影响理解反思：这是一个格式开关，不是质量判断。
+		*/
 		logger.Info("Skipping reflection to preserve synthesis subtask output format")
 	}
 
@@ -821,6 +903,13 @@ func DAGWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 		WorkflowType: "dag",
 	}).Get(ctx, nil)
 
+	/*
+		[CH11][!坑点] 指标里的 Improved 判据是 qualityScore > 0.7，而评估器对任何 ≥8 字符的答案都给 0.85——于是每次开了反思、答案又正常长度的 DAG 任务都会记一次「反思提升了质量」。
+		 1. 触发条件：config.ReflectionEnabled 为真、复杂度过门、答案 ≥8 字符且评估没报错；此时 qualityScore 是 0.85，条件成立。短答案 0.3 或评估失败 0.5 时，外层 qualityScore > 0.5 的门会先挡住，指标不记。
+		 2. 静默后果：shannon_reflection_improvements_total 这个计数器的语义退化成「DAG 任务数」，看板上「反思有效率 100%」是纯粹的假象。
+		 3. 业界做法：改进率要用前后两版分数之差来算，而不是「后一版超过绝对阈值」；没有前一版分数就不该记这条指标。
+		 4. 生产规避：要么在 ReflectOnResult 里同时返回初始分与最终分（现在只返回最终分），要么把这条指标改名成 reflection_attempted_total。
+	*/
 	if shouldReflect(decomp.ComplexityScore, &config) && qualityScore > 0.5 {
 		_ = workflow.ExecuteActivity(metricsCtx, "RecordPatternMetrics", activities.PatternMetricsInput{
 			Pattern:    "reflection",
@@ -848,6 +937,11 @@ func DAGWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 		}
 	}
 
+	/*
+		[CH11][→下一站] DAG 这条路径上，反思的开关、重试次数、阈值、criteria、超时全部来自 activities.WorkflowConfig，而它由 GetWorkflowConfig 一次性从 features.yaml 读出。
+		 1. 注意兜底：配置 activity 失败时 dag.go 会退回到一份写死的 WorkflowConfig（ReflectionEnabled: true、MaxRetries: 2、阈值 0.8），此时行为与 yaml 里的 false 相反。
+		 2. 下一站：config/features.yaml :: workflows.reflection | 跨边界字段变化：yaml 的 enabled/max_retries/confidence_threshold/criteria/timeout_ms -> viper key -> WorkflowConfig 字段 -> ReflectionConfig。
+	*/
 	meta := map[string]any{
 		"version":        "v2",
 		"complexity":     decomp.ComplexityScore,
@@ -1019,6 +1113,11 @@ func DAGWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 
 // recordSynthesisTokenUsage records DAG synthesis token usage via RecordTokenUsageActivity.
 // recordSynthesisTokenUsage 通过 RecordTokenUsageActivity 记录 DAG 合成的 token 用量。
+/*
+[CH14][跳过] 此处到该函数结束为合成阶段的 token 记账，阅读时直接跳过——它只为账单服务，不参与任何调度判断。
+ 1. 值得记的只有一条：输入 token 缺失时用总量减输出反推，避免账单里出现只有输出没有输入的行。
+ 2. 结论：删掉它任务照样跑完，只是用量表少一行。
+*/
 func recordSynthesisTokenUsage(ctx workflow.Context, input TaskInput, synthesis activities.SynthesisResult) {
 	if synthesis.TokensUsed <= 0 {
 		return
@@ -1115,6 +1214,12 @@ func citationsToStructuredMap(citations []metadata.Citation) []map[string]any {
 
 // executeParallelPattern uses the parallel execution pattern
 // executeParallelPattern 使用 parallel 执行 pattern
+/*
+[CH14][★核心] 三个 executeXxxPattern 是同一份搬运：把计划里的子任务逐个翻成执行器的任务结构，再补上会话、历史、预算与模型档位。
+ 1. 机制：角色优先取计划里同下标的 agent_types，缺省沿用上游上下文里的角色；建议工具、工具参数、persona 原样带过；依赖只出现在串行与混合两种任务结构上。
+ 2. 被丢掉的东西：每个子任务的 token 估算与整份计划的估算总量在这里不再传递，预算早已在上游换算成一个每 agent 的上限。
+ 3. 收益：执行器不认识「计划」这个概念，只认识任务列表；三种模式因此共用同一套 agent 调用与记账逻辑。
+*/
 func executeParallelPattern(
 	ctx workflow.Context,
 	decomp activities.DecompositionResult,
@@ -1150,6 +1255,13 @@ func executeParallelPattern(
 
 	// Honor plan_schema_v2 concurrency_limit if specified
 	// 若指定了 plan_schema_v2 的 concurrency_limit，则按其限制并发
+	/*
+		[CH10][★核心] 并发闸门只有一个数：配置里的 5，除非计划显式给了值——规则是「大于 0 就整体替换」，不是取较小值。
+		 1. 机制：maxConcurrency 先取 ParallelMaxConcurrency（代码兜底 5，shannon.yaml 未配置这一项），再被 decomp.ConcurrencyLimit 整体覆盖；模型写 50 就是 50，没有任何上限钳制。
+		 2. 字段变形：JSON 的 concurrency_limit -> DecompositionResult.ConcurrencyLimit -> ParallelConfig.MaxConcurrency -> 信号量容量。到这一层它就是一个许可数，不再有业务含义。
+		 3. 代价：模型对并发的判断没有任何成本约束，一次写 20 个子任务加 20 的并发，就会同时打出 20 个 ExecuteAgent activity，每个都可能触发 LLM 调用与工具限流。
+		 4. 生产写法：覆盖处再套一层硬上限（例如取计划值与配置上限的较小者），并把被钳制的次数打点——现在的写法等于把容量规划交给了模型。
+	*/
 	maxConcurrency := config.ParallelMaxConcurrency
 	if decomp.ConcurrencyLimit > 0 {
 		maxConcurrency = decomp.ConcurrencyLimit
@@ -1216,6 +1328,11 @@ func executeSequentialPattern(
 		}
 	}
 
+	/*
+		[CH14][→下一站] 三种执行器的配置在这一层就定死了：是否把前序结果传给下一步、是否解析数值、是否清空下游的工具参数。
+		 1. 注意前两项来自配置中心，第三项写死为真；也就是说「下游不要复用上游工具参数」这条规则不给人关掉的余地。
+		 2. 下一站：go/orchestrator/internal/workflows/patterns/execution/sequential.go :: ExecuteSequential | 跨边界字段变化：[]SequentialTask（含 Dependencies）+ SequentialConfig -> 同步循环里的单次 agent 调用。
+	*/
 	sequentialConfig := execution.SequentialConfig{
 		EmitEvents:               true,
 		Context:                  baseContext,
@@ -1281,6 +1398,13 @@ func executeHybridPattern(
 
 	// Honor plan_schema_v2 concurrency_limit if specified
 	// 若指定了 plan_schema_v2 的 concurrency_limit，则按其限制并发
+	/*
+		[CH10][★核心] hybrid 用同一个覆盖规则，但语义不同：这里的并发数是「同时在跑的 agent」，等依赖的协程不占许可。
+		 1. 机制：每个子任务一个协程，先 AwaitWithTimeout 等依赖（不持许可），依赖满足后才 Acquire；所以一条 N 步链式计划即使并发设成 5，实际也只有一个 agent 在跑。
+		 2. 字段变形：concurrency_limit 同样直接替换 HybridConfig.MaxConcurrency 再进信号量容量；这段与 parallel 分支逐字同构，改一处必须改两处。
+		 3. 对计划的影响：并发数只影响「无依赖子任务」的并行度，模型想通过调大并发加速一条链式计划是无效的——这是计划语义与执行语义之间最容易误判的一点。
+		 4. 状态：信号量是 Temporal 的 workflow 状态，许可的获取与释放都进 Event History，重启后由重放重建，不会出现许可泄漏。
+	*/
 	maxConcurrency := config.ParallelMaxConcurrency
 	if decomp.ConcurrencyLimit > 0 {
 		maxConcurrency = decomp.ConcurrencyLimit
@@ -1295,6 +1419,11 @@ func executeHybridPattern(
 		ClearDependentToolParams: true,
 	}
 
+	/*
+		[CH10][→下一站] 计划在这里被翻译成执行器入参，是进 activity 边界之前的最后一层。
+		 1. 下一站：go/orchestrator/internal/workflows/patterns/execution/hybrid.go :: ExecuteHybrid | 跨边界字段变化：DecompositionResult.Subtasks -> []HybridTask{ID,Description,SuggestedTools,ToolParameters,Role,Dependencies}；EstimatedTokens 与 AgentTypes 在这一跳被丢弃（Role 已提前拍平进每个 HybridTask）。
+		 2. 顺带记住三件被丢掉的东西：每个子任务的 token 估算、token_estimates 映射、以及 TotalEstimatedTokens——预算在 router 那层已换算成 budget_agent_max，执行层不再看这些字段。
+	*/
 	result, err := execution.ExecuteHybrid(
 		ctx,
 		hybridTasks,
@@ -1314,6 +1443,12 @@ func executeHybridPattern(
 	// Convert map results to slice in original task order (deterministic)
 	// Map iteration is non-deterministic in Go, so we must iterate by original task order
 	// Go 的 map 遍历顺序不确定，必须按原始 task 顺序转成切片。
+	/*
+		[CH14][!避坑] 交付前按计划里的任务顺序，把以任务标识为键的映射摊成切片——合成阶段看到的次序才和计划一致。
+		 1. 平时容易踩的雷：直接把映射里的值追加进切片，Go 的遍历顺序随机，同一份计划两次执行得到两种结果顺序，合成提示词与持久化记录都跟着抖。
+		 2. 这段怎么做：先按计划里的任务顺序遍历，命中才追加；失败的任务因为不在映射里而被跳过，顺序仍然稳定。
+		 3. 避开的后果：合成看到的上下文顺序固定，回归对比不会出现「内容一样、顺序不同」的假差异；代价是失败任务在这一步彻底消失，长度比计划短。
+	*/
 	var agentResults []activities.AgentExecutionResult
 	for _, task := range hybridTasks {
 		if taskResult, found := result.Results[task.ID]; found {
@@ -1358,6 +1493,11 @@ func updateSessionWithAgentUsage(ctx workflow.Context, sessionID, result string,
 		}).Get(ctx, &updRes)
 }
 
+/*
+[CH10][跳过] 此处到该函数结束为向量库写入的非主线逻辑，不影响理解主链，阅读时直接跳过。
+ 1. 它做的事：把最终答案与复杂度写进向量库供后续相似检索，调用点用 _ = 接住错误，失败不影响任务结果。
+ 2. 结论：与规划、分解、执行策略都无关，读它不会帮你理解任何一个子任务是怎么被调度的。
+*/
 func recordToVectorStore(ctx workflow.Context, input TaskInput, answer, mode string, complexity float64) error {
 	// Await result to prevent race condition where workflow closes before persistence
 	// 等待结果返回，避免 workflow 在持久化前关闭导致的竞态

@@ -1,0 +1,310 @@
+{
+ "domain": "B",
+ "domain_title": "Agent 核心循环与推理模式",
+ "items": [
+  {
+   "id": "B1",
+   "title_zh": "别用英文字符串表判断 ReAct 循环是否该结束",
+   "severity": "面试必考",
+   "shannon_what": "ReactLoop 主循环在第 134 行，每轮先 REASON 再 ACT。第 185 行提示词要求回答跟随用户语言，可第 329 行的 isTaskComplete 把回复转小写后匹配 completionPhrases 里的八个英文短语：task complete、found the answer、done、finished 等。中文「已完成」命中不了，这条出口对中文用户永远失效；而 not done yet 含 done，又会被误判成完成。第二道出口 shouldStopReactLoop 在第 1003 行用 areSimilar 比最后两条观测，长度超过 3 的词重叠过七成就停。",
+   "shannon_why": "当时想让循环在模型自述完成时尽快退出，又不想为此加一次结构化输出调用或改 proto，于是直接拿回复文本做子串匹配，实现成本为零。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/workflows/patterns/react.go",
+     "line": 185,
+     "anchor_text": "\"REASON (1–2 sentences) about the single next action for: %s\\nConstraints:\\n- Keep response in the same language as the user's query.\\n- State exactly what to do, why it's needed, and expected outcome.\\n- If external information is required, say 'search'.\\nContext: Previous observations: %v\",",
+     "what": "REASON 提示词要求跟随用户语言，与下面的英文判定表直接冲突"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/patterns/react.go",
+     "line": 959,
+     "anchor_text": "completionPhrases := []string{",
+     "what": "完成判定的全部依据就是这八个英文短语"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/patterns/react.go",
+     "line": 1043,
+     "anchor_text": "if strings.Contains(lowerObs, \"success\") ||",
+     "what": "第二条早停判据同样在观测文本里找英文词"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/patterns/react.go",
+     "line": 1003,
+     "anchor_text": "if areSimilar(lastObs, prevObs) {",
+     "what": "最后两条观测词重叠超过七成就判定可以停止"
+    }
+   ],
+   "risk": "中文任务里模型说「已完成」不会触发停止，循环只能靠 MaxIterations 或词重叠判据退出。要么白跑满八轮、每轮都付一次 REASON 加 ACT 的 token；要么两轮搜索返回同一段模板化摘要，被 areSimilar 判成相似而提前收工，用户拿到只查了两轮的答案。误判和漏判都不写日志，看板上分不出任务是真结束还是被截断。",
+   "interview_probes": [
+    "isTaskComplete 为什么用子串匹配而不是 finish_reason？中文任务怎么办？",
+    "「not done yet」会被判成完成，这个误判线上怎么发现、怎么修？",
+    "areSimilar 的 0.7 阈值是怎么定的，有数据支撑吗？"
+   ],
+   "standard_what": "OpenAI 的 tool_calls 用 finish_reason 表达停止原因，Anthropic 用 stop_reason 加 tool_use 块，两者都把结束放进协议字段，不从自然语言里猜。工程上通常再叠一层显式终止：模型必须调用 finish(answer) 工具，或输出 {\"done\": true, \"answer\": \"...\"} 的 JSON，代码校验字段后才退出循环。早停判据也该换成有没有拿到新信息，比如新 URL、新引用编号、新数值，而不是统计词重叠。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "完成信号",
+     "isTaskComplete 对回复做 8 个英文短语的 Contains",
+     "finish_reason / stop_reason 字段，或显式 finish 工具调用"
+    ],
+    [
+     "语言适配",
+     "提示词要求跟随用户语言，判定表只有英文",
+     "终止信号与语言无关，由协议字段承载"
+    ],
+    [
+     "早停判据",
+     "areSimilar 词重叠超过 70% 即视为相似",
+     "按新增信息（新 URL、新引用）判断是否有进展"
+    ],
+    [
+     "可观测性",
+     "误判与漏判都不落日志",
+     "记录 stop_reason 与触发判据，按原因分桶"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "1) 让 REASON 每轮返回结构化 JSON：{thought, action, done, answer}，用 json.Unmarshal 解析，解析失败按未完成处理；\n2) 删掉 completionPhrases 与 hasHighConfidenceSolution 两张英文词表，完成与否只读 done 字段；\n3) 早停改成比较证据集合：新增 URL、新增引用编号、新增数值，连续两轮为空才停；\n4) 每次停止记录 reason（model_done / no_new_evidence / max_iterations）并写进 workflow 结果。",
+   "json_contrast": "Shannon 现在拿到的是自然语言：{\"response\": \"我已经查到答案，任务完成。\"}，循环靠 Contains(\"done\") 判断。改后应是：{\"thought\": \"需要确认 2025 年营收\", \"action\": \"web_search\", \"done\": false, \"answer\": null}，done 由模型显式给出，Go 侧只读布尔字段。",
+   "talking_points": [
+    "ReAct 的退出条件我原以为只有 MaxIterations，读完发现完成信号藏在八个英文短语里。",
+    "提示词自己要求跟随用户语言，判定表却只认英文，中文任务这条出口直接失效。",
+    "还有一条 areSimilar，词重叠超过七成就当查够了，模板化摘要特别容易撞上。",
+    "我会把 done 做成结构化字段，早停改成看有没有新增证据。"
+   ]
+  },
+  {
+   "id": "B2",
+   "title_zh": "别把反思的质量门建在两档硬编码的假分数上",
+   "severity": "面试必考",
+   "shannon_what": "ReflectOnResult 第 65 行是 for retryCount < config.MaxRetries，每轮让 EvaluateResult 打分，第 108 行比较 evalResult.Score 与 config.ConfidenceThreshold，达标就返回。但打分器不调模型：evaluate.go 第 63 行对不短于 8 字符的答案返回 0.85，太短返回 0.3。react 传 0.7、research 与 DAG 0.8，都被 0.85 过线，第一轮就返回，重写一次都不执行；只有 exploratory 第 314 行传 0.9 永不达标，每次都白跑一次重写。",
+   "shannon_why": "打分器被刻意做成纯本地函数，注释写明是为了 Temporal 重放的确定性和 CI 能离线跑，不想为一次质量评估再付一次模型调用的钱和超时风险。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/activities/evaluate.go",
+     "line": 63,
+     "anchor_text": "Score:    0.85,",
+     "what": "正常长度的答案一律返回 0.85，没有任何语义判断"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/patterns/reflection.go",
+     "line": 108,
+     "anchor_text": "if evalResult.Score >= config.ConfidenceThreshold {",
+     "what": "唯一的质量门：分数达到阈值就原样返回"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/patterns/reflection.go",
+     "line": 43,
+     "anchor_text": "var lastScore float64 = 0.5 // Default score 注：默认分值",
+     "what": "默认分 0.5，关闭或评估失败时会被当成真实质量分返回"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+     "line": 314,
+     "anchor_text": "ConfidenceThreshold: 0.9,",
+     "what": "唯一高于 0.85 的阈值，也是唯一会真的触发重写的调用方"
+    }
+   ],
+   "risk": "线上绝大多数任务的质量分恒为 0.85，meta.quality_score 和前端显示的评分没有区分度，用户看到的 0.85 其实只代表答案超过八个字符。真正需要重写的长报告永远不会被重写；模型只回一个「好」时反而触发重写，拿同一批证据再生成一遍，钱花了问题还在。评估 activity 超时还会被第 90 行吞掉，返回 0.5 的初稿且 error 为 nil，监控上看不出反思被跳过。",
+   "interview_probes": [
+    "EvaluateResult 为什么不调模型？0.85 这个数字是怎么来的？",
+    "阈值 0.7/0.8 全部低于 0.85，反思循环的第二次迭代实际跑过吗？",
+    "关闭反思时返回 0.5，调用方怎么区分「没评估」和「中等质量」？"
+   ],
+   "standard_what": "质量评估要由模型做并给出可校准的分数：LLM-as-judge 带 rubric、few-shot 示例和 0-1 的连续刻度，必要时多次采样取均值；阈值与评分口径一起配置，并保留人工标注集做校准。可选指标用指针或 omitempty 表达未评估，不要用 0.5 这类中间值冒充。评估失败要区分「跳过」与「出错」，分别打点上报。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "评分来源",
+     "EvaluateResult 纯本地函数，只有 0.3 与 0.85 两档",
+     "LLM-as-judge 按 rubric 打连续分，或用奖励模型"
+    ],
+    [
+     "阈值关系",
+     "0.85 高于 0.7/0.8，反思第一轮就返回",
+     "阈值与评分分布一起校准，保留可区分区间"
+    ],
+    [
+     "重试计数",
+     "MaxRetries 数评估轮次，实际重写最多 MaxRetries-1 次",
+     "字段语义与实现一致，重写次数单独计数"
+    ],
+    [
+     "未评估的表达",
+     "关闭或失败时返回 0.5",
+     "返回 null/NaN，调用方必须显式处理"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "1) 把打分改成 LLM-as-judge activity：输入 query、答案、rubric，输出 0-1 的 score 与逐条理由；\n2) 加 few-shot 校准样例，把 0.7/0.8 这类阈值改成配置项并与评分口径一起版本化；\n3) 未评估时返回 *float64 的 nil，不要用 0.5 顶替；\n4) 评估失败向上返回错误或单独事件，不要 return nil。",
+   "json_contrast": "现在是 {\"score\": 0.85, \"feedback\": \"Check criteria: completeness, correctness, clarity\"}，feedback 只是把 criteria 拼成一句。改后应是 {\"score\": 0.62, \"dimension_scores\": {\"completeness\": 0.5, \"correctness\": 0.8}, \"feedback\": \"缺少 2024 年之后的营收数据，第三条结论没有引用支撑\"}。",
+   "talking_points": [
+    "反思这条链我原以为会调模型打分，读完发现打分器是四十行本地字符串判断。",
+    "任何超过八个字符的答案都拿 0.85，阈值最高才 0.9，所以只有 exploratory 会真重写。",
+    "这意味着 meta 里的 quality_score 基本是个常数，前端拿它展示没有意义。",
+    "我会换成 LLM-as-judge 加 rubric，未评估就返回 null。"
+   ]
+  },
+  {
+   "id": "B3",
+   "title_zh": "别用箭头和 Therefore: 去切分模型的推理步骤",
+   "severity": "高频追问",
+   "shannon_what": "ChainOfThought 第 225 行把回复交给 parseReasoningSteps。函数第 401 行逐行做前缀匹配，只有以 →、Step、1.、2.、3.、• 开头的行才算一步，delimiter 参数一次都没被读过。第 378 行提示词要求 Use \"→\" to mark each reasoning step，模型写成 4. 开头或中文「第一步」就全认不出，只能按句号切、取超过 20 字符的片段。第 441 行 extractFinalAnswer 按 Therefore:、Result: 这类带冒号的标记截结论，第 488 行置信度从 0.5 起按步骤数与连接词词频加分。",
+   "shannon_why": "这样不用约束模型输出 JSON，也不必在 Go 侧维护 schema，一段固定提示词加几个前缀判断就能把推理过程变成切片，实现成本最低。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/workflows/patterns/chain_of_thought.go",
+     "line": 402,
+     "anchor_text": "if strings.HasPrefix(line, \"→\") ||",
+     "what": "步骤识别是硬编码前缀白名单，箭头只是第一项"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/patterns/chain_of_thought.go",
+     "line": 380,
+     "anchor_text": "End with \"Therefore:\" followed by your final answer.`, query)",
+     "what": "提示词要求模型用箭头标步骤，解析器与它靠约定配对"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/patterns/chain_of_thought.go",
+     "line": 442,
+     "anchor_text": "\"Therefore:\",",
+     "what": "结论靠 Therefore: 这类标记定位，找不到就退回最后一步"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/patterns/chain_of_thought.go",
+     "line": 489,
+     "anchor_text": "confidence := 0.5 // Base confidence 注：基础置信度",
+     "what": "置信度从 0.5 起按格式特征加分，衡量的是像不像推理"
+    }
+   ],
+   "risk": "模型不按模板画箭头时，步骤列表要么只有一条（整段答案），要么为空，置信度停在 0.5，最终答案退化成整段原文或最后一段。用户看到「推理过程」标题下面贴了一整篇回答，中间步骤根本没被拆出来。正文里若出现 Result: 这种词，第 451 行会在那里截断，答案变成半句话，而且没有任何解析失败的日志。",
+   "interview_probes": [
+    "parseReasoningSteps 收了 delimiter 参数为什么不用？配置改了会生效吗？",
+    "模型输出第四步写成「4.」会怎样？中文步骤标题呢？",
+    "calculateReasoningConfidence 能区分「格式漂亮但结论错」吗？"
+   ],
+   "standard_what": "推理步骤应当由模型按 schema 输出：OpenAI 的 structured outputs 与 JSON schema、Anthropic 的 tool_use 输入，都能保证 steps 是数组、每项有 title 与 content，代码只做反序列化，不做字符串切分。若必须用自由文本，也应使用明确的 XML 标签（如 <step>...</step>）并让解析器容错，而不是靠前缀白名单。置信度应由评估模型给出，不要用词频拼。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "步骤切分",
+     "逐行前缀匹配 →/Step/1./2./3./•",
+     "模型按 JSON schema 输出 steps 数组"
+    ],
+    [
+     "配置生效",
+     "StepDelimiter 参数在函数里从未被读取",
+     "分隔符来自配置并真正参与解析"
+    ],
+    [
+     "结论定位",
+     "按 Therefore:/Result: 等标记截断",
+     "独立字段 final_answer，不与正文混排"
+    ],
+    [
+     "置信度",
+     "0.5 起按步骤数与连接词词频加分",
+     "评估模型按 rubric 给分"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "1) 定义 ReasoningOutput{Steps []Step, FinalAnswer string}，用 structured output 或 tool schema 强制模型按此返回；\n2) 删掉 parseReasoningSteps 的前缀白名单与 extractFinalAnswer 的标记扫描，只保留 json.Unmarshal 加字段校验；\n3) 解析失败返回明确错误或重问一次，不要静默退化成整段文本；\n4) 置信度改由评估调用给出，或用步骤完整度这类可验证指标。",
+   "json_contrast": "现在解析器期望自由文本：\"→ 查营收\\n→ 对比增速\\nTherefore: 营收增长 12%\"。改后应是 {\"steps\": [{\"title\": \"查营收\", \"content\": \"...\"}], \"final_answer\": \"营收增长 12%\", \"confidence\": 0.72}。",
+   "talking_points": [
+    "CoT 的提示词和解析器是写死配对的一套约定，模型不照做也不报错。",
+    "parseReasoningSteps 收了 delimiter 却一次没用，真正的分隔符是六个硬编码前缀。",
+    "第四个步骤写成 4. 就识别不到，中文的「第一步」更不用说。",
+    "我会让模型直接按 schema 输出 steps 和 final_answer，解析只做反序列化。"
+   ]
+  },
+  {
+   "id": "B4",
+   "title_zh": "别把一次模型规划当成贯穿全程的不可改计划",
+   "severity": "面试必考",
+   "shannon_what": "OrchestratorWorkflow 的规划只有一次 DecomposeTaskActivity 调用，第 786 行 AvailableTools 传 nil，让 Python 从 registry 自己挑工具；结果挂到 input.PreplannedDecomposition，DAGWorkflow 第 136 行只做一次值拷贝，之后不再问模型。规划失败时第 810 行造一个 ComplexityScore 0.1 的单任务假计划继续跑。执行期也不重规划：hybrid.go 第 175 行在子任务失败时把 completedTasks 置 true 解除下游阻塞，下游拿着空结果继续。",
+   "shannon_why": "把规划做成一次 activity，模型只被问一次，计划随子 workflow 输入进 Event History，重放时不用再调模型，省一次调用也避免两份计划互相矛盾。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/activities/decompose.go",
+     "line": 78,
+     "anchor_text": "\"tools\":   in.AvailableTools, // Fixed: \"tools\" not \"available_tools\" 注：已修正为 \"tools\"，不是 \"available_tools\"",
+     "what": "规划请求里只有 query、context 和工具名列表，结构由 Python 侧模型决定"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
+     "line": 786,
+     "anchor_text": "AvailableTools: nil, // Let llm-service derive tools from registry + role preset 注：由 llm-service 根据 registry 与 role 预设推导 tool",
+     "what": "工具列表显式传 nil，规划时能看见哪些工具由 Python 注册表决定"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
+     "line": 810,
+     "anchor_text": "ComplexityScore:   0.1, // Low complexity to trigger SimpleTaskWorkflow 注：低复杂度以触发 SimpleTaskWorkflow",
+     "what": "规划失败时伪造一个复杂度 0.1 的单任务计划继续执行"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+     "line": 175,
+     "anchor_text": "completedTasks[result.TaskID] = true // Mark failed task as completed to unblock dependents 注：把失败的 task 也标记为完成，以解除对下游的阻塞",
+     "what": "子任务失败也标记为完成，下游照常执行"
+    }
+   ],
+   "risk": "用户提出需要边查边改的任务，第一版计划把方向拆错，后面五步全沿着错的前提跑，没有任何一步会回头改计划。某个子任务超时失败时，下游不停也不换方案，读到空结果继续生成，最后交付一份结构完整但中间缺一块的报告。规划失败被兜底成 0.1 复杂度的单任务计划，用户只看到一条「正在分析」，任务状态还是 success。",
+   "interview_probes": [
+    "计划生成后如果再发现某步前提错了，代码里哪个分支会改计划？",
+    "子任务失败为什么标记成完成？下游拿到空结果怎么办？",
+    "规划失败伪造 0.1 复杂度，用户在结果里怎么看出来？"
+   ],
+   "standard_what": "主流做法是把规划与执行分开但保留反馈回路：Plan-and-Execute 在每步执行后把结果回灌给 planner，由它决定继续、修改剩余步骤或终止，LangGraph 的 plan-and-execute 与 AutoGPT 的 replan 都是这个形状。计划本身应作为可版本化的状态存起来，每次修改产生新版本。子任务失败要区分可重试、需改计划、致命三类，让下游显式处理缺失输入，而不是把失败标记成完成。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "规划次数",
+     "router 里一次 DecomposeTask，之后不再调用",
+     "每步执行后回灌结果，planner 可修改剩余步骤"
+    ],
+    [
+     "计划状态",
+     "随子 workflow 输入进 Event History，只读",
+     "计划作为可版本化状态，每次修改留新版本"
+    ],
+    [
+     "子任务失败",
+     "completedTasks 置 true，下游照常执行",
+     "区分可重试/需改计划/致命，下游显式处理缺失"
+    ],
+    [
+     "规划失败",
+     "伪造 ComplexityScore 0.1 的单任务计划",
+     "显式失败或标注 planning_failed 并告警"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "1) 把计划抽成 Plan 结构体，带 version 与 status，存进 workflow 可修改的状态而不是只读输入；\n2) 每个子任务结束后把结果与失败原因回灌给 planner activity，由它返回 keep/modify/abort；\n3) 子任务失败不要标记完成，让依赖方拿到 typed error 并走 replan 分支；\n4) 规划失败写 planning_failed 到结果 metadata 并触发告警，不要伪造低复杂度计划。",
+   "json_contrast": "现在子 workflow 的输入是只读计划：{\"preplanned_decomposition\": {\"mode\": \"dag\", \"subtasks\": [{\"id\": \"1\", \"dependencies\": []}]}}。改后应有可变计划状态：{\"plan_version\": 3, \"status\": \"revised\", \"subtasks\": [...], \"revision_reason\": \"subtask 2 returned empty; split into 2a/2b\"}。",
+   "talking_points": [
+    "规划这一步只在 router 里发生一次，之后整条 DAG 都按这份计划跑到底。",
+    "更麻烦的是子任务失败会被标成完成，只为了不阻塞下游。",
+    "规划失败还会伪造一个 0.1 复杂度的单任务计划，用户完全看不出来。",
+    "我会把计划做成可修改状态，每步结束回灌给 planner 决定继续还是改。"
+   ]
+  }
+ ]
+}

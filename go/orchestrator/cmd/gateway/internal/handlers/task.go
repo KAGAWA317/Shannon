@@ -1,3 +1,17 @@
+/*
+[CH05][导读] 全章唯一让技能真正生效的地方，藏在一个普通的 context 拼装函数里——它不改流程、不选工具，只写一个字符串和一个 role。
+ 1. 角色：把请求里顶层的 skill 名字翻成三件上下文事实（system_prompt、role、budget_max），顺带做 enabled 与 dangerous 两道准入；文件其余部分全是 model、provider、research 的注入与校验。
+ 2. 必看：applyTaskContextAndLabels（技能块只占 241–332 行：Get 认 name 与 name@version 两种键，未命中 400、disabled 400、dangerous 要求 admin/owner 或 skills:dangerous scope 否则 403，通过后把正文整篇写进 system_prompt）；SubmitTask 与 SubmitTaskAndGetStreamURL（两个入口都调同一个函数，同步与流式共用这段技能逻辑，不存在只覆盖一半的情况）；NewTaskHandler（registry 允许传 nil，此时条件里的 h.skills != nil 直接短路——带 skill 的请求不报错，只是技能被静默忽略）。
+ 3. 可跳过：从 `Validate and inject model_tier` 到函数末尾——model_tier、model_override、provider_override、research_strategy 的校验与 disable_ai 冲突检查，跟技能没有一行关系。
+ 4. 上下游：上游 registry.go::Get（main.go 把同一 registry 注入进来）→ 本文件 → 下游 python/llm-service/api/agent.py::agent_query（context 经 gRPC 与 Rust 透传后落到 system 消息）。
+*/
+/*
+[CH07][导读] 上下文工程的第一段不在模型侧，而在网关：请求一进来，附件被换成 Redis 引用，散装字段被塞进一个 context map，然后整包交给 gRPC。
+ 1. 角色：SubmitTask 是唯一入口，它做三件与上下文有关的事——把 base64 附件外置到 Redis、把 model_tier 与 max_iterations 等顶层字段合并进 ctxMap、按 40 MB 上限收口请求体。
+ 2. 必看：extractAndStoreContextAttachments（1653 行的 TTL、1694 行的解码、1705 行的 25 MB 总量闸、1732 行的类型闸）；applyTaskContextAndLabels 里的 model_tier 覆盖（336）；structpb 转换（454）。
+ 3. 可跳过：max_iterations 与 max_concurrent_agents 的范围校验，它们只决定 400，不改变上下文内容。
+ 4. 上下游：上游是 HTTP 客户端与 auth 中间件；下游是 server/service.go 的 SubmitTask，再往后进 Temporal。
+*/
 package handlers
 
 import (
@@ -224,6 +238,13 @@ func (h *TaskHandler) applyTaskContextAndLabels(req *TaskRequest, grpcReq *orchp
 
 	// Expand skill into context if specified
 	// 若指定了 skill，则把它展开到 context 中。
+	/*
+		[CH05][★核心] 技能名是任务级参数：一次查表、两道闸门、四件写入——全部判定发生在创建 workflow 之前。
+		 1. 两种命名空间：req.Skill 是顶层字符串，`name` 命中 latest 别名、`name@version` 命中事实键——同一个 map 两种查法，`@version` 能钉住旧版本，`name` 永远跟着 latest 走；选版因此发生在请求时刻而不是加载时刻。
+		 2. 顺序即语义：Get 未命中 400 → enabled=false 400 → dangerous 403，三道判定同步做完；因此把技能改成 disabled 只影响之后的提交，已在 workflow 里的任务仍带着当时注入的正文。
+		 3. 安全门读的是 authMiddleware 写进 request context 的 UserContext（role 与 scopes），不是技能文件的自述——技能无法自我提权；反过来 admin/owner 调用任何 dangerous 技能都不再经第二道审核，只留一行 Warn 日志。
+		 4. 落点：四件写入全落在 ctxMap 一个 map 上（system_prompt、role、skill/skill_version、budget_max），转 proto Struct 后 gateway 不再持有引用；h.skills 为 nil 时整个 if 短路，带 skill 的请求照跑但什么都不注入。
+	*/
 	if skillName := strings.TrimSpace(req.Skill); skillName != "" && h.skills != nil {
 		entry, ok := h.skills.Get(skillName)
 		if !ok {
@@ -273,6 +294,13 @@ func (h *TaskHandler) applyTaskContextAndLabels(req *TaskRequest, grpcReq *orchp
 
 		// Skill content becomes the system prompt override
 		// skill 内容会作为 system prompt 的覆盖值。
+		/*
+			[CH05][★核心] 注入方式是把技能正文整体写成 system_prompt，模型的系统提示被整段替换——不是追加，不是工具，而是一次 prompt 覆盖。
+			 1. 跨层链路：ctxMap 进 SubmitTaskRequest.context 的 Struct，service.go:726 用 AsMap 取出，进 workflow 的 TaskInput.Context，activities/agent.go:1349 的 validateContext 清洗并截断超长字符串，转 structpb 后由 Rust 的 llm_client 原样透传，最后由 agent.py:1295 优先取这个键，压过 role preset。
+			 2. 语义后果：技能的 markdown 正文（含标题、列表、示例）就是系统提示；role preset 的 system_prompt 被完全丢弃，但 role 本身仍决定工具白名单——于是「说话的人」与「能用的工具」来自两个不同的声明。
+			 3. 限制：只有 /agent/query 这条路径读它；swarm 走 /agent/loop，build_agent_messages 从 role 重新拼 prompt，从不读 context 里的 system_prompt，技能在 swarm 下静默失效。
+			 4. 对比：Anthropic Agent Skills 是把 SKILL.md 正文作为「技能激活时的上下文片段」插入，保留系统提示与工具定义；这里是单字段覆盖，没有任何叠加机制。
+		*/
 		ctxMap["system_prompt"] = skill.Content
 
 		// If skill declares a role, set it (bypasses decomposition)
@@ -288,6 +316,14 @@ func (h *TaskHandler) applyTaskContextAndLabels(req *TaskRequest, grpcReq *orchp
 
 		// Apply budget_max if specified and not already set
 		// 若指定了 budget_max 且尚未设置，则应用它。
+		/*
+			[CH05][!坑点] budget_max 与 requires_tools 都是「写了但没人读」：一个进 context 后无人消费，一个只被 JSON 回显。
+			 1. budget_max：这里写 ctxMap 的 budget_max，但全仓读取的是 token_budget（activities/agent.go:696）与 budget_agent_max（策略层），budget_max 没有任何读者。
+			 2. requires_tools：只在 List/ListByCategory 的 Summary 投影（registry.go:189、243）与版本端点（skills.go:123）回显；工具授权走的是 role → roles.AllowedTools → AvailableTools 这条 CH03 的名字白名单，全仓没有一行拿它求交集。
+			 3. 具体矛盾：test-driven-dev.md 声明 requires_tools 含 file_write、requires_role 为 generalist，而 generalist 的白名单是 file_read/file_list/bash/web_search——技能正文教模型用 file_write，平台却不给这个工具。
+			 4. 业界对照：Anthropic Agent Skills 的 allowed-tools frontmatter 在激活技能时收窄可用工具集，是授权声明而不是注释；这里既没有该字段，也没有任何代码读 requires_tools 去做交集。
+			 5. 规避：要么在提交时把 requires_tools 与 role 白名单求交集写进 SuggestedTools，要么删掉这个字段，别让技能作者误以为声明即生效。
+		*/
 		if skill.BudgetMax > 0 {
 			if _, exists := ctxMap["budget_max"]; !exists {
 				ctxMap["budget_max"] = skill.BudgetMax
@@ -304,6 +340,13 @@ func (h *TaskHandler) applyTaskContextAndLabels(req *TaskRequest, grpcReq *orchp
 
 	// Validate and inject model_tier from top-level (top-level wins)
 	// 校验并写入顶层的 model_tier（顶层优先）。
+	/*
+		[CH07][★核心] 顶层 model_tier 覆盖 context 里的同名键，这是「顶层赢」在上下文里的唯一实现，也是模型档位进入 prompt 预算的起点。
+		 1. 顺序：preset 先按 agent_model_tier 补一个默认值（194 行，只在缺失时写），随后顶层字段到这里无条件覆盖；同一个请求里 preset 说 small、顶层说 large，最后生效的是 large。
+		 2. 变形：字符串先转小写再 trim，只认 small/medium/large，其它值直接 400；这个值进 ctxMap 后经 structpb 变成 proto 值，到 Python 再映射成档位枚举，决定用哪个窗口常量与哪张价目表。
+		 3. 后果：档位不只选模型，它还决定 GetModelWindowSize 的返回值（8k/32k/128k），进而决定压缩阈值与目标大小；填 small 的任务在 6k token 就被判定该压缩。
+		 4. 缺口：这里不接受 xlarge，而窗口表里认 xlarge——从 HTTP 进不来，只有内部代码能传，两处枚举已经对不上。
+	*/
 	if mt := strings.TrimSpace(strings.ToLower(req.ModelTier)); mt != "" {
 		switch mt {
 		case "small", "medium", "large":
@@ -422,6 +465,12 @@ func (h *TaskHandler) applyTaskContextAndLabels(req *TaskRequest, grpcReq *orchp
 	// Add context if present
 	// 存在 context 时附加到 request 上。
 	if len(ctxMap) > 0 {
+		/*
+			[CH07][→下一站] 到这一行，context 已经是一个 proto Struct，网关再也不持有它的引用；后面所有的清洗都发生在 orchestrator 进程里。
+			 1. 跨边界：map 转 proto 时数字统一变成 double，整数超过 2^53 会丢精度；只要有一个值无法转换（比如 nil 或 NaN），整包 context 被丢弃，代码只 Warn 一行，请求继续。
+			 2. 下一站：go/orchestrator/internal/server/service.go::SubmitTask —— 它把 session 历史、压缩比例、primers 与 recents 一并塞进同一个 map，并在交给 Temporal 之前做一次 1.5 MB 的 payload 裁剪。
+			 3. 再往后：go/orchestrator/internal/activities/agent.go::validateContext 才是真正会改写用户上下文的地方。
+		*/
 		st, err := structpb.NewStruct(ctxMap)
 		if err != nil {
 			h.logger.Warn("Failed to convert context to struct", zap.Error(err))
@@ -481,6 +530,11 @@ type TaskRequest struct {
 	// Optional skill name to apply (expands into system_prompt + role).
 	// Skills are markdown-based task definitions loaded from config/skills/.
 	// 可选的 skill 名称（会展开为 system_prompt + role）；skill 是 Markdown 形式的 task 定义，从 config/skills/ 加载。
+	/*
+		[CH05][跳过] TaskRequest 的 skill 字段本身只是一行声明，行为全在上面那个 if 块里。
+		 1. 唯一值得注意的是它是顶层字段而非 context 里的键——客户端必须知道这个约定，OpenAI 兼容端点并不透传它。
+		 2. 读一眼字段名与 json tag 即可。
+	*/
 	Skill string `json:"skill,omitempty"`
 	// Optional model tier hint; if provided, inject into context
 	// so downstream services can honor it (small|medium|large).
@@ -501,6 +555,11 @@ type TaskRequest struct {
 
 // TaskResponse represents a task submission response
 // TaskResponse 表示一次 task 提交的 response。
+/*
+[CH05][→下一站] 下一站：python/llm-service/llm_service/api/agent.py :: agent_query | 跨边界字段变化：context["system_prompt"]（string）-> messages[0].role=system -> provider 请求
+ 1. 至此技能正文已经变成 context 里的一个字符串，接下来看它怎么落到 messages。
+ 2. 关注点：Python 侧完全不认识「skill」这个概念，它只认 system_prompt 这个键。
+*/
 type TaskResponse struct {
 	TaskID    string    `json:"task_id"`
 	Status    string    `json:"status"`
@@ -1611,6 +1670,13 @@ func (h *TaskHandler) extractAndStoreContextAttachments(ctx context.Context, ses
 		return nil
 	}
 
+	/*
+		[CH07][★核心] 附件外置的落点是 Redis 单键，TTL 30 分钟，键名只带一个 12 位随机 id——文件从此不在请求里，也不在任何持久存储里。
+		 1. 变形：请求体里的 base64 字符串先解码成字节，再由 attachments.Store 序列化成 JSON（里面仍然带 base64 的 data）写进 shannon:att:<id>；ctxMap 里只留 id、media_type、filename、size_bytes 四个字段。
+		 2. 落点：Redis 是唯一副本，30 分钟后自动消失；Python 读到时会把 TTL 再续 30 分钟（attachments.py 的 ATTACHMENT_TTL 也是 1800 秒），所以只要一直没人读、任务又跑得久，文件会在模型看到它之前过期。
+		 3. 后果：Python 的解析器读到空值只打一行 warning 就跳过，附件被静默丢弃，模型照着没有文件的 prompt 回答，用户以为文件被看过了。
+		 4. 为什么这样切：把几 MB 的 base64 从 proto 与 Temporal payload 里挪走，避免单条 Event History 超限；代价是附件的可用性绑在一个缓存上。
+	*/
 	attStore := attachments.NewStore(h.redis, 30*time.Minute)
 	var refs []any
 	var totalDecodedBytes int
@@ -1652,6 +1718,13 @@ func (h *TaskHandler) extractAndStoreContextAttachments(ctx context.Context, ses
 			continue
 		}
 
+		/*
+			[CH07][★核心] base64 解码这一步同时决定三件事：谁能进来、进来多大、文件名长什么样。
+			 1. 谁能进来：media_type 必须存在，且必须落在可提取名单里（PDF、Office、图片、text/*）；可执行文件先被挡掉。URL 形式的附件反而宽松——只查危险类型，压缩包、音视频都放行。
+			 2. 进来多大：解码后总量卡在 25 MB，超了直接 400；请求体本身另有 40 MB 上限。两个数字一个管编码前、一个管解码后，配置时容易只看其中一个。
+			 3. 文件名：filepath.Base 只留最后一段，去掉路径，防止 ../../etc/passwd 这类穿越；空文件名允许，下游显示成 file。
+			 4. 静默点：缩略图超过 50 KB 会被直接丢掉（sanitizeAttachmentThumbnail），不报错也不提示，客户端以为缩略图存下来了。
+		*/
 		decoded, err := base64.StdEncoding.DecodeString(dataStr)
 		if err != nil {
 			// Try raw (no-padding) variant.
@@ -1690,6 +1763,13 @@ func (h *TaskHandler) extractAndStoreContextAttachments(ctx context.Context, ses
 		if attachments.IsDangerous(mediaType) {
 			return fmt.Errorf("rejected attachment type: %s (executables / installers are not accepted)", mediaType)
 		}
+		/*
+			[CH07][!坑点] 同一份文件，内联上传和 URL 引用走两套准入：内联必须在可提取白名单里，URL 只要不危险就放行。
+			 1. 触发条件：客户端把 zip、mp4、octet-stream 直接 base64 塞进附件的 data 字段，网关返回 400 unsupported attachment type；改成把同一份文件挂到 URL 再传，就通过了。
+			 2. 静默后果：错误信息只是提示改用 URL 引用，很多 SDK 会把 400 原样抛给用户；客户端于是只有两条路——自己找地方托管文件，或者放弃上传。
+			 3. 业界做法：Anthropic 与 OpenAI 都是「先上传拿 file id，再在消息里引用」，上传端点与消息端点分离，类型检查只做一次且两侧规则一致；这里把检查塞在消息入口，两条路径规则还不同。
+			 4. 规避：把准入判定收敛到一个函数，内联与 URL 共用；对不可提取但可透传的类型，自动转成 URL 引用而不是拒绝。
+		*/
 		if !attachments.IsExtractable(mediaType) {
 			return fmt.Errorf("unsupported attachment type for inline upload: %s (use URL-based file_ref instead)", mediaType)
 		}

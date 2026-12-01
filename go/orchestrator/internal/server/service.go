@@ -1,3 +1,10 @@
+/*
+[CH01][导读] 这里是编排面的真正入口：gRPC 进门后，任务在这一层被登记、启动、再交给 Temporal 接管。
+ 1. 角色：把 SubmitTaskRequest 变成一条 task_executions 记录 + 一个 Temporal workflow；之后所有读写都以 workflowID 为主键。
+ 2. 必看：SubmitTask（身份与租户来源、workflow 选项）、watchAndPersist（终态落库）、GetTaskStatus（读路径的真源在 Temporal）、getTaskStatusFromDB（保留期过期后的兜底）。
+ 3. 可跳过：开头的 metrics 计时、cron_schedule 解析、附件缩略图与 sanitize 系列，它们与主链无关。
+ 4. 上下游：上游是 gateway handlers/task.go 转好的 proto；下游是 workflows.OrchestratorWorkflow 以及 task_executions 表。
+*/
 package server
 
 import (
@@ -393,6 +400,12 @@ func NewOrchestratorService(temporalClient client.Client, dbClient *db.Client, l
 
 // SubmitTask submits a new task for orchestration
 // SubmitTask 提交新的 task 进行编排
+/*
+[CH01][★核心] 身份有两套来源，代码优先信 auth ctx，metadata 只是跳过鉴权时的补丁。
+ 1. 顺序：auth.GetUserContext 成功就用它；只有默认 dev 用户（末尾 0002）这一种情况才回落到请求里的 userId，方便本地换身份测试。
+ 2. 后果：同一个请求头在 skipAuth 开启与关闭时归属不同租户——上线前必须确认网关注入的 ctx 一定存在，否则租户隔离形同虚设。
+ 3. 状态：session 在这里先从 Redis 取（GetSession），取不到才建；因此会话是进程外状态，重启不丢，但 session 与 task 的一致性是两次独立写。
+*/
 func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTaskRequest) (*pb.SubmitTaskResponse, error) {
 	if s.temporalClient == nil {
 		return nil, status.Error(codes.Unavailable, "Temporal not ready")
@@ -401,6 +414,9 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 	// gRPC 指标计时
 	grpcStart := time.Now()
 	defer func() {
+		/*
+			[CH01][跳过] 此处到 defer 结束为 gRPC 指标打点，纯监控噪音，不影响主链，阅读时直接跳过。
+		*/
 		ometrics.RecordGRPCMetrics("orchestrator", "SubmitTask", "OK", time.Since(grpcStart).Seconds())
 	}()
 	s.logger.Info("Received SubmitTask request",
@@ -1004,6 +1020,12 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 			zap.String("priority", priority))
 	}
 
+	/*
+		[CH01][★核心] 这三行把控制权从 Orchestrator 进程交给 Temporal，之后编排只剩 Event History。
+		 1. workflowID 是 task-<userID>-<秒级时间戳> 拼出来的，不是客户端重试键：同一秒重提会撞上 Temporal 的唯一性约束，跨秒重提则变成两个互不相干的任务。
+		 2. Memo 不是业务数据而是索引：tenant_id 与 mode 塞进 memo，GetTaskStatus 靠它做归属校验，省掉一次查库。
+		 3. 分批语义：TaskQueue 决定哪批 worker 消费，优先级队列换的是 queue 名而不是加参数——灰度靠换队列实现。
+	*/
 	workflowOptions := client.StartWorkflowOptions{
 		ID:        workflowID,
 		TaskQueue: queue,
@@ -1072,6 +1094,9 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 		workflowType = "OrchestratorWorkflow"
 	}
 
+	/*
+		[CH01][→下一站] 下一站：go/orchestrator/internal/workflows/orchestrator_router.go :: OrchestratorWorkflow | 跨边界字段变化：TaskInput{Query,Mode,Context,SessionID} -> workflow input（Context 内层 map 原样透传，proto Struct 已抹平类型）
+	*/
 	workflowExecution, err = s.temporalClient.ExecuteWorkflow(ctx, workflowOptions, wfFn, input)
 
 	if err != nil {
@@ -1128,6 +1153,13 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 		// This prevents foreign key violations when token_usage tries to reference the task
 		// 同步保存到 task_executions，确保 workflow activity 执行前 task 已存在
 		// 这可避免 token_usage 引用 task 时出现外键冲突
+		/*
+			[CH01][!坑点] 初始行是在 workflow 启动之后才补写的，而写失败只降级成一条 Warn。
+			 1. 触发条件：迁移未跑完、连接池耗尽、DB 主从切换的那几秒；此时 workflow 已经在跑，因为 ExecuteWorkflow 在写行之前。
+			 2. 静默后果：行不存在，随后 token_usage 的外键引用失败，该任务的用量与成本丢失，账单里出现无主消耗；进程在两步之间崩溃则连补偿机会都没有。
+			 3. 业界做法：接单与落库应在同一前置步骤完成（事务 + outbox），让「登记成功」成为启动 workflow 的前提，而不是事后补写。
+			 4. 规避：按「先落库、后启 workflow」重排；要支持重试必须由客户端带幂等键，而不是复用秒级时间戳生成的 ID。
+		*/
 		if err := s.dbClient.SaveTaskExecution(ctx, initial); err != nil {
 			// Log the error but don't fail the workflow - task will be saved again on completion
 			// 记录错误但不让 workflow 失败——task 完成时会再次保存
@@ -1143,6 +1175,12 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 
 		// Start async finalizer to persist terminal state regardless of status polling
 		// 启动异步终结器，使终态不依赖状态轮询也能持久化
+		/*
+			[CH01][★核心] 终态持久化不在 workflow 里，而挂在 Orchestrator gRPC 进程的一个 goroutine 上。
+			 1. 为什么：workflow 一旦 return，就没有任何代码会被执行，写库只能由外部看门狗代劳。
+			 2. 代价：goroutine 随进程死亡，没有持久化、没有重试队列、没有补偿——这是本章最脆弱的环节。
+			 3. 影响面：status 停在 RUNNING 的行会让报表、SLA、配额回收失真，而 API 侧因为读的是 Temporal，仍然显示成功——两个视图长期不一致。
+		*/
 		go s.watchAndPersist(workflowExecution.GetID(), workflowExecution.GetRunID())
 	}
 
@@ -1185,6 +1223,12 @@ func (s *OrchestratorService) GetTaskStatus(ctx context.Context, req *pb.GetTask
 
 	// Describe workflow for non-blocking status
 	// Describe workflow 以非阻塞地获取状态
+	/*
+		[CH01][★核心] 读路径的真源是 Temporal，数据库只在保留期过期之后才被查询。
+		 1. 判断：只有 serviceerror.NotFound 才回落到 getTaskStatusFromDB；超时、权限、内部错误一律向上抛，避免把故障伪装成 404。
+		 2. 后果：同一条任务，API 说 COMPLETED、DB 说 RUNNING 是允许出现的组合，排查时必须先问清看的是哪一侧。
+		 3. 归属：memo 里的 tenant_id 与 ctx 租户不一致时直接返回 NotFound，用不泄漏存在性换取不泄漏他人任务。
+	*/
 	desc, err := s.temporalClient.DescribeWorkflowExecution(ctx, req.TaskId, "")
 	if err != nil || desc == nil || desc.WorkflowExecutionInfo == nil {
 		// Only fallback to DB for NotFound errors (Temporal retention expired)
@@ -2776,6 +2820,12 @@ func mapProtoStatusToDB(st pb.TaskStatus) string {
 // watchAndPersist 等待 workflow 完成并把终态持久化到 DB。
 // 它循环直到 workflow 进入终态（不设硬 timeout），以支持
 // SupervisorWorkflow 这类可能运行数小时甚至数天的 workflow。
+/*
+[CH01][★核心] 看门狗用 GetWorkflow 阻塞等待 + Describe 判定终态，靠 UPDATE 的 WHERE 子句实现幂等。
+ 1. 节奏：单次 Get 上限 5 分钟，超时就 Describe 一次看状态；连续 12 次 Describe 失败才放弃（约 1 小时）。
+ 2. 幂等手法：UPDATE 带 status NOT IN ('COMPLETED','FAILED')，重复写不会覆盖已定终态，也不会把 CANCELLED 改回 COMPLETED。
+ 3. 双写现实：Temporal 是真相，Postgres 是读模型；两者不一致时没有对账任务，只有人工排查。
+*/
 func (s *OrchestratorService) watchAndPersist(workflowID, runID string) {
 	if s.temporalClient == nil || s.dbClient == nil {
 		return
@@ -2786,6 +2836,13 @@ func (s *OrchestratorService) watchAndPersist(workflowID, runID string) {
 	// 循环直到 workflow 进入终态。每次迭代设置 timeout，
 	// 但不设总期限——workflow 合法地可能运行数小时/数天。
 	const pollInterval = 5 * time.Minute
+	/*
+		[CH01][!坑点] 只要那 1 小时的容错窗口被跨过，这条记录就再没人把它改成终态。
+		 1. 触发条件：发布时的 pod 驱逐、Temporal 前端抖动超过一小时、或者 describe 权限被临时收回。
+		 2. 静默后果：goroutine 静默 return，不报错、不重试、不告警；task_executions.status 停在 RUNNING，直到有人手工对账才会被发现。
+		 3. 业界做法：终态由 workflow 内部的 activity 落库（Temporal 官方推荐把副作用写成 activity），或者用 outbox + 定时对账，而不是靠客户端进程的 goroutine。
+		 4. 规避：启动时补扫非终态行重新 Describe；把看门狗换成一个 durable 的定时任务，并按 status 建监控告警。
+	*/
 	const maxConsecutiveErrors = 12 // Give up after ~1 hour of consecutive errors 注：连续出错约 1 小时后放弃
 
 	consecutiveErrors := 0

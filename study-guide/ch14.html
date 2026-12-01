@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 14 章：DAG 工作流 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 14 章</span></nav>
+<h1>第 14 章：DAG 工作流</h1>
+<p class="lede">这一章讲一份带依赖的子任务清单怎么被真正跑起来：Python 侧交出计划，Go 侧只回答一个问题——有没有任何一个子任务声明了依赖——然后把整份交给并行、串行、混合三种执行器之一。图从来没有被预先分层，调度是运行时涌现的：谁先满足依赖谁先抢许可，许可数就是全图唯一的并发成本边界。代价是三种执行器交回的结果形状互不相同，而上层按下标对齐，只有「并行且全部成功」这一种组合才不会取错对象。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch14-fig1">
+<figcaption>图 1 一份计划进 DAGWorkflow 之后的全部去向：分解、判定、三选一执行器、合成</figcaption>
+<svg class="dg" viewBox="0 0 900 746" role="img" aria-label="图 1 一份计划进 DAGWorkflow 之后的全部去向：分解、判定、三选一执行器、合成" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch14-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="150"/><text x="10" y="14.0">① 计划来源 · Python 分解服务</text></g>
+<g class="dg-lane"><rect x="0" y="160" width="900" height="200"/><text x="10" y="174.0">② 判定 · 不分层，只回答两个问题</text></g>
+<g class="dg-lane"><rect x="0" y="370" width="900" height="200"/><text x="10" y="384.0">③ 三种执行器 · 只在这一处三选一</text></g>
+<g class="dg-lane"><rect x="0" y="580" width="900" height="150"/><text x="10" y="594.0">④ 合成 · 失败节点到这里才浮出水面</text></g>
+<path class="dg-edge" d="M460,154 L460,180 L380,180 L380,206" marker-end="url(#arw-ch14-fig1)"/>
+<text class="dg-edge-label" x="420" y="174" text-anchor="middle">Subtasks</text>
+<path class="dg-edge dashed" d="M590,254 L680,254" marker-end="url(#arw-ch14-fig1)"/>
+<text class="dg-edge-label" x="635" y="248" text-anchor="middle">简单直返</text>
+<path class="dg-edge" d="M170,254 L230,254 L230,469 L290,469" marker-end="url(#arw-ch14-fig1)"/>
+<text class="dg-edge-label" x="230" y="355.5" text-anchor="middle">无依赖</text>
+<path class="dg-edge" d="M380,302 L380,357 L450,357 L450,412" marker-end="url(#arw-ch14-fig1)"/>
+<text class="dg-edge-label" x="415" y="351" text-anchor="middle">计划串行</text>
+<path class="dg-edge" d="M590,254 L600,254 L600,460 L610,460" marker-end="url(#arw-ch14-fig1)"/>
+<text class="dg-edge-label" x="600" y="351" text-anchor="middle">有依赖</text>
+<path class="dg-edge" d="M290,469 L270,469 L270,677 L250,677" marker-end="url(#arw-ch14-fig1)"/>
+<text class="dg-edge-label" x="270" y="567" text-anchor="middle">等长切片，失败留零位</text>
+<path class="dg-edge" d="M450,508 L450,564 L460,564 L460,620" marker-end="url(#arw-ch14-fig1)"/>
+<text class="dg-edge-label" x="455" y="558" text-anchor="middle">只含成功项</text>
+<path class="dg-edge" d="M610,460 L640,460 L640,677 L670,677" marker-end="url(#arw-ch14-fig1)"/>
+<text class="dg-edge-label" x="640" y="562.5" text-anchor="middle">map 摊平</text>
+<g class="dg-node" data-group="misc">
+<rect x="280" y="40" width="360" height="114" rx="6"/>
+<g class="nbadge"><rect x="292" y="44" width="54.4615" height="16" rx="8"/><text x="319.231" y="55.5">activity</text></g>
+<text class="dg-node-text" x="292" y="82">DecomposeTask</text>
+<text class="dg-node-text" x="292" y="100">POST /agent/decompose，回包原</text>
+<text class="dg-node-text" x="292" y="118">样解码</text>
+<text class="dg-node-text" x="292" y="136">不校验依赖 ID 与并发上限</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="170" y="206" width="420" height="96" rx="6"/>
+<g class="nbadge"><rect x="182" y="210" width="54.4615" height="16" rx="8"/><text x="209.231" y="221.5">workflow</text></g>
+<text class="dg-node-text" x="182" y="248">DAGWorkflow</text>
+<text class="dg-node-text" x="182" y="266">0 个子任务，或 1 个且不带工具 → 简单</text>
+<text class="dg-node-text" x="182" y="284">否则看有没有任何一个声明了 Dependencies</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="680" y="206" width="200" height="96" rx="6"/>
+<g class="nbadge"><rect x="692" y="210" width="32" height="16" rx="8"/><text x="708" y="221.5">简单</text></g>
+<text class="dg-node-text" x="692" y="248">ExecuteSimpleTask</text>
+<text class="dg-node-text" x="692" y="266">单 agent，无工具循环</text>
+<text class="dg-node-text" x="692" y="284">直接返回，不进合成</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="412" width="270" height="114" rx="6"/>
+<g class="nbadge"><rect x="32" y="416" width="54.4615" height="16" rx="8"/><text x="59.2308" y="427.5">parallel</text></g>
+<text class="dg-node-text" x="32" y="454">ExecuteParallel</text>
+<text class="dg-node-text" x="32" y="472">无依赖，全部同时开跑</text>
+<text class="dg-node-text" x="32" y="490">并发上限 =</text>
+<text class="dg-node-text" x="32" y="508">MaxConcurrency</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="315" y="412" width="270" height="96" rx="6"/>
+<g class="nbadge"><rect x="327" y="416" width="65.0769" height="16" rx="8"/><text x="359.538" y="427.5">sequential</text></g>
+<text class="dg-node-text" x="327" y="454">ExecuteSequential</text>
+<text class="dg-node-text" x="327" y="472">无依赖，但计划要求串行</text>
+<text class="dg-node-text" x="327" y="490">一个循环，同步等结果</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="610" y="412" width="270" height="96" rx="6"/>
+<g class="nbadge"><rect x="622" y="416" width="43.8462" height="16" rx="8"/><text x="643.923" y="427.5">hybrid</text></g>
+<text class="dg-node-text" x="622" y="454">ExecuteHybrid</text>
+<text class="dg-node-text" x="622" y="472">任一依赖非空</text>
+<text class="dg-node-text" x="622" y="490">先等依赖，再抢许可</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="250" y="620" width="420" height="114" rx="6"/>
+<g class="nbadge"><rect x="262" y="624" width="32" height="16" rx="8"/><text x="278" y="635.5">合成</text></g>
+<text class="dg-node-text" x="262" y="662">合成段</text>
+<text class="dg-node-text" x="262" y="680">单条 bypass / 合成子任务 ≥100 字符 /</text>
+<text class="dg-node-text" x="262" y="698">LLM 合成</text>
+<text class="dg-node-text" x="262" y="716">按下标从结果集里取对象</text>
+</g>
+</svg></figure>
+
+<figure class="dg-fig" id="ch14-fig2">
+<figcaption>图 2 一个子任务的状态流转：先等依赖、再抢许可，失败也进完成表</figcaption>
+<svg class="dg" viewBox="0 0 900 782" role="img" aria-label="图 2 一个子任务的状态流转：先等依赖、再抢许可，失败也进完成表" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch14-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="120"/><text x="10" y="14.0">① 就绪 · 每个子任务一个协程</text></g>
+<g class="dg-lane"><rect x="0" y="130" width="900" height="150"/><text x="10" y="144.0">② 等依赖 · 谓词等待，不占并发名额</text></g>
+<g class="dg-lane"><rect x="0" y="290" width="900" height="140"/><text x="10" y="304.0">③ 抢许可 · 全图唯一的并发边界</text></g>
+<g class="dg-lane"><rect x="0" y="440" width="900" height="165"/><text x="10" y="454.0">④ 执行与记账 · 失败也标完成</text></g>
+<g class="dg-lane"><rect x="0" y="620" width="900" height="150"/><text x="10" y="634.0">⑤ 收集与归还 · 处理完才还许可</text></g>
+<path class="dg-edge" d="M480,110 L480,162" marker-end="url(#arw-ch14-fig2)"/>
+<text class="dg-edge-label" x="486" y="136" text-anchor="middle">先等</text>
+<path class="dg-edge" d="M480,258 L480,322" marker-end="url(#arw-ch14-fig2)"/>
+<text class="dg-edge-label" x="486" y="290" text-anchor="middle">满足或超时</text>
+<path class="dg-edge" d="M480,418 L480,472" marker-end="url(#arw-ch14-fig2)"/>
+<text class="dg-edge-label" x="486" y="445" text-anchor="middle">拿到许可</text>
+<path class="dg-edge" d="M480,604 L480,660" marker-end="url(#arw-ch14-fig2)"/>
+<text class="dg-edge-label" x="486" y="632" text-anchor="middle">交结果</text>
+<g class="dg-node" data-group="misc">
+<rect x="290" y="32" width="380" height="78" rx="6"/>
+<g class="nbadge"><rect x="302" y="36" width="43.8462" height="16" rx="8"/><text x="323.923" y="47.5">hybrid</text></g>
+<text class="dg-node-text" x="302" y="74">executeHybridTask</text>
+<text class="dg-node-text" x="302" y="92">N 个子任务 → N 个协程，同时开跑</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="290" y="162" width="380" height="96" rx="6"/>
+<g class="nbadge"><rect x="302" y="166" width="59.7692" height="16" rx="8"/><text x="331.885" y="177.5">predicate</text></g>
+<text class="dg-node-text" x="302" y="204">waitForDependencies</text>
+<text class="dg-node-text" x="302" y="222">谓词读 completedTasks，上限 360s</text>
+<text class="dg-node-text" x="302" y="240">超时也放行：下游拿空上下文开跑</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="290" y="322" width="380" height="96" rx="6"/>
+<g class="nbadge"><rect x="302" y="326" width="59.7692" height="16" rx="8"/><text x="331.885" y="337.5">semaphore</text></g>
+<text class="dg-node-text" x="302" y="364">Semaphore.Acquire(1)</text>
+<text class="dg-node-text" x="302" y="382">容量 = MaxConcurrency，默认 5</text>
+<text class="dg-node-text" x="302" y="400">等待中的任务不占名额</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="290" y="472" width="380" height="132" rx="6"/>
+<g class="nbadge"><rect x="302" y="476" width="32" height="16" rx="8"/><text x="318" y="487.5">执行</text></g>
+<text class="dg-node-text" x="302" y="514">ExecuteParallel 单任务</text>
+<text class="dg-node-text" x="302" y="532">内层 MaxConcurrency=1</text>
+<text class="dg-node-text" x="302" y="550">completedTasks[id]=true，失败也</text>
+<text class="dg-node-text" x="302" y="568">写</text>
+<text class="dg-node-text" x="302" y="586">结果只写进 taskResults</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="250" y="660" width="460" height="96" rx="6"/>
+<g class="nbadge"><rect x="262" y="664" width="32" height="16" rx="8"/><text x="278" y="675.5">收集</text></g>
+<text class="dg-node-text" x="262" y="702">固定收 N 条，按原顺序摊平</text>
+<text class="dg-node-text" x="262" y="720">每条处理完才回 release → Release(1)</text>
+<text class="dg-node-text" x="262" y="738">完成表一变，下游谓词立即重算</text>
+</g>
+</svg></figure>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="steps">
+<div class="step">
+  <h3>Step 1 · 入口：一个函数跑完六步</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:51">在 Zed 打开 · dag.go:51（DAGWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:51</span>
+  <ul>
+    <li>盯紧：计划来源分两条——上游已经算好就直接值拷贝，没有才自己调分解活动；差别只在谁付那次 LLM 调用，之后完全同构。</li>
+    <li>盯紧：骨架固定为「取计划 → 判定简单/复杂 → 选执行器 → 合成 → 可选反思 → 落库」，反思与落库都在合成之后，成功与失败走同一条返回。</li>
+  </ul>
+  <p class="flow">跨层字段：TaskInput{Query, PreplannedDecomposition} → []Subtask → TaskResult</p>
+  <p class="skip">本文件可略过：函数尾部的 session 写入与向量库落库。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · 两层活动选项：谁盖掉谁</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:74">在 Zed 打开 · dag.go:74（activityOptions）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:74</span>
+  <ul>
+    <li>盯紧：这里的五分钟与三次重试只覆盖它自己发起的活动——分解、合成、记账；跑 agent 的那几次在执行器内部重新声明十分钟，把这层整体盖掉。</li>
+    <li>盯紧：于是「agent 跑了八分钟为什么没超时」的答案不在这里；workflow 级超时压不住子活动，查故障要翻执行器那份选项。</li>
+  </ul>
+  <p class="flow">跨层字段：workflow 级选项 → 活动调用 → 执行器内 ActivityOptions{10 分钟, 3 次}</p>
+  <p class="skip">本文件可略过：重试策略里不计入重试的错误类型枚举。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · 简单与复杂：不看子任务条数</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:236">在 Zed 打开 · dag.go:236（simpleByShape）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:236</span>
+  <ul>
+    <li>盯紧：零子任务直接算简单；一个子任务还必须不带建议工具、不带依赖、不带产出与消费才算；两个以上一律复杂。判据是「形状 + 工具 + 复杂度阈值 0.3」，不是数量。</li>
+    <li>盯紧：环检测在进执行器之前跑一次拓扑排序，只对子任务数大于一的情况生效；未知依赖 ID 与自依赖被跳过而非报错，算出的序直接丢弃——它只负责提前失败，不参与调度。</li>
+  </ul>
+  <p class="flow">跨层字段：[]Subtask{SuggestedTools, Dependencies, Produces, Consumes} + ComplexityScore → simple | complex</p>
+  <p class="skip">本文件可略过：简单分支里单 agent 的提示词拼装与费用估算。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · 关键分叉：只问有没有依赖</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:354">在 Zed 打开 · dag.go:354（hasDependencies）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:354</span>
+  <ul>
+    <li>盯紧：这里只算出一个布尔值——任一子任务的依赖数组非空即为真；真就整份交给混合执行器，假才轮到计划里写的执行策略，依赖优先于策略。</li>
+    <li>盯紧：所以图从来没有被预先分层，也没有层号——同层的并行度由依赖关系与许可在运行时决定。计划写 sequential 又带依赖时，串行意图被静默覆盖，日志只有一行「用了混合」。</li>
+  </ul>
+  <p class="flow">跨层字段：Subtask.Dependencies → hasDependencies bool → 执行器三选一</p>
+  <p class="skip">本文件可略过：策略字符串为空时回落成 parallel 的那两行。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · 装配：三份几乎一样的搬运</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:1223">在 Zed 打开 · dag.go:1223（executeParallelPattern）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:1223</span>
+  <ul>
+    <li>盯紧：三个包装函数做的事相同——把计划里的子任务逐条翻成执行器的任务结构，补上会话、历史、预算、模型档位；差异只在配置结构体开放的那几个开关。</li>
+    <li>盯紧：计划里的并发上限大于零就整体替换默认值，没有钳制：计划写两百，就真会有两百个 agent 同时在飞，信号量只是让它们排队进模型。</li>
+  </ul>
+  <p class="flow">跨层字段：Subtask{ID, Description, Dependencies} + SessionID + 预算 → execution.Task → 执行器</p>
+  <p class="skip">本文件可略过：每个包装函数里重复取父 workflow ID 的那几行。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · 并行执行器：协程全开，许可限流</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/parallel.go:143">在 Zed 打开 · parallel.go:143（ExecuteParallel）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/parallel.go:143</span>
+  <ul>
+    <li>盯紧：有几个子任务就起几个协程，一次性全开；真正限制同时干活的是信号量，容量等于并发上限（默认 5）——许可是全图唯一的并发边界，协程数不是成本。</li>
+    <li>盯紧：许可要等结果被收集器处理完才归还——协程投递结果后阻塞在一条私有 release 通道上，收集器记账、落库、发完事件才回信号。这是有意的背压，慢收集器会反过来压住吞吐。</li>
+  </ul>
+  <p class="flow">跨层字段：MaxConcurrency → Semaphore 容量 → 同时在飞的 agent 数 → releaseChan 归还</p>
+  <p class="skip">本文件可略过：token 记账与成本归集那一段。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · 收集器：动态登记，按处理数排空</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/parallel.go:543">在 Zed 打开 · parallel.go:543（ExecuteParallel / 收集器）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/parallel.go:543</span>
+  <ul>
+    <li>盯紧：结果句柄不是一开始就全挂上，而是每收到一条「已提交」消息才登记一个；失败节点不发句柄，只发错误事件，结果数组对应位置保持零值。</li>
+    <li>盯紧：排空条件数的是「结果已处理完的条数」，不是「消息已收到的条数」——并发下这两个数不相等，写成前者收到即退出会丢掉尾部结果。</li>
+  </ul>
+  <p class="flow">跨层字段：提交消息{index, future, release} → results[原下标] → 处理完回信号</p>
+  <p class="skip">本文件可略过：错误事件里字段的拼装。</p>
+</div>
+
+<div class="step">
+  <h3>Step 8 · 混合执行器：先等依赖，再抢许可</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/hybrid.go:295">在 Zed 打开 · hybrid.go:295（executeHybridTask）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/hybrid.go:295</span>
+  <ul>
+    <li>盯紧：顺序是先等依赖再取许可，释放用 defer 兜住所有退出路径。反过来一条十步链会把信号量占满：十个协程各持一个许可互相等，谁也跑不到取许可之后。</li>
+    <li>盯紧：等待是一次带超时的条件等待（上限 360 秒）：完成表一变，运行时立刻重算条件，不用轮询；配置里那个「检查间隔」字段定义了却从未被读。</li>
+  </ul>
+  <p class="flow">跨层字段：Dependencies + completedTasks → 谓词 → Acquire(1) → dependency_results 注入</p>
+  <p class="skip">本文件可略过：跨阶段复用结果的预填合并。</p>
+</div>
+
+<div class="step">
+  <h3>Step 9 · 失败也写完成表</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/hybrid.go:196">在 Zed 打开 · hybrid.go:196（ExecuteHybrid / 完成表）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/hybrid.go:196</span>
+  <ul>
+    <li>盯紧：失败分支同样写完成标记，但不写结果表。依赖谓词只查完成表：不标完成，所有下游会一起等满六分钟，一个节点的错误放大成整片超时。</li>
+    <li>盯紧：代价是下游拿不到上游产物仍然开跑，产出一段没有依据的内容，而每个节点都显示成功，错误只留在事件流里。</li>
+  </ul>
+  <p class="flow">跨层字段：activity error → completedTasks[id]=true / taskResults 无键 → 下游空 dependency_results</p>
+  <p class="skip">本文件可略过：单任务内部的重试与档位选择。</p>
+</div>
+
+<div class="step">
+  <h3>Step 10 · 三种形状：上层按下标对齐</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/parallel.go:300">在 Zed 打开 · parallel.go:300（结果形状）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/parallel.go:300</span>
+  <ul>
+    <li>盯紧：并行返回与任务等长的切片、失败位留零值；串行只追加成功项、切片会变短；混合返回以任务标识为键的映射、失败项没有键，装配层再按原顺序摊平。三种形状，上层只有一套按下标取结果的逻辑。</li>
+    <li>盯紧：合成段用计划下标去索引结果（<code>agentResults[synthesisTaskIdx]</code>），只有「并行 + 全部成功」时两者才一一对应；串行或混合路径上取到的是另一个 agent 的答案，不报错。</li>
+  </ul>
+  <p class="flow">跨层字段：map[string]Result → 按原顺序摊平 → []Result（长度可能小于计划） → 合成按下标取</p>
+  <p class="skip">本文件可略过：结果数组里 token 与耗时的逐项搬运。</p>
+</div>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH14][★核心]</code> / <code>[CH14][!避坑]</code> / <code>[CH14][→下一站]</code> 可一键串起全章批注。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">写一个 DAG 执行器，业界的顺序是固定的：先把计划校验成一张无环的图，再按「依赖就绪 + 全局并发上限」放行，最后把每个节点的结果按任务标识写进一张表。顺序反了要付两类账——许可被还在等待的任务占住，或者结果只能靠位置去猜。下面这 97 行把三件事都摆在明面上；Shannon 的三个执行器各自做对了一部分，其余交给了 Temporal。</p>
+
+<details class="code-box"><summary><span class="code-lang">Go</span><span class="code-title">最小可运行骨架 · main.go</span><span class="code-meta">97 行 · 层内并发 / 依赖等待 / 结果按标识回填 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span></div><pre><code class="lang-go"><span class="tok-com">// 最小骨架：层内并发 + 依赖等待 + 结果按任务标识回填。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;context&quot;</span>
+	<span class="tok-str">&quot;errors&quot;</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;sync&quot;</span>
+	<span class="tok-str">&quot;time&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Task</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">ID</span>        <span class="tok-type">string</span>
+	<span class="tok-type">DependsOn</span> <span class="tok-op">[]</span><span class="tok-type">string</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Result</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">Output</span> <span class="tok-type">string</span>
+	<span class="tok-type">Err</span>    <span class="tok-type">error</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Runner 是任务真正的执行体：只拿直接依赖的产物，不拿全量历史。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Runner</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">t</span> <span class="tok-type">Task</span><span class="tok-op">,</span> <span class="tok-var">upstream</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">Result</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span>
+
+<span class="tok-com">// Execute 每个任务一个协程：先等依赖，再抢许可，最后按任务标识回填。</span>
+<span class="tok-com">// 环检测留给装配层：骨架只保证没有协程在等一个永远不会关闭的信号。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">Execute</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">tasks</span> <span class="tok-op">[]</span><span class="tok-type">Task</span><span class="tok-op">,</span> <span class="tok-var">maxConc</span> <span class="tok-type">int</span><span class="tok-op">,</span> <span class="tok-var">run</span> <span class="tok-type">Runner</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">Result</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">done</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">(</span><span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-kw">chan</span> <span class="tok-kw">struct</span><span class="tok-op">{},</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">tasks</span><span class="tok-op">))</span>
+	<span class="tok-var">results</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">(</span><span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">Result</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">tasks</span><span class="tok-op">))</span>
+	<span class="tok-kw">var</span> <span class="tok-var">mu</span> <span class="tok-var">sync</span><span class="tok-op">.</span><span class="tok-type">Mutex</span>
+	<span class="tok-var">slots</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">(</span><span class="tok-kw">chan</span> <span class="tok-kw">struct</span><span class="tok-op">{},</span> <span class="tok-var">maxConc</span><span class="tok-op">)</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">t</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">tasks</span> <span class="tok-op">{</span>
+		<span class="tok-var">done</span><span class="tok-op">[</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-fn">make</span><span class="tok-op">(</span><span class="tok-kw">chan</span> <span class="tok-kw">struct</span><span class="tok-op">{})</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">var</span> <span class="tok-var">wg</span> <span class="tok-var">sync</span><span class="tok-op">.</span><span class="tok-type">WaitGroup</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">t</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">tasks</span> <span class="tok-op">{</span>
+		<span class="tok-var">wg</span><span class="tok-op">.</span><span class="tok-fn">Add</span><span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">)</span>
+		<span class="tok-kw">go</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">t</span> <span class="tok-type">Task</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+			<span class="tok-kw">defer</span> <span class="tok-var">wg</span><span class="tok-op">.</span><span class="tok-fn">Done</span><span class="tok-op">()</span>
+			<span class="tok-com">// 失败也关闭完成信号：下游立刻拿到一条带错误的结果，不是一起等满超时。</span>
+			<span class="tok-kw">defer</span> <span class="tok-fn">close</span><span class="tok-op">(</span><span class="tok-var">done</span><span class="tok-op">[</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">])</span>
+			<span class="tok-var">store</span> <span class="tok-op">:=</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">out</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+				<span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+				<span class="tok-kw">defer</span> <span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+				<span class="tok-var">results</span><span class="tok-op">[</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-type">Result</span><span class="tok-op">{</span><span class="tok-type">Output</span><span class="tok-op">:</span> <span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-type">Err</span><span class="tok-op">:</span> <span class="tok-var">err</span><span class="tok-op">}</span>
+			<span class="tok-op">}</span>
+			<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">d</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">DependsOn</span> <span class="tok-op">{</span> <span class="tok-com">// 先等依赖、再抢许可：等待中的任务不占并发额度</span>
+				<span class="tok-kw">select</span> <span class="tok-op">{</span>
+				<span class="tok-kw">case</span> <span class="tok-op">&lt;-</span><span class="tok-var">done</span><span class="tok-op">[</span><span class="tok-var">d</span><span class="tok-op">]:</span>
+				<span class="tok-kw">case</span> <span class="tok-op">&lt;-</span><span class="tok-var">ctx</span><span class="tok-op">.</span><span class="tok-fn">Done</span><span class="tok-op">():</span>
+					<span class="tok-fn">store</span><span class="tok-op">(</span><span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;dependency %s of %s not ready: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">d</span><span class="tok-op">,</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-var">ctx</span><span class="tok-op">.</span><span class="tok-fn">Err</span><span class="tok-op">()))</span>
+					<span class="tok-kw">return</span>
+				<span class="tok-op">}</span>
+			<span class="tok-op">}</span>
+			<span class="tok-var">slots</span> <span class="tok-op">&lt;-</span> <span class="tok-kw">struct</span><span class="tok-op">{}{}</span>
+			<span class="tok-kw">defer</span> <span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-op">{</span> <span class="tok-op">&lt;-</span><span class="tok-fn">slots</span> <span class="tok-op">}()</span>
+			<span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+			<span class="tok-var">up</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">(</span><span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">Result</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">DependsOn</span><span class="tok-op">))</span>
+			<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">d</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">DependsOn</span> <span class="tok-op">{</span>
+				<span class="tok-var">up</span><span class="tok-op">[</span><span class="tok-var">d</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">results</span><span class="tok-op">[</span><span class="tok-var">d</span><span class="tok-op">]</span>
+			<span class="tok-op">}</span>
+			<span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+			<span class="tok-fn">store</span><span class="tok-op">(</span><span class="tok-fn">run</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-var">up</span><span class="tok-op">))</span>
+		<span class="tok-op">}(</span><span class="tok-var">t</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">wg</span><span class="tok-op">.</span><span class="tok-fn">Wait</span><span class="tok-op">()</span>
+	<span class="tok-kw">return</span> <span class="tok-var">results</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">tasks</span> <span class="tok-op">:=</span> <span class="tok-op">[]</span><span class="tok-type">Task</span><span class="tok-op">{{</span><span class="tok-type">ID</span><span class="tok-op">:</span> <span class="tok-str">&quot;collect&quot;</span><span class="tok-op">},</span>
+		<span class="tok-op">{</span><span class="tok-type">ID</span><span class="tok-op">:</span> <span class="tok-str">&quot;ratio&quot;</span><span class="tok-op">,</span> <span class="tok-type">DependsOn</span><span class="tok-op">:</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-str">&quot;collect&quot;</span><span class="tok-op">}},</span>
+		<span class="tok-op">{</span><span class="tok-type">ID</span><span class="tok-op">:</span> <span class="tok-str">&quot;risk&quot;</span><span class="tok-op">,</span> <span class="tok-type">DependsOn</span><span class="tok-op">:</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-str">&quot;collect&quot;</span><span class="tok-op">}},</span>
+		<span class="tok-op">{</span><span class="tok-type">ID</span><span class="tok-op">:</span> <span class="tok-str">&quot;brief&quot;</span><span class="tok-op">,</span> <span class="tok-type">DependsOn</span><span class="tok-op">:</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-str">&quot;ratio&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;risk&quot;</span><span class="tok-op">}}}</span>
+	<span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">cancel</span> <span class="tok-op">:=</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">WithTimeout</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-num">5</span><span class="tok-op">*</span><span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Second</span><span class="tok-op">)</span>
+	<span class="tok-kw">defer</span> <span class="tok-fn">cancel</span><span class="tok-op">()</span>
+	<span class="tok-var">res</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-fn">Execute</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">tasks</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-var">run</span><span class="tok-op">)</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">t</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">tasks</span> <span class="tok-op">{</span>
+		<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Printf</span><span class="tok-op">(</span><span class="tok-str">&quot;%-8s out=%-8q err=%v\n&quot;</span><span class="tok-op">,</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-var">res</span><span class="tok-op">[</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">].</span><span class="tok-type">Output</span><span class="tok-op">,</span> <span class="tok-var">res</span><span class="tok-op">[</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">].</span><span class="tok-type">Err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">res</span><span class="tok-op">[</span><span class="tok-str">&quot;brief&quot;</span><span class="tok-op">].</span><span class="tok-type">Err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;上游失败没有沿依赖传导到 brief&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// run 只做一件事：上游带错误就当场返回，把失败顺着依赖往下传。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">run</span><span class="tok-op">(</span><span class="tok-var">_</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">t</span> <span class="tok-type">Task</span><span class="tok-op">,</span> <span class="tok-var">up</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">Result</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">d</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">DependsOn</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">up</span><span class="tok-op">[</span><span class="tok-var">d</span><span class="tok-op">].</span><span class="tok-type">Err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%s: upstream %s failed: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-var">d</span><span class="tok-op">,</span> <span class="tok-var">up</span><span class="tok-op">[</span><span class="tok-var">d</span><span class="tok-op">].</span><span class="tok-type">Err</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span> <span class="tok-op">==</span> <span class="tok-str">&quot;risk&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;llm timeout&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-str">&quot;&lt;&quot;</span> <span class="tok-op">+</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span> <span class="tok-op">+</span> <span class="tok-str">&quot;&gt;&quot;</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+</code></pre></div></div></details>
+
+<p>骨架里有三个决定值得对照着读。<strong>并发</strong>用「每个任务一个协程 + 带缓冲 channel 当信号量」：协程数等于任务数，真正限制同时干活的是许可，不是协程数。<strong>依赖等待</strong>用每个任务一条完成信号：依赖跑完就关闭通道，等待方 <code>select</code> 立刻返回，不写循环加睡眠，也不设轮询间隔；失败的节点同样关闭信号，下游拿到一条带 <code>Err</code> 的结果继续往下走，不会一起等满超时。<strong>回填</strong>用 <code>map[任务标识]Result</code>：完成顺序随意，取用的人按标识拿，失败的节点也留一条记录，于是「没跑」和「跑挂了」不会混成同一个零值。最后 <code>main</code> 自己当一次校验：起四个任务，让 <code>risk</code> 失败，断言 <code>brief</code> 必须带着上游的错误。</p>
+
+<details class="code-box"><summary><span class="code-lang">JSON</span><span class="code-title">分解服务返回的计划 payload</span><span class="code-meta">字段名取自计划结构 · 值为示例 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">JSON</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span></div><pre><code class="lang-json"><span class="tok-op">{</span>
+  <span class="tok-var">&quot;query&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;对比三家云厂商 2025Q3 财报的资本开支与毛利率，收敛成一页结论&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;mode&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;standard&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;complexity_score&quot;</span><span class="tok-op">:</span> <span class="tok-num">0.78</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;concurrency_limit&quot;</span><span class="tok-op">:</span> <span class="tok-num">3</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;requires_synthesis&quot;</span><span class="tok-op">:</span> <span class="tok-kw">true</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;subtasks&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span>
+    <span class="tok-op">{</span>
+      <span class="tok-var">&quot;id&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;t1&quot;</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;description&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;抓取三家云厂商 2025Q3 财报原文&quot;</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;dependencies&quot;</span><span class="tok-op">:</span> <span class="tok-op">[],</span>
+      <span class="tok-var">&quot;produces&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-str">&quot;Financial_Data&quot;</span><span class="tok-op">],</span>
+      <span class="tok-var">&quot;consumes&quot;</span><span class="tok-op">:</span> <span class="tok-op">[]</span>
+    <span class="tok-op">},</span>
+    <span class="tok-op">{</span>
+      <span class="tok-var">&quot;id&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;t2&quot;</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;description&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;从财报中提取资本开支与毛利率&quot;</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;dependencies&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-str">&quot;t1&quot;</span><span class="tok-op">],</span>
+      <span class="tok-var">&quot;produces&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-str">&quot;capex_table&quot;</span><span class="tok-op">],</span>
+      <span class="tok-var">&quot;consumes&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-str">&quot;Financial_Data&quot;</span><span class="tok-op">]</span>
+    <span class="tok-op">},</span>
+    <span class="tok-op">{</span>
+      <span class="tok-var">&quot;id&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;t3&quot;</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;description&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;横向对比并写出结论&quot;</span><span class="tok-op">,</span>
+      <span class="tok-var">&quot;dependencies&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-str">&quot;t2&quot;</span><span class="tok-op">],</span>
+      <span class="tok-var">&quot;produces&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-str">&quot;final_brief&quot;</span><span class="tok-op">],</span>
+      <span class="tok-var">&quot;consumes&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-str">&quot;capex_table&quot;</span><span class="tok-op">]</span>
+    <span class="tok-op">}</span>
+  <span class="tok-op">]</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+
+<p>这份 payload 就是 Go 侧拿到的全部输入：<code>DecomposeTask</code> 把查询打成一次 HTTP 请求，回包直接 <code>json.Decode</code> 成计划结构，解码成功即返回。这里有两个容易忽略的点。一是 <code>produces</code> / <code>consumes</code> 在 DAG 路径上没人读——只有判断「这个子任务要不要工具」时会扫一眼，连边只看 <code>dependencies</code>，所以哪怕 <code>t2</code> 写的是 <code>Financial_Data</code>、而 <code>t1</code> 产出的是 <code>financial_data</code>，也不会有任何报错，那条边只是不存在。二是 <code>concurrency_limit</code> 的覆盖规则是「大于 0 就整体替换默认值」，没有上限钳制，计划说 100 就真的会开 100 个许可。</p>
+
+<div class="tw"><table>
+<thead><tr><th>能力</th><th>最小骨架</th><th>Shannon 补齐了什么</th></tr></thead>
+<tbody>
+<tr><td>计划从哪来</td><td>调用方直接把 <code>[]Task</code> 递进来</td><td>一次 HTTP 调 Python 的分解服务拿回整份计划；Go 侧只做解码，不校验标识唯一、依赖是否存在、并发上限是否合理</td></tr>
+<tr><td>持久化与重放</td><td>完成信号与结果表都在进程内存，进程一挂全部丢失</td><td>整体跑在 Temporal workflow 里：每次 agent 调用是一个 activity，结果进 Event History；换机器继续、重放时协程体重跑但已完成的活动不再真跑。骨架里那些 <code>map</code> 在重放时会从历史里重新长出来</td></tr>
+<tr><td>并发许可</td><td>带缓冲 channel 当信号量，依赖满足后才取，<code>defer</code> 释放</td><td>同样是信号量，但多一条私有回执通道：收集器把结果记账、落库、发完事件才回许可，并发上限因此也约束「已完成待处理」的积压，而不只是「在飞」的任务</td></tr>
+<tr><td>失败传播</td><td>失败也关完成信号、也写一条带 <code>Err</code> 的结果，下游读到错误即停</td><td>并行执行器只在错误计数上加一、结果数组里留零值，函数本身恒返回成功；串行与混合直接不产出条目，错误要靠合成阶段「成功数不足」才浮出水面</td></tr>
+<tr><td>结果形状</td><td>一张 <code>map[任务标识]Result</code>，成功失败同构</td><td>三种执行器三种形状：等长切片加零值、只追加成功的短切片、缺键的映射；装配层再把映射按原顺序摊平</td></tr>
+<tr><td>依赖等待</td><td>关闭的完成信号 + 上下文超时，事件驱动、零轮询</td><td>一次带超时的条件等待（<code>AwaitWithTimeout</code>），默认 360 秒；配置里那个「检查间隔」字段定义了却从未被赋值和读取</td></tr>
+<tr><td>坏计划</td><td>不做校验，环只会撞上超时</td><td>执行前跑一遍 Kahn 拓扑排序，但只在子任务数大于 1 时跑；依赖了不存在的标识和自依赖被跳过而不是报错</td></tr>
+<tr><td>可观测</td><td>打印每个任务的结果与错误</td><td>记 token、成功与失败计数；没有分层耗时，也没有关键路径，图省下的时间无法量化</td></tr>
+</tbody></table></div>
+
+<h2>④ 核心工程避坑亮点与防学歪提醒</h2>
+<p class="mod-lede">前四条是「照着做就能省下一次线上事故」的做法，最后一条是这一章最容易学歪的地方。</p>
+
+<div class="trap">
+<h3>许可不是在任务跑完时还，而是在结果被收走之后还</h3>
+<p>自己写并发池最常见的写法是把释放挂在任务函数上：任务一返回，许可立刻回池，下一个任务放行——但结果还在通道里排队。并发上限于是只管「在飞」的任务，不管「已完成待处理」的积压；模型比收集器快的时候，future 在内存里堆到落库跟不上。Shannon 让每个协程投递结果后阻塞在一条私有回执通道上，收集器把结果写回原位置、发完事件才回一个信号；配套的排空条件数的也是「已处理完的条数」，不是「已收到的消息数」——这两个数在并发下并不相等。代价是慢收集器会反过来压住吞吐，这是有意的背压。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/parallel.go:543">在 Zed 打开 · parallel.go:543（ExecuteParallel）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/parallel.go:543</span>
+</div>
+
+<div class="trap">
+<h3>先等依赖、再抢许可，链式计划才不会自己锁死自己</h3>
+<p>把取许可写在协程的第一行是最自然的顺序，代价是一条十步链式计划配十个许可就能死锁：十个协程各持一个许可互相等上游，谁也走不到真正干活那一步——并发调得越大，越容易撞上。Shannon 把许可的获取放在依赖等待之后，释放用 <code>defer</code> 兜住所有退出路径。由此还能推出一个反直觉的结论：链式计划的并发度天然是 1，把信号量调大不会更快，只会多几个协程在排队。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/hybrid.go:295">在 Zed 打开 · hybrid.go:295（executeHybridTask）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/hybrid.go:295</span>
+</div>
+
+<div class="trap">
+<h3>结果按任务标识回填，交付时再按计划顺序摊平</h3>
+<p>混合执行器交出的是一张以任务标识为键的映射，完成顺序与计划顺序无关；装配层按原任务顺序把它摊成切片，合成阶段拿到的次序才和计划一致。少了这一步，同一份计划两次执行，合成提示词里 agent 的先后不同，回归对比会出现「内容一样、顺序不同」的假差异，按序展示的前端也会跳。摊平之后长度会变短：失败项没有键，切片长度不再等于任务数，下游任何按下标取结果的地方都要先意识到这一点。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:1452">在 Zed 打开 · dag.go:1452（executeHybridPattern）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:1452</span>
+</div>
+
+<div class="trap">
+<h3>带依赖的任务在发出前先清掉上游的工具参数</h3>
+<p>下游任务的结构体里往往原样带着从计划继承来的工具参数：上游那套搜索词、文件路径、表达式会被下一个 agent 继续用，于是它拿别人的查询词又搜了一遍，产出一段看着相关其实错位的内容。Shannon 在装配带依赖的任务时把工具参数置空，让下游自己决定要不要用工具、用什么参数；清空的是具体取值，工具白名单照旧保留。判据很简单：只要这个任务声明了依赖，上游的参数就不该顺着传下去。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/sequential.go:204">在 Zed 打开 · sequential.go:204（ExecuteSequential）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/sequential.go:204</span>
+</div>
+
+<h3>如果照抄会踩的架构坑</h3>
+<div class="trap">
+<h3>三种执行器交回三种形状的结果，上层却按位置对齐</h3>
+<p>并行执行器按任务数预分配等长切片、失败位置留零值；串行执行器只追加成功项，切片比任务数短；混合执行器交出缺键的映射，装配层再按原顺序摊平，长度同样变短。三条路各自都能跑，但它们的结果集是三种不同形状，而合成阶段是用计划下标去索引结果数组的——只有「并行 + 全部成功」这一种组合下，下标与标识才一一对应，另外两种会静默取到别人的结果，任务照样显示成功。照抄到新项目，任何按下标取结果的下游（合成、逐 agent 记账、前端按序展示）都会在串行或混合路径上取错对象。标准做法是执行器统一返回「任务标识 → 结果、状态、错误」的映射，失败的节点也保留一条带错误状态的记录，上层只按标识取；本页骨架一开始就用 <code>map</code> 正是为此。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/parallel.go:300">在 Zed 打开 · parallel.go:300（ExecuteParallel）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/parallel.go:300</span>
+</div>
+
+<nav class="bottomnav">
+<a href="ch13.html">← 第 13 章</a>
+<a href="index.html">目录</a>
+<a href="ch15.html">第 15 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 14 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

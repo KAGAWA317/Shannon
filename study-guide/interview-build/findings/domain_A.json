@@ -1,0 +1,222 @@
+{
+ "domain": "A",
+ "domain_title": "任务编排与状态持久化",
+ "items": [
+  {
+   "id": "A1",
+   "title_zh": "别先启动 workflow 再补写任务行，写库失败接口照样回成功",
+   "severity": "面试必考",
+   "shannon_what": "SubmitTask 在 1100 行调 s.temporalClient.ExecuteWorkflow 启动 workflow，1163 行才用 s.dbClient.SaveTaskExecution 往 task_executions 插 RUNNING 初始行。插入失败时 1166 行只 s.logger.Warn 一句 will retry on completion，接口照样返回成功。于是 Temporal 有完整历史、Postgres 没有父行，token_usage 用 task_id 外键回指时找不到目标，这个任务的用量和费用被整段丢掉；进程死在这两步之间连补偿都没有。",
+   "shannon_why": "为了让 HTTP 提交尽快拿到 workflow id 返回，登记任务被当成一次普通写库，失败不能影响已经起跑的 workflow。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/server/service.go",
+     "line": 1100,
+     "anchor_text": "workflowExecution, err = s.temporalClient.ExecuteWorkflow(ctx, workflowOptions, wfFn, input)",
+     "what": "workflow 在这一行就已经启动，任务行的插入发生在它之后"
+    },
+    {
+     "path": "go/orchestrator/internal/server/service.go",
+     "line": 1166,
+     "anchor_text": "s.logger.Warn(\"Initial task persist failed, will retry on completion\",",
+     "what": "初始行写失败只降级成一条 Warn 日志，提交仍然返回成功"
+    },
+    {
+     "path": "go/orchestrator/internal/db/task_writer.go",
+     "line": 115,
+     "anchor_text": "INSERT INTO task_executions (",
+     "what": "task_executions 的插入语句，缺的父行就是这张表里的记录"
+    },
+    {
+     "path": "migrations/postgres/002_persistence_tables.sql",
+     "line": 11,
+     "anchor_text": "workflow_id VARCHAR(255) UNIQUE NOT NULL,",
+     "what": "workflow_id 唯一且非空，一行对应一个 workflow，缺行即整条任务无记录"
+    }
+   ],
+   "risk": "线上表现是提交成功、前端也能收到流式结果，但任务列表里查不到这一条，或者状态一直转圈；财务对账时发现某天的 token 消耗比 task_executions 汇总多出一截，却没有任务可以归因。等要补数据时只能翻 Temporal 历史逐条重放，跨度超过保留期就彻底补不回来。",
+   "interview_probes": [
+    "ExecuteWorkflow 成功了但 SaveTaskExecution 失败，这个任务最后谁收尾？",
+    "token_usage 的 task_id 外键在这种情况下会怎样，为什么不先落库再启动？",
+    "进程在两步之间被 kill，重启后有任何补偿逻辑吗？"
+   ],
+   "standard_what": "正规做法是把接单和落库放在启动 workflow 之前：一个本地事务写 task_executions 并落一条 outbox 记录，再由投递器带着客户端提供的幂等键去 ExecuteWorkflow，Temporal 侧用固定 workflow id 加 WorkflowIDReusePolicy 保证重复提交不会起两条。Temporal 文档也建议把副作用放进 activity，让登记成为可重试、可观测的一步。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "登记与启动顺序",
+     "先 ExecuteWorkflow，再 SaveTaskExecution 补行",
+     "事务内先落库，再由 outbox 投递启动"
+    ],
+    [
+     "写失败处理",
+     "logger.Warn 后继续，接口返回成功",
+     "写失败即拒绝提交，客户端可安全重试"
+    ],
+    [
+     "幂等依据",
+     "workflow_id UNIQUE + ON CONFLICT 覆盖",
+     "客户端幂等键 + WorkflowIDReusePolicy"
+    ],
+    [
+     "缺父行的后果",
+     "token_usage 外键失败，用量与成本丢失",
+     "不存在无主消耗，登记成功是启动前提"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "1) 用本地事务同时写 task_executions 和 outbox 表；2) 事务提交后再启动 Temporal workflow，失败由 outbox 投递器重试；3) workflow id 用请求里的幂等键生成，配 WorkflowIDReusePolicy REJECT_DUPLICATE；4) 启动失败时把任务行标成 FAILED 并返回可重试错误；5) 加对账任务扫描长时间 RUNNING 的行。",
+   "json_contrast": "",
+   "talking_points": [
+    "这个设计初衷是对的，提交要快，不能让一次写库把请求卡住。",
+    "但它把顺序弄反了，workflow 先跑起来，任务行是事后补的。",
+    "补失败只打一条 Warn，接口还是 200，等于把丢数据变成静默行为。",
+    "我会改成事务里先落库加 outbox，再启动 workflow，失败让客户端重试。"
+   ]
+  },
+  {
+   "id": "A2",
+   "title_zh": "别把任务终态交给进程里的后台协程，它放弃时没人知道",
+   "severity": "面试必考",
+   "shannon_what": "SubmitTask 在 1184 行用 go s.watchAndPersist 起协程等结果：每轮 GetWorkflow 阻塞 5 分钟，再 DescribeWorkflowExecution 看状态；连续 12 次失败（2846 行 maxConsecutiveErrors）就 return，不重试。写库靠 2941 行 UPDATE task_executions，条件是 status NOT IN ('COMPLETED','FAILED')。进程重启后协程不重建，Temporal 里任务早已 COMPLETED，Postgres 那行永远停在 RUNNING。",
+   "shannon_why": "workflow 一旦 return 就没有代码可执行，写终态只能由外部代劳，作者选了最省事的进程内协程，不用建队列也不用建定时任务。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/server/service.go",
+     "line": 1184,
+     "anchor_text": "go s.watchAndPersist(workflowExecution.GetID(), workflowExecution.GetRunID())",
+     "what": "终态持久化被挂在 gRPC 进程的一个 goroutine 上，随进程生死"
+    },
+    {
+     "path": "go/orchestrator/internal/server/service.go",
+     "line": 2846,
+     "anchor_text": "const maxConsecutiveErrors = 12 // Give up after ~1 hour of consecutive errors 注：连续出错约 1 小时后放弃",
+     "what": "连续出错上限 12 次，到顶就放弃，不再重试"
+    },
+    {
+     "path": "go/orchestrator/internal/server/service.go",
+     "line": 2941,
+     "anchor_text": "AND status NOT IN ('COMPLETED', 'FAILED')`,",
+     "what": "唯一写终态的 UPDATE，只有这个协程会执行它"
+    }
+   ],
+   "risk": "用户看到任务页一直显示运行中，刷新也不变，其实结果早就算完了；SLA 报表把已完成的活算成超时，配额回收不敢动这些行。最难的是排查：客服按任务 id 查数据库说还在跑，工程师查 Temporal 说早成功，两边都有证据，最后只能人工改 status。",
+   "interview_probes": [
+    "orchestrator 滚动发布时正在跑的任务，终态是谁写的？",
+    "连续 12 次 describe 失败后协程 return，有没有告警能发现？",
+    "为什么不在 workflow 里用一个 activity 写终态？"
+   ],
+   "standard_what": "Temporal 官方推荐把副作用写成 workflow 内的 activity，终态由 workflow 自己落库，失败会被 activity 的重试策略覆盖；跨系统一致性用 outbox 或 saga，另配独立的定时对账任务扫描非终态行重新 Describe。AWS Step Functions 也是由服务端持久化状态机状态，不靠客户端进程记着。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "终态写入者",
+     "orchestrator 进程里的 goroutine",
+     "workflow 内的 activity 或服务端状态机"
+    ],
+    [
+     "失败处理",
+     "12 次后 return，无重试无告警",
+     "activity 重试策略 + 告警"
+    ],
+    [
+     "进程重启",
+     "协程丢失，行永久停在 RUNNING",
+     "workflow 重放后继续执行"
+    ],
+    [
+     "一致性保障",
+     "无对账，只能人工排查",
+     "定时对账任务扫描非终态行"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "1) 在 workflow 末尾加 PersistTerminalState activity，用 workflow id 做幂等键；2) activity 内 UPDATE 带 status 守卫，重复执行不覆盖终态；3) 保留低频对账 job 扫 completed_at 为空且超过阈值的行；4) 对 RUNNING 超时的行打点告警；5) 删除进程内 watchAndPersist。",
+   "json_contrast": "",
+   "talking_points": [
+    "把终态写库放到进程里的 goroutine，是很自然的想法，workflow 里确实没地方写。",
+    "问题是这个协程没有持久化，重启就没了，出错一小时就自己放弃。",
+    "结果是 API 读 Temporal 说成功，报表读 Postgres 说还在跑。",
+    "我会把写终态做成 workflow 里的 activity，再加一个对账任务兜底。"
+   ]
+  },
+  {
+   "id": "A3",
+   "title_zh": "别把子任务失败只记进 metadata，调用方拿到的还是 nil",
+   "severity": "面试必考",
+   "shannon_what": "ExecuteParallel 对失败 future 只 errorCount++，发 ERROR_OCCURRED，仍 return &ParallelResult{...}, nil，失败数只在 Metadata。ExecuteHybrid 更直接，175 行把失败 task 写成 completedTasks[result.TaskID] = true，下游照常起跑拿空结果。executeParallelPattern 只回传 Results 和 TotalTokens，把 Metadata 丢掉，DAGWorkflow 照常调 SynthesizeResultsLLM 合成并返回成功。",
+   "shannon_why": "为了让个别子任务失败不拖垮整条 DAG，作者把失败当成可以软处理的统计项，只记录不向上传播。",
+   "anchors": [
+    {
+     "path": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+     "line": 313,
+     "anchor_text": "errorCount++",
+     "what": "子任务失败只把 errorCount 加一，没有任何向上返回的动作"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+     "line": 175,
+     "anchor_text": "completedTasks[result.TaskID] = true // Mark failed task as completed to unblock dependents 注：把失败的 task 也标记为完成，以解除对下游的阻塞",
+     "what": "失败的 task 被标成 completed，下游照常启动并拿到空结果"
+    },
+    {
+     "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+     "line": 1254,
+     "anchor_text": "return result.Results, result.TotalTokens",
+     "what": "DAG 的封装只回传结果和 token，失败计数在这一层被丢掉"
+    }
+   ],
+   "risk": "用户问对比这三家财报，其中一家的检索 agent 挂了，最终答案只谈了两家，语气还很确定，用户不会知道少了一家。排查时日志里只有 Agent execution failed，任务状态是 COMPLETED，成功率报表显示 100%，只能等用户投诉才发现；这份缺块的答案还会写进 session 历史，继续影响后面几轮对话。",
+   "interview_probes": [
+    "所有子 agent 都失败时，这个任务最终是什么状态？",
+    "hybrid 把失败任务标成 completed，下游怎么区分没数据和失败了？",
+    "Metadata 里的 failed 计数为什么没有参与任何判断？"
+   ],
+   "standard_what": "正规做法是给每个子任务明确的结果状态（成功、失败、跳过），聚合成 partial success 随结果一起返回，调用方按策略决定 fail-fast、重试该子任务，还是在输出里显式声明有几个子任务失败。Temporal 的 child workflow 会把子任务 error 返回给父 workflow，Promise.allSettled 也保留每个失败原因，都不会把失败压成一个计数。",
+   "compare_rows": [
+    [
+     "对比维度",
+     "Shannon 的做法",
+     "业界正规做法"
+    ],
+    [
+     "失败如何返回",
+     "只计数进 Metadata，error 为 nil",
+     "每个子任务带成功/失败状态，错误向上传播"
+    ],
+    [
+     "下游依赖",
+     "失败任务标成 completed，下游照跑",
+     "下游收到失败标记，跳过或重试"
+    ],
+    [
+     "最终输出",
+     "照常合成，缺块答案当成功返回",
+     "partial success 并在结果里声明缺口"
+    ],
+    [
+     "可观测性",
+     "一行日志加计数器，任务仍 COMPLETED",
+     "任务状态反映部分失败，可告警"
+    ]
+   ],
+   "code_lang": "go",
+   "code_hint": "1) ParallelResult 增加 FailedTaskIDs 和 Partial 字段；2) 执行器把子任务错误原样放进结果，不再只用 errorCount 计数；3) hybrid 的依赖检查区分 completed 与 failed，失败时跳过下游并记录原因；4) DAG 在合成前判断失败比例，超过阈值直接失败或标注 partial；5) 合成输入带上失败清单，让答案说明缺口。",
+   "json_contrast": "",
+   "talking_points": [
+    "并行执行里部分失败很常见，设计者想的是别让一个子任务拖垮整体。",
+    "但失败只进了 metadata，函数返回的 error 是 nil，上层根本看不见。",
+    "hybrid 还把失败任务标成完成，下游拿着空结果继续算。",
+    "我会把子任务状态显式返回，合成前按失败比例决定失败还是标注 partial。"
+   ]
+  }
+ ]
+}

@@ -206,10 +206,24 @@ func (m *Manager) CreateSessionWithID(ctx context.Context, sessionID string, use
 
 // GetSession retrieves a session by ID
 // GetSession 按 ID 获取 session
+/*
+[CH09][导读] 会话的本体在 Redis 里，是一个整存整取的 JSON blob；这个文件就是它的全部读写逻辑，527 行，没有 SQL。
+ 1. 角色：CreateSession 造 key、AddMessage 追加一条、GetSession 先本地缓存后 Redis、UpdateSession 整份写回。history 数组和 context 字段都在这一个 value 里，一起读写。
+ 2. 必看：GetSession（缓存命中直接返回指针，不回查 Redis）、saveSession（每次写的 TTL 都由 ExpiresAt 现算）、AddMessage（读-改-写整份 JSON）、sessionKey（前缀只有 session:，没有 shannon:）。
+ 3. 可跳过：cleanupLocalCache 的 O(n²) 冒泡排序、Close、RedisWrapper，以及从未被调用的 CleanupExpired；它们不影响一轮对话的读写路径。
+ 4. 上下游：上游 cmd/gateway 的 task handler 与 server/service.go（每轮提交先 AddMessage 再取窗口）→ 本文件 → 下游 activities/session.go 把结果写回同一条 key。
+*/
 func (m *Manager) GetSession(ctx context.Context, sessionID string) (*Session, error) {
 	// Check local cache first
 	// 先查本地 cache
 	m.mu.RLock()
+	/*
+		[CH09][★核心] 读路径是两级：先进程内 map，再 Redis。命中 map 就直接返回，Redis 里那份可能已经被别的副本改过，这个进程看不到。
+		 1. 机制：localCache 上限来自 cache_size（代码 10000 / config 20000），命中就 return，顺手更新 cacheAccess 做 LRU；未命中才 GET Redis、反序列化、回填缓存。
+		 2. 状态落点：缓存里存的是 *Session 指针，GetSession 把这个指针原样交给调用方。activities/session.go 拿到后就地 append history，同一进程里所有持有者立刻看到未落盘的修改；另一个副本读 Redis 仍是旧值。
+		 3. 为什么这样设计：一轮任务要在 workflow 里反复读 session context，每次都反序列化 30 KB JSON 太贵；代价是进程内的一致性靠共享指针维持，跨进程没有任何机制。
+		 4. 重启/多副本：重启后缓存为空，全部回落到 Redis，行为不变；多副本时两个 orchestrator 同时处理同一 session 的两个 task，各自读旧的 history，最后写回的是谁的版本取决于谁后 SET。
+	*/
 	if session, ok := m.localCache[sessionID]; ok {
 		m.mu.RUnlock()
 		metrics.SessionCacheHits.Inc()
@@ -338,6 +352,13 @@ func (m *Manager) AddMessage(ctx context.Context, sessionID string, msg Message)
 		return err
 	}
 
+	/*
+		[CH09][!坑点] AddMessage 是标准的读-改-写：GetSession 拿一份、append 一条、整份 SET 回去。中间没有任何锁或版本号。
+		 1. 触发条件：同一个 session 有两个请求在飞——前端连点两次、或两个 orchestrator 副本同时处理同一会话。两边都读到 100 条历史，各自 append，各自 SET，最后只剩一边的那条。
+		 2. 静默后果：丢的是一条 user 消息，不报错、不打日志；下一轮模型看到的历史里少了用户说过的话，回答会莫名其妙地对不上。TTL 到期后连证据都没了。
+		 3. 业界对照：OpenAI 的 conversations API 把消息当独立对象追加，服务端给每条消息一个 id，天然没有整份覆盖问题；Anthropic 的 messages 干脆让客户端每次带全量，服务端不存对话。这里是「服务端存 + 整份覆盖」，拿到了两者的缺点。
+		 4. 自研规避：要并发安全就得给 session 加版本号（WATCH/MULTI 或 Lua 里比对 revision），或者把 history 拆成 Redis List 用 RPUSH + LTRIM，写入变成 O(1) 追加而不是 O(n) 覆盖。
+	*/
 	session.History = append(session.History, msg)
 
 	// Limit history size
@@ -404,6 +425,11 @@ func (m *Manager) GetUserSessions(ctx context.Context, userID string) ([]*Sessio
 
 // CleanupExpired removes expired sessions
 // CleanupExpired 移除已过期的 session
+/*
+[CH09][跳过] 这个清理函数全仓没有调用点，读它可以跳过——过期完全靠 Redis TTL 和 GetSession 里的 IsExpired 兜着。
+ 1. 它做的事：KEYS session:* 扫全库、逐个反序列化、IsExpired 就 DEL。写法本身在生产上也有问题：KEYS 是阻塞式全键扫描，键多了会卡住整个 Redis 实例。
+ 2. 结论：不需要为「会话什么时候被删」找一个后台任务，没有。key 到 ExpiresAt 由 Redis 自己删，删之前任何一次 GetSession 都会先判 IsExpired 再删。
+*/
 func (m *Manager) CleanupExpired(ctx context.Context) (int, error) {
 	pattern := "session:*"
 	keys, err := m.client.Keys(ctx, pattern).Result()
@@ -437,6 +463,11 @@ func (m *Manager) CleanupExpired(ctx context.Context) (int, error) {
 // Private methods
 // 私有方法
 
+/*
+[CH09][→下一站] key 的构造就一行：session: 加 ID。没有租户前缀、没有环境前缀，和 OpenAI 兼容层的 openai:session: 是两套互不相干的命名空间。
+ 1. 记住这个形态，后面三处都在拼同一个字符串：网关按 session:<id> 读 token、标题更新按 session:<id> 写回、删除按 session:<id> 清缓存；谁拼错了都不会报错，只是读不到。
+ 2. 下一站：go/orchestrator/internal/server/session_service.go —— 同一条 key 的 gRPC 外壳，看它怎么把 Session 转成 proto，以及哪几个 RPC 其实是空壳。
+*/
 func (m *Manager) sessionKey(sessionID string) string {
 	return fmt.Sprintf("session:%s", sessionID)
 }
@@ -453,6 +484,13 @@ func (m *Manager) saveSession(ctx context.Context, session *Session) error {
 		ttl = m.ttl
 	}
 
+	/*
+		[CH09][★核心] 写路径只有一条：把整个 Session 结构体 json.Marshal 成字符串，SET 到 session:<id>，TTL 等于 ExpiresAt 减当前时间。
+		 1. 机制：没有 HSET、没有字段级更新、没有事务。history 里第 2 条和第 500 条一起序列化，一次 SET 覆盖全部；Redis 里你拿不到「只追加了一条消息」这种增量。
+		 2. TTL 语义：TTL 由 ExpiresAt 现算（不是滑动过期），所以每次写都在往同一个绝对到期时间收敛；ExpiresAt 到期后 key 自然消失，不需要谁来删。ttl<=0 时反而回落到完整 m.ttl，等于把过期会话又续了 30 天。
+		 3. 代价：消息越多写越大，500 条历史的一次 AddMessage 要序列化上百 KB；并发两个写者没有 CAS，后写的整份覆盖前一份，中间那条消息静默消失。
+		 4. 设计动机：会话是「一个用户的一段上下文」，读的时候几乎总是整份要，拆成 hash 字段反而要多次往返；牺牲的是并发写安全和字节级效率。
+	*/
 	return m.client.Set(ctx, key, data, ttl).Err()
 }
 

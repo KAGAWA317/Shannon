@@ -1,3 +1,10 @@
+# ══════════════════════════════════════════════════════════════════
+# [CH12][导读] 这是原生推理唯一能进门的 HTTP 入口：不到 300 行，不经过编排器、不选工具，把请求体原样翻译成一次 provider 调用。
+#   1. 角色：为 OpenAI 兼容客户端提供单次补全，思考配置与推理强度作为可选字段透传，流式与非流式两条路各有一份实现。
+#   2. 必看：请求模型的 thinking 与 reasoning_effort 两个字段、非流式透传、流式 done 事件里回传的 content_blocks。
+#   3. 可跳过：provider 未配置时的 mock 分支、计时与指标上报、消息清理器的规则细节。
+#   4. 上下游：上游网关的 /v1/completions 直通代理（CLI 与 TUI 走这条）→ 本文件 → 下游 provider 管理器与各 provider 实现。
+# ══════════════════════════════════════════════════════════════════
 import json
 import logging
 from typing import Any
@@ -35,6 +42,13 @@ class CompletionRequest(BaseModel):
 
 
 @router.post("/")
+# ══════════════════════════════════════════════════════════════════
+# [CH12][★核心] 思考配置与推理强度在这里只做一次搬运：从请求体取出，原样交给 provider 管理器，服务层不解释、不校验、不换算预算。
+#   1. 这意味着一份非法的思考配置会被完整地送到 provider，由对方抛 400；本层只在最外层把异常统一包成 500。
+#   2. 对比编排路径：同样是这两个字段，走 /agent/query 的那条路上根本不存在，请求模型里没有它们，Go 侧也无从传入。
+#   3. 所以「Shannon 支持原生推理」这句话只在直通代理上成立，任何经过 workflow 编排的任务都拿不到它。
+#   4. 这也是两条线互不相通的准确含义：不是配置没打开，而是字段在数据模型里就不存在。
+# ══════════════════════════════════════════════════════════════════
 async def generate_completion(request: Request, body: CompletionRequest):
     """Generate a completion using the LLM service
 
@@ -45,6 +59,11 @@ async def generate_completion(request: Request, body: CompletionRequest):
     # If no providers are configured, return a simple mock response to keep local dev flows working
     # 若未配置任何 provider，则返回简单的 mock response，保证本地开发流程可用
     try:
+        # ══════════════════════════════════════════════════════════════════
+        # [CH12][跳过] 此处到消息清理之前为本地开发的 mock 分支，阅读时直接跳过——没有配置 provider 时返回一段固定英文和粗略 token 估算。
+        #   1. 值得记的只有一处：mock 响应的 usage 用空格分词计数，思考配置在这里被完全忽略，所以本地跑出来的成本数字不能当参考。
+        #   2. 结论：它对生产无影响，唯一风险是有人拿本地结果论证「思考没生效」。
+        # ══════════════════════════════════════════════════════════════════
         if not providers or not providers.is_configured():
             # Simple deterministic mock based on last user message
             # 基于最后一条用户消息生成简单的确定性 mock
@@ -94,6 +113,13 @@ async def generate_completion(request: Request, body: CompletionRequest):
     # Defensive sanitization: strip malformed history entries that cause provider 400/500s
     # 防御性清理：剔除会导致 provider 返回 400/500 的畸形历史条目
     original_count = len(body.messages)
+    # ══════════════════════════════════════════════════════════════════
+    # [CH12][!坑点] 请求体在进入 provider 之前被原地改写，历史里看起来「畸形」的条目会被直接删除，只留一行条数变化的警告。
+    #   1. 触发条件：历史里出现工具调用占位串、错误标记、以道歉开头的套话、孤立的工具结果，或者连续两条同角色消息。
+    #   2. 静默后果：被删的可能是上一轮真实的工具结果，也可能是携带思考块的 assistant 消息；模型看到的历史比客户端以为的短，回答质量下降而调用方只看到 200。
+    #   3. 业界标准：历史是调用方的数据，服务端要么原样转发让 provider 报错，要么返回 400 说明哪条不合法；静默删改会让「我明明发了」变成无法复现的投诉。
+    #   4. 生产规避：默认只做警告不改写，或提供一个显式的严格模式开关；确实要删时必须把被删条目的角色与块类型回写进响应头。
+    # ══════════════════════════════════════════════════════════════════
     body.messages = sanitize_completion_messages(body.messages)
     if len(body.messages) != original_count:
         logger.warning(
@@ -101,6 +127,13 @@ async def generate_completion(request: Request, body: CompletionRequest):
             f"(dropped {original_count - len(body.messages)} malformed entries)"
         )
 
+    # ══════════════════════════════════════════════════════════════════
+    # [CH12][!坑点] 分支在这里分成流式与非流式两条路，两条都把思考配置往下传，但没有一条检查最大输出 token 与思考预算的大小关系。
+    #   1. 触发条件：请求只带思考配置、不带最大输出 token。本层默认 8192，而上游把自适应思考转成固定预算时用的是 10000。
+    #   2. 静默后果：预算大于输出上限的请求会被 provider 直接拒绝，错误信息是参数校验而不是「你的预算超了」，排查时容易去查模型名。
+    #   3. 业界标准：Anthropic 明确要求思考预算小于最大输出 token；OpenAI 的推理强度与输出上限由服务端协商，不需要调用方自己对齐。
+    #   4. 生产规避：在构造 provider 请求前断言预算小于上限，否则按上限反推一个合法预算并记一条 Warn，别把校验甩给对端。
+    # ══════════════════════════════════════════════════════════════════
     if body.stream:
         return StreamingResponse(
             _stream_completion(request, body, providers, tier),
@@ -167,6 +200,13 @@ async def generate_completion(request: Request, body: CompletionRequest):
     return result
 
 
+# ══════════════════════════════════════════════════════════════════
+# [CH12][★核心] 流式路径把文本增量逐条发成 content_delta，最后用一个 done 事件补上完整文本、用量与有序的 content_blocks。
+#   1. 思考块不在增量里出现——它们只在 done 事件的 content_blocks 里成组回传，所以流式客户端在结束前看不到任何思考内容。
+#   2. 这个设计让「边想边显示」不可能实现：要展示思考过程，只能等整轮结束再一次性渲染。
+#   3. done 事件里的用量取的是 provider 最后一块元数据，思考 token 已经并入输出 token，流式与非流式的计费口径一致。
+#   4. 异常路径也发 done 与结束标记：中途失败时客户端拿到 error 事件后仍会看到结束符，不会一直挂着连接。
+# ══════════════════════════════════════════════════════════════════
 async def _stream_completion(request, body, providers, tier):
     """SSE generator for streaming completions.
 
