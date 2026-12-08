@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow、Activity 与 Temporal：一顿早餐讲清 | Shannon 研读笔记</title>
+<style>
+/* 沿用 study-guide 的视觉基线：明暗自适应 · 同一套颜色变量 · 无外链字体 */
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page { max-width: 1000px; margin: 0 auto; padding: 28px 20px 64px; }
+
+.topbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  font-size: 13px; color: var(--muted);
+  padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 { font-size: 30px; line-height: 1.3; margin: 8px 0 6px; letter-spacing: -.01em; }
+h2 {
+  font-size: 21px; line-height: 1.4; margin: 38px 0 12px;
+  padding-left: 10px; border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+em { color: var(--muted); font-style: normal; }
+a { color: var(--accent); text-underline-offset: 3px; }
+
+.lead { font-size: 17px; color: var(--muted); }
+.muted { color: var(--muted); }
+
+/* 一句话卡片 */
+.thesis {
+  margin: 20px 0 6px; padding: 16px 18px;
+  border: 1px solid var(--line); border-left: 4px solid var(--accent);
+  border-radius: 8px; background: var(--panel); box-shadow: var(--shadow);
+  font-size: 16px;
+}
+.thesis b { color: var(--accent); }
+
+/* 代码盒 */
+.code-box {
+  margin: 14px 0 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--panel); overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer; padding: 10px 14px; font-size: 14px; font-weight: 600;
+  color: var(--text); background: var(--panel-2);
+  border-bottom: 1px solid var(--line); list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap { background: var(--code-bg); }
+.langbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted); background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px; border-radius: 999px; background: var(--accent-soft);
+  color: var(--accent); font-weight: 700; letter-spacing: .04em;
+}
+.code-wrap pre {
+  margin: 0; padding: 12px 14px; overflow-x: auto; background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var); white-space: pre; tab-size: 4;
+}
+:not(pre) > code {
+  padding: 1px 5px; border-radius: 5px; background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text); overflow-wrap: anywhere;
+}
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+
+/* 表格 */
+.tw {
+  margin: 16px 0; overflow-x: auto; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--panel); -webkit-overflow-scrolling: touch;
+}
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td {
+  padding: 8px 12px; border-bottom: 1px solid var(--line);
+  text-align: left; vertical-align: top; overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* 提示条 */
+.note {
+  margin: 16px 0; padding: 10px 14px; border-radius: 8px;
+  background: var(--warn-soft); border: 1px solid var(--line);
+  color: var(--warn); font-size: 14px;
+}
+.ok-note {
+  margin: 16px 0; padding: 10px 14px; border-radius: 8px;
+  background: var(--panel); border: 1px solid var(--line);
+  border-left: 4px solid var(--ok); color: var(--text); font-size: 14px;
+}
+
+/* 步骤 */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative; padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line); margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step); position: absolute; left: -11px; top: 0;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink);
+  font-size: 11px; font-weight: 700; line-height: 20px; text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+.steps p { margin: 4px 0; }
+
+/* 图解 */
+.dg-fig {
+  margin: 20px 0; padding: 12px 12px 6px; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow);
+}
+.dg-fig figcaption { font-size: 13px; color: var(--muted); margin: 0 0 8px; padding-left: 2px; }
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif; fill: var(--dg-text); }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .dg-sub { font-size: 11px; fill: var(--dg-muted); }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11.5px; fill: var(--dg-muted);
+  paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round;
+}
+.dg .note-box rect { fill: var(--panel-2); stroke: var(--line); }
+.dg .note-text { font-size: 11.5px; fill: var(--dg-muted); }
+
+footer.foot { margin-top: 36px; font-size: 12px; color: var(--muted); text-align: center; }
+
+@media (max-width: 760px) {
+  .dg-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .dg-fig svg { width: 720px; }
+  h1 { font-size: 25px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="topbar">
+    <a href="index.html">Shannon 源码研读指南</a>
+    <span class="sep">/</span>
+    <span>专题笔记</span>
+    <span class="sep">/</span>
+    <span>Temporal 执行模型</span>
+  </div>
+
+  <h1>一顿早餐讲清 Workflow、Activity 和 Temporal</h1>
+  <p class="lead">
+    先把三者的关系压成一句话，再用一个能跑的早餐例子走完整条链路，
+    最后回到 Shannon 看同样的东西在真实项目里是什么样。
+  </p>
+
+  <div class="thesis">
+    <b>Workflow 是剧本，Activity 是外勤，Temporal 是票房加录像机。</b>
+    剧本只决定“下一步叫谁”，不亲手干活；外勤真的出门跑腿，可能失败、可能被重派；
+    录像机把每一句台词记成事件，停电后照着录像重放，但不会让你重跑已经跑完的外勤。
+  </div>
+
+  <h2>一、三者关系</h2>
+
+  <p>
+    Temporal 本身不跑你的业务代码，它只做一件事：把每次执行记成一串事件（Event History），
+    崩溃后据此重放。真正的代码跑在 <strong>Worker</strong> 进程里——
+    Worker 就是一个普通进程，启动时声明“这些函数名我能执行”，然后从某个 Task Queue 里拉活。
+  </p>
+
+  <div class="tw">
+    <table>
+      <thead>
+        <tr><th></th><th>Workflow</th><th>Activity</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>定位</td><td>协调者，决定“接下来做什么”</td><td>干活的，做真实副作用</td></tr>
+        <tr><td>约束</td><td>必须确定性：不能直接 IO、不能随机、不能用当前时间</td><td>无约束，随便网络、磁盘、数据库</td></tr>
+        <tr><td>失败</td><td>不自动重试，异常即整个流程失败</td><td>按 RetryPolicy 自动重试</td></tr>
+        <tr><td>持久化</td><td>每步结果都写进 Event History</td><td>只有开始/完成/失败一条，中间过程不可见</td></tr>
+        <tr><td>在 Shannon 里</td><td><code>internal/workflows/</code></td><td><code>internal/activities/</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>
+    为什么要分成两种角色？因为<strong>“可重放”和“有副作用”天生冲突</strong>。
+    重放要求同样的输入永远得到同样的分支；副作用恰恰不可重复——钱不能付两次，文件不能写两遍。
+    把两者拆开，重放只重放纯逻辑，副作用的结果从录像里取。
+  </p>
+
+  <h2>二、一个能跑的早餐例子</h2>
+
+  <p><strong>场景：</strong>周末做早餐。</p>
+  <ol>
+    <li>打开冰箱看一眼有没有鸡蛋 —— 只读，重试几次都没关系；</li>
+    <li>付 12 块钱 —— 钱花出去回不来，<em>绝对不能重试第二次</em>；</li>
+    <li>有蛋就煎蛋，没蛋就下楼买 —— 会失败（糊锅、卖完了），失败自动重试。</li>
+  </ol>
+  <p>三条规则刚好对上三种典型需求：只读可重试、写不可重试、可能失败的常规任务。</p>
+
+  <h3>2.1 Activity：只放真实动作</h3>
+
+  <div class="code-box">
+    <div class="langbar"><span class="lang-badge">GO</span><span>activities</span></div>
+    <div class="code-wrap"><pre><code><span class="tok-com">// 打开冰箱看一眼：只读，重试几次都没副作用</span>
+<span class="tok-kw">func</span> <span class="tok-fn">CheckFridge</span>(ctx context.Context) (<span class="tok-kw">bool</span>, <span class="tok-kw">error</span>) {
+	<span class="tok-kw">return</span> <span class="tok-kw">true</span>, <span class="tok-kw">nil</span>
+}
+
+<span class="tok-com">// 付钱：钱花出去回不来，所以这个活动只允许跑一次</span>
+<span class="tok-kw">func</span> <span class="tok-fn">PayMoney</span>(ctx context.Context, amount <span class="tok-kw">int</span>) <span class="tok-kw">error</span> {
+	<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+}
+
+<span class="tok-com">// 煎蛋：糊锅就返回 error，Temporal 会自动重试，重试时整个函数从头再跑</span>
+<span class="tok-kw">func</span> <span class="tok-fn">FryEggs</span>(ctx context.Context) (<span class="tok-kw">string</span>, <span class="tok-kw">error</span>) {
+	<span class="tok-kw">return</span> <span class="tok-str">"两个煎蛋"</span>, <span class="tok-kw">nil</span>
+}
+
+<span class="tok-com">// 下楼买：排队太久、卖完了，同样会失败</span>
+<span class="tok-kw">func</span> <span class="tok-fn">GoBuyBreakfast</span>(ctx context.Context, item <span class="tok-kw">string</span>) (<span class="tok-kw">string</span>, <span class="tok-kw">error</span>) {
+	<span class="tok-kw">return</span> <span class="tok-str">"楼下买的"</span> + item, <span class="tok-kw">nil</span>
+}</code></pre></div>
+  </div>
+
+  <p class="muted">
+    这四个函数里没有任何 Temporal 的“编排”痕迹：它们就是你平时写的普通函数。
+    区别只在于它们会被 Worker 取走执行，失败后可能被重新派发一次。
+  </p>
+
+  <h3>2.2 Workflow：只做编排和判断</h3>
+
+  <div class="code-box">
+    <div class="langbar"><span class="lang-badge">GO</span><span>workflow</span></div>
+    <div class="code-wrap"><pre><code><span class="tok-kw">func</span> <span class="tok-fn">WeekendBreakfast</span>(ctx workflow.Context) (<span class="tok-kw">string</span>, <span class="tok-kw">error</span>) {
+
+	<span class="tok-com">// 第一步：看一眼冰箱。只读，失败重试 2 次，5 秒够</span>
+	lookCtx := workflow.<span class="tok-fn">WithActivityOptions</span>(ctx, workflow.ActivityOptions{
+		StartToCloseTimeout: <span class="tok-num">5</span> * time.Second,
+		RetryPolicy:         &amp;temporal.RetryPolicy{MaximumAttempts: <span class="tok-num">2</span>},
+	})
+	<span class="tok-kw">var</span> hasEggs <span class="tok-kw">bool</span>
+	<span class="tok-kw">if</span> err := workflow.<span class="tok-fn">ExecuteActivity</span>(lookCtx, CheckFridge).<span class="tok-fn">Get</span>(ctx, &amp;hasEggs); err != <span class="tok-kw">nil</span> {
+		<span class="tok-kw">return</span> <span class="tok-str">""</span>, err
+	}
+
+	<span class="tok-com">// 第二步：付钱。只能付一次，上限固定为 1</span>
+	payCtx := workflow.<span class="tok-fn">WithActivityOptions</span>(ctx, workflow.ActivityOptions{
+		StartToCloseTimeout: <span class="tok-num">10</span> * time.Second,
+		RetryPolicy:         &amp;temporal.RetryPolicy{MaximumAttempts: <span class="tok-num">1</span>},
+	})
+	<span class="tok-kw">if</span> err := workflow.<span class="tok-fn">ExecuteActivity</span>(payCtx, PayMoney, <span class="tok-num">12</span>).<span class="tok-fn">Get</span>(ctx, <span class="tok-kw">nil</span>); err != <span class="tok-kw">nil</span> {
+		<span class="tok-kw">return</span> <span class="tok-str">""</span>, err
+	}
+
+	<span class="tok-com">// 第三步：有蛋就煎，没蛋就下楼买。失败自动重试 3 次</span>
+	cookCtx := workflow.<span class="tok-fn">WithActivityOptions</span>(ctx, workflow.ActivityOptions{
+		StartToCloseTimeout: <span class="tok-num">2</span> * time.Minute,
+		RetryPolicy:         &amp;temporal.RetryPolicy{MaximumAttempts: <span class="tok-num">3</span>},
+	})
+	<span class="tok-kw">var</span> breakfast <span class="tok-kw">string</span>
+	<span class="tok-kw">if</span> hasEggs {
+		<span class="tok-kw">if</span> err := workflow.<span class="tok-fn">ExecuteActivity</span>(cookCtx, FryEggs).<span class="tok-fn">Get</span>(ctx, &amp;breakfast); err != <span class="tok-kw">nil</span> {
+			<span class="tok-kw">return</span> <span class="tok-str">""</span>, err
+		}
+	} <span class="tok-kw">else</span> {
+		<span class="tok-kw">if</span> err := workflow.<span class="tok-fn">ExecuteActivity</span>(cookCtx, GoBuyBreakfast, <span class="tok-str">"豆浆油条"</span>).<span class="tok-fn">Get</span>(ctx, &amp;breakfast); err != <span class="tok-kw">nil</span> {
+			<span class="tok-kw">return</span> <span class="tok-str">""</span>, err
+		}
+	}
+
+	<span class="tok-kw">return</span> breakfast, <span class="tok-kw">nil</span>
+}</code></pre></div>
+  </div>
+
+  <p>
+    最关键的一点：<strong><code>ExecuteActivity</code> 这一行不执行任何东西</strong>。
+    它只是把“我要煎蛋”写进历史，然后把控制权交还给 Temporal，自己挂起。
+    真正开火的是 Worker 取走这个任务之后、在另一个地方执行的 <code>FryEggs</code>。
+  </p>
+  <p>
+    看懂这条，就明白为什么第三段必须写成 <code>if hasEggs</code>：
+    判断依据来自第一步的结果，而这个结果是从历史里读出来的，不是现场再开一次冰箱。
+  </p>
+
+  <h3>2.3 启动：注册 + 提交</h3>
+
+  <div class="code-box">
+    <div class="langbar"><span class="lang-badge">GO</span><span>main</span></div>
+    <div class="code-wrap"><pre><code><span class="tok-com">// worker 就是一个进程：告诉 Temporal"这些函数名我能执行"</span>
+w := worker.<span class="tok-fn">New</span>(c, <span class="tok-str">"breakfast-queue"</span>, worker.Options{})
+
+w.<span class="tok-fn">RegisterWorkflow</span>(WeekendBreakfast)
+w.<span class="tok-fn">RegisterActivity</span>(CheckFridge)
+w.<span class="tok-fn">RegisterActivity</span>(PayMoney)
+w.<span class="tok-fn">RegisterActivity</span>(FryEggs)
+w.<span class="tok-fn">RegisterActivity</span>(GoBuyBreakfast)
+
+<span class="tok-com">// 提交一次执行。ID 是幂等键：同一天重复提交会被挡掉，不会真做两顿早饭</span>
+we, err := c.<span class="tok-fn">ExecuteWorkflow</span>(ctx, client.StartWorkflowOptions{
+	ID:        <span class="tok-str">"breakfast-"</span> + time.<span class="tok-fn">Now</span>().<span class="tok-fn">Format</span>(<span class="tok-str">"2006-01-02"</span>),
+	TaskQueue: <span class="tok-str">"breakfast-queue"</span>,
+}, WeekendBreakfast)</code></pre></div>
+  </div>
+
+  <details class="code-box">
+    <summary>想真的跑一遍：依赖与命令</summary>
+    <div class="langbar"><span class="lang-badge">SHELL</span><span>go.mod</span></div>
+    <div class="code-wrap"><pre><code>module breakfast-demo
+
+go 1.22
+
+require go.temporal.io/sdk v1.26.0</code></pre></div>
+    <div class="langbar"><span class="lang-badge">SHELL</span><span>run</span></div>
+    <div class="code-wrap"><pre><code>go mod tidy
+go run .
+<span class="tok-com"># 前提：本机有 Temporal Server（默认 localhost:7233）</span>
+<span class="tok-com"># 打开 http://localhost:8233 能看到完整事件历史</span></code></pre></div>
+  </details>
+
+  <h2>三、停电之后会发生什么</h2>
+
+  <p>这是 Temporal 全部价值的来源，也是初学者最容易误解的地方。先把事件顺序画出来：</p>
+
+  <figure class="dg-fig">
+    <figcaption>一次早餐在事件历史里长什么样（Worker 实际是主动拉取任务，图里简化成服务器下发）</figcaption>
+    <div class="dg-scroll">
+      <svg class="dg" viewBox="0 0 960 470" role="img" aria-label="客户端、Temporal Server 与 Worker 之间的消息时序">
+        <defs>
+          <marker id="arw" markerWidth="9" markerHeight="7" refX="8.5" refY="3.5" orient="auto">
+            <path class="dg-arrow" d="M0,0 L9,3.5 L0,7 z"></path>
+          </marker>
+        </defs>
+
+        <!-- 三条泳道 -->
+        <line x1="130" y1="52" x2="130" y2="440" stroke="var(--dg-node-line)" stroke-dasharray="5 5" stroke-width="1"></line>
+        <line x1="480" y1="52" x2="480" y2="440" stroke="var(--dg-node-line)" stroke-dasharray="5 5" stroke-width="1"></line>
+        <line x1="830" y1="52" x2="830" y2="440" stroke="var(--dg-node-line)" stroke-dasharray="5 5" stroke-width="1"></line>
+
+        <!-- 顶部节点 -->
+        <g class="dg-node">
+          <rect x="40" y="8" width="180" height="44" rx="8"></rect>
+          <text x="130" y="29" text-anchor="middle" class="dg-node-text">客户端</text>
+          <text x="130" y="44" text-anchor="middle" class="dg-sub">提交任务 / 查结果</text>
+        </g>
+        <g class="dg-node">
+          <rect x="390" y="8" width="180" height="44" rx="8"></rect>
+          <text x="480" y="29" text-anchor="middle" class="dg-node-text">Temporal Server</text>
+          <text x="480" y="44" text-anchor="middle" class="dg-sub">Event History</text>
+        </g>
+        <g class="dg-node">
+          <rect x="740" y="8" width="180" height="44" rx="8"></rect>
+          <text x="830" y="29" text-anchor="middle" class="dg-node-text">Worker</text>
+          <text x="830" y="44" text-anchor="middle" class="dg-sub">Workflow + Activity</text>
+        </g>
+
+        <!-- 1 提交 -->
+        <line class="dg-edge" x1="130" y1="100" x2="472" y2="100" marker-end="url(#arw)"></line>
+        <text class="dg-edge-label" x="305" y="92" text-anchor="middle">ExecuteWorkflow(id, queue)</text>
+
+        <!-- 2 下发 -->
+        <line class="dg-edge" x1="480" y1="145" x2="822" y2="145" marker-end="url(#arw)"></line>
+        <text class="dg-edge-label" x="655" y="137" text-anchor="middle">WorkflowTask：跑 WeekendBreakfast</text>
+
+        <!-- 3 编排说明 -->
+        <g class="note-box">
+          <rect x="690" y="168" width="250" height="34" rx="8"></rect>
+          <text class="note-text" x="815" y="190" text-anchor="middle">剧本决定下一步叫谁，自己不干活</text>
+        </g>
+
+        <!-- 4 调度活动 -->
+        <line class="dg-edge" x1="830" y1="245" x2="488" y2="245" marker-end="url(#arw)"></line>
+        <text class="dg-edge-label" x="655" y="237" text-anchor="middle">ActivityTaskScheduled(CheckFridge)</text>
+
+        <!-- 5 派发 -->
+        <line class="dg-edge" x1="480" y1="285" x2="822" y2="285" marker-end="url(#arw)"></line>
+        <text class="dg-edge-label" x="655" y="277" text-anchor="middle">ActivityTaskStarted</text>
+
+        <!-- 6 完成 -->
+        <line class="dg-edge" x1="830" y1="325" x2="488" y2="325" marker-end="url(#arw)"></line>
+        <text class="dg-edge-label" x="655" y="317" text-anchor="middle">ActivityTaskCompleted(true)</text>
+
+        <!-- 7 重复说明 -->
+        <g class="note-box">
+          <rect x="250" y="352" width="460" height="34" rx="8"></rect>
+          <text class="note-text" x="480" y="374" text-anchor="middle">付钱、煎蛋同理，重复若干次：每次只留两条事件</text>
+        </g>
+
+        <!-- 8 完成 -->
+        <line class="dg-edge dashed" x1="480" y1="418" x2="138" y2="418" marker-end="url(#arw)"></line>
+        <text class="dg-edge-label" x="309" y="410" text-anchor="middle">WorkflowExecutionCompleted</text>
+      </svg>
+    </div>
+  </figure>
+
+  <p>
+    注意这十六条线里<strong>没有一条是“开冰箱”本身</strong>。
+    历史只记“派了个活、结果是什么”，不记活怎么干的。
+    下面四种崩溃场景，全部由这个事实推导出来。
+  </p>
+
+  <ul class="steps">
+    <li data-step="A">
+      <h3>煎蛋煎到一半，进程挂了</h3>
+      <p>
+        历史里有 <code>ActivityTaskStarted</code>，没有 <code>Completed</code>。
+        重启后这个活动被重新派发，<strong>整个 <code>FryEggs</code> 从头再跑一遍</strong>。
+        所以 Activity 必须假定自己会被调用多次；付钱这种不能重来的动作，必须放进
+        <code>MaximumAttempts: 1</code> 的活动里。
+      </p>
+    </li>
+    <li data-step="B">
+      <h3>煎蛋报错（糊锅）</h3>
+      <p>
+        Temporal 自动重试，最多 3 次，间隔指数退避。
+        你的代码里没有 <code>for</code> 循环、没有 <code>sleep</code>、没有重试计数。
+      </p>
+    </li>
+    <li data-step="C">
+      <h3>整个 Worker 崩了，重启</h3>
+      <p>
+        Temporal 从第一条事件开始<strong>重放</strong> <code>WeekendBreakfast</code> 这个函数。
+        重放到 <code>ExecuteActivity(CheckFridge)</code> 时不会真的再开一次冰箱，
+        而是把历史里记的结果 <code>true</code> 直接交回去。
+        所以 workflow 里不能有随机数和当前时间，否则重放时分支会和当初不一样。
+      </p>
+    </li>
+    <li data-step="D">
+      <h3>跑到一半要改代码</h3>
+      <p>
+        旧执行还躺在历史里。用 <code>workflow.GetVersion</code> 做版本门：
+        老执行走老分支，新执行走新分支，否则重放时报 nondeterminism error。
+      </p>
+    </li>
+  </ul>
+
+  <h3>3.1 危险区：这些不能写在 Workflow 里</h3>
+
+  <div class="tw">
+    <table>
+      <thead>
+        <tr><th>想做的事</th><th>能不能</th><th>正确写法</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>取当前时间</td><td>不能</td><td><code>workflow.Now(ctx)</code></td></tr>
+        <tr><td>等待一段时间</td><td>不能 <code>time.Sleep</code></td><td><code>workflow.Sleep(ctx, d)</code></td></tr>
+        <tr><td>起一个协程</td><td>不能 <code>go func</code></td><td><code>workflow.Go(ctx, fn)</code></td></tr>
+        <tr><td>发 HTTP、读文件、写库</td><td>不能</td><td>放进 Activity</td></tr>
+        <tr><td>生成随机数</td><td>不能</td><td>在 Activity 里生成后当参数传进来</td></tr>
+        <tr><td>改已有执行的逻辑</td><td>谨慎</td><td><code>workflow.GetVersion</code> 加版本门</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    判据只有一条：<strong>这段代码如果被原样再执行一遍，会不会造成第二次副作用？</strong>
+    会，就必须搬到 Activity；不会，才留在 Workflow。
+  </div>
+
+  <h2>四、回到 Shannon：同样的三件事</h2>
+
+  <p>
+    上面那套模型在真实项目里一分不差，只是名字更工程化。
+    Shannon 用 Temporal 把「路由 → 策略 → 模式 → 工具」串成一条可恢复的链：
+  </p>
+
+  <ul class="steps">
+    <li data-step="1">
+      <h3>提交：把控制权交给 Temporal</h3>
+      <p>
+        <code>internal/server/service.go:1100</code> 调 <code>ExecuteWorkflow</code>。
+        workflow ID 由 <code>task-&lt;userID&gt;-&lt;秒级时间戳&gt;</code> 拼成——同秒重提会撞唯一性约束，跨秒重提则是两个新任务。
+        TaskQueue 决定哪批 worker 消费，优先级靠换队列名实现。
+      </p>
+    </li>
+    <li data-step="2">
+      <h3>注册：声明谁能干活</h3>
+      <p>
+        <code>internal/registry/registry.go:64-111</code> 注册了
+        <code>OrchestratorWorkflow</code>、<code>SimpleTaskWorkflow</code>、<code>SupervisorWorkflow</code>、
+        <code>DAGWorkflow</code>、<code>ReactWorkflow</code>、<code>ResearchWorkflow</code>、<code>SwarmWorkflow</code>、<code>AgentLoop</code>；
+        <code>:138</code> 注册了那个真正干活的活动 <code>ExecuteAgent</code>。
+      </p>
+    </li>
+    <li data-step="3">
+      <h3>执行：活动里藏了一整个工具循环</h3>
+      <p>
+        <code>internal/activities/agent.go:2227</code> 的 <code>ExecuteAgent</code> 经 gRPC 打到
+        <code>agent-core:50051</code>，再转到 Python 的 <code>/agent/query</code>。
+        那个循环可能跑 3 轮，research 模式下 20 轮——但全都发生在<strong>一次 Activity 内部</strong>。
+      </p>
+    </li>
+  </ul>
+
+  <div class="tw">
+    <table>
+      <thead>
+        <tr><th>位置</th><th>配置 / 事实</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>workflows/supervisor_workflow.go</code></td>
+          <td>Agent 活动：<code>StartToCloseTimeout</code> 10 分钟，<code>MaximumAttempts</code> 3</td>
+        </tr>
+        <tr>
+          <td><code>workflows/strategies/dag.go:74</code></td>
+          <td>5 分钟 + 3 次；但执行器内部会再设一次 10 分钟，<strong>覆盖</strong>而非取小值</td>
+        </tr>
+        <tr>
+          <td><code>internal/activities/agent.go</code></td>
+          <td>工具循环、字符预算、第几轮——全是进程内局部变量，失败即丢</td>
+        </tr>
+        <tr>
+          <td>工具实现路径</td>
+          <td>全库搜 <code>idempot</code> 只出现在网关与 CLI，工具执行路径上一个都没有</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>
+    于是早餐例子里的警告在 Shannon 里变成具体代价：
+    一次 <code>ExecuteAgent</code> 跑到第 3 轮写完文件、第 4 轮 LLM 超时，Temporal 重试——
+    <strong>整个工具循环从头再来，文件再写一遍</strong>，而工具侧没有任何幂等键。
+  </p>
+
+  <div class="note">
+    同样的问题还带来可观测性缺口：Temporal UI 上只看到一个方块，
+    看不到跑到第几轮、调了哪些工具，也没法单独重试某一个工具。
+    因为历史里只有两条事件，中间过程从未被记录。
+  </div>
+
+  <h2>五、一页口诀</h2>
+
+  <div class="ok-note">
+    <strong>Workflow</strong>：只写“先谁、后谁、失败怎么办、结果怎么拼”。<br>
+    <strong>Activity</strong>：只写“真实世界的那一下”，并假定自己会被叫好几次。<br>
+    <strong>Temporal</strong>：记下每一步的意图与结果；崩了重放剧本，但不重跑已完成的外勤。<br>
+    <strong>粒度</strong>：Activity 切多细，决定了你能在 UI 上看见多少、能重试到多细。
+  </div>
+
+  <footer class="foot">
+    证据边界：本页内容来自对 Shannon 仓库的代码阅读（行号可在仓库中核对），尚未构建或运行验证。<br>
+    早餐示例为独立的最小演示，需本机 Temporal Server 才能跑。
+  </footer>
+
+</div>
+</body>
+</html>
