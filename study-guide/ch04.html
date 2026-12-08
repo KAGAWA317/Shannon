@@ -669,7 +669,7 @@ footer.foot {
 <p class="mod-lede">11 步按一次真实调用的顺序排：配置 → 装载 → 造类 → 白名单 → schema → 注册 → 执行 → POST → 熔断 → 回显。第 11 步是另一条入口（运行期注册），不在主链上。</p>
 <div class="step">
   <h3>Step 1 · 配置即清单：一个 key 就是一个工具</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/config/shannon.yaml:100">在 Zed 打开 · shannon.yaml:100（mcp_tools）</a>
+  <a class="zed-link" data-zed="config/shannon.yaml:100" href="../config/shannon.yaml">在 Zed 打开 · shannon.yaml:100（mcp_tools）</a>
 <span class="copy-path">config/shannon.yaml:100</span>
   <ul>
     <li>盯紧：默认只有 <code>test_config_tool</code>（<code>enabled: true</code>，指向本机 mock），它和正式工具一起进 <code>/tools/list</code>；<code>url</code>/<code>headers</code> 本是 server 级概念，这里被摊平到每个工具，同一 server 的两个函数要写两遍地址和凭据。</li>
@@ -679,7 +679,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 2 · startup 装载：一个循环把配置变成类</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/tools.py:307">在 Zed 打开 · tools.py:307（_load_mcp_tools_from_config）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/tools.py:307" href="../python/llm-service/llm_service/api/tools.py">在 Zed 打开 · tools.py:307（_load_mcp_tools_from_config）</a>
 <span class="copy-path">python/llm-service/llm_service/api/tools.py:307</span>
   <ul>
     <li>盯紧：<code>try</code> 在循环外：一条缺 <code>url</code>/<code>func_name</code> 就抛 KeyError/ValueError，该条之后的所有条目不再注册，startup 仍然成功，只有一条 error 日志。</li>
@@ -690,7 +690,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 3 · 造类即定型：客户端是类属性</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/mcp.py:90">在 Zed 打开 · mcp.py:90（_McpTool）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/mcp.py:90" href="../python/llm-service/llm_service/tools/mcp.py">在 Zed 打开 · mcp.py:90（_McpTool）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/mcp.py:90</span>
   <ul>
     <li>盯紧：<code>HttpStatelessClient</code> 在类体里构造，工厂一被调用就校验 URL——所以白名单失败发生在注册期（startup 或 register 请求），不是第一次调用。</li>
@@ -700,7 +700,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 4 · 白名单：唯一的网络边界</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/mcp_client.py:143">在 Zed 打开 · mcp_client.py:143（_validate_url）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/mcp_client.py:143" href="../python/llm-service/llm_service/mcp_client.py">在 Zed 打开 · mcp_client.py:143（_validate_url）</a>
 <span class="copy-path">python/llm-service/llm_service/mcp_client.py:143</span>
   <ul>
     <li>盯紧：判定只有 <code>host == d or host.endswith("." + d)</code>：只比字面 hostname，不做 DNS 解析；被放行的域名解析到内网也照发。</li>
@@ -710,7 +710,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 5 · schema 漏斗：五个字段之外全丢</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/mcp.py:41">在 Zed 打开 · mcp.py:41（_to_param）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/mcp.py:41" href="../python/llm-service/llm_service/tools/mcp.py">在 Zed 打开 · mcp.py:41（_to_param）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/mcp.py:41</span>
   <ul>
     <li>盯紧：只抄 <code>name/type/description/required/default</code>；<code>number</code> 不在 <code>_TYPE_MAP</code> 落成 OBJECT，<code>enum/min/max/pattern/items</code> 与嵌套 <code>properties</code> 在源头就没了。</li>
@@ -720,7 +720,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 6 · 注册：override=True 与恒假的 dangerous</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/tools.py:346">在 Zed 打开 · tools.py:346（register）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/tools.py:346" href="../python/llm-service/llm_service/api/tools.py">在 Zed 打开 · tools.py:346（register）</a>
 <span class="copy-path">python/llm-service/llm_service/api/tools.py:346</span>
   <ul>
     <li>盯紧：<code>register(override=True)</code> 不查重名：yaml 里写个 <code>bash</code> 就把内置实现顶成远端 HTTP，registry 键来自临时实例化读出的 <code>metadata.name</code>。</li>
@@ -730,7 +730,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 7 · 执行入口：限流先占名额，再决定拆不拆 args</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/mcp.py:148">在 Zed 打开 · mcp.py:148（_McpTool._execute_impl）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/mcp.py:148" href="../python/llm-service/llm_service/tools/mcp.py">在 Zed 打开 · mcp.py:148（_McpTool._execute_impl）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/mcp.py:148</span>
   <ul>
     <li>盯紧：限流是进程内 deque、键是工具名：<code>append</code> 在 invoke 之前，失败也占额度；超限返回 <code>success=False</code> 文本，模型会当成远端故障继续重试。</li>
@@ -740,7 +740,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 8 · _invoke：两键契约与 3 次尝试</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/mcp_client.py:168">在 Zed 打开 · mcp_client.py:168（_invoke）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/mcp_client.py:168" href="../python/llm-service/llm_service/mcp_client.py">在 Zed 打开 · mcp_client.py:168（_invoke）</a>
 <span class="copy-path">python/llm-service/llm_service/mcp_client.py:168</span>
   <ul>
     <li>盯紧：payload 只有 <code>{function, args}</code>，没有 jsonrpc/id/method；<code>MCP_RETRIES=3</code> 实际是 3 次尝试（<code>range(1, retries+1)</code>），退避只有 0.5s、1.0s 两次。</li>
@@ -750,7 +750,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 9 · 熔断：half_open 只写不读</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/mcp_client.py:59">在 Zed 打开 · mcp_client.py:59（_SimpleBreaker.on_failure）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/mcp_client.py:59" href="../python/llm-service/llm_service/mcp_client.py">在 Zed 打开 · mcp_client.py:59（_SimpleBreaker.on_failure）</a>
 <span class="copy-path">python/llm-service/llm_service/mcp_client.py:59</span>
   <ul>
     <li>盯紧：状态只有 <code>failures/open_until/half_open</code>，<code>_breakers</code> 按 URL 分键、进程内、重启清零；多副本各断各的，不存在共享状态。</li>
@@ -760,7 +760,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 10 · 远端回显：所谓的 server 只有 25 行</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/mcp_mock.py:32">在 Zed 打开 · mcp_mock.py:32（mcp_mock）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/mcp_mock.py:32" href="../python/llm-service/llm_service/api/mcp_mock.py">在 Zed 打开 · mcp_mock.py:32（mcp_mock）</a>
 <span class="copy-path">python/llm-service/llm_service/api/mcp_mock.py:32</span>
   <ul>
     <li>盯紧：只认 <code>echo</code>（lower 后比较），返回 <code>{ok, function, echo}</code>；其余一律 400 Unknown function——函数名写错与参数被拒，在客户端看来是同一类失败。</li>
@@ -770,7 +770,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 11 · 旁路：运行期注册端点</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/tools.py:596">在 Zed 打开 · tools.py:596（register_mcp_tool）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/tools.py:596" href="../python/llm-service/llm_service/api/tools.py">在 Zed 打开 · tools.py:596（register_mcp_tool）</a>
 <span class="copy-path">python/llm-service/llm_service/api/tools.py:596</span>
   <ul>
     <li>盯紧：与 yaml 共用工厂和 <code>_to_param</code>，所以 schema 丢失、<code>dangerous</code> 恒假完全一致；注册只写本进程 registry，重启消失，多副本其余 404。</li>
@@ -952,35 +952,35 @@ footer.foot {
 <div class="trap">
 <h3>坑一：两个「安全默认」互相抵消，拼成一条 SSRF 链</h3>
 <p><code>MCP_ALLOWED_DOMAINS</code> 代码默认只放 <code>localhost,127.0.0.1</code>，校验只比对 hostname 后缀、不解析 DNS；compose 却把它设成 <code>*</code>。另一头 <code>MCP_REGISTER_TOKEN</code> 默认空即不鉴权，而 8000 端口对宿主发布。于是任何能连上这个端口的人都能注册一个指向内网的工具，再调 <code>/tools/execute</code> 让服务端替他发 POST，日志里只有一条 Registered。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/tools.py:619">在 Zed 打开 · tools.py:619（register_mcp_tool）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/api/tools.py:619" href="../python/llm-service/llm_service/api/tools.py">在 Zed 打开 · tools.py:619（register_mcp_tool）</a>
 <span class="copy-path">python/llm-service/llm_service/api/tools.py:619</span>
 </div>
 
 <div class="trap">
 <h3>坑二：half_open 只写不读，冷却期被自己的 except 续满</h3>
 <p>断路器打开后 <code>allow()</code> 返回 False，代码自己抛 <code>RequestError("circuit_open")</code>，又被同一个 <code>except</code> 接住触发 <code>on_failure</code>，<code>open_until</code> 重置成 now+60。只要还有流量，冷却期永远续满；<code>half_open</code> 写了三处、读了零处，「只放一个探针」从未实现。叠加每次 <code>_invoke</code> 的 3 次尝试都计失败，两个请求就超过 5 次阈值。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/mcp_client.py:59">在 Zed 打开 · mcp_client.py:59（_SimpleBreaker.on_failure）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/mcp_client.py:59" href="../python/llm-service/llm_service/mcp_client.py">在 Zed 打开 · mcp_client.py:59（_SimpleBreaker.on_failure）</a>
 <span class="copy-path">python/llm-service/llm_service/mcp_client.py:59</span>
 </div>
 
 <div class="trap">
 <h3>坑三：4xx 和网络错误走同一条重试路径</h3>
 <p><code>raise_for_status()</code> 抛出的 <code>HTTPStatusError</code> 与连接超时被同一个 <code>except</code> 接住，于是 <code>func_name</code> 写错、远端拒参这类确定性失败也退避重试，共打三次（0.5s、1.0s 两次退避），每次都记一次熔断。模型只看到一句 400 文本，不知道中间打了三次；下一次正常调用可能已被 <code>circuit_open</code> 挡住。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/mcp_client.py:168">在 Zed 打开 · mcp_client.py:168（_invoke）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/mcp_client.py:168" href="../python/llm-service/llm_service/mcp_client.py">在 Zed 打开 · mcp_client.py:168（_invoke）</a>
 <span class="copy-path">python/llm-service/llm_service/mcp_client.py:168</span>
 </div>
 
 <div class="trap">
 <h3>坑四：10 MB 响应上限读了、存了、从未使用</h3>
 <p><code>MCP_MAX_RESPONSE_BYTES</code> 只被读进一个实例字段，<code>_client()</code> 随后直接返回默认 <code>AsyncClient</code>，注释自己承认 httpx 0.28+ 已不支持该参数。<code>resp.json()</code> 一次把整个 body 读进内存并解析，没有截断；成功后整段又原样进 prompt。真实上限是内存与上下文窗口。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/mcp_client.py:158">在 Zed 打开 · mcp_client.py:158（_client）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/mcp_client.py:158" href="../python/llm-service/llm_service/mcp_client.py">在 Zed 打开 · mcp_client.py:158（_client）</a>
 <span class="copy-path">python/llm-service/llm_service/mcp_client.py:158</span>
 </div>
 
 <div class="trap">
 <h3>坑五：override=True 覆盖内置工具，循环外一个 try 废掉整批</h3>
 <p>配置装载用 <code>register(override=True)</code>：yaml 出现与内置工具同名的 key（比如 <code>bash</code>）就静默顶掉本地实现，模型此后调的 <code>bash</code> 变成远端 HTTP。任一条目缺 <code>url</code>/<code>func_name</code> 或 URL 不在白名单，异常被循环外的 <code>except</code> 吞掉，该条之后的<b>所有</b> MCP 工具不再注册——startup 照常成功，工具静默消失。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/tools.py:346">在 Zed 打开 · tools.py:346（register）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/api/tools.py:346" href="../python/llm-service/llm_service/api/tools.py">在 Zed 打开 · tools.py:346（register）</a>
 <span class="copy-path">python/llm-service/llm_service/api/tools.py:346</span>
 </div>
 
@@ -1008,5 +1008,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 4 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

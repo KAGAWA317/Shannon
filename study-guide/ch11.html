@@ -815,7 +815,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 1 · 配置：这份 yaml 只喂了五分之一条链路</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/config/features.yaml:85">在 Zed 打开 · features.yaml:85（workflows.reflection）</a>
+  <a class="zed-link" data-zed="config/features.yaml:85" href="../config/features.yaml">在 Zed 打开 · features.yaml:85（workflows.reflection）</a>
 <span class="copy-path">config/features.yaml:85</span>
   <ul>
     <li>盯紧：五项（<code>enabled</code> / <code>max_retries</code> / <code>confidence_threshold</code> / <code>criteria</code> / <code>timeout_ms</code>）只有 DAG 这条线真的读；react 硬编码 MaxRetries=1、research 2、exploratory 2、scientific 2，全写在 strategy 里，改 yaml 对它们零影响。</li>
@@ -827,7 +827,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 2 · 门：三个条件同时成立才反思</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:792">在 Zed 打开 · dag.go:792（DAGWorkflow）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/dag.go:792" href="../go/orchestrator/internal/workflows/strategies/dag.go">在 Zed 打开 · dag.go:792（DAGWorkflow）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:792</span>
   <ul>
     <li>盯紧：<code>config.ReflectionEnabled &amp;&amp; shouldReflect(decomp.ComplexityScore, &amp;config) &amp;&amp; !hasSynthesisSubtask</code> 用与串起来，任一为假就整段跳过；<code>else if</code> 只覆盖「检测到 synthesis 子任务」这一种，另外两种跳过连一行日志都没有，事后查「为什么没反思」只能回去翻开关和复杂度分数。</li>
@@ -839,7 +839,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 3 · 开关关掉时返回假分数——但今天没人关得掉</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/reflection.go:54">在 Zed 打开 · reflection.go:54（ReflectOnResult）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/reflection.go:54" href="../go/orchestrator/internal/workflows/patterns/reflection.go">在 Zed 打开 · reflection.go:54（ReflectOnResult）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/reflection.go:54</span>
   <ul>
     <li>盯紧：函数开头就判 <code>config.Enabled</code>，为 false 直接 <code>return finalResult, lastScore, totalTokens, nil</code>；没评估过、没花过钱，但第二返回值是一个合法的 0.5。</li>
@@ -851,7 +851,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 4 · 循环：先打分，再决定改不改</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/reflection.go:65">在 Zed 打开 · reflection.go:65（ReflectOnResult）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/reflection.go:65" href="../go/orchestrator/internal/workflows/patterns/reflection.go">在 Zed 打开 · reflection.go:65（ReflectOnResult）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/reflection.go:65</span>
   <ul>
     <li>盯紧：每轮进来第一件事就是 <code>ExecuteActivity("EvaluateResult")</code>，评的是当前 <code>finalResult</code>；重写放在循环尾、且 <code>retryCount++</code> 后立刻判用尽，所以 <code>MaxRetries</code> 数的是评估轮次 —— 传 1 等于只评估一次、零次重写，传 2 才是评估两次、重写一次。</li>
@@ -863,7 +863,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 5 · 打分器：只有两档，中间是空的</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/evaluate.go:26">在 Zed 打开 · evaluate.go:26（EvaluateResult）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/evaluate.go:26" href="../go/orchestrator/internal/activities/evaluate.go">在 Zed 打开 · evaluate.go:26（EvaluateResult）</a>
 <span class="copy-path">go/orchestrator/internal/activities/evaluate.go:26</span>
   <ul>
     <li>盯紧：<code>trimmed := strings.TrimSpace(in.Response)</code>，空或 <code>len(trimmed) &lt; 8</code> 给 0.3，其余给 0.85；中间没有任何档位，也没有任何语义判断 —— 它不看答案对不对、有没有引用来源。</li>
@@ -875,7 +875,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 6 · 阈值：整章唯一的质量门</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/reflection.go:108">在 Zed 打开 · reflection.go:108（ReflectOnResult）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/reflection.go:108" href="../go/orchestrator/internal/workflows/patterns/reflection.go">在 Zed 打开 · reflection.go:108（ReflectOnResult）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/reflection.go:108</span>
   <ul>
     <li>盯紧：比较只有一行 <code>evalResult.Score &gt;= config.ConfidenceThreshold</code>，成立就 <code>return finalResult, evalResult.Score</code> —— 返回的是评估器给的绝对分，不是「重写之后提升了多少」。</li>
@@ -887,7 +887,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 7 · 0.85 把重写分支变成了死代码</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/evaluate.go:63">在 Zed 打开 · evaluate.go:63（EvaluateResult）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/evaluate.go:63" href="../go/orchestrator/internal/activities/evaluate.go">在 Zed 打开 · evaluate.go:63（EvaluateResult）</a>
 <span class="copy-path">go/orchestrator/internal/activities/evaluate.go:63</span>
   <ul>
     <li>盯紧：0.85 比所有默认阈值都高 —— react 0.7、research 0.8、scientific 0.75、DAG 读 yaml 的 0.7（配置加载失败才兜底 0.8）、模板适配层 0.7；只有 exploratory 传 0.9。</li>
@@ -899,7 +899,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 8 · 反馈靠三个 map 键传下去</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/reflection.go:136">在 Zed 打开 · reflection.go:136（reflectionContext）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/reflection.go:136" href="../go/orchestrator/internal/workflows/patterns/reflection.go">在 Zed 打开 · reflection.go:136（reflectionContext）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/reflection.go:136</span>
   <ul>
     <li>盯紧：先 <code>maps.Copy(reflectionContext, baseContext)</code> 保住 <code>model_tier</code>、<code>parent_workflow_id</code>，再覆盖三个键：<code>reflection_feedback</code>（文本）、<code>previous_response</code>（上一版全文）、<code>improvement_needed</code>（恒 true，且全仓无人读取）。调用方 context 里的同名键会被静默替换。</li>
@@ -911,7 +911,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 9 · 重写不是再问 agent，是再综合一次</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/reflection.go:169">在 Zed 打开 · reflection.go:169（SynthesizeResultsLLM）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/reflection.go:169" href="../go/orchestrator/internal/workflows/patterns/reflection.go">在 Zed 打开 · reflection.go:169（SynthesizeResultsLLM）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/reflection.go:169</span>
   <ul>
     <li>盯紧：重写走 <code>ExecuteActivity("SynthesizeResultsLLM")</code>，输入是原来的 <code>agentResults</code> 加反馈 context，输出一份全新的最终答案；这一跳给 2 分钟超时、<code>MaximumAttempts: 2</code>。</li>
@@ -923,7 +923,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 10 · 请求体：只写不查</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/synthesis.go:1560">在 Zed 打开 · synthesis.go:1560（reqBody）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/synthesis.go:1560" href="../go/orchestrator/internal/activities/synthesis.go">在 Zed 打开 · synthesis.go:1560（reqBody）</a>
 <span class="copy-path">go/orchestrator/internal/activities/synthesis.go:1560</span>
   <ul>
     <li>盯紧：<code>allowed_tools</code> 是空切片、<code>agent_id</code> 固定 <code>"synthesis"</code>、<code>max_tokens = 10240 + 2048×agent 数</code>（comprehensive 风格保底 50000）；工具被显式关掉，重写期间不会触发任何检索。</li>
@@ -935,7 +935,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 11 · 回传：答案最后一次变形，账单独记一笔</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/reflection.go:190">在 Zed 打开 · reflection.go:190（ReflectOnResult）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/reflection.go:190" href="../go/orchestrator/internal/workflows/patterns/reflection.go">在 Zed 打开 · reflection.go:190（ReflectOnResult）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/reflection.go:190</span>
   <ul>
     <li>盯紧：成功后只有两句 <code>finalResult = improvedSynthesis.FinalResult</code> 和 <code>totalTokens += improvedSynthesis.TokensUsed</code>；然后循环回到顶部，用新稿再评一次分。</li>
@@ -947,7 +947,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 12 · 落库与指标：写下去的是重写版</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:819">在 Zed 打开 · dag.go:819（DAGWorkflow）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/dag.go:819" href="../go/orchestrator/internal/workflows/strategies/dag.go">在 Zed 打开 · dag.go:819（DAGWorkflow）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:819</span>
   <ul>
     <li>盯紧：<code>err == nil</code> 才覆盖 —— <code>finalResult = improvedResult</code>、<code>qualityScore = score</code>、<code>totalTokens += reflectionTokens</code>；此后 <code>UpdateSessionResult</code> 写 Redis 历史、<code>recordToVectorStore</code> 写向量库，用的都是这份重写稿。</li>
@@ -1141,35 +1141,35 @@ footer.foot {
 <div class="trap">
 <h3>坑一：打分器是两条 <code>if</code>，阈值门在大多数路径上永远为真</h3>
 <p><code>evaluate.go</code> 把答案去掉首尾空白后量了个长度：短于 8 字符给 0.3，其余给 0.85，中间没有任何渐变。<code>ReflectOnResult</code> 拿这个分数跟 <code>ConfidenceThreshold</code> 比，<code>≥</code> 就立刻返回。react 0.7、research 0.8、scientific 0.75、DAG 读 yaml 的 0.7（配置加载失败才兜底 0.8），0.85 永远不小于它们，于是第一轮就返回初稿，<code>retryCount &lt; MaxRetries</code> 那句循环体里的重写一次都不会执行——配置里写着 max_retries: 2，正常长度的答案实际一次重写都不发生，没有任何一处会告诉你这件事。反方向的 exploratory 传 0.9，0.85 永远达不到，于是每个进入反思的 exploratory 任务都必跑一轮重写，付一次全仓最贵的单次调用，只为把同一批证据换个顺序。正常做法是让分数由真正读过答案的模型给出，同一份答案能在阈值附近落在两侧——阈值只有在能被跨过时才算个门。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/evaluate.go:63">在 Zed 打开 · evaluate.go:63（Activities.EvaluateResult / score）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/evaluate.go:63" href="../go/orchestrator/internal/activities/evaluate.go">在 Zed 打开 · evaluate.go:63（Activities.EvaluateResult / score）</a>
 <span class="copy-path">go/orchestrator/internal/activities/evaluate.go:63</span>
 </div>
 
 <div class="trap">
 <h3>坑二：重试上限不是一个常量，是六处各写一个数，改配置只改到一条路径</h3>
 <p>「反思最多评估几次」没有统一来源（这些数是评估轮次上限，重写次数还要再减一：传 1 是零次重写，传 2 才是一次）：react 写 1、research 写 2、exploratory 写 2、scientific 写 2、适配层默认 1、DAG 读 <code>workflows.reflection.max_retries</code> 得 2。yaml 里那个 2 只对 DAG 生效，另外四处连 <code>Enabled: true</code> 都写死，开关也不看它。想把「所有策略最多重写一次」落地只能改五处代码，改 yaml 只会让运维以为改好了。正常做法是把参数收进一份配置结构，由调用方解析后传进来，函数内部不再有第二处默认值——本仓真正统一了的只有评估 activity 的 <code>MaximumAttempts: 1</code>，因为那是在一个函数里写的。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/config/features.yaml:85">在 Zed 打开 · features.yaml:85（workflows.reflection）</a>
+<a class="zed-link" data-zed="config/features.yaml:85" href="../config/features.yaml">在 Zed 打开 · features.yaml:85（workflows.reflection）</a>
 <span class="copy-path">config/features.yaml:85</span>
 </div>
 
 <div class="trap">
 <h3>坑三：模板路径的 type assert 永远失败，节点上配的重试和阈值全被默认值顶掉</h3>
 <p>模板工作流把 <code>node.Metadata</code> 原样拷成 <code>map[string]any</code> 塞进 <code>PatternInput.Config</code>，而适配层写的是 <code>input.Config.(ReflectionConfig)</code>——一个 <code>map</code> 断言成结构体，永远不会成立。结果不是报错，是静默走 <code>else</code> 那一支的默认值：<code>MaxRetries=1</code>、阈值 0.7、超时 30s。模板作者在节点上配 3 次重试、0.9 阈值，读代码的人以为生效了，跑起来一次都没有；这类失效最难查：两份代码各自都「对」，错在中间那次转换。正常做法是边界解析一次成结构体、函数签名收结构体，断言失败就返回 error 而不是悄悄换默认值——默认值是给「调用方没配」用的，不是给「配了但解析不了」用的。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/wrappers.go:345">在 Zed 打开 · wrappers.go:345（reflectionPattern.Execute / rcfg）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/wrappers.go:345" href="../go/orchestrator/internal/workflows/patterns/wrappers.go">在 Zed 打开 · wrappers.go:345（reflectionPattern.Execute / rcfg）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/wrappers.go:345</span>
 </div>
 
 <div class="trap">
 <h3>坑四：关闭和失败返回同一个 0.5，下游分不清「没评过」和「中等质量」</h3>
 <p><code>ReflectOnResult</code> 在 <code>!config.Enabled</code> 时直接返回 <code>(初稿, 0.5, 0, nil)</code>；评估 activity 超时或报错时，<code>Warn</code> 一行之后返回的也是 <code>lastScore=0.5</code>、<code>err=nil</code>。设计上两种完全不同的处境，对外是同一个浮点数加一个 nil。不过关闭那条今天走不到：五个调用点全写死 <code>Enabled: true</code>，DAG 在门外已经判过开关；真正会发生的是评估失败那一支。DAG 的 0.5 还有第三个来源——没反思时函数开头的本地初值。评估失败会把 0.5 写进 <code>meta.quality_score</code> 或 <code>finalConfidence</code>，DAG 没反思时也会把本地初值写进去，关闭那条一旦接线同样如此，看板上就是个「中等质量」的结果；上游那些 <code>if err != nil</code> 的保护分支永远不会被触发。正常做法是没评过就不给分（零值加一个「未评估」标记），评失败就返回 error 让调用方决定降级——把「未知」塞进一个看起来正常的数值，等于把判断权从下游手里骗走。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/reflection.go:54">在 Zed 打开 · reflection.go:54（ReflectOnResult / enabled）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/reflection.go:54" href="../go/orchestrator/internal/workflows/patterns/reflection.go">在 Zed 打开 · reflection.go:54（ReflectOnResult / enabled）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/reflection.go:54</span>
 </div>
 
 <div class="trap">
 <h3>坑五：重写复用的就是综合那条链路，工具被显式关掉，只能把旧证据重排一遍</h3>
 <p>重写没有自己的 activity，调的是 <code>SynthesizeResultsLLM</code>：输入还是那批 <code>agentResults</code>，请求体里 <code>allowed_tools</code> 被置空、<code>agent_id</code> 固定成 <code>synthesis</code>、<code>context.mode</code> 固定成 <code>synthesis</code>，三处一起决定了这次调用「只写不查」。于是反思能修表述、结构和漏掉的风险提示，修不了「一开始就检索错了」——恰恰是最需要重来的那类错误。代价却是全仓最贵的单调用：输出额度 <code>10240 + 2048×agent 数</code>，comprehensive 风格抬到 50000 下限，记账时还注明这条路径不纳入预算，<code>BudgetAgentMax</code> 管不到。正常做法是把反思分两档：「同一证据内改写」和「带着扣分项重新检索」，后者才允许开工具，两档都进预算。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/synthesis.go:1560">在 Zed 打开 · synthesis.go:1560（SynthesizeResultsLLM / reqBody）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/synthesis.go:1560" href="../go/orchestrator/internal/activities/synthesis.go">在 Zed 打开 · synthesis.go:1560（SynthesizeResultsLLM / reqBody）</a>
 <span class="copy-path">go/orchestrator/internal/activities/synthesis.go:1560</span>
 </div>
 
@@ -1201,5 +1201,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 11 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

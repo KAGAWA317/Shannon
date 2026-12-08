@@ -716,9 +716,9 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 签发：租户先变成 token 里的一张快照</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/jwt.go:95">在 Zed 打开 · jwt.go:95（签发时写入租户）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/auth/jwt.go:95" href="../go/orchestrator/internal/auth/jwt.go">在 Zed 打开 · jwt.go:95（签发时写入租户）</a>
 <span class="copy-path">go/orchestrator/internal/auth/jwt.go:95</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/jwt.go:8">在 Zed 打开 · jwt.go:8（claims 结构）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/auth/jwt.go:8" href="../go/orchestrator/internal/auth/jwt.go">在 Zed 打开 · jwt.go:8（claims 结构）</a>
 <span class="copy-path">go/orchestrator/internal/auth/jwt.go:8</span>
   <ul>
     <li>盯紧：租户 UUID 是签发那一刻的副本，此后整条链认的都是这张快照；改套餐、迁租户不会让已发出的 token 跟着变。</li>
@@ -730,9 +730,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 校验：先锁死算法，再认身份</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/jwt.go:132">在 Zed 打开 · jwt.go:132（算法白名单）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/auth/jwt.go:132" href="../go/orchestrator/internal/auth/jwt.go">在 Zed 打开 · jwt.go:132（算法白名单）</a>
 <span class="copy-path">go/orchestrator/internal/auth/jwt.go:132</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/jwt.go:122">在 Zed 打开 · jwt.go:122（校验出口）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/auth/jwt.go:122" href="../go/orchestrator/internal/auth/jwt.go">在 Zed 打开 · jwt.go:122（校验出口）</a>
 <span class="copy-path">go/orchestrator/internal/auth/jwt.go:122</span>
   <ul>
     <li>盯紧：解析前先断言签名方法是 HMAC，而不是信 token 头声明的 alg——否则把 alg 改成 none 就能骗过验证。</li>
@@ -744,9 +744,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 入口：身份落进上下文，两条来源都失败就拒</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/middleware.go:238">在 Zed 打开 · middleware.go:238（装进 ctx）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/auth/middleware.go:238" href="../go/orchestrator/internal/auth/middleware.go">在 Zed 打开 · middleware.go:238（装进 ctx）</a>
 <span class="copy-path">go/orchestrator/internal/auth/middleware.go:238</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/middleware.go:226">在 Zed 打开 · middleware.go:226（失败即拒）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/auth/middleware.go:226" href="../go/orchestrator/internal/auth/middleware.go">在 Zed 打开 · middleware.go:226（失败即拒）</a>
 <span class="copy-path">go/orchestrator/internal/auth/middleware.go:226</span>
   <ul>
     <li>盯紧：先试 authorization，再试 x-api-key，两条都失败直接拒——不造默认身份、不落免费档，全章唯一「缺身份就停机」处。</li>
@@ -758,9 +758,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 出站：租户在这一跳消失</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/interceptors/workflow_interceptor.go:71">在 Zed 打开 · workflow_interceptor.go:71（出站只带两个 ID）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/interceptors/workflow_interceptor.go:71" href="../go/orchestrator/internal/interceptors/workflow_interceptor.go">在 Zed 打开 · workflow_interceptor.go:71（出站只带两个 ID）</a>
 <span class="copy-path">go/orchestrator/internal/interceptors/workflow_interceptor.go:71</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/interceptors/workflow_interceptor.go:61">在 Zed 打开 · workflow_interceptor.go:61（元数据来源）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/interceptors/workflow_interceptor.go:61" href="../go/orchestrator/internal/interceptors/workflow_interceptor.go">在 Zed 打开 · workflow_interceptor.go:61（元数据来源）</a>
 <span class="copy-path">go/orchestrator/internal/interceptors/workflow_interceptor.go:61</span>
   <ul>
     <li>盯紧：出站 HTTP 与 gRPC 都只追加 workflow id 与 run id，租户、用户、会话一个不带，执行层拿到的身份是零。</li>
@@ -772,9 +772,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 载荷：身份变成字符串，另存一份进 memo</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:478">在 Zed 打开 · service.go:478（从 ctx 定型）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:478" href="../go/orchestrator/internal/server/service.go">在 Zed 打开 · service.go:478（从 ctx 定型）</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:478</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1029">在 Zed 打开 · service.go:1029（memo 副本）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:1029" href="../go/orchestrator/internal/server/service.go">在 Zed 打开 · service.go:1029（memo 副本）</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:1029</span>
   <ul>
     <li>盯紧：ctx 优先、缺失才读 metadata；后者是明文头，谁都能填——这条分支在，前面的签名校验就等于可以绕。</li>
@@ -786,9 +786,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 落库：一列可空 UUID 撑起整个数据隔离</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/migrations/postgres/003_authentication.sql:114">在 Zed 打开 · 003_authentication.sql:114（行级隔离）</a>
+  <a class="zed-link" data-zed="migrations/postgres/003_authentication.sql:114" href="../migrations/postgres/003_authentication.sql">在 Zed 打开 · 003_authentication.sql:114（行级隔离）</a>
 <span class="copy-path">migrations/postgres/003_authentication.sql:114</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/migrations/postgres/003_authentication.sql:52">在 Zed 打开 · 003_authentication.sql:52（约束强度差）</a>
+  <a class="zed-link" data-zed="migrations/postgres/003_authentication.sql:52" href="../migrations/postgres/003_authentication.sql">在 Zed 打开 · 003_authentication.sql:52（约束强度差）</a>
 <span class="copy-path">migrations/postgres/003_authentication.sql:52</span>
   <ul>
     <li>盯紧：行级隔离——共享库、共享 schema，靠 tenant_id 一列区分；没有 RLS、不分 schema，漏写一条 WHERE 就读到别人的行。</li>
@@ -800,9 +800,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 读路径：两道闸门，都只在字段存在时生效</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1363">在 Zed 打开 · service.go:1363（memo 闸门）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:1363" href="../go/orchestrator/internal/server/service.go">在 Zed 打开 · service.go:1363（memo 闸门）</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:1363</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:3155">在 Zed 打开 · service.go:3155（库兜底）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:3155" href="../go/orchestrator/internal/server/service.go">在 Zed 打开 · service.go:3155（库兜底）</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:3155</span>
   <ul>
     <li>盯紧：第一道比 memo 的租户，第二道比库返回值的租户；判据是「字段存在」与「列非空」，互补，也都在缺失时放行。</li>
@@ -814,11 +814,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 限流与配额：一个真拦人，一个只是字段</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:183">在 Zed 打开 · ratelimit.go:183（计数桶）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:183" href="../go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go">在 Zed 打开 · ratelimit.go:183（计数桶）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:183</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:153">在 Zed 打开 · ratelimit.go:153（租户必填）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:153" href="../go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go">在 Zed 打开 · ratelimit.go:153（租户必填）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:153</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:3531">在 Zed 打开 · service.go:3531（记账放行）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:3531" href="../go/orchestrator/internal/server/service.go">在 Zed 打开 · service.go:3531（记账放行）</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:3531</span>
   <ul>
     <li>盯紧：桶按用户或 API key 切，只有档位来自租户套餐——开十个账号拿走十份额度；取不到租户直接 401，Redis 报错反而放行。</li>
@@ -998,35 +998,35 @@ footer.foot {
 <div class="trap">
 <h3>验证 token 之前，先把算法钉死</h3>
 <p>用现成的 JWT 库，最省事的写法是解析一次、看返回的 valid 就放行；库会按 token 头里声明的 alg 去选验证方式，攻击者把 alg 改成 none 或换一种算法，内容一个字没改，验证逻辑却换了一把钥匙。Shannon 在解析之后先断言签名方法是 HMAC，再校验 issuer，两步都发生在使用 claims 之前。避开的是算法混淆：token 本身没被伪造，被换掉的是「用什么验」这个决定。代价是换签名算法要改代码，不能靠改配置。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/jwt.go:132">在 Zed 打开 · jwt.go:132（ValidateAccessToken / 算法白名单）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/auth/jwt.go:132" href="../go/orchestrator/internal/auth/jwt.go">在 Zed 打开 · jwt.go:132（ValidateAccessToken / 算法白名单）</a>
 <span class="copy-path">go/orchestrator/internal/auth/jwt.go:132</span>
 </div>
 
 <div class="trap">
 <h3>取不到租户就 401，不要回落到免费档</h3>
 <p>限流中间件里最常见的兜底是「没有身份就当免费用户」，本地开发和压测都不会暴露，因为请求都带着合法身份。可一旦中间件顺序错了、配置丢了、开发残留没清，所有异常身份都会拿到一张不限次的通行证，日志里还一切正常。Shannon 在取不到 UserContext 或租户为空时直接 401。代价是中间件顺序错会立刻暴露成大面积 401，而不是安静地放行——这正是想要的失败方式。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:153">在 Zed 打开 · ratelimit.go:153（Middleware / 取不到租户即拒）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:153" href="../go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go">在 Zed 打开 · ratelimit.go:153（Middleware / 取不到租户即拒）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:153</span>
 </div>
 
 <div class="trap">
 <h3>统一鉴权之前，先给探针留一条路</h3>
 <p>给服务加统一鉴权，最容易忘的是健康检查：探针不带 token，鉴权一上线所有副本被判不健康，滚动发布时整批摘掉。本地跑不出这个问题，因为本地没有探针。Shannon 在拦截器最前面按方法名后缀放行健康检查，之后才走 token 解析。豁免范围只有一个后缀，不是整个网段，也不是「内网免鉴权」——这两者都会把第一道防线变成摆设。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/middleware.go:148">在 Zed 打开 · middleware.go:148（UnaryServerInterceptor / 健康检查豁免）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/auth/middleware.go:148" href="../go/orchestrator/internal/auth/middleware.go">在 Zed 打开 · middleware.go:148（UnaryServerInterceptor / 健康检查豁免）</a>
 <span class="copy-path">go/orchestrator/internal/auth/middleware.go:148</span>
 </div>
 
 <div class="trap">
 <h3>限流器自己故障时放行，而不是全拒</h3>
 <p>限流跑在所有业务请求前面，把它写成 fail-closed，Redis 抖一下整个网关就 429 雪崩，保护组件变成了单点。Shannon 在 Redis 报错时跳过该窗口继续往下走，只留一条 Error 日志。代价要写清楚：故障期间限流失效，谁都能打满。这是拿「可能被刷」换「不会全站不可用」，必须显式记录在设计里，而不是悄悄吞掉——反过来，鉴权那条路必须 fail-closed，两者不能套用同一个原则。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292">在 Zed 打开 · ratelimit.go:292（checkAllWindows / 故障放行）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292" href="../go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go">在 Zed 打开 · ratelimit.go:292（checkAllWindows / 故障放行）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292</span>
 </div>
 
 <div class="trap">
 <h3>租户列可空，等于没有约束</h3>
 <p>同一份 schema 里，认证自己的表是 NOT NULL 加外键加级联删除，业务表上的租户列却只是一个可空 UUID，没有外键也没有回填。可空意味着任何一条插入都能合法地不带租户，而读路径又都是「字段存在才校验」，两处缺口正好对上。Shannon 靠写入层把空串转 NULL、更新时用 COALESCE 避免覆盖已有值，但这是应用层自律，不是数据库约束。要真隔离，租户列必须 NOT NULL 且有外键，读路径才有资格假设它一定在。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/migrations/postgres/003_authentication.sql:52">在 Zed 打开 · 003_authentication.sql:52（auth 表与业务表的两种强度）</a>
+<a class="zed-link" data-zed="migrations/postgres/003_authentication.sql:52" href="../migrations/postgres/003_authentication.sql">在 Zed 打开 · 003_authentication.sql:52（auth 表与业务表的两种强度）</a>
 <span class="copy-path">migrations/postgres/003_authentication.sql:52</span>
 </div>
 
@@ -1034,14 +1034,14 @@ footer.foot {
 <div class="trap">
 <h3>租户只在入口层是硬身份，出了进程就没人认</h3>
 <p>token 里有租户、ctx 里有租户、workflow 输入与 memo 里也有租户，但出站拦截器只追加 workflow id 与 run id，执行层整个目录没有任何租户字段。照抄会得到一个「入口校验很严、执行层完全匿名」的系统：想在执行层按租户计费、限速、隔离缓存，都只能回查 Go 侧的映射表；一旦有人在那层加一个共享缓存，就是跨租户串数据。标准做法是把租户当一等字段：每次 RPC 都放进 metadata 并由服务端强制解析，缺失即拒；沙箱上下文里也带一份；缓存键与配额键一律以它开头。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/interceptors/workflow_interceptor.go:71">在 Zed 打开 · workflow_interceptor.go:71（RoundTrip / 出站只带两个标识）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/interceptors/workflow_interceptor.go:71" href="../go/orchestrator/internal/interceptors/workflow_interceptor.go">在 Zed 打开 · workflow_interceptor.go:71（RoundTrip / 出站只带两个标识）</a>
 <span class="copy-path">go/orchestrator/internal/interceptors/workflow_interceptor.go:71</span>
 </div>
 
 <div class="trap">
 <h3>配额要么在调用前硬扣，要么别在表里留列</h3>
 <p>租户表里额度、已用量、每小时次数一应俱全，代码里也有按套餐写死的默认配额，但真正会在调用前收敛预算的函数原样返回入参；用量记账那条路更直接：memo 里没有租户就记一条警告然后返回成功，这次消耗不计入任何租户。照抄会得到「后台查得到配额、前台永远不拦」的系统：一个租户跑批量任务就能吃掉整月额度，账单上还分摊不出来。标准做法是二选一：要么做成调用前的硬闸——读余额、扣减、不足即拒，扣减放在有事务的存储里；要么明确不做配额，别留这些列误导人。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:3531">在 Zed 打开 · service.go:3531（RecordTokenUsage / memo 缺失即返回成功）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:3531" href="../go/orchestrator/internal/server/service.go">在 Zed 打开 · service.go:3531（RecordTokenUsage / memo 缺失即返回成功）</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:3531</span>
 </div>
 
@@ -1052,5 +1052,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 26 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

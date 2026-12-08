@@ -735,9 +735,9 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 判定：白名单只认两个域名</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1208">在 Zed 打开 · orchestrator_router.go:1208（浏览器分支入口）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:1208" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:1208（浏览器分支入口）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1208</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1252">在 Zed 打开 · orchestrator_router.go:1252（域名白名单）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:1252" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:1252（域名白名单）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1252</span>
   <ul>
     <li>盯紧：自动识别不是「看着像网页就上浏览器」，它查的是一张只有两个域名的白名单；其余网址交给分解流程去挑抓取工具，两条路的单步成本差一个量级。</li>
@@ -750,9 +750,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 打标：角色落下时顺手置一个强制位</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1267">在 Zed 打开 · orchestrator_router.go:1267（强制工具）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:1267" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:1267（强制工具）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1267</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1220">在 Zed 打开 · orchestrator_router.go:1220（交棒）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:1220" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:1220（交棒）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1220</span>
   <ul>
     <li>盯紧：两条进入浏览器的路——请求显式带角色、白名单自动识别——在同一个地方顺手置强制位；这个布尔一路传到模型调用参数，翻成「必须挑一个工具」，并在系统提示里加一句同样的要求。</li>
@@ -765,11 +765,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 外壳：十五轮、每动作三分钟、中档模型</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/browser_use.go:8">在 Zed 打开 · browser_use.go:8（任务外壳）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/browser_use.go:8" href="../go/orchestrator/internal/workflows/strategies/browser_use.go">在 Zed 打开 · browser_use.go:8（任务外壳）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/browser_use.go:8</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/browser_use.go:112">在 Zed 打开 · browser_use.go:112（写死的预算）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/browser_use.go:112" href="../go/orchestrator/internal/workflows/strategies/browser_use.go">在 Zed 打开 · browser_use.go:112（写死的预算）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/browser_use.go:112</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/browser_use.go:97">在 Zed 打开 · browser_use.go:97（固定档位）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/browser_use.go:97" href="../go/orchestrator/internal/workflows/strategies/browser_use.go">在 Zed 打开 · browser_use.go:97（固定档位）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/browser_use.go:97</span>
   <ul>
     <li>盯紧：轮次上限与单动作超时写死在外壳里，不读配置、也不看请求里的预算字段；改大改小都要动代码重新发版。</li>
@@ -782,11 +782,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 循环：一轮只叫一次 agent</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/browser.go:8">在 Zed 打开 · browser.go:8（主循环）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/browser.go:8" href="../go/orchestrator/internal/workflows/patterns/browser.go">在 Zed 打开 · browser.go:8（主循环）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/browser.go:8</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/browser.go:75">在 Zed 打开 · browser.go:75（单次调用）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/browser.go:75" href="../go/orchestrator/internal/workflows/patterns/browser.go">在 Zed 打开 · browser.go:75（单次调用）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/browser.go:75</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/browser.go:145">在 Zed 打开 · browser.go:145（循环边界）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/browser.go:145" href="../go/orchestrator/internal/workflows/patterns/browser.go">在 Zed 打开 · browser.go:145（循环边界）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/browser.go:145</span>
   <ul>
     <li>盯紧：与 ReAct 的差别就在这——不再先问模型想干什么、再拿答案去执行，而是一次调用里模型自己选动作、自己触发工具，回来时结果已经在手上。</li>
@@ -799,11 +799,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 动作：八个动词，参数逐项校验</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/browser_use.py:219">在 Zed 打开 · browser_use.py:219（工具入口）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/browser_use.py:219" href="../python/llm-service/llm_service/tools/builtin/browser_use.py">在 Zed 打开 · browser_use.py:219（工具入口）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/browser_use.py:219</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/browser_use.py:95">在 Zed 打开 · browser_use.py:95（动作白名单）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/browser_use.py:95" href="../python/llm-service/llm_service/tools/builtin/browser_use.py">在 Zed 打开 · browser_use.py:95（动作白名单）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/browser_use.py:95</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/browser_use.py:387">在 Zed 打开 · browser_use.py:387（高危动作的门）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/browser_use.py:387" href="../python/llm-service/llm_service/tools/builtin/browser_use.py">在 Zed 打开 · browser_use.py:387（高危动作的门）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/browser_use.py:387</span>
   <ul>
     <li>盯紧：模型不能说「帮我点一下那个按钮」，只能从八个动词里挑一个、把参数填进具名字段；自然语言的模糊在 schema 这一层就被消掉。</li>
@@ -816,11 +816,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 出仓库：HTTP 一跳，浏览器不在本进程</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/browser_use.py:132">在 Zed 打开 · browser_use.py:132（HTTP 客户端）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/browser_use.py:132" href="../python/llm-service/llm_service/tools/builtin/browser_use.py">在 Zed 打开 · browser_use.py:132（HTTP 客户端）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/browser_use.py:132</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/browser_use.py:463">在 Zed 打开 · browser_use.py:463（出仓库这一跳）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/browser_use.py:463" href="../python/llm-service/llm_service/tools/builtin/browser_use.py">在 Zed 打开 · browser_use.py:463（出仓库这一跳）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/browser_use.py:463</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/browser_use.py:502">在 Zed 打开 · browser_use.py:502（截图占位）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/browser_use.py:502" href="../python/llm-service/llm_service/tools/builtin/browser_use.py">在 Zed 打开 · browser_use.py:502（截图占位）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/browser_use.py:502</span>
   <ul>
     <li>盯紧：工具本身不含浏览器，它把会话 id 与动作参数 POST 给独立部署的服务；进程里没有浏览器引擎，也没有它的崩溃面。</li>
@@ -833,11 +833,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 回灌：一句观测，最近五条</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/browser.go:506">在 Zed 打开 · browser.go:506（观测折句）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/browser.go:506" href="../go/orchestrator/internal/workflows/patterns/browser.go">在 Zed 打开 · browser.go:506（观测折句）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/browser.go:506</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/browser.go:206">在 Zed 打开 · browser.go:206（五条窗口）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/browser.go:206" href="../go/orchestrator/internal/workflows/patterns/browser.go">在 Zed 打开 · browser.go:206（五条窗口）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/browser.go:206</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/browser.go:214">在 Zed 打开 · browser.go:214（回灌的载体）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/browser.go:214" href="../go/orchestrator/internal/workflows/patterns/browser.go">在 Zed 打开 · browser.go:214（回灌的载体）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/browser.go:214</span>
   <ul>
     <li>盯紧：这张分支表就是本仓对页面的全部描述：导航保留标题与地址，提取保留一段正文，点击输入只报成功；模型看到的永远是两三层压缩后的字符串。</li>
@@ -850,11 +850,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 失败：错误变观测，刹车另设</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/browser.go:95">在 Zed 打开 · browser.go:95（动作超时）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/browser.go:95" href="../go/orchestrator/internal/workflows/patterns/browser.go">在 Zed 打开 · browser.go:95（动作超时）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/browser.go:95</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/browser.go:285">在 Zed 打开 · browser.go:285（错误进观测）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/browser.go:285" href="../go/orchestrator/internal/workflows/patterns/browser.go">在 Zed 打开 · browser.go:285（错误进观测）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/browser.go:285</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/browser.go:373">在 Zed 打开 · browser.go:373（无进展刹车）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/browser.go:373" href="../go/orchestrator/internal/workflows/patterns/browser.go">在 Zed 打开 · browser.go:373（无进展刹车）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/browser.go:373</span>
   <ul>
     <li>盯紧：单次动作失败不终止任务：错误字符串追加进观测再接着跑，前面几轮的成果不作废，下一轮模型能看到上次点失败了。</li>
@@ -867,9 +867,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · 终止：完成是模型的一句话</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/browser.go:575">在 Zed 打开 · browser.go:575（完成判据）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/browser.go:575" href="../go/orchestrator/internal/workflows/patterns/browser.go">在 Zed 打开 · browser.go:575（完成判据）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/browser.go:575</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/browser_use.go:167">在 Zed 打开 · browser_use.go:167（外层失败）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/browser_use.go:167" href="../go/orchestrator/internal/workflows/strategies/browser_use.go">在 Zed 打开 · browser_use.go:167（外层失败）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/browser_use.go:167</span>
   <ul>
     <li>盯紧：判据是英文短语匹配——响应里出现 「task completed」 之类的说法就收工，没有校验本轮真的有成功动作、页面是否到了目标状态。</li>
@@ -1059,28 +1059,28 @@ footer.foot {
 <div class="trap">
 <h3>高危动作从模型能看见的清单里摘掉，而不是靠提示词劝阻</h3>
 <p>写浏览器工具时最省事的做法，是把「执行任意 JS」当成万能后门一起暴露出去，反正提示词里写一句「谨慎使用」就够了。可提示词挡不住页面上的文字：一段被注入的说明就能把这个动词叫出来，而它一执行，前面七个动作的约束全部作废——读 cookie、发请求、改页面都不再经过白名单。Shannon 把这条动作排除在给模型看的枚举之外，模型根本不知道它存在；执行时再查一次会话级允许标志，两道都过才下发。避开的是「白名单里混进一个万能动词」这种结构性漏洞。代价是默认部署里这条路径不存在，要用得同时改两处代码，运维没法只改配置打开。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/browser_use.py:387">在 Zed 打开 · browser_use.py:387（_execute_impl / 枚举之外再加一道会话门）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/browser_use.py:387" href="../python/llm-service/llm_service/tools/builtin/browser_use.py">在 Zed 打开 · browser_use.py:387（_execute_impl / 枚举之外再加一道会话门）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/browser_use.py:387</span>
 </div>
 
 <div class="trap">
 <h3>工具失败变成观测，不要变成任务失败</h3>
 <p>最省事的写法是执行一报错就 <code>return err</code>，于是一次选择器没命中就终结整个浏览器任务，前面十几轮全部作废。可这类失败绝大多数是暂时的：元素还没渲染出来、选择器写错、页面跳转慢半拍。Shannon 把错误字符串追加进观测再继续下一轮，模型看得到「上次点失败了」，下一轮自己换选择器或先等一下。避开的是「一次局部失败被放大成整体失败」。代价是失败被消化掉，用户只看到最后一句总结，过程错误得去事件流里翻——所以真正需要失败的是循环整体，而不是单个动作。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/browser.go:285">在 Zed 打开 · browser.go:285（BrowserLoop / 错误进观测后继续）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/browser.go:285" href="../go/orchestrator/internal/workflows/patterns/browser.go">在 Zed 打开 · browser.go:285（BrowserLoop / 错误进观测后继续）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/browser.go:285</span>
 </div>
 
 <div class="trap">
 <h3>无进展要有独立的刹车，不能只靠轮次上限</h3>
 <p>只设轮次上限的循环，卡住时会安静地烧满十五轮：每轮都调一次模型、都返回一段看似合理的推理，页面一动不动，账单照付。Shannon 先看响应文本里有没有工具痕迹，再回看最近两轮是否真的执行过工具，两个条件都成立才跳出——它没有直接信结构体里的工具记录，因为工具在另一侧执行，那份记录并不可靠。避开的是「循环还在转，任务其实已经停了」。代价是判据靠字符串匹配，模型换个说法描述同一个动作就可能被误判成有进展，所以这道刹车是轮次上限的补充，不是替代。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/browser.go:373">在 Zed 打开 · browser.go:373（BrowserLoop / 最近两轮是否真的动过手）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/browser.go:373" href="../go/orchestrator/internal/workflows/patterns/browser.go">在 Zed 打开 · browser.go:373（BrowserLoop / 最近两轮是否真的动过手）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/browser.go:373</span>
 </div>
 
 <div class="trap">
 <h3>浏览器动作比普通工具慢一个量级，超时不能共用一套</h3>
 <p>给工具配超时，最容易的做法是沿用普通接口调用的那个默认值——几十秒。可一次导航要等前端渲染，一次点击要等元素出现，慢的时候几十秒是常态；超时一到就被判失败，重试再来一遍，最后表现成「页面明明打得开，任务却一直失败」。Shannon 给浏览器动作单独放宽：循环层每动作三分钟，workflow 层每次 activity 五分钟，两层的数值都不共用别的工具的默认值。避开的是「用错误的超时值把正常动作判成故障」。代价是单轮最坏要等几分钟，真卡死时得靠无进展刹车兜底，而不是靠超时。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/browser.go:95">在 Zed 打开 · browser.go:95（BrowserLoop / 浏览器动作的独立超时）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/browser.go:95" href="../go/orchestrator/internal/workflows/patterns/browser.go">在 Zed 打开 · browser.go:95（BrowserLoop / 浏览器动作的独立超时）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/browser.go:95</span>
 </div>
 
@@ -1088,7 +1088,7 @@ footer.foot {
 <div class="trap">
 <h3>「完成」由模型的一句话决定，不由状态决定</h3>
 <p>本仓的终止判据，是响应里出现 「task completed」 之类的英文短语，而模型完全可以在一个工具都没调过的情况下说出这句话；强制调工具只是提高了它动手的概率，循环侧并没有校验「这一轮确实有成功的动作」。平时跑 demo 看不出问题，因为模型通常愿意配合。照抄到需要审计的场景就会出事：任务标记成功、截图零张、页面从未打开，日志里一切正常，事后只能靠翻事件流才知道它压根没动过。标准做法是把完成判据落成可验证的状态断言——目标地址是否到达、期望元素是否存在、提取是否拿到非空正文——由执行侧返回，而不是由模型自述；模型的话只用来决定「下一步做什么」，不用来决定「已经做完了」。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/browser.go:575">在 Zed 打开 · browser.go:575（isBrowserTaskComplete / 短语匹配的终止）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/browser.go:575" href="../go/orchestrator/internal/workflows/patterns/browser.go">在 Zed 打开 · browser.go:575（isBrowserTaskComplete / 短语匹配的终止）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/browser.go:575</span>
 </div>
 
@@ -1099,5 +1099,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 28 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

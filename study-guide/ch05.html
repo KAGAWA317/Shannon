@@ -676,7 +676,7 @@ footer.foot {
 
 <div class="step">
 <h3>Step 1 · 解析器只认文件第一行 ---</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/skills/loader.go:35">在 Zed 打开 · loader.go:35（LoadSkill）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/skills/loader.go:35" href="../go/orchestrator/internal/skills/loader.go">在 Zed 打开 · loader.go:35（LoadSkill）</a>
 <span class="copy-path">go/orchestrator/internal/skills/loader.go:35</span>
 <ul><li>盯紧：三段扫描——首行断言 <code>---</code>、循环读到第二个 <code>---</code> 收尾、剩余全部 TrimSpace 当正文；没有 <code>SKILL.md</code> 约定，任何 <code>*.md</code> 都算技能。</li><li>盯紧：校验只查 name 非空/字符合法与正文非空，version 缺了补 <code>1.0.0</code>——格式对错一律不看，坏值要到比较阶段才发作。</li></ul>
 <p class="flow">跨层字段：markdown 字节 → YAML frontmatter → <code>Skill</code>{11 字段 + Content}</p>
@@ -684,7 +684,7 @@ footer.foot {
 </div>
 <div class="step">
 <h3>Step 2 · 版本比较不是 semver，是三段整数近似</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/skills/loader.go:176">在 Zed 打开 · loader.go:176（ParseVersion）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/skills/loader.go:176" href="../go/orchestrator/internal/skills/loader.go">在 Zed 打开 · loader.go:176（ParseVersion）</a>
 <span class="copy-path">go/orchestrator/internal/skills/loader.go:176</span>
 <ul><li>盯紧：<code>fmt.Sscanf("%d.%d.%d")</code> 只在「开头就是数字」时成立——<code>v1.2.3</code> 首字符不是数字，三个变量全留零值，等于把带 v 前缀的版本静默降级成 <code>0.0.0</code>。</li><li>盯紧：<code>1.2.3-beta</code> 解成 (1,2,3)、<code>1.2.3+build</code> 同样，预发布与构建号整段丢失；解析失败也不报错，<code>(0,0,0)</code> 与「真的写了 0.0.0」无法区分。</li></ul>
 <p class="flow">跨层字段："1.2.3-beta" → (1,2,3) → CompareVersions 判等</p>
@@ -692,7 +692,7 @@ footer.foot {
 </div>
 <div class="step">
 <h3>Step 3 · 一个技能在 map 里占两个键</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/skills/registry.go:81">在 Zed 打开 · registry.go:81（loadFileLocked）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/skills/registry.go:81" href="../go/orchestrator/internal/skills/registry.go">在 Zed 打开 · registry.go:81（loadFileLocked）</a>
 <span class="copy-path">go/orchestrator/internal/skills/registry.go:81</span>
 <ul><li>盯紧：<code>name@version</code> 是事实键，同一次写入还 append 到 <code>byName</code>、按 category 追加版本化键——四处落点在同一把锁里，任一步返回 error 整次加载就中止。</li><li>盯紧：<code>name</code> 只是别名，指向当下最高版本；<code>Get(name)</code> 与 <code>Get(name@version)</code> 因此是两种查询语义，落在同一个函数上。</li></ul>
 <p class="flow">跨层字段：<code>Skill{Name,Version}</code> → "name@version" 事实键 + name 别名</p>
@@ -700,7 +700,7 @@ footer.foot {
 </div>
 <div class="step">
 <h3>Step 4 · 重名中断遍历，latest 靠严格大于加遍历顺序</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/skills/registry.go:135">在 Zed 打开 · registry.go:135（latest 指针）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/skills/registry.go:135" href="../go/orchestrator/internal/skills/registry.go">在 Zed 打开 · registry.go:135（latest 指针）</a>
 <span class="copy-path">go/orchestrator/internal/skills/registry.go:135</span>
 <ul><li>盯紧：WalkDir 回调直接 <code>return loadFileLocked(path)</code>——YAML 写坏或 <code>name@version</code> 撞键，遍历立刻停，字典序在后面的技能一个都进不了 map。</li><li>盯紧：latest 只在 <code>CompareVersions &gt; 0</code> 时改指；<code>1.2.3-beta</code> 与 <code>1.2.3</code> 伪相等，谁的文件路径排在前面谁当 latest，换台机器可能换一份正文。</li></ul>
 <p class="flow">跨层字段：单文件 err → WalkDir 中止 → 注册表缺条目（只留一行 Warn）</p>
@@ -708,7 +708,7 @@ footer.foot {
 </div>
 <div class="step">
 <h3>Step 5 · 目录清单：SKILLS_PATH 是替换不是追加</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/skills/paths.go:50">在 Zed 打开 · paths.go:50（ResolveSkillDirs）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/skills/paths.go:50" href="../go/orchestrator/internal/skills/paths.go">在 Zed 打开 · paths.go:50（ResolveSkillDirs）</a>
 <span class="copy-path">go/orchestrator/internal/skills/paths.go:50</span>
 <ul><li>盯紧：<code>SKILLS_PATH</code> 非空即整体替换默认路径，默认两条都指向 core——README 画的 <code>user/</code> 与 <code>vendor/</code> 默认根本不会被打开。</li><li>盯紧：缺失目录由 LoadDirectory 静默跳过，配错一个字母就是 <code>total_skills=0</code> 的正常启动，日志里没有任何错误。</li></ul>
 <p class="flow">跨层字段：SKILLS_PATH → []string → WalkDir 根目录</p>
@@ -716,7 +716,7 @@ footer.foot {
 </div>
 <div class="step">
 <h3>Step 6 · 装配：Warn 与 Fatal 两种命运</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/main.go:152">在 Zed 打开 · main.go:152（main）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/main.go:152" href="../go/orchestrator/cmd/gateway/main.go">在 Zed 打开 · main.go:152（main）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/main.go:152</span>
 <ul><li>盯紧：<code>LoadDirectory</code> 失败只 <code>logger.Warn</code>，<code>Finalize</code> 失败直接 <code>logger.Fatal</code>——同样是数据问题，YAML 缩进错是半加载，dangerous 缺 description 是整个网关起不来。</li><li>盯紧：全仓只此一处加载，没有 fsnotify、没有 reload 路由；改一个 <code>.md</code> 必须重启，多副本还会各重启各的。</li></ul>
 <p class="flow">跨层字段：[]string → *SkillRegistry → 同一指针注入 TaskHandler 与 SkillHandler</p>
@@ -724,7 +724,7 @@ footer.foot {
 </div>
 <div class="step">
 <h3>Step 7 · Gateway 请求 → 技能选择：一次查表，两道闸门</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:255">在 Zed 打开 · task.go:255（applyTaskContextAndLabels）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:255" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:255（applyTaskContextAndLabels）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:255</span>
 <ul><li>盯紧：<code>req.Skill</code> 是顶层字符串，<code>name</code> 走 latest 别名、<code>name@version</code> 走事实键——同一个 map 两种查法，<code>@version</code> 能钉住旧版本，<code>name</code> 永远跟着 latest 走。</li><li>盯紧：Get 未命中 400 → enabled=false 400 → dangerous 403，判定全在创建 workflow 之前；dangerous 读的是 authMiddleware 放进 request context 的 role/scopes，不是技能文件的自述（与工具层同名的 dangerous 不同义：那个只是从候选池剔除，这个是 403）。</li></ul>
 <p class="flow">跨层字段：req.skill（string）→ <code>SkillEntry{Skill, Key, SourcePath}</code></p>
@@ -732,7 +732,7 @@ footer.foot {
 </div>
 <div class="step">
 <h3>Step 8 · 注入：整段覆盖，不是追加</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:311">在 Zed 打开 · task.go:311（注入点）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:311" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:311（注入点）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:311</span>
 <ul><li>盯紧：一次赋值 <code>ctxMap["system_prompt"] = skill.Content</code>——role preset 的人格提示整段消失，但 role 仍决定工具白名单，「说话的人」与「能用的工具」从此出自两份声明。</li><li>盯紧：同块还写 role / skill / skill_version / budget_max 四个键；budget_max 全仓无读者，requires_tools 只在 JSON 回显，声明与执行是两套账。</li></ul>
 <p class="flow">跨层字段：skill.Content（markdown 全文）→ context["system_prompt"]（单个字符串）</p>
@@ -740,7 +740,7 @@ footer.foot {
 </div>
 <div class="step">
 <h3>Step 9 · Python 渲染：只认 system_prompt 这个通用键</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1336">在 Zed 打开 · agent.py:1336（agent_query）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/api/agent.py:1336" href="../python/llm-service/llm_service/api/agent.py">在 Zed 打开 · agent.py:1336（agent_query）</a>
 <span class="copy-path">python/llm-service/llm_service/api/agent.py:1336</span>
 <ul><li>盯紧：<code>context["system_prompt"]</code> 优先、preset 兜底——人格被顶掉，工具仍按 role 走；Python 侧没有任何 skill 加载器，它不知道这段文本来自技能。</li><li>盯紧：取到之后无差别跑 <code>${var}</code> 渲染（agent.py:1326），取不到就替换成空串；swarm 的 <code>/agent/loop</code> 从 role 重建 prompt，从不读这个键。</li></ul>
 <p class="flow">跨层字段：context["system_prompt"] → messages[0].role=system → provider 请求</p>
@@ -909,31 +909,31 @@ footer.foot {
 <div class="trap">
 <h3>坑一：一个坏包吃掉整批</h3>
 <p>WalkDir 回调里 <code>return r.loadFileLocked(path)</code>：重名或 YAML 写坏，错误直接从回调冒出去，WalkDir 立刻停，字典序在它后面的技能一个都没进 map。装配处只 <code>logger.Warn</code> 一行，进程照常起来，<code>total_skills</code> 少了一截也没人对账。业界做法是隔离加聚合：坏包进 <code>[]error</code>，扫描继续，末尾一次打出（骨架里的 <code>errors.Join</code>）。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/skills/registry.go:113">在 Zed 打开 · registry.go:113（撞键即返回）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/skills/registry.go:113" href="../go/orchestrator/internal/skills/registry.go">在 Zed 打开 · registry.go:113（撞键即返回）</a>
 <span class="copy-path">go/orchestrator/internal/skills/registry.go:113</span>
 </div>
 <div class="trap">
 <h3>坑二：版本比较不是 semver，latest 由遍历顺序决定</h3>
 <p><code>ParseVersion</code> 用 <code>fmt.Sscanf(&quot;%d.%d.%d&quot;)</code> 取三段整数，<code>1.2.3-beta</code> 解出来与 <code>1.2.3</code> 相同；latest 又只在严格 <code>&gt;</code> 时更新，于是伪相等时「先扫到的赢」，先扫到谁由 WalkDir 的路径字典序决定。换台机器、多一个文件，选中的正文就可能换人。顺带 <code>1.02.3</code> 这种前导零也能过——骨架里的 <code>parseVer</code> 直接拒。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/skills/loader.go:176">在 Zed 打开 · loader.go:176（ParseVersion）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/skills/loader.go:176" href="../go/orchestrator/internal/skills/loader.go">在 Zed 打开 · loader.go:176（ParseVersion）</a>
 <span class="copy-path">go/orchestrator/internal/skills/loader.go:176</span>
 </div>
 <div class="trap">
 <h3>坑三：解析失败只 Warn，收敛失败直接 Fatal</h3>
 <p>同一段装配两套错误哲学：<code>LoadDirectory</code> 失败 <code>logger.Warn</code>，<code>Finalize</code> 失败 <code>logger.Fatal</code>。后果不对称：YAML 写坏只是静默少技能；一个 <code>dangerous: true</code> 但忘了写 description 的技能，能让整个 gateway 起不来，连带所有无关流量。判据应该是「这份数据还能不能安全消费」：能就降级并暴露 degraded，不能就拒绝启动，而不是按函数名分配命运。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/main.go:166">在 Zed 打开 · main.go:166（Finalize 分支）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/main.go:166" href="../go/orchestrator/cmd/gateway/main.go">在 Zed 打开 · main.go:166（Finalize 分支）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/main.go:166</span>
 </div>
 <div class="trap">
 <h3>坑四：声明写完就死——requires_tools 与 budget_max</h3>
 <p><code>requires_tools</code> 解析进结构体、进 Summary 与 Detail 的 JSON，全仓没有一处拿它与 role 白名单求交；<code>budget_max</code> 写进 <code>context[&quot;budget_max&quot;]</code> 后无人读取，真正生效的是策略层的 <code>token_budget</code>。作者以为收窄了工具、封顶了成本，两件都没发生。更根本的是注入方式：<code>ctxMap[&quot;system_prompt&quot;] = skill.Content</code> 一次覆盖，role preset 的人格提示整段消失，只留下它的工具白名单——「说话的人」与「能用的工具」出自两份声明，冲突时没有任何一层报错。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:334">在 Zed 打开 · task.go:334（budget_max 写入）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:334" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:334（budget_max 写入）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:334</span>
 </div>
 <div class="trap">
 <h3>坑五：${var} 把技能正文吃空</h3>
 <p><code>render_system_prompt</code> 对 <code>system_prompt</code> 无差别跑 <code>re.sub(r&quot;\$\{(\w+)\}&quot;)</code>，取不到变量就替换成空串。技能正文里的 shell 变量、模板占位、代码示例首当其冲：模型收到的是被挖空的手册，Go 侧日志与 API 回显里的正文却完好，排障时两边对不上。业界做法是只渲染声明为可变的槽位，或者渲染失败即报错。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1367">在 Zed 打开 · agent.py:1367（render_system_prompt）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/api/agent.py:1367" href="../python/llm-service/llm_service/api/agent.py">在 Zed 打开 · agent.py:1367（render_system_prompt）</a>
 <span class="copy-path">python/llm-service/llm_service/api/agent.py:1367</span>
 </div>
 
@@ -965,5 +965,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 5 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

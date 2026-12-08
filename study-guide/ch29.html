@@ -705,9 +705,9 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 选工具：候选池按类别与危险标记先筛一遍</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/registry.py:31">在 Zed 打开 · registry.py:31（注册表总览）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/registry.py:31" href="../python/llm-service/llm_service/tools/registry.py">在 Zed 打开 · registry.py:31（注册表总览）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/registry.py:31</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/registry.py:282">在 Zed 打开 · registry.py:282（危险标记只在候选池生效）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/registry.py:282" href="../python/llm-service/llm_service/tools/registry.py">在 Zed 打开 · registry.py:282（危险标记只在候选池生效）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/registry.py:282</span>
   <ul>
     <li>盯紧：危险标记全仓只在一处被读，就是筛候选池时；工具进了池子，后面没有哪层再回头判断它危不危险。</li>
@@ -718,9 +718,9 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 2 · 参数形状：四个工具共用一层壳</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/file_ops.py:9">在 Zed 打开 · file_ops.py:9（四个文件工具）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/file_ops.py:9" href="../python/llm-service/llm_service/tools/builtin/file_ops.py">在 Zed 打开 · file_ops.py:9（四个文件工具）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/file_ops.py:9</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/file_ops.py:64">在 Zed 打开 · file_ops.py:64（标识符字符集）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/file_ops.py:64" href="../python/llm-service/llm_service/tools/builtin/file_ops.py">在 Zed 打开 · file_ops.py:64（标识符字符集）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/file_ops.py:64</span>
   <ul>
     <li>盯紧：校验、限流、超时都在壳里，业务实现只拿已经合法的参数；任何一道没过，工具根本没碰磁盘。</li>
@@ -731,9 +731,9 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 3 · 路径闸门：三层判定，最后一层每次重算</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/file_ops.py:220">在 Zed 打开 · file_ops.py:220（用相对路径判越界）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/file_ops.py:220" href="../python/llm-service/llm_service/tools/builtin/file_ops.py">在 Zed 打开 · file_ops.py:220（用相对路径判越界）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/file_ops.py:220</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/file_ops.py:173">在 Zed 打开 · file_ops.py:173（第二个允许目录）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/file_ops.py:173" href="../python/llm-service/llm_service/tools/builtin/file_ops.py">在 Zed 打开 · file_ops.py:173（第二个允许目录）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/file_ops.py:173</span>
   <ul>
     <li>盯紧：最后一层在每次读写前把目标解析成绝对路径，再用相对路径判是否落在允许目录内；改成比字符串前缀，同前缀的兄弟目录就混进来。</li>
@@ -744,7 +744,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 4 · 读：拿回来的不是文件本身</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/file_ops.py:435">在 Zed 打开 · file_ops.py:435（读侧的三处变形）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/file_ops.py:435" href="../python/llm-service/llm_service/tools/builtin/file_ops.py">在 Zed 打开 · file_ops.py:435（读侧的三处变形）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/file_ops.py:435</span>
   <ul>
     <li>盯紧：带偏移或条数就切行并给每行加行号前缀；编号只对这一次读取有效，换一次读就变。</li>
@@ -755,7 +755,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 5 · 编辑：数锚点，是这条路上唯一的护栏</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/file_ops.py:1455">在 Zed 打开 · file_ops.py:1455（锚点计数）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/file_ops.py:1455" href="../python/llm-service/llm_service/tools/builtin/file_ops.py">在 Zed 打开 · file_ops.py:1455（锚点计数）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/file_ops.py:1455</span>
   <ul>
     <li>盯紧：命中多处且没开全替换就整体失败，一处都不改；错误文案给的是「补更多上下文」这种可执行指令，不是一句匹配失败。</li>
@@ -766,7 +766,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 6 · 写回：一次覆盖，没有版本比对</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/file_ops.py:1488">在 Zed 打开 · file_ops.py:1488（并发只做到不依赖行号）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/file_ops.py:1488" href="../python/llm-service/llm_service/tools/builtin/file_ops.py">在 Zed 打开 · file_ops.py:1488（并发只做到不依赖行号）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/file_ops.py:1488</span>
   <ul>
     <li>盯紧：读全文 → 替换 → 整篇写回，中间没有锁、没有版本号、没有修改时间比对；两个执行体改不同区域，后写的覆盖先写的。</li>
@@ -777,9 +777,9 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 7 · 跨进程：五个字段过边界，隔离由开关决定</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/sandbox_client.py:299">在 Zed 打开 · sandbox_client.py:299（编辑请求的五个字段）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/sandbox_client.py:299" href="../python/llm-service/llm_service/tools/builtin/sandbox_client.py">在 Zed 打开 · sandbox_client.py:299（编辑请求的五个字段）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/sandbox_client.py:299</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/sandbox_client.py:458">在 Zed 打开 · sandbox_client.py:458（隔离开关）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/sandbox_client.py:458" href="../python/llm-service/llm_service/tools/builtin/sandbox_client.py">在 Zed 打开 · sandbox_client.py:458（隔离开关）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/sandbox_client.py:458</span>
   <ul>
     <li>盯紧：过边界的编辑请求只有会话、路径、锚点、替换文本、是否全替换五项，没有用户标识——同一套工具里身份字段并不齐。</li>
@@ -790,9 +790,9 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 8 · 失败与退出：错误一律变成返回值</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/sandbox_client.py:312">在 Zed 打开 · sandbox_client.py:312（异常收成返回值）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/sandbox_client.py:312" href="../python/llm-service/llm_service/tools/builtin/sandbox_client.py">在 Zed 打开 · sandbox_client.py:312（异常收成返回值）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/sandbox_client.py:312</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/file_ops.py:1652">在 Zed 打开 · file_ops.py:1652（删除的硬拒绝）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/file_ops.py:1652" href="../python/llm-service/llm_service/tools/builtin/file_ops.py">在 Zed 打开 · file_ops.py:1652（删除的硬拒绝）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/file_ops.py:1652</span>
   <ul>
     <li>盯紧：每个跨进程方法都把异常收成失败返回值，函数不往外抛；调用方只看返回值，重不重来由模型下一轮定。</li>
@@ -803,9 +803,9 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 9 · 回灌：模型看到的是被截断过的回执</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/text_formatter.py:219">在 Zed 打开 · text_formatter.py:219（回执按值截断）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/text_formatter.py:219" href="../python/llm-service/llm_service/tools/text_formatter.py">在 Zed 打开 · text_formatter.py:219（回执按值截断）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/text_formatter.py:219</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/text_formatter.py:200">在 Zed 打开 · text_formatter.py:200（被剥掉的键）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/text_formatter.py:200" href="../python/llm-service/llm_service/tools/text_formatter.py">在 Zed 打开 · text_formatter.py:200（被剥掉的键）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/text_formatter.py:200</span>
   <ul>
     <li>盯紧：编辑成功的回执是一段确认片段，文本化时每个值超五百字符就截且不打标记：模型分不清原文就这么长还是被截了。</li>
@@ -972,28 +972,28 @@ footer.foot {
 <div class="trap">
 <h3>判断越界用相对路径，不用字符串前缀</h3>
 <p>拼出根目录再比 <code>startswith</code> 是最省事的写法，可 <code>/tmp/sessions-evil</code> 与 <code>/tmp/sessions</code> 共享前缀，一次符号链接替换就能把写入引到工作区外面。Shannon 先把目标 <code>resolve</code> 成真实路径，再相对允许目录取相对路径，取不出来就算越界；这一步在每次真实读写前重算，而不是拼路径时查一次。代价是每次调用多两次系统调用，换来的是白名单不随路径形态失效。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/file_ops.py:220">在 Zed 打开 · file_ops.py:220（_is_allowed / 相对路径判越界）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/file_ops.py:220" href="../python/llm-service/llm_service/tools/builtin/file_ops.py">在 Zed 打开 · file_ops.py:220（_is_allowed / 相对路径判越界）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/file_ops.py:220</span>
 </div>
 
 <div class="trap">
 <h3>会话标识做字符集白名单，不做转义</h3>
 <p>会话标识与用户标识会被直接拼进目录名。直觉做法是转义 <code>../</code> 和路径分隔符，但转义表总会漏掉一种编码，而拼接点每多一个就多一次漏的机会。这里反过来：只放行一小撮字符，其余一律拒。拼进路径的东西不接受任意输入，越界在进入文件系统之前就已经不可能发生。代价是客户端必须换用合规的标识格式。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/file_ops.py:64">在 Zed 打开 · file_ops.py:64（_validate_session_id / 字符集白名单）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/file_ops.py:64" href="../python/llm-service/llm_service/tools/builtin/file_ops.py">在 Zed 打开 · file_ops.py:64（_validate_session_id / 字符集白名单）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/file_ops.py:64</span>
 </div>
 
 <div class="trap">
 <h3>删除单独挡一道记忆目录</h3>
 <p>写入、编辑、删除共用同一套允许目录，只有删除额外硬拒了用户级记忆目录。那个目录跨会话共享，删掉的不是本次任务的产物，而是同一用户所有会话的共同底稿。区别在可逆性：写错了还能再改回来，删掉就没了。所以同一份白名单，删除必须比写入更窄——这条不能用「三个工具保持一致」的直觉抹平。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/file_ops.py:1652">在 Zed 打开 · file_ops.py:1652（FileDeleteTool / 记忆目录硬拒）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/file_ops.py:1652" href="../python/llm-service/llm_service/tools/builtin/file_ops.py">在 Zed 打开 · file_ops.py:1652（FileDeleteTool / 记忆目录硬拒）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/file_ops.py:1652</span>
 </div>
 
 <div class="trap">
 <h3>跨进程调用把异常收成返回值</h3>
 <p>沙箱调用失败是常态。让它冒出去，异常会穿过工具层变成一次服务错误，模型这一轮直接中断，连「换个路径再试」的机会都没有。Shannon 每个沙箱方法都把网络异常收成 <code>success=false</code> 的返回值，模型下一轮读到错误文本，自己决定重试还是换路。代价是调用方必须真的检查返回值，否则失败会被当成空结果继续往下走。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/sandbox_client.py:312">在 Zed 打开 · sandbox_client.py:312（SandboxClient.file_edit / 异常收成返回值）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/sandbox_client.py:312" href="../python/llm-service/llm_service/tools/builtin/sandbox_client.py">在 Zed 打开 · sandbox_client.py:312（SandboxClient.file_edit / 异常收成返回值）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/sandbox_client.py:312</span>
 </div>
 
@@ -1001,7 +1001,7 @@ footer.foot {
 <div class="trap">
 <h3>字符串定位不等于并发安全</h3>
 <p>这里把「并发安全」简化成了「不依赖行号」：靠字符串定位，就不会因为别人在前面插了几行而改错位置。但实现是读全文、数字符串、整篇写回，中间没有锁、没有版本号、没有 <code>mtime</code> 比对。它挡住的只有「锚点被别人改过」这一种情况——那时零命中会报错；挡不住「锚点没动、文件其它部分变了」。两个 agent 同时改同一文件的不同区域，后写的把先写的整段覆盖，两次调用都返回成功，日志里看不出异常。照抄会得到一个看起来有冲突检测、实际只检测锚点的编辑器。标准做法是写入前比对内容哈希或 <code>mtime</code>，不一致就拒绝并让模型重读；或者把编辑收敛成一次带条件的原子写。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/file_ops.py:1488">在 Zed 打开 · file_ops.py:1488（FileEditTool._execute_impl / 无版本比对）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/file_ops.py:1488" href="../python/llm-service/llm_service/tools/builtin/file_ops.py">在 Zed 打开 · file_ops.py:1488（FileEditTool._execute_impl / 无版本比对）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/file_ops.py:1488</span>
 </div>
 
@@ -1012,5 +1012,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 29 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

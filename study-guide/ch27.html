@@ -740,9 +740,9 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 进入迭代：开关、轮数，一轮的形状</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:5419">在 Zed 打开 · research.go:5419（迭代分支入口）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:5419" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:5419（迭代分支入口）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:5419</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:5538">在 Zed 打开 · research.go:5538（中间综合的时机）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:5538" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:5538（中间综合的时机）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:5538</span>
   <ul>
     <li>盯紧：迭代默认开，只有上下文显式设 false 才退回单轮补缺；轮数默认 3，先钳在 1–5，quick 策略未显式配置时整轮关掉。</li>
@@ -754,9 +754,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 缺口判定：模型给结论，代码改结论</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/coverage_evaluator.go:184">在 Zed 打开 · coverage_evaluator.go:184（五条规则改写）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/coverage_evaluator.go:184" href="../go/orchestrator/internal/activities/coverage_evaluator.go">在 Zed 打开 · coverage_evaluator.go:184（五条规则改写）</a>
 <span class="copy-path">go/orchestrator/internal/activities/coverage_evaluator.go:184</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/coverage_evaluator.go:167">在 Zed 打开 · coverage_evaluator.go:167（解析失败默认继续）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/coverage_evaluator.go:167" href="../go/orchestrator/internal/activities/coverage_evaluator.go">在 Zed 打开 · coverage_evaluator.go:167（解析失败默认继续）</a>
 <span class="copy-path">go/orchestrator/internal/activities/coverage_evaluator.go:167</span>
   <ul>
     <li>盯紧：先记下模型原本的判断，再逐条套规则：首轮覆盖低于 0.5、有 critical 缺口、覆盖低于 0.3 都继续。</li>
@@ -768,9 +768,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 谁决定停：轮数用尽，与高置信自停</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/coverage_evaluator.go:243">在 Zed 打开 · coverage_evaluator.go:243（轮数用尽）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/coverage_evaluator.go:243" href="../go/orchestrator/internal/activities/coverage_evaluator.go">在 Zed 打开 · coverage_evaluator.go:243（轮数用尽）</a>
 <span class="copy-path">go/orchestrator/internal/activities/coverage_evaluator.go:243</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/coverage_evaluator.go:204">在 Zed 打开 · coverage_evaluator.go:204（缺口变成题目）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/coverage_evaluator.go:204" href="../go/orchestrator/internal/activities/coverage_evaluator.go">在 Zed 打开 · coverage_evaluator.go:204（缺口变成题目）</a>
 <span class="copy-path">go/orchestrator/internal/activities/coverage_evaluator.go:204</span>
   <ul>
     <li>盯紧：轮数用尽是最后一条规则，也是唯一不看覆盖分的：到顶一律判完成，哪怕缺口还挂着。</li>
@@ -782,9 +782,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 出题：缺口翻译成查询，失手有兜底</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/subquery_generator.go:182">在 Zed 打开 · subquery_generator.go:182（代码兜底查询）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/subquery_generator.go:182" href="../go/orchestrator/internal/activities/subquery_generator.go">在 Zed 打开 · subquery_generator.go:182（代码兜底查询）</a>
 <span class="copy-path">go/orchestrator/internal/activities/subquery_generator.go:182</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/subquery_generator.go:194">在 Zed 打开 · subquery_generator.go:194（按上限硬截断）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/subquery_generator.go:194" href="../go/orchestrator/internal/activities/subquery_generator.go">在 Zed 打开 · subquery_generator.go:194（按上限硬截断）</a>
 <span class="copy-path">go/orchestrator/internal/activities/subquery_generator.go:194</span>
   <ul>
     <li>盯紧：模型不吐结构化结果时不返回空列表，按缺口与来源类型用代码拼查询，否则这轮白跑。</li>
@@ -796,11 +796,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 引用：从工具记录收集，清洗留回退</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:5201">在 Zed 打开 · research.go:5201（从工具结果抽）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:5201" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:5201（从工具结果抽）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:5201</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:5259">在 Zed 打开 · research.go:5259（官网引用优先）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:5259" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:5259（官网引用优先）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:5259</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:6003">在 Zed 打开 · research.go:6003（保留率回退）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:6003" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:6003（保留率回退）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:6003</span>
   <ul>
     <li>盯紧：引用不是模型自报的，是从 agent 的工具记录里反推：搜索摘要不算，抓过正文才有条目。</li>
@@ -812,11 +812,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 落位与校验：只插号，不改字</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/citation_agent.go:2161">在 Zed 打开 · citation_agent.go:2161（落位计划）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/citation_agent.go:2161" href="../go/orchestrator/internal/activities/citation_agent.go">在 Zed 打开 · citation_agent.go:2161（落位计划）</a>
 <span class="copy-path">go/orchestrator/internal/activities/citation_agent.go:2161</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/citation_agent.go:650">在 Zed 打开 · citation_agent.go:650（剥号比对）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/citation_agent.go:650" href="../go/orchestrator/internal/activities/citation_agent.go">在 Zed 打开 · citation_agent.go:650（剥号比对）</a>
 <span class="copy-path">go/orchestrator/internal/activities/citation_agent.go:650</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/citation_agent.go:1015">在 Zed 打开 · citation_agent.go:1015（越界删除）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/citation_agent.go:1015" href="../go/orchestrator/internal/activities/citation_agent.go">在 Zed 打开 · citation_agent.go:1015（越界删除）</a>
 <span class="copy-path">go/orchestrator/internal/activities/citation_agent.go:1015</span>
   <ul>
     <li>盯紧：首选路径不让模型重出全文，只让它回答哪句挂哪个号，插入由代码做；越界编号整段删除。</li>
@@ -828,11 +828,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 报告组装与终稿：模板定结构，代码补 Sources</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/synthesis_templates.go:245">在 Zed 打开 · synthesis_templates.go:245（模板优先级）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/synthesis_templates.go:245" href="../go/orchestrator/internal/activities/synthesis_templates.go">在 Zed 打开 · synthesis_templates.go:245（模板优先级）</a>
 <span class="copy-path">go/orchestrator/internal/activities/synthesis_templates.go:245</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:6630">在 Zed 打开 · research.go:6630（Sources 重建）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:6630" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:6630（Sources 重建）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:6630</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:6914">在 Zed 打开 · research.go:6914（预算只记账）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:6914" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:6914（预算只记账）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:6914</span>
   <ul>
     <li>盯紧：模板是固定阶梯，research 在第二级就拿到综合版；模板缺失才退回硬编码三段式，产出后没有一步检查章节是否齐全。</li>
@@ -999,35 +999,35 @@ footer.foot {
 <div class="trap">
 <h3>评估解析失败，也要给一个保守结论</h3>
 <p>让模型给覆盖分，最容易把解析失败直接冒泡：一次格式抖动就把前面几轮的检索全作废，任务以失败收场，而手里其实已经有一份能用的稿子。Shannon 在覆盖评估里把解析失败当成一次保守判断——覆盖分给 0.6、结论按轮次决定是否继续、理由写明无法解析，然后照常进入下一轮。评估只是辅助判断，不该拥有否决整条任务的能力。代价是偶尔多跑一轮，换来的是链路不会因为一次格式抖动而全盘作废。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/coverage_evaluator.go:167">在 Zed 打开 · coverage_evaluator.go:167（覆盖评估解析失败时给中等分并继续）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/coverage_evaluator.go:167" href="../go/orchestrator/internal/activities/coverage_evaluator.go">在 Zed 打开 · coverage_evaluator.go:167（覆盖评估解析失败时给中等分并继续）</a>
 <span class="copy-path">go/orchestrator/internal/activities/coverage_evaluator.go:167</span>
 </div>
 
 <div class="trap">
 <h3>补研条数由代码截断，不由模型的心情决定</h3>
 <p>模型被要求给三条补研查询，实际经常给五条；不截断的话，一轮的并发数与 token 会随模型的发挥波动，成本没法预估。Shannon 在子查询生成活动里统一截断：无论模型给几条、兜底逻辑补几条，返回前一律按上限切掉。截断放在活动内部而不是调用方，任何入口拿到的都不会超。这样每轮补研的规模由代码定，不由模型定，预算与并发才有稳定的基数。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/subquery_generator.go:194">在 Zed 打开 · subquery_generator.go:194（补研查询统一按上限硬截断）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/subquery_generator.go:194" href="../go/orchestrator/internal/activities/subquery_generator.go">在 Zed 打开 · subquery_generator.go:194（补研查询统一按上限硬截断）</a>
 <span class="copy-path">go/orchestrator/internal/activities/subquery_generator.go:194</span>
 </div>
 
 <div class="trap">
 <h3>引用只许加角标，正文一个字都不许改</h3>
 <p>让模型带着引用清单重出全文，是最省事的做法，代价是正文被顺手改写：事实还在，措辞和限定条件已经换了一版，拿到手的是一篇没人复核过的新稿。Shannon 改成让模型只回答「哪句话挂哪个号」，插入由代码完成；再用编辑距离兜底——把角标剥掉后与原稿比，差异超过 15% 整份退回未加引用的版本。宁可没有角标，也不交付被改过的正文，这条取舍要写进设计里而不是留给模型自觉。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/citation_agent.go:650">在 Zed 打开 · citation_agent.go:650（剥掉角标后与原稿比对，超阈值整份退回）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/citation_agent.go:650" href="../go/orchestrator/internal/activities/citation_agent.go">在 Zed 打开 · citation_agent.go:650（剥掉角标后与原稿比对，超阈值整份退回）</a>
 <span class="copy-path">go/orchestrator/internal/activities/citation_agent.go:650</span>
 </div>
 
 <div class="trap">
 <h3>越界编号由代码删，不指望模型自查</h3>
 <p>模型经常引用清单里不存在的编号，尤其在长报告的后半段；这类角标点进去是空的，比没有引用更伤可信度。指望模型自查没有用，Shannon 用代码扫全文，收集所有超出清单长度的编号，再整段删除；重复引用只检测不改，落位异常只告警。结果是交付物里不会出现指向空气的引用。代价是删完之后可能留下没有出处的句子，这被当成更轻的错。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/citation_agent.go:1015">在 Zed 打开 · citation_agent.go:1015（越界编号收集后整段删除）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/citation_agent.go:1015" href="../go/orchestrator/internal/activities/citation_agent.go">在 Zed 打开 · citation_agent.go:1015（越界编号收集后整段删除）</a>
 <span class="copy-path">go/orchestrator/internal/activities/citation_agent.go:1015</span>
 </div>
 
 <div class="trap">
 <h3>落位一条都没成功才回退，部分成功就沿用</h3>
 <p>两条插入路径并存时，最容易写成「有一条失败就整篇重来」，为了几条漏插把一篇长报告重新生成一遍，成本高，还引入新的改写风险。Shannon 的判据是成功插入数为零：部分成功就沿用部分结果，只有一条都没插进去才回退到让模型重出全文，而且重写版仍要过同一套不可改写校验。两条路径互补——落位保单篇稳定，重写保覆盖率，回退发生在活动内部，调用方只看到最终结果与是否通过。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/citation_agent.go:189">在 Zed 打开 · citation_agent.go:189（落位零成功才回退整篇重写）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/citation_agent.go:189" href="../go/orchestrator/internal/activities/citation_agent.go">在 Zed 打开 · citation_agent.go:189（落位零成功才回退整篇重写）</a>
 <span class="copy-path">go/orchestrator/internal/activities/citation_agent.go:189</span>
 </div>
 
@@ -1035,7 +1035,7 @@ footer.foot {
 <div class="trap">
 <h3>预算只记账不设闸，超额调用拦不住</h3>
 <p>Shannon 这条链上每个阶段都把 token 记一笔，收尾按任务聚合出成本，但循环里没有任何一处拿已花额度和上限比较，轮数是唯一的硬停条件。照抄到按量计费的产品，会得到一个「后台看得到钱花完了、前台一分钱没拦住」的系统：用户设的额度只体现在账单上，该补研几轮还是几轮。标准做法是把预算放进轮首：每轮开始读一次已花额度，超限就跳过补研、直接终稿，并把「因预算停止」写进结果元数据，让用户知道这份报告是被截断的而不是查完了。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:6914">在 Zed 打开 · research.go:6914（成本在收尾时聚合，循环里没有闸门）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:6914" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:6914（成本在收尾时聚合，循环里没有闸门）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:6914</span>
 </div>
 
@@ -1046,5 +1046,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 27 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

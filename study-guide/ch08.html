@@ -720,7 +720,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 1 · Initialize：一个进程一个客户端</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/vectordb/client.go:38">在 Zed 打开 · client.go:38（Initialize）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/vectordb/client.go:38" href="../go/orchestrator/internal/vectordb/client.go">在 Zed 打开 · client.go:38（Initialize）</a>
 <span class="copy-path">go/orchestrator/internal/vectordb/client.go:38</span>
   <ul>
     <li>盯紧：只做三件事——拼 base URL（默认 6333、超时 5s）、记默认 <code>topK</code> 与集合名、把客户端塞进包级 <code>global</code>（<code>:60</code>）；它不建集合，维度与 distance 靠 Qdrant 侧先建好。</li>
@@ -732,7 +732,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · search：五个开关定死一次检索</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/vectordb/client.go:137">在 Zed 打开 · client.go:137（Client.search）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/vectordb/client.go:137" href="../go/orchestrator/internal/vectordb/client.go">在 Zed 打开 · client.go:137（Client.search）</a>
 <span class="copy-path">go/orchestrator/internal/vectordb/client.go:137</span>
   <ul>
     <li>盯紧：五个字段一次成型：query 向量、<code>limit</code>、<code>score_threshold</code>（只有 &gt; 0 才下发，0 等于不设阈值）、<code>with_payload</code> 恒 true、<code>with_vector</code> 只在 MMR 打开时取。</li>
@@ -744,7 +744,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · scrollRecent：所谓「最近」是取一百条再排序</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/vectordb/search.go:102">在 Zed 打开 · search.go:102（scrollRecent / over-fetch）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/vectordb/search.go:102" href="../go/orchestrator/internal/vectordb/search.go">在 Zed 打开 · search.go:102（scrollRecent / over-fetch）</a>
 <span class="copy-path">go/orchestrator/internal/vectordb/search.go:102</span>
   <ul>
     <li>盯紧：不走向量：按 <code>session_id</code> 过滤、不看分数，Scroll 取 <code>min(topK*3, 100)</code> 条，回 Go 里按 <code>timestamp</code> 降序截 topK——<code>FetchSessionMemory</code> 读的就是这条。</li>
@@ -757,7 +757,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · FetchHierarchicalMemory：recent 排第一，错误被吞</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/semantic_memory.go:90">在 Zed 打开 · semantic_memory.go:90（recent first）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/semantic_memory.go:90" href="../go/orchestrator/internal/activities/semantic_memory.go">在 Zed 打开 · semantic_memory.go:90（recent first）</a>
 <span class="copy-path">go/orchestrator/internal/activities/semantic_memory.go:90</span>
   <ul>
     <li>盯紧：顺序写死 recent → semantic → summary；<code>_source</code> 只给每条打标记，没有消费者拿它排序——拼接顺序就是优先级。</li>
@@ -769,7 +769,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 截断与去重：10 条硬上限，summary 最先出局</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/semantic_memory.go:236">在 Zed 打开 · semantic_memory.go:236（maxTotal）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/semantic_memory.go:236" href="../go/orchestrator/internal/activities/semantic_memory.go">在 Zed 打开 · semantic_memory.go:236（maxTotal）</a>
 <span class="copy-path">go/orchestrator/internal/activities/semantic_memory.go:236</span>
   <ul>
     <li>盯紧：<code>maxTotal = 10</code> 不按分数、不按时间，纯按拼接顺序切；recent 5 + semantic 5 已占满，summary 一条进不来，但仍为它付一次 embedding（<code>:154</code>）和一次检索。</li>
@@ -782,7 +782,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · ExtractMemoryActivity：只有 swarm 收尾会写磁盘</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/memory_extract.go:103">在 Zed 打开 · memory_extract.go:103（ExtractMemoryActivity）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/memory_extract.go:103" href="../go/orchestrator/internal/activities/memory_extract.go">在 Zed 打开 · memory_extract.go:103（ExtractMemoryActivity）</a>
 <span class="copy-path">go/orchestrator/internal/activities/memory_extract.go:103</span>
   <ul>
     <li>盯紧：磁盘记忆唯一的写入者，调用点只有 swarm 收尾两处；react / simple / research / dag 跑完一个字都不写。</li>
@@ -794,7 +794,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · validateMemoryPath：把模型输出当敌意输入</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/memory_extract.go:338">在 Zed 打开 · memory_extract.go:338（validateMemoryPath）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/memory_extract.go:338" href="../go/orchestrator/internal/activities/memory_extract.go">在 Zed 打开 · memory_extract.go:338（validateMemoryPath）</a>
 <span class="copy-path">go/orchestrator/internal/activities/memory_extract.go:338</span>
   <ul>
     <li>盯紧：文件名来自 LLM，按敌意输入处理：拒绝对路径、<code>Clean</code> 后仍含 <code>..</code> 就拒、<code>filepath.Base</code> 拍平、必须 <code>.md</code>、只允许 <code>^[a-z0-9][a-z0-9._-]*\.md$</code>，不合格整条 <code>skip("invalid_path")</code>。</li>
@@ -806,7 +806,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · updateMemoryIndex：一份 markdown 就是全部索引</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/memory_extract.go:520">在 Zed 打开 · memory_extract.go:520（updateMemoryIndex）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/memory_extract.go:520" href="../go/orchestrator/internal/activities/memory_extract.go">在 Zed 打开 · memory_extract.go:520（updateMemoryIndex）</a>
 <span class="copy-path">go/orchestrator/internal/activities/memory_extract.go:520</span>
   <ul>
     <li>盯紧：<code>MEMORY.md</code> 是 agent 找记忆的唯一地图（<code>## 文件名</code> + <code>&lt;!-- updated:... --&gt;</code> + summary）：读整份、改一条、整份写回。</li>
@@ -820,7 +820,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · 抽取 prompt：该不该记，是 33 行英文写的</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/memory.py:45">在 Zed 打开 · memory.py:45（when to remember）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/memory.py:45" href="../python/llm-service/llm_service/api/memory.py">在 Zed 打开 · memory.py:45（when to remember）</a>
 <span class="copy-path">python/llm-service/llm_service/api/memory.py:45</span>
   <ul>
     <li>盯紧：该不该记就是这 33 行英文 prompt：五条正向（偏好、身份、长期目标、明确要求记住、可复用结论）加四条负向，没有规则引擎兜底。</li>
@@ -833,7 +833,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 10 · supervisor 记忆：每次现算的一份视图</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/supervisor_memory.go:245">在 Zed 打开 · supervisor_memory.go:245（four sources）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/supervisor_memory.go:245" href="../go/orchestrator/internal/activities/supervisor_memory.go">在 Zed 打开 · supervisor_memory.go:245（four sources）</a>
 <span class="copy-path">go/orchestrator/internal/activities/supervisor_memory.go:245</span>
   <ul>
     <li>盯紧：<code>FetchSupervisorMemory</code> 一行都不写库，四源现拉（recent 5、semantic 3、summary 2、阈值 0.7），返回即丢。</li>
@@ -1029,35 +1029,35 @@ footer.foot {
 <div class="trap">
 <h3>坑一：十条预算被前两段占满，summary 在截断前已经付过钱</h3>
 <p>拼接顺序是 recent → semantic → summary，截断在三者都进列表之后。React 与 simple workflow 传 5/5，正好十条，summary 一条都留不下。代价在截断前就付了：summary 分支为同一条 query 又生成一次 embedding、又打一次 Qdrant 检索，结果被 <code>Items[:10]</code> 整段丢弃；调用方拿不到截断信号，<code>Sources</code> 计数还是截断前的。规避：按 token 预算分配，或给每层留保底。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/semantic_memory.go:236">在 Zed 打开 · semantic_memory.go:236（FetchHierarchicalMemory / maxTotal）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/semantic_memory.go:236" href="../go/orchestrator/internal/activities/semantic_memory.go">在 Zed 打开 · semantic_memory.go:236（FetchHierarchicalMemory / maxTotal）</a>
 <span class="copy-path">go/orchestrator/internal/activities/semantic_memory.go:236</span>
 </div>
 
 <div class="trap">
 <h3>坑二：两处 <code>_ :=</code> 把 Qdrant 故障变成「没有记忆」</h3>
 <p>recent 的 <code>FetchSessionMemory</code> 与 semantic 的 <code>FetchSemanticMemory</code> 都用下划线丢弃 error，下层其实已经吞过一轮：<code>FetchSemanticMemoryChunked</code> 在 Qdrant 不可达时返回空 Items 加 nil error。于是超时、鉴权失败、集合不存在，到 workflow 层全变成「这个 session 还没记忆」。指标更隐蔽：<code>MemoryFetches</code> 只分 miss 与 hit，error 没有单独一档。规避：错误带分类型计数上抛，由 workflow 决定是兜底还是失败。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/semantic_memory.go:90">在 Zed 打开 · semantic_memory.go:90（recentResult, _ := / error 被丢弃）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/semantic_memory.go:90" href="../go/orchestrator/internal/activities/semantic_memory.go">在 Zed 打开 · semantic_memory.go:90（recentResult, _ := / error 被丢弃）</a>
 <span class="copy-path">go/orchestrator/internal/activities/semantic_memory.go:90</span>
 </div>
 
 <div class="trap">
 <h3>坑三：路径拍平让同名文件互相覆盖，索引里只剩一条</h3>
 <p><code>validateMemoryPath</code> 拒绝绝对路径与 <code>..</code>、含分隔符就取 <code>Base</code> 拍平、只允许小写字母数字与 <code>._-</code>、必须 <code>.md</code>。规则挡住了穿越，也把目录结构抹掉了：<code>caching/redis.md</code> 与 <code>queue/redis.md</code> 都变成 <code>redis.md</code>。用户反复问同一类问题时，模型会重复建议同一个基名，第二次抽取直接覆盖第一次的正文，<code>MEMORY.md</code> 里也只留一条。规避：拍平前拼短哈希后缀，或把索引 key 改成「主题 + 文件名」。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/memory_extract.go:338">在 Zed 打开 · memory_extract.go:338（validateMemoryPath）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/memory_extract.go:338" href="../go/orchestrator/internal/activities/memory_extract.go">在 Zed 打开 · memory_extract.go:338（validateMemoryPath）</a>
 <span class="copy-path">go/orchestrator/internal/activities/memory_extract.go:338</span>
 </div>
 
 <div class="trap">
 <h3>坑四：下载端点不限扩展名也不限大小，整份文件读进内存</h3>
 <p>目录里有什么就能下什么：<code>MEMORY.md</code>、<code>triples.jsonl</code>、agent 写进 <code>/memory</code> 的任何文件，都没有扩展名白名单。<code>os.ReadFile</code> 一次读进内存，文本走原文、二进制走 base64，响应是 JSON 不是流。沙箱内 agent 可往 <code>/memory</code> 写，单用户配额 10MB，抽取路径写 markdown 不查配额。10MB 文件变成进程内 10MB 加 base64 后约 13MB 的字符串，并发几个请求就是内存峰值。规避：扩展名白名单、大小上限、<code>io.Copy</code> 流式返回。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/memory.go:182">在 Zed 打开 · memory.go:182（DownloadMemoryFile / 任意扩展名）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/memory.go:182" href="../go/orchestrator/cmd/gateway/internal/handlers/memory.go">在 Zed 打开 · memory.go:182（DownloadMemoryFile / 任意扩展名）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/memory.go:182</span>
 </div>
 
 <div class="trap">
 <h3>坑五：清理函数作用在每次新建的 map 上，TTL 与 LRU 都不触发</h3>
 <p>三个条件同时不成立：<code>StrategyPerformance</code> 每次调用都新建，函数返回即丢；每条 <code>LastAccessed</code> 在写入后几行刚被设成 <code>time.Now()</code>；SQL 只返回 20 行，容量上限却是 100。于是 <code>cleanupStrategyPerformance</code> 里「超 TTL 删」与「超容量 LRU 删」两条路径永远走空。后果不是内存泄漏而是判断失真：读代码的人以为策略表现会衰减，实际它随 <code>agent_executions</code> 一直累积，旧策略永远和本周的策略同权参与打分。规避：删掉这段，或把缓存挪到跨请求存活的对象上再谈 TTL。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/supervisor_memory.go:1007">在 Zed 打开 · supervisor_memory.go:1007（cleanupStrategyPerformance）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/supervisor_memory.go:1007" href="../go/orchestrator/internal/activities/supervisor_memory.go">在 Zed 打开 · supervisor_memory.go:1007（cleanupStrategyPerformance）</a>
 <span class="copy-path">go/orchestrator/internal/activities/supervisor_memory.go:1007</span>
 </div>
 
@@ -1088,5 +1088,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 8 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

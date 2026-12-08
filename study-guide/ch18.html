@@ -688,7 +688,7 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 入口：四个默认值定下整场的形状</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/debate.go:8">在 Zed 打开 · debate.go:8（Debate / DebateConfig）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/debate.go:8" href="../go/orchestrator/internal/workflows/patterns/debate.go">在 Zed 打开 · debate.go:8（Debate / DebateConfig）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/debate.go:8</span>
   <ul>
     <li>盯紧：人数 0 兜 3、超 5 截 5、轮数 0 兜 3 且没有上限、档位落到 medium；之后循环边界、预算分母、视角下标都引用这份副本。</li>
@@ -700,7 +700,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 辩手：带视角前缀的标准调用</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/debate.go:147">在 Zed 打开 · debate.go:147（Debate / Phase 1 辩手生成）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/debate.go:147" href="../go/orchestrator/internal/workflows/patterns/debate.go">在 Zed 打开 · debate.go:147（Debate / Phase 1 辩手生成）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/debate.go:147</span>
   <ul>
     <li>盯紧：Mode 传 debate，下游只认 simple 与 complex，其余落 STANDARD——辩手跑的就是标准单 agent 路径，这个字符串只影响日志与流式归类。</li>
@@ -712,7 +712,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 并发：先发车再收票</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/debate.go:219">在 Zed 打开 · debate.go:219（Debate / 立场收集）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/debate.go:219" href="../go/orchestrator/internal/workflows/patterns/debate.go">在 Zed 打开 · debate.go:219（Debate / 立场收集）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/debate.go:219</span>
   <ul>
     <li>盯紧：发车循环只拿 future 不 Get，收集是第二个循环——墙钟是一次模型延迟，不是 N 次相加。</li>
@@ -724,7 +724,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 轮次：他人立场回灌，立场表整体替换</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/debate.go:295">在 Zed 打开 · debate.go:295（Debate / Phase 2 轮次推进）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/debate.go:295" href="../go/orchestrator/internal/workflows/patterns/debate.go">在 Zed 打开 · debate.go:295（Debate / Phase 2 轮次推进）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/debate.go:295</span>
   <ul>
     <li>盯紧：othersPositions 取上一轮除自己外的全文，拼成「某人 argues: 全文」——一轮只传一跳，第三人听到的是第二轮的转述。Go 还把整段辩论记录追加进 History，但 agent 侧只认 user 与 assistant 两种角色，这批记录被丢掉，真正到模型的就是 prompt 里那段。</li>
@@ -735,7 +735,7 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 5 · 判定与胜负：全在 Go 里数文本</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/debate.go:466">在 Zed 打开 · debate.go:466（Debate / 共识判定闸门）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/debate.go:466" href="../go/orchestrator/internal/workflows/patterns/debate.go">在 Zed 打开 · debate.go:466（Debate / 共识判定闸门）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/debate.go:466</span>
   <ul>
     <li>盯紧：过半立场含 agree / consensus / common ground 就 break——三人里两人提到即算收敛，第三个可以完全反对；agree 还是子串匹配，写 disagree 也算，立场不足两人直接判真。RequireConsensus 在两个生产调用点都是 false，线上永远跑满轮数，没有僵局路径。</li>
@@ -748,7 +748,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 预算：除法分摊，模板路径另有闸</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/debate.go:159">在 Zed 打开 · debate.go:159（Debate / 预算分摊）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/debate.go:159" href="../go/orchestrator/internal/workflows/patterns/debate.go">在 Zed 打开 · debate.go:159（Debate / 预算分摊）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/debate.go:159</span>
   <ul>
     <li>盯紧：立论每人 B/N、每轮每人 B/(N·R)，两段合计约两份预算；除法只压低单次输出上限，超支拦不住谁。</li>
@@ -760,7 +760,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 适配层：模板进来时辩论已被压扁</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/wrappers.go:160">在 Zed 打开 · wrappers.go:160（debatePattern.Execute）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/wrappers.go:160" href="../go/orchestrator/internal/workflows/patterns/wrappers.go">在 Zed 打开 · wrappers.go:160（debatePattern.Execute）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/wrappers.go:160</span>
   <ul>
     <li>盯紧：默认三人三轮再对入参做断言——模板给的是映射表，断言失败静默用默认，参数到不了这里。</li>
@@ -772,7 +772,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 落库：旁路一跳，读写只交付一半</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/debate.go:515">在 Zed 打开 · debate.go:515（PersistDebateConsensus）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/debate.go:515" href="../go/orchestrator/internal/workflows/patterns/debate.go">在 Zed 打开 · debate.go:515（PersistDebateConsensus）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/debate.go:515</span>
   <ul>
     <li>盯紧：问题与最终立场压成一段文本做 embedding，写摘要集合，用类型字段与普通摘要区分——靠语义相似度关联历史。</li>
@@ -953,35 +953,35 @@ footer.foot {
 <div class="trap">
 <h3>先发车再收票，别让 N 个辩手排队</h3>
 <p>多辩手最容易写成 <code>for</code> 里 <code>ExecuteActivity(...).Get(...)</code>：五个人排队，墙钟时间是五次模型延迟相加，而他们之间毫无依赖。低负载下看不出来，模型 P99 抖到 20 秒时，整场辩论就从 20 秒变 100 秒。Shannon 先建 future 切片，把 N 个调用一次全发出去，再逐个 <code>Get</code>；并发度等于辩手数，调度交给 Temporal。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/debate.go:219">在 Zed 打开 · debate.go:219（Debate / 立场收集）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/debate.go:219" href="../go/orchestrator/internal/workflows/patterns/debate.go">在 Zed 打开 · debate.go:219（Debate / 立场收集）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/debate.go:219</span>
 </div>
 
 <div class="trap">
 <h3>辩手人数在入口钳制，上限不交给上游解析</h3>
 <p>辩手数来自上游对模型输出的按行解析：抠出几条假设就是几个人。把这段不可控的文本直接当并发数，等于让解析结果决定这一跳花多少钱。Shannon 在 <code>Debate</code> 入口统一钳制，0 补成 3、超过 5 截到 5、轮数缺省 3，上游给什么数字都不会把并发打爆。代价要认：钳制只兜住 0 和上限，解析出 1 条假设时仍是 1 个辩手，辩论退化成一次普通回答，调用方看到的却是成功；解析失败也不报错，只是静默少人。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/scientific.go:251">在 Zed 打开 · scientific.go:251（ScientificWorkflow / 视角构造）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/scientific.go:251" href="../go/orchestrator/internal/workflows/strategies/scientific.go">在 Zed 打开 · scientific.go:251（ScientificWorkflow / 视角构造）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/scientific.go:251</span>
 </div>
 
 <div class="trap">
 <h3>计费两条路互斥，只走一条</h3>
 <p>同一笔用量记两次，后果不是多几块钱，而是账单和 <code>TokensUsed</code> 对不上，之后按 token 做的容量规划全部失真，只在月底对账时暴露。Shannon 把两条路做成互斥：走预算活动时记账在 activity 内部完成，只有不走预算时才手工 <code>RecordTokenUsageActivity</code>，并带 <code>phase</code> 区分立论与轮次。判据是「有没有经过预算活动」，不是「要不要记账」。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/debate.go:246">在 Zed 打开 · debate.go:246（Debate / 非预算路径记账）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/debate.go:246" href="../go/orchestrator/internal/workflows/patterns/debate.go">在 Zed 打开 · debate.go:246（Debate / 非预算路径记账）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/debate.go:246</span>
 </div>
 
 <div class="trap">
 <h3>记忆是旁路，依赖缺失时返回未存储而不是报错</h3>
 <p>向量库没配、embedding 服务没起，整场辩论直接失败——这是把旁路写成硬依赖的典型。Shannon 在两个依赖任一为空时返回 <code>Stored:false</code>、<code>err</code> 为 nil，调用方又给这个活动单独 5 秒、一次尝试的 context，返回值直接丢弃：没有向量库照样跑辩论，只是不积累记忆，不需要两套部署。代价是写失败没有任何告警，只能翻日志。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/consensus_memory.go:58">在 Zed 打开 · consensus_memory.go:58（PersistDebateConsensus / 依赖缺失）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/consensus_memory.go:58" href="../go/orchestrator/internal/activities/consensus_memory.go">在 Zed 打开 · consensus_memory.go:58（PersistDebateConsensus / 依赖缺失）</a>
 <span class="copy-path">go/orchestrator/internal/activities/consensus_memory.go:58</span>
 </div>
 
 <div class="trap">
 <h3>降级是循环，不是一次查表</h3>
 <p>降级最容易写成一步查表：预算极低时降一档还是超，于是要么硬跑被截断，要么报错。Shannon 写成循环——当前档的阈值还高于预算就沿链再降一档，辩论可以连降两级到 ReAct；表里没有这一档、阈值非正、预算够用，三种情况都直接停。预算是零或负数时原样返回，视为「没设预算」而不是「预算为零」。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/degrade.go:80">在 Zed 打开 · degrade.go:80（DegradeByBudget）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/degrade.go:80" href="../go/orchestrator/internal/workflows/patterns/degrade.go">在 Zed 打开 · degrade.go:80（DegradeByBudget）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/degrade.go:80</span>
 </div>
 
@@ -989,14 +989,14 @@ footer.foot {
 <div class="trap">
 <h3>收敛环节没有模型参与，适配层再把结果压扁</h3>
 <p>收尾的三选一里，主持人只是转调字符串综合，投票是每个辩手按自己的置信度给自己记一笔，结论取置信度最高者的原文加最多五条 bullet。置信度是关键词计分：0.5 起步，evidence/study/data +0.15、therefore/because +0.1、however/although +0.15、for example +0.1，每组只加一次。照抄会得到一个看起来在辩论、实际在比谁更爱写 however 的系统：用中文或换一种措辞表达证据的模型稳定拿 0.5，永远赢不了堆英文连接词的对手；结论里也没有裁决理由，回答不了「为什么不是另一个」。适配层再压一次，共识标志、票数、轮数、每辩手立场全丢，只留一个字符串和写死的 0.6。标准做法是让收敛真的发生：一次带全部立场的综合调用，强制输出赢家与理由，结果按结构化字段返回；字符串拼接只能当降级路径。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/debate.go:751">在 Zed 打开 · debate.go:751（synthesizePositions）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/debate.go:751" href="../go/orchestrator/internal/workflows/patterns/debate.go">在 Zed 打开 · debate.go:751（synthesizePositions）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/debate.go:751</span>
 </div>
 
 <div class="trap">
 <h3>共识记忆只写不读，写侧与读侧没当成一对协议交付</h3>
 <p>写侧是完整的：结论压成「主题加结论」的文本，做 embedding，打上类型标记写进摘要集合。读侧生成完查询向量、拼好过滤条件，直接返回空列表，末尾留着待办，且全仓没有调用点。照抄会得到一个只增不减的记忆库：写入每天在涨，检索永远是零，监控上一切正常，而「用历史共识指导新辩论」这个能力从头到尾不存在。标准做法是写读一起交付：写入时就把检索键与返回结构定下来，读侧先跑通再上线写侧。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/consensus_memory.go:148">在 Zed 打开 · consensus_memory.go:148（FetchConsensusMemory）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/consensus_memory.go:148" href="../go/orchestrator/internal/activities/consensus_memory.go">在 Zed 打开 · consensus_memory.go:148（FetchConsensusMemory）</a>
 <span class="copy-path">go/orchestrator/internal/activities/consensus_memory.go:148</span>
 </div>
 
@@ -1007,5 +1007,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 18 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

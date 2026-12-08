@@ -678,9 +678,9 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 外壳：一个 agent 一次 Activity</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/agent_workflow.go:56">在 Zed 打开 · agent_workflow.go:56（外壳导读）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/agent_workflow.go:56" href="../go/orchestrator/internal/workflows/agent_workflow.go">在 Zed 打开 · agent_workflow.go:56（外壳导读）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/agent_workflow.go:56</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/agent_workflow.go:156">在 Zed 打开 · agent_workflow.go:156（确定与不确定的分界）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/agent_workflow.go:156" href="../go/orchestrator/internal/workflows/agent_workflow.go">在 Zed 打开 · agent_workflow.go:156（确定与不确定的分界）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/agent_workflow.go:156</span>
   <ul>
     <li>盯紧：这一层没有 for。摊平入参、发开始事件、调一次 Activity、收口成 TaskResult；重试与超时全交给 Temporal。</li>
@@ -692,9 +692,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 进循环：唯一的硬边界是一行 for</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:76">在 Zed 打开 · react.go:76（循环导读）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/react.go:76" href="../go/orchestrator/internal/workflows/patterns/react.go">在 Zed 打开 · react.go:76（循环导读）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:76</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:148">在 Zed 打开 · react.go:148（唯一的硬边界）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/react.go:148" href="../go/orchestrator/internal/workflows/patterns/react.go">在 Zed 打开 · react.go:148（唯一的硬边界）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:148</span>
   <ul>
     <li>盯紧：控制流只有 for iteration &lt; MaxIterations 一处，没有按预算、耗时或进展的收缩；iteration 每轮末尾无条件加一，ACT 失败也算一轮。</li>
@@ -707,7 +707,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 取响应：判有没有工具调用，判的其实是文本</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/agent_workflow.go:140">在 Zed 打开 · agent_workflow.go:140（交出去之后就不认识参数）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/agent_workflow.go:140" href="../go/orchestrator/internal/workflows/agent_workflow.go">在 Zed 打开 · agent_workflow.go:140（交出去之后就不认识参数）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/agent_workflow.go:140</span>
   <ul>
     <li>盯紧：Go 侧没有「有没有调用工具」这个分支：REASON 的返回先过文本匹配，命中「完成」的措辞就准备收工，没命中就去跑 ACT。</li>
@@ -720,11 +720,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 准入：清单在 Go，声明在 Rust，执行点不在这两层</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tool_registry.rs:71">在 Zed 打开 · tool_registry.rs:71（工具清单导读）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/tool_registry.rs:71" href="../rust/agent-core/src/tool_registry.rs">在 Zed 打开 · tool_registry.rs:71（工具清单导读）</a>
 <span class="copy-path">rust/agent-core/src/tool_registry.rs:71</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tool_registry.rs:321">在 Zed 打开 · tool_registry.rs:321（发现时唯一的硬条件）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/tool_registry.rs:321" href="../rust/agent-core/src/tool_registry.rs">在 Zed 打开 · tool_registry.rs:321（发现时唯一的硬条件）</a>
 <span class="copy-path">rust/agent-core/src/tool_registry.rs:321</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tool_registry.rs:288">在 Zed 打开 · tool_registry.rs:288（没人读的权限表）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/tool_registry.rs:288" href="../rust/agent-core/src/tool_registry.rs">在 Zed 打开 · tool_registry.rs:288（没人读的权限表）</a>
 <span class="copy-path">rust/agent-core/src/tool_registry.rs:288</span>
   <ul>
     <li>盯紧：清单是 Go 里写死的两个分支：研究模式给 web_search、web_fetch、python_executor，其余只给 python_executor。</li>
@@ -737,11 +737,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 执行：先路由沙箱，再按名分流</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tools.rs:151">在 Zed 打开 · tools.rs:151（所有调用都从这里进）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/tools.rs:151" href="../rust/agent-core/src/tools.rs">在 Zed 打开 · tools.rs:151（所有调用都从这里进）</a>
 <span class="copy-path">rust/agent-core/src/tools.rs:151</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tools.rs:168">在 Zed 打开 · tools.rs:168（先问要不要隔离）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/tools.rs:168" href="../rust/agent-core/src/tools.rs">在 Zed 打开 · tools.rs:168（先问要不要隔离）</a>
 <span class="copy-path">rust/agent-core/src/tools.rs:168</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tools.rs:181">在 Zed 打开 · tools.rs:181（一串 if，不是一张表）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/tools.rs:181" href="../rust/agent-core/src/tools.rs">在 Zed 打开 · tools.rs:181（一串 if，不是一张表）</a>
 <span class="copy-path">rust/agent-core/src/tools.rs:181</span>
   <ul>
     <li>盯紧：执行入口先做路由：该进微虚拟机，还是在进程内直接算；隔离成本只花在真正需要隔离的工具上。</li>
@@ -754,9 +754,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 回灌：观测是一段字符串</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:599">在 Zed 打开 · react.go:599（最关键的形状决定）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/react.go:599" href="../go/orchestrator/internal/workflows/patterns/react.go">在 Zed 打开 · react.go:599（最关键的形状决定）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:599</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:1152">在 Zed 打开 · react.go:1152（引用只可能来自工具）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/react.go:1152" href="../go/orchestrator/internal/workflows/patterns/react.go">在 Zed 打开 · react.go:1152（引用只可能来自工具）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:1152</span>
   <ul>
     <li>盯紧：成功写一条「Action result: …」，失败写一条「Error: …」，两者在下一轮 prompt 里没有区别。</li>
@@ -768,9 +768,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 判停：三条判据，外加一次代码复核</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:1012">在 Zed 打开 · react.go:1012（无进展刹车）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/react.go:1012" href="../go/orchestrator/internal/workflows/patterns/react.go">在 Zed 打开 · react.go:1012（无进展刹车）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:1012</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:1066">在 Zed 打开 · react.go:1066（自述之外还要有痕迹）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/react.go:1066" href="../go/orchestrator/internal/workflows/patterns/react.go">在 Zed 打开 · react.go:1066（自述之外还要有痕迹）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:1066</span>
   <ul>
     <li>盯紧：刹车一进来先判轮次，不到第 2 轮直接返回 false——没有两轮就没有可比对象。</li>
@@ -783,11 +783,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 出口之外：任务级的两道闸门</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/middleware_approval.go:30">在 Zed 打开 · middleware_approval.go:30（审批的前半段）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/middleware_approval.go:30" href="../go/orchestrator/internal/workflows/middleware_approval.go">在 Zed 打开 · middleware_approval.go:30（审批的前半段）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/middleware_approval.go:30</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/middleware_approval.go:43">在 Zed 打开 · middleware_approval.go:43（写死的两个判据）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/middleware_approval.go:43" href="../go/orchestrator/internal/workflows/middleware_approval.go">在 Zed 打开 · middleware_approval.go:43（写死的两个判据）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/middleware_approval.go:43</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/policy/engine.go:46">在 Zed 打开 · engine.go:46（引擎的能力边界）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/policy/engine.go:46" href="../go/orchestrator/internal/policy/engine.go">在 Zed 打开 · engine.go:46（引擎的能力边界）</a>
 <span class="copy-path">go/orchestrator/internal/policy/engine.go:46</span>
   <ul>
     <li>盯紧：审批在提交前判一次：复杂度超过零点八，或分解阶段建议的工具里出现两个高危名字，就叫人；等人时信号与定时器赛跑，超时按拒绝。</li>
@@ -957,28 +957,28 @@ footer.foot {
 <div class="trap">
 <h3>入参只认自己 schema 里声明过的键</h3>
 <p>写 agent 网关最顺手的是把上游上下文整包摊进下游入参：谁往上下文里塞一个键，下游就多一个参数，而下游的 schema 里根本没有它。Shannon 反过来——先取 agent 定义里的 properties，只拷贝声明过的键，类型不符的直接丢，注释写明是防注入。避开的是参数面被上游悄悄放大：agent 的契约只剩 schema 一份，多出来的键进不来。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/agent_workflow.go:275">在 Zed 打开 · agent_workflow.go:275（入参白名单 / 只认声明过的字段）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/agent_workflow.go:275" href="../go/orchestrator/internal/workflows/agent_workflow.go">在 Zed 打开 · agent_workflow.go:275（入参白名单 / 只认声明过的字段）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/agent_workflow.go:275</span>
 </div>
 
 <div class="trap">
 <h3>「找到解了」要过两道，不信模型自述</h3>
 <p>让模型自己说「已完成」最省事，也最容易被它顺着上下文编出来。Shannon 把这件事拆成两层：模型自述一个置信判断，代码再拿引用与观测复核一遍，两层都过才算解。避开的是把「模型说做完了」直接写进终止条件——那种终止条件在日志里，和真的做完长得一模一样。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:1066">在 Zed 打开 · react.go:1066（置信判断 / 模型自述加代码复核）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/react.go:1066" href="../go/orchestrator/internal/workflows/patterns/react.go">在 Zed 打开 · react.go:1066（置信判断 / 模型自述加代码复核）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:1066</span>
 </div>
 
 <div class="trap">
 <h3>超时按 agent 类型分档，而不是全仓一个值</h3>
 <p>一个全局超时最好写，代价是慢的 agent 被砍、快的 agent 白等。Shannon 在装配入参时就按 agent 类型取不同档位，把「这个 agent 大概要跑多久」的知识放在定义里，而不是散落在调用点。避开的是所有 agent 被同一个数字绑住：一个跑批 agent 和一个查表 agent 本来就不该共用一个上限。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/agent_workflow.go:92">在 Zed 打开 · agent_workflow.go:92（超时 / 按 agent 类型分档）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/agent_workflow.go:92" href="../go/orchestrator/internal/workflows/agent_workflow.go">在 Zed 打开 · agent_workflow.go:92（超时 / 按 agent 类型分档）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/agent_workflow.go:92</span>
 </div>
 
 <div class="trap">
 <h3>所有工具调用收在同一个入口</h3>
 <p>工具一多，最自然的写法是每个调用点自己判一次权限、自己包一次错误。Shannon 把全部工具调用收进一个函数，按名字分流到具体实现，连「要不要进微虚拟机」的判断也在这一处。代价是加工具要改这个函数并重新编译；换来的是任何要加的闸门、审计、超时，只需要改一个地方，不存在「漏了某个调用点」这种事故。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tools.rs:181">在 Zed 打开 · tools.rs:181（工具分流 / 单一执行入口）</a>
+<a class="zed-link" data-zed="rust/agent-core/src/tools.rs:181" href="../rust/agent-core/src/tools.rs">在 Zed 打开 · tools.rs:181（工具分流 / 单一执行入口）</a>
 <span class="copy-path">rust/agent-core/src/tools.rs:181</span>
 </div>
 
@@ -986,7 +986,7 @@ footer.foot {
 <div class="trap">
 <h3>声明了权限字段，却没有一个执行点读它</h3>
 <p>工具能力表里每个工具都填了 <code>required_permissions</code>，读起来像一套权限系统；全仓只有赋值、没有读取。真正被读的只有 <code>is_dangerous</code> 一个布尔，而且它只影响工具要不要出现在候选列表里，不影响被调用时会不会被拦——也就是说「危险」管的是可见性，不是执行。照抄这份元数据却不接执行点，会得到一个看起来很安全的工具表：审计时能列出每个工具需要什么权限，运行时没有任何一处据此拒绝。标准做法是让声明与执行点成对出现——要么在工具执行入口按声明求值，要么就别在元数据里写它，免得下一个人以为这道闸已经有人守。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tool_registry.rs:288">在 Zed 打开 · tool_registry.rs:288（权限声明 / 声明与执行点成对）</a>
+<a class="zed-link" data-zed="rust/agent-core/src/tool_registry.rs:288" href="../rust/agent-core/src/tool_registry.rs">在 Zed 打开 · tool_registry.rs:288（权限声明 / 声明与执行点成对）</a>
 <span class="copy-path">rust/agent-core/src/tool_registry.rs:288</span>
 </div>
 
@@ -997,5 +997,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 32 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

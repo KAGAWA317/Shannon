@@ -723,9 +723,9 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 请求模型：档位一进服务就带着默认值</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:32">在 Zed 打开 · completions.py:32（请求模型）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/completions.py:32" href="../python/llm-service/llm_service/api/completions.py">在 Zed 打开 · completions.py:32（请求模型）</a>
 <span class="copy-path">python/llm-service/llm_service/api/completions.py:32</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/config.py:63">在 Zed 打开 · config.py:63（默认档位配置）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/config.py:63" href="../python/llm-service/llm_service/config.py">在 Zed 打开 · config.py:63（默认档位配置）</a>
 <span class="copy-path">python/llm-service/llm_service/config.py:63</span>
   <ul>
     <li>盯紧：顶层档位覆盖 context 里的同名键；两个入口并存，是后面「同一份 context 复用却档位不同」的起点。</li>
@@ -737,9 +737,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 参数校验：字符串变枚举只发生一次</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:121">在 Zed 打开 · completions.py:121（转枚举）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/completions.py:121" href="../python/llm-service/llm_service/api/completions.py">在 Zed 打开 · completions.py:121（转枚举）</a>
 <span class="copy-path">python/llm-service/llm_service/api/completions.py:121</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:129">在 Zed 打开 · completions.py:129（两套反应）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/completions.py:129" href="../python/llm-service/llm_service/api/completions.py">在 Zed 打开 · completions.py:129（两套反应）</a>
 <span class="copy-path">python/llm-service/llm_service/api/completions.py:129</span>
   <ul>
     <li>盯紧：枚举只有三档，上游预算换算却能产出第四档，这里没有对应值，只能各入口手写映射兜住。</li>
@@ -751,11 +751,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 门面与借档：清单扫出来，选不到就借</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/providers/__init__.py:145">在 Zed 打开 · __init__.py:145（档位索引）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/providers/__init__.py:145" href="../python/llm-service/llm_service/providers/__init__.py">在 Zed 打开 · __init__.py:145（档位索引）</a>
 <span class="copy-path">python/llm-service/llm_service/providers/__init__.py:145</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/providers/__init__.py:201">在 Zed 打开 · __init__.py:201（取第一个与借档）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/providers/__init__.py:201" href="../python/llm-service/llm_service/providers/__init__.py">在 Zed 打开 · __init__.py:201（取第一个与借档）</a>
 <span class="copy-path">python/llm-service/llm_service/providers/__init__.py:201</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/providers/__init__.py:225">在 Zed 打开 · __init__.py:225（空值当最小档）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/providers/__init__.py:225" href="../python/llm-service/llm_service/providers/__init__.py">在 Zed 打开 · __init__.py:225（空值当最小档）</a>
 <span class="copy-path">python/llm-service/llm_service/providers/__init__.py:225</span>
   <ul>
     <li>盯紧：档位下挂哪些型号，是启动时遍历各 provider 模型表按声明归类得到的；加 provider 不用改代码，但清单是快照。</li>
@@ -767,9 +767,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 显式型号优先：失效就退回去</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/providers/__init__.py:328">在 Zed 打开 · __init__.py:328（显式型号）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/providers/__init__.py:328" href="../python/llm-service/llm_service/providers/__init__.py">在 Zed 打开 · __init__.py:328（显式型号）</a>
 <span class="copy-path">python/llm-service/llm_service/providers/__init__.py:328</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/config.py:77">在 Zed 打开 · config.py:77（阶段专用型号）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/config.py:77" href="../python/llm-service/llm_service/config.py">在 Zed 打开 · config.py:77（阶段专用型号）</a>
 <span class="copy-path">python/llm-service/llm_service/config.py:77</span>
   <ul>
     <li>盯紧：显式型号绕过映射；型号不在目录里就告警、清空、退回档位继续跑——写死的型号迟早下线，硬失败会拖垮整条业务线。</li>
@@ -781,9 +781,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 编排层透传：两条分支两种载体</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/sequential.go:289">在 Zed 打开 · sequential.go:289（两种载体）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/sequential.go:289" href="../go/orchestrator/internal/workflows/patterns/execution/sequential.go">在 Zed 打开 · sequential.go:289（两种载体）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/sequential.go:289</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/sequential.go:289">在 Zed 打开 · sequential.go:289（结构化字段）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/sequential.go:289" href="../go/orchestrator/internal/workflows/patterns/execution/sequential.go">在 Zed 打开 · sequential.go:289（结构化字段）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/sequential.go:289</span>
   <ul>
     <li>盯紧：非预算路径塞上下文字典，预算路径走结构化字段再由活动入口写回字典；两条路汇到同一个键，中途改名就静默丢档。</li>
@@ -795,9 +795,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 谁来定档：主控在提示词里决定</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/roles/swarm/lead_protocol.py:546">在 Zed 打开 · lead_protocol.py:546（三档分工）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/roles/swarm/lead_protocol.py:546" href="../python/llm-service/llm_service/roles/swarm/lead_protocol.py">在 Zed 打开 · lead_protocol.py:546（三档分工）</a>
 <span class="copy-path">python/llm-service/llm_service/roles/swarm/lead_protocol.py:546</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/roles/swarm/lead_protocol.py:556">在 Zed 打开 · lead_protocol.py:556（默认用小的）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/roles/swarm/lead_protocol.py:556" href="../python/llm-service/llm_service/roles/swarm/lead_protocol.py">在 Zed 打开 · lead_protocol.py:556（默认用小的）</a>
 <span class="copy-path">python/llm-service/llm_service/roles/swarm/lead_protocol.py:556</span>
   <ul>
     <li>盯紧：三档分工写死在提示词的任务动词上——研究、分析、抽取、格式化、总结归最小档；改策略等于改提示词，不是改代码。</li>
@@ -809,11 +809,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 实际调用与回流：指标记的是请求档位</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:225">在 Zed 打开 · completions.py:225（指标维度）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/completions.py:225" href="../python/llm-service/llm_service/api/completions.py">在 Zed 打开 · completions.py:225（指标维度）</a>
 <span class="copy-path">python/llm-service/llm_service/api/completions.py:225</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/metrics/metrics.go:565">在 Zed 打开 · metrics.go:565（三组计数器）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/metrics/metrics.go:565" href="../go/orchestrator/internal/metrics/metrics.go">在 Zed 打开 · metrics.go:565（三组计数器）</a>
 <span class="copy-path">go/orchestrator/internal/metrics/metrics.go:565</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/metrics/metrics.go:588">在 Zed 打开 · metrics.go:588（漂移计数器）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/metrics/metrics.go:588" href="../go/orchestrator/internal/metrics/metrics.go">在 Zed 打开 · metrics.go:588（漂移计数器）</a>
 <span class="copy-path">go/orchestrator/internal/metrics/metrics.go:588</span>
   <ul>
     <li>盯紧：请求指标记的是调用方给的档位，选中型号只在响应体和一条日志里；拿它统计「大模型用了多少」，只能得到意图。</li>
@@ -979,28 +979,28 @@ footer.foot {
 <div class="trap">
 <h3>显式型号压过档位，型号下线时降级而不是硬失败</h3>
 <p>「一切由路由器决定」最省事，代价是调用方点名要的型号被档位推导吃掉。Shannon 的次序写得很直白：显式型号先锁住请求，锁不住（型号已下线）就打一条告警清空它，继续走档位选择。避开的是配置里写了一个下线的型号导致整条业务线不可用——降级至少还能出结果，而且留下了一条可搜索的日志。自己写时把这条次序当成硬约束：越具体的输入越优先，具体输入失效才回退到宽泛规则。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/providers/__init__.py:328">在 Zed 打开 · __init__.py:328（显式型号优先 / 失效则降级）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/providers/__init__.py:328" href="../python/llm-service/llm_service/providers/__init__.py">在 Zed 打开 · __init__.py:328（显式型号优先 / 失效则降级）</a>
 <span class="copy-path">python/llm-service/llm_service/providers/__init__.py:328</span>
 </div>
 
 <div class="trap">
 <h3>把「某些阶段钉死型号」做成配置里的合法逃生口</h3>
 <p>总有几段路不该跟着档位走：结构化抽取、格式转换这类活小模型就够，规划阶段却必须给大模型。写在调用点的 if 分支里最顺手，换模型就得改代码。Shannon 在配置里给阶段留了专用型号字段，注释直接把它的优先级写在字段旁边。避开的是把例外藏进代码——例外写在配置里，运维看得见、能改；代码里只剩一条规则，不用记「哪里还有特例」。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/config.py:77">在 Zed 打开 · config.py:77（阶段专用型号 / 配置里的逃生口）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/config.py:77" href="../python/llm-service/llm_service/config.py">在 Zed 打开 · config.py:77（阶段专用型号 / 配置里的逃生口）</a>
 <span class="copy-path">python/llm-service/llm_service/config.py:77</span>
 </div>
 
 <div class="trap">
 <h3>请求的档位与选中的档位分开记，才查得出是谁选错</h3>
 <p>最容易做的观测是「这个请求用了哪个档」，但那记的是请求方写的值。Shannon 把要了什么、给了什么、两者是否漂移拆成三条独立序列，并给漂移计数加了前置条件：两边都非空且不相等才计数。方向是对的——只有拆开，才能区分「上游要错了」和「映射配错了」。避开的是账单涨了只能翻响应体猜原因；自己写时至少保留 requested 与 selected 两个维度，否则只能证明有人用了大模型，证明不了该用小模型的用了大模型。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:225">在 Zed 打开 · completions.py:225（请求档位与选中档位分开记）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/api/completions.py:225" href="../python/llm-service/llm_service/api/completions.py">在 Zed 打开 · completions.py:225（请求档位与选中档位分开记）</a>
 <span class="copy-path">python/llm-service/llm_service/api/completions.py:225</span>
 </div>
 
 <div class="trap">
 <h3>会影响花钱的入参做成结构体字段，不要塞进上下文映射</h3>
 <p>上下文映射是一张谁都能写的表，同一个键在三个层各写一次，最后谁生效取决于写入顺序。Shannon 在预算这条分支上改用显式的结构体字段传档位，到下一层再写回上下文；另一条分支仍是塞键，两种载体并存。避开的是隐式覆盖：键是隐式的，覆盖是静默的，排查时只能靠猜。自己写时把凡是影响计费、权限、超时的入参都做成字段，类型系统会替你挡住一半的误传。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/sequential.go:289">在 Zed 打开 · sequential.go:289（档位用结构化字段传递）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/sequential.go:289" href="../go/orchestrator/internal/workflows/patterns/execution/sequential.go">在 Zed 打开 · sequential.go:289（档位用结构化字段传递）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/sequential.go:289</span>
 </div>
 
@@ -1008,7 +1008,7 @@ footer.foot {
 <div class="trap">
 <h3>档位的词汇表没有单一出处，第四档在上游合法、在枚举里非法</h3>
 <p>这段怎么妥协的：档位从网关到工作流再到模型服务全程是字符串，三处各维护一份词表——网关只放行三档，预算换算却能产出第四档，模型服务的枚举只有三档。于是其中一个入口手写了一条宽容映射，另一个入口没有，同样的值在那里直接 400。照抄会得到一个边界行为取决于走哪个入口的系统：同一个内部调用换个 API 进来就报错，错误信息还只写「非法档位」，排查的人不会想到是预算换算写出来的值。标准做法是词表只有一个定义处，跨进程传字符串时在唯一的入口适配器里做一次解析、校验、归一化；未知值要么统一降级并记一条带原值的日志，要么统一拒绝，不要在两个入口各写一份映射。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:129">在 Zed 打开 · completions.py:129（词汇表单一出处 / 入口只做一次归一化）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/api/completions.py:129" href="../python/llm-service/llm_service/api/completions.py">在 Zed 打开 · completions.py:129（词汇表单一出处 / 入口只做一次归一化）</a>
 <span class="copy-path">python/llm-service/llm_service/api/completions.py:129</span>
 </div>
 
@@ -1019,5 +1019,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 31 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

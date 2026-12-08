@@ -702,7 +702,7 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 候选池：危险标记描述位置，不描述能力</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/bash_executor.py:147">在 Zed 打开 · bash_executor.py:147（危险标记与执行面）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/bash_executor.py:147" href="../python/llm-service/llm_service/tools/builtin/bash_executor.py">在 Zed 打开 · bash_executor.py:147（危险标记与执行面）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/bash_executor.py:147</span>
   <ul>
     <li>盯紧：<code>bash</code> 标危险、不在沙箱里，<code>python_executor</code> 标不危险、在沙箱里——两者都能跑任意代码，差别只在执行位置；同一个布尔却兼管「默认不进候选池」和「直接执行端点返回 403」。</li>
@@ -714,7 +714,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 执行入口：五步顺序不能换，限额先于运行</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/wasi_sandbox.rs:192">在 Zed 打开 · wasi_sandbox.rs:192（沙箱执行入口）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/wasi_sandbox.rs:192" href="../rust/agent-core/src/wasi_sandbox.rs">在 Zed 打开 · wasi_sandbox.rs:192（沙箱执行入口）</a>
 <span class="copy-path">rust/agent-core/src/wasi_sandbox.rs:192</span>
   <ul>
     <li>盯紧：先卡大小与魔数，再编译一次只为读出声明的内存上限，超限直接拒——顺序反了，「限制内存」就变成跑到一半陷阱，用户看到无法解释的中途失败。</li>
@@ -726,7 +726,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 默认拒绝：空构造起步，目录两档校验</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/wasi_sandbox.rs:666">在 Zed 打开 · wasi_sandbox.rs:666（目录白名单校验）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/wasi_sandbox.rs:666" href="../rust/agent-core/src/wasi_sandbox.rs">在 Zed 打开 · wasi_sandbox.rs:666（目录白名单校验）</a>
 <span class="copy-path">rust/agent-core/src/wasi_sandbox.rs:666</span>
   <ul>
     <li>盯紧：构建器是空构造，不继承环境、不继承标准输入输出、不预开目录；「默认没有」的失败方向是安全的——忘了加，功能跑不通会立刻被发现。</li>
@@ -738,7 +738,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 工作区：唯一可写，挂两次，拼完再怀疑一次</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/wasi_sandbox.rs:424">在 Zed 打开 · wasi_sandbox.rs:424（工作区挂载）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/wasi_sandbox.rs:424" href="../rust/agent-core/src/wasi_sandbox.rs">在 Zed 打开 · wasi_sandbox.rs:424（工作区挂载）</a>
 <span class="copy-path">rust/agent-core/src/wasi_sandbox.rs:424</span>
   <ul>
     <li>盯紧：同一目录挂了两次，一次叫 <code>/workspace</code>，一次叫点号——WASI 没有 chdir，相对路径全靠点号解析；<code>/memory</code> 单独挂，命令显式引用且带 <code>user_id</code> 才解析。</li>
@@ -750,7 +750,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 命令白名单：精确首词，零次 fork</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/safe_commands.rs:97">在 Zed 打开 · safe_commands.rs:97（命令解析）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/safe_commands.rs:97" href="../rust/agent-core/src/safe_commands.rs">在 Zed 打开 · safe_commands.rs:97（命令解析）</a>
 <span class="copy-path">rust/agent-core/src/safe_commands.rs:97</span>
   <ul>
     <li>盯紧：按空格切开，第一个词必须精确等于十四个字面量之一，不是正则也不是前缀；参数交给各自的小解析器逐条读，执行时直接调文件系统接口与自写通配。</li>
@@ -762,7 +762,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 路径白名单：先规范化，再比前缀</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/safe_commands.rs:438">在 Zed 打开 · safe_commands.rs:438（路径解析）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/safe_commands.rs:438" href="../rust/agent-core/src/safe_commands.rs">在 Zed 打开 · safe_commands.rs:438（路径解析）</a>
 <span class="copy-path">rust/agent-core/src/safe_commands.rs:438</span>
   <ul>
     <li>盯紧：先剥掉客人视角的 <code>/workspace</code> 前缀，再拒绝绝对路径；目标存在就规范化后与工作区比前缀，不存在就退一步校验父目录。</li>
@@ -774,7 +774,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 宿主机那一路：名单只挡首词</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/bash_executor.py:236">在 Zed 打开 · bash_executor.py:236（二进制白名单）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/bash_executor.py:236" href="../python/llm-service/llm_service/tools/builtin/bash_executor.py">在 Zed 打开 · bash_executor.py:236（二进制白名单）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/bash_executor.py:236</span>
   <ul>
     <li>盯紧：切词后拿第一个词比固定二进制集合，不在名单里直接失败；起进程不经过 shell，环境变量只留白名单几项，家目录改写成工作区。</li>
@@ -786,7 +786,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 执行之外：三道闸包住整个调用</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/enforcement.rs:106">在 Zed 打开 · enforcement.rs:106（请求执行前的四道闸）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/enforcement.rs:106" href="../rust/agent-core/src/enforcement.rs">在 Zed 打开 · enforcement.rs:106（请求执行前的四道闸）</a>
 <span class="copy-path">rust/agent-core/src/enforcement.rs:106</span>
   <ul>
     <li>盯紧：顺序是先比最便宜的估算上限，再碰可能走网络的令牌桶，最后看熔断窗口，超时包住整个执行；限流键是用户而不是会话，同一用户开十个会话共用一个桶。</li>
@@ -798,7 +798,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · 回收：输出先截断，失败压成一句话</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/wasi_sandbox.rs:651">在 Zed 打开 · wasi_sandbox.rs:651（沙箱收尾）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/wasi_sandbox.rs:651" href="../rust/agent-core/src/wasi_sandbox.rs">在 Zed 打开 · wasi_sandbox.rs:651（沙箱收尾）</a>
 <span class="copy-path">rust/agent-core/src/wasi_sandbox.rs:651</span>
   <ul>
     <li>盯紧：标准输出与错误各走一条 1MB 内存管道，无限打印的脚本最多填满这一兆，吃不掉宿主进程的内存。</li>
@@ -964,28 +964,28 @@ footer.foot {
 <div class="trap">
 <h3>配置写错分两档，别让一个路径写错拖垮启动</h3>
 <p>平时校验白名单最容易写成「有一项不对就整个服务起不来」，于是配置里多写一个不存在的目录，线上直接起不来；反过来全放过，把一个普通文件当成目录挂进去，则是运行期才炸、报错还看不出根因。这段把结果分成两档：目录不存在只警告并跳过，存在但不是目录立刻报错。配错一项不影响启动，配错类型当场停住——错的方向不一样，代价也不一样。要认的代价是「目录名写错」会被静默吃掉，只能靠启动日志发现。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/wasi_sandbox.rs:666">在 Zed 打开 · wasi_sandbox.rs:666（validate_permissions / 两档判定）</a>
+<a class="zed-link" data-zed="rust/agent-core/src/wasi_sandbox.rs:666" href="../rust/agent-core/src/wasi_sandbox.rs">在 Zed 打开 · wasi_sandbox.rs:666（validate_permissions / 两档判定）</a>
 <span class="copy-path">rust/agent-core/src/wasi_sandbox.rs:666</span>
 </div>
 
 <div class="trap">
 <h3>元字符先拒、再切词，顺序反了等于没拦</h3>
 <p>命令解析的顺序比规则本身重要。先切词再看元字符，<code>;</code> 已经变成一个普通参数混进 argv，此时再拒绝等于承认前面白解析了一遍；先扫一遍元字符再切词，被拒的请求连词都切不出来。这里的扫描只是给日志一个显式的拒绝理由，不是安全边界——真正的边界是命令根本不交给 shell：十四个命令各自有解析器，执行时直接调文件系统，进程没有 fork 过 shell。没有解释器在解析字符串，注入这个类别就不存在。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/safe_commands.rs:85">在 Zed 打开 · safe_commands.rs:85（DANGEROUS_PATTERNS / 先拒后切）</a>
+<a class="zed-link" data-zed="rust/agent-core/src/safe_commands.rs:85" href="../rust/agent-core/src/safe_commands.rs">在 Zed 打开 · safe_commands.rs:85（DANGEROUS_PATTERNS / 先拒后切）</a>
 <span class="copy-path">rust/agent-core/src/safe_commands.rs:85</span>
 </div>
 
 <div class="trap">
 <h3>访问记忆目录必须带身份，缺了就明确拒绝</h3>
 <p>多租户的文件工具最容易在缺 <code>user_id</code> 时退回工作区，或者读一个空目录：功能看起来正常，实际是越权，或者静默丢数据，两种都比报错难查。这段在解析 <code>/memory</code> 之前先要身份，缺失就明确拒绝，不猜、不兜底；子路径里的 <code>..</code> 也先拒一次，再做规范化比对，两道都过才返回。代价是调用方必须把身份一路带到命令层，少传一层就得到一次失败，而不是一次「看起来成功」的读取。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/safe_commands.rs:464">在 Zed 打开 · safe_commands.rs:464（resolve_path / memory 分支）</a>
+<a class="zed-link" data-zed="rust/agent-core/src/safe_commands.rs:464" href="../rust/agent-core/src/safe_commands.rs">在 Zed 打开 · safe_commands.rs:464（resolve_path / memory 分支）</a>
 <span class="copy-path">rust/agent-core/src/safe_commands.rs:464</span>
 </div>
 
 <div class="trap">
 <h3>环境变量按白名单传，家目录改写到工作区</h3>
 <p>子进程继承整套环境变量是最省事的写法，也是最容易漏的地方：凭据、代理、集群地址全在里头，一条打印环境的命令就能把它们带进模型上下文。这段只传白名单里的几个键，并把家目录改写成会话工作区，让工具把缓存与配置写进可清理的位置。三个约束叠起来才是隔离：不经过 shell、工作目录指向会话、环境只留白名单。代价是有些工具依赖的变量没传，行为与登录 shell 不同，排查时容易误判成工具坏了。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/bash_executor.py:57">在 Zed 打开 · bash_executor.py:57（SAFE_ENV_VARS / HOME 改写）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/bash_executor.py:57" href="../python/llm-service/llm_service/tools/builtin/bash_executor.py">在 Zed 打开 · bash_executor.py:57（SAFE_ENV_VARS / HOME 改写）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/bash_executor.py:57</span>
 </div>
 
@@ -993,14 +993,14 @@ footer.foot {
 <div class="trap">
 <h3>拿「输入长度除以四」当 token 预算</h3>
 <p>这里的上限比的是输入字符串长度除以四，既不是分词结果，也不是累计消耗：它挡的是「一次扔进来一本书」，不是「跑一天烧掉多少钱」。照抄会得到一个看着在管预算、实际只按输入长度限流的系统——长会话慢慢累积的消耗它看不见，短而贵的请求它反而放行，而且估算与真实用量的偏差随语言和模型变化，没法校准。标准做法是把预算拆成两件事：单次输入长度上限在入口挡请求，累计用量记账在每次调用返回后扣减，按模型分别计价；两者的拦截点不同，混成一个数就两头都不准。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/enforcement.rs:119">在 Zed 打开 · enforcement.rs:119（token ceiling / 估算式）</a>
+<a class="zed-link" data-zed="rust/agent-core/src/enforcement.rs:119" href="../rust/agent-core/src/enforcement.rs">在 Zed 打开 · enforcement.rs:119（token ceiling / 估算式）</a>
 <span class="copy-path">rust/agent-core/src/enforcement.rs:119</span>
 </div>
 
 <div class="trap">
 <h3>把「危险」和「在不在沙箱里」压进同一个布尔</h3>
 <p>两个都能执行任意代码的工具，一个标了危险、注明不在沙箱里，另一个标了不危险、注明在沙箱里——差别只是跑在宿主机还是 WASI 里。这个布尔同时兼着两件事：默认不进候选池，以及网关直接执行端点拒绝。后果是双向的：角色名单里显式写了那个危险工具，默认就进候选池——任务过滤只在补位那一步查标记，核心与分类两步不查；而任何标了危险的工具，连管理员走直接执行端点也进不去。照抄去做「管理员可以调用危险工具」这类权限功能会做不出来，因为它不是权限位，是「这条路径不给你走」。标准做法是拆成两个字段：一个描述能力（能不能执行代码、能不能写文件），一个描述位置（宿主机、WASI、microVM）；授权读前者，隔离策略读后者。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/bash_executor.py:147">在 Zed 打开 · bash_executor.py:147（dangerous 与 sandboxed 分开看）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/tools/builtin/bash_executor.py:147" href="../python/llm-service/llm_service/tools/builtin/bash_executor.py">在 Zed 打开 · bash_executor.py:147（dangerous 与 sandboxed 分开看）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/builtin/bash_executor.py:147</span>
 </div>
 <nav class="bottomnav">
@@ -1010,5 +1010,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 25 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

@@ -716,7 +716,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 1 · 会话本体：读两级，写整份</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/session/manager.go:227">在 Zed 打开 · manager.go:227（Manager.GetSession）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/session/manager.go:227" href="../go/orchestrator/internal/session/manager.go">在 Zed 打开 · manager.go:227（Manager.GetSession）</a>
 <span class="copy-path">go/orchestrator/internal/session/manager.go:227</span>
   <ul>
     <li>盯紧：<code>localCache</code> 命中就返回 <code>*Session</code> 指针，租户校验在缓存分支里根本没有——它只写在 Redis 命中之后。缓存没有 TTL，别的副本刚写的消息，本进程要等自己写一次或缓存被砍才看得到。</li>
@@ -729,7 +729,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · AddMessage：读-改-写，并发丢消息就在这里</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/session/manager.go:362">在 Zed 打开 · manager.go:362（Manager.AddMessage）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/session/manager.go:362" href="../go/orchestrator/internal/session/manager.go">在 Zed 打开 · manager.go:362（Manager.AddMessage）</a>
 <span class="copy-path">go/orchestrator/internal/session/manager.go:362</span>
   <ul>
     <li>盯紧：<code>GetSession</code> → <code>append</code> → <code>UpdateSession</code> 之间没有锁也没有版本号：两个请求各读 100 条、各自写回，最后只剩一边，丢的那条不报错也不打日志。</li>
@@ -742,7 +742,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · convertToStrategiesInput：换包类型，metadata 全掉</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1545">在 Zed 打开 · orchestrator_router.go:1545（convertToStrategiesInput）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:1545" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:1545（convertToStrategiesInput）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1545</span>
   <ul>
     <li>盯紧：<code>[]workflows.Message</code> → <code>[]strategies.Message</code> 只搬 role / content / timestamp；tokens_used、cost_usd、附件引用全留在上一跳。两个包各定义一份一样的结构，编译器不会提醒漏字段。</li>
@@ -755,7 +755,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · convertHistoryForAgent：结构化到此为止</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/react.go:353">在 Zed 打开 · react.go:353（ReactLoop / history 实参）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/react.go:353" href="../go/orchestrator/internal/workflows/strategies/react.go">在 Zed 打开 · react.go:353（ReactLoop / history 实参）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/react.go:353</span>
   <ul>
     <li>盯紧：每条变成 <code>"role: content"</code>，换行先替成字面量 <code>\n</code>；role 从字段变成行首文本，下游只能靠 <code>split(": ", 1)</code> 猜回来。</li>
@@ -768,7 +768,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · Python 侧：拆回 messages，再拼成三段</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:220">在 Zed 打开 · agent.py:220（_parse_history_entries）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/agent.py:220" href="../python/llm-service/llm_service/api/agent.py">在 Zed 打开 · agent.py:220（_parse_history_entries）</a>
 <span class="copy-path">python/llm-service/llm_service/api/agent.py:220</span>
   <ul>
     <li>盯紧：<code>split(": ", 1)</code> 切不出 <code>": "</code> 的整行直接 <code>return</code>，没有日志；白名单只认 user / assistant，system 消息全部消失，而 <code>AddMessage</code> 接受任意 role，写进去时没人拦。</li>
@@ -781,7 +781,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · UpdateSessionResult：答案回到历史，重试就多一条</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/session.go:160">在 Zed 打开 · session.go:160（UpdateSessionResult / append assistant）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/session.go:160" href="../go/orchestrator/internal/activities/session.go">在 Zed 打开 · session.go:160（UpdateSessionResult / append assistant）</a>
 <span class="copy-path">go/orchestrator/internal/activities/session.go:160</span>
   <ul>
     <li>盯紧：只 append 最终汇总答案，中间迭代的 thought / observation / 工具输出一条不存——下一轮问「你刚才查的第二个数据哪来的」，模型答不上来。</li>
@@ -794,7 +794,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 前端那套：/history 是任务清单，不是对话</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/session.go:426">在 Zed 打开 · session.go:426（GetSessionHistory）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/session.go:426" href="../go/orchestrator/cmd/gateway/internal/handlers/session.go">在 Zed 打开 · session.go:426（GetSessionHistory）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/session.go:426</span>
   <ul>
     <li>盯紧：<code>/history</code> 查 <code>task_executions</code>，一行一轮，只有 query / result / token / 耗时，没有 assistant 的原始回复，附件只剩 metadata 里的缩略图。</li>
@@ -807,7 +807,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · openai 兼容层：第三套 session 只存映射</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/openai/session.go:327">在 Zed 打开 · session.go:327（getOrCreateSession / TTL）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/openai/session.go:327" href="../go/orchestrator/cmd/gateway/internal/openai/session.go">在 Zed 打开 · session.go:327（getOrCreateSession / TTL）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/openai/session.go:327</span>
   <ul>
     <li>盯紧：<code>openai:session:&lt;sid&gt;</code> 只存一行竖线拼接的映射，24 小时 TTL，不存消息；没带 <code>X-Session-ID</code> 时 ID 是内容 sha256 的前 16 位，改开场白就成了另一个会话。</li>
@@ -1091,35 +1091,35 @@ footer.foot {
 <div class="trap">
 <h3>坑一：本地缓存存的是指针，两个副本各改各的</h3>
 <p><code>GetSession</code> 先查进程内 map（容量 20000），命中就直接把 <code>*Session</code> 返回，连 Redis 都不碰。调用方拿到这个指针，append 一条消息，再整份 SET 回去——中间没有任何版本号。两个副本同时处理同一会话时，各自手里都是自己那份旧值，后 SET 的把先 SET 的整份盖掉；被盖掉的那条消息不报错、不打日志，下一轮模型就是没看见用户说过什么。骨架里 <code>get</code> 返回复制品、写走分片锁，就是为了让「读到的」和「写回的」之间没有别人插队；真要多副本，锁得换成 Redis 侧的原子追加。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/session/manager.go:227">在 Zed 打开 · manager.go:227（Manager.GetSession / localCache）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/session/manager.go:227" href="../go/orchestrator/internal/session/manager.go">在 Zed 打开 · manager.go:227（Manager.GetSession / localCache）</a>
 <span class="copy-path">go/orchestrator/internal/session/manager.go:227</span>
 </div>
 
 <div class="trap">
 <h3>坑二：<code>/history</code> 返回的是任务清单，不是对话</h3>
 <p>前端拿到的每一条是 <code>task_executions</code> 的一行：query、最终 result、token、耗时。assistant 的原文、工具调用过程、system 消息都不在这里。想要逐字回复得再调 <code>/events</code>，从 <code>event_logs</code> 里按 workflow_id 捞，还得排掉 <code>LLM_PARTIAL</code> 那种流式增量——一条回复能拆出上百条。而且事件是异步批量落库的，任务刚结束就刷新，最后几条可能还没写进去。于是「刷新一下看看刚才说了啥」这件事，取决于两个不同的接口谁先追上。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/session.go:426">在 Zed 打开 · session.go:426（GetSessionHistory）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/session.go:426" href="../go/orchestrator/cmd/gateway/internal/handlers/session.go">在 Zed 打开 · session.go:426（GetSessionHistory）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/session.go:426</span>
 </div>
 
 <div class="trap">
 <h3>坑三：消息 ID 用纳秒时间戳，Activity 重试就多一条</h3>
 <p><code>UpdateSessionResult</code> 里的 ID 是 <code>time.Now().UnixNano()</code>。整个 Activity 可重试：写 Redis 失败一次，Temporal 从头重放，同一段回答被 append 两次——内容一样、ID 不一样，下游去重无从下手。同一次重放里 <code>UpdateTokenUsage</code> 也会再跑一遍，token 和成本按倍数往上涨，账单比实际高一截，而两处都只当是正常重试。骨架的 ID 由 sid 加序号算出，重放落到同一个值，幂等键再兜一层；两件事都做了，重试才真的无害。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/session.go:145">在 Zed 打开 · session.go:145（UpdateSessionResult / message id）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/session.go:145" href="../go/orchestrator/internal/activities/session.go">在 Zed 打开 · session.go:145（UpdateSessionResult / message id）</a>
 <span class="copy-path">go/orchestrator/internal/activities/session.go:145</span>
 </div>
 
 <div class="trap">
 <h3>坑四：过期时间是算出来的，不是存下来的</h3>
 <p><code>sessionToProto</code> 返回的 <code>ExpiresAt</code> 是 <code>CreatedAt + 720h</code>，写死的常量；而会话里真实的那份是按创建时的 TTL 算的，写回 Redis 时用 <code>time.Until(ExpiresAt)</code> 设过期。配置改过、或者会话是从别处恢复的，两个数就对不上。更麻烦的是 <code>CreateSession</code> 和 <code>GetSession</code> 走的是同一个计算式，看起来彼此一致，实际都不等于存储里的值。调用方拿它做本地缓存、做提前续期，就会在会话还有效的时候自己把它丢掉，或者在已经过期的 ID 上继续写。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/session_service.go:389">在 Zed 打开 · session_service.go:389（sessionToProto / ExpiresAt）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/server/session_service.go:389" href="../go/orchestrator/internal/server/session_service.go">在 Zed 打开 · session_service.go:389（sessionToProto / ExpiresAt）</a>
 <span class="copy-path">go/orchestrator/internal/server/session_service.go:389</span>
 </div>
 
 <div class="trap">
 <h3>坑五：标题先写 Redis 再写 Postgres，中间断了就是半状态</h3>
 <p><code>GenerateSessionTitle</code> 先把标题 <code>UpdateContext</code> 写进 Redis，成功后再 <code>UPDATE sessions</code> 写 Postgres，两处都是整份 context 覆盖，没有事务。Postgres 那一步失败时函数仍然返回成功：后端认为标题已经生成，短路逻辑下次直接跳过，前端读的却是 Postgres，于是永远看不到标题。反过来 Redis 失败、Postgres 成功，模型侧下一轮还会再生成一次，把用户手动改过的标题覆盖掉。两个写入口、两份真相、零对账。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/session_title.go:156">在 Zed 打开 · session_title.go:156（GenerateSessionTitle / 双写）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/session_title.go:156" href="../go/orchestrator/internal/activities/session_title.go">在 Zed 打开 · session_title.go:156（GenerateSessionTitle / 双写）</a>
 <span class="copy-path">go/orchestrator/internal/activities/session_title.go:156</span>
 </div>
 
@@ -1151,5 +1151,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 9 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

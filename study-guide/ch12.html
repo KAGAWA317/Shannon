@@ -741,7 +741,7 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 入口：一个函数扛两种预算</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:8">在 Zed 打开 · chain_of_thought.go:8（ChainOfThought）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/chain_of_thought.go:8" href="../go/orchestrator/internal/workflows/patterns/chain_of_thought.go">在 Zed 打开 · chain_of_thought.go:8（ChainOfThought）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:8</span>
   <ul>
     <li>盯紧：函数开头只给 MaxSteps、StepDelimiter、ModelTier 补默认值，随后按 BudgetAgentMax 分成预算与非预算两条 Activity 分支，只有预算那条把 MaxTokens 带下去。</li>
@@ -753,7 +753,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 装配点：全仓只有这里打开两个开关</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/scientific.go:109">在 Zed 打开 · scientific.go:109（cotConfig）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/scientific.go:109" href="../go/orchestrator/internal/workflows/strategies/scientific.go">在 Zed 打开 · scientific.go:109（cotConfig）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/scientific.go:109</span>
   <ul>
     <li>盯紧：MaxSteps 取科学 workflow 的假设条数，代码兜底 3、配置文件写 5，最终生效 5——三层默认值谁也没对齐，问「默认几步」要先问取哪一层。</li>
@@ -765,7 +765,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 模板：分隔符是写死在 prompt 里的</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:361">在 Zed 打开 · chain_of_thought.go:361（buildChainOfThoughtPrompt）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/chain_of_thought.go:361" href="../go/orchestrator/internal/workflows/patterns/chain_of_thought.go">在 Zed 打开 · chain_of_thought.go:361（buildChainOfThoughtPrompt）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:361</span>
   <ul>
     <li>盯紧：自定义模板只做 {query} 的字符串替换，没有 Sprintf，模板里任何 %s、%d 都会原样发给模型，科学 workflow 那份两个都有。</li>
@@ -777,7 +777,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 跨进程：推理参数在这一跳被裁掉</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:127">在 Zed 打开 · chain_of_thought.go:127（ExecuteAgent）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/chain_of_thought.go:127" href="../go/orchestrator/internal/workflows/patterns/chain_of_thought.go">在 Zed 打开 · chain_of_thought.go:127（ExecuteAgent）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:127</span>
   <ul>
     <li>盯紧：请求体只有 Query、Mode、History 与父 workflow ID，没有 reasoning_effort，也没有思考预算，provider 只能拿默认参数跑。</li>
@@ -789,7 +789,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 步骤解析：只认六个前缀，参数白收</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:392">在 Zed 打开 · chain_of_thought.go:392（parseReasoningSteps）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/chain_of_thought.go:392" href="../go/orchestrator/internal/workflows/patterns/chain_of_thought.go">在 Zed 打开 · chain_of_thought.go:392（parseReasoningSteps）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:392</span>
   <ul>
     <li>盯紧：逐行去空白后做前缀匹配，一行一条，不去重也不校验；delimiter 参数进函数后一次没被读，配成 "### " 与默认值结果一样。</li>
@@ -801,7 +801,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 结论定位：五个标记加三级兜底</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:438">在 Zed 打开 · chain_of_thought.go:438（extractFinalAnswer）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/chain_of_thought.go:438" href="../go/orchestrator/internal/workflows/patterns/chain_of_thought.go">在 Zed 打开 · chain_of_thought.go:438（extractFinalAnswer）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:438</span>
   <ul>
     <li>盯紧：五个标记按顺序找第一个命中，两边转小写比较，但必须带冒号，写成 Therefore, 就找不到，只能往兜底掉。</li>
@@ -813,7 +813,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 置信度：本地词频，不是模型自评</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:488">在 Zed 打开 · chain_of_thought.go:488（calculateReasoningConfidence）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/chain_of_thought.go:488" href="../go/orchestrator/internal/workflows/patterns/chain_of_thought.go">在 Zed 打开 · chain_of_thought.go:488（calculateReasoningConfidence）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:488</span>
   <ul>
     <li>盯紧：0.5 起分，步骤 ≥3 加 0.2、连接词命中 ≥3 次加 0.15、有箭头加 0.1、有 therefore 加 0.05，四项叠满封顶 1.0。</li>
@@ -825,7 +825,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 科学模板：两个没被替换的字面量</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/scientific.go:198">在 Zed 打开 · scientific.go:198（hypothesisQuery）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/scientific.go:198" href="../go/orchestrator/internal/workflows/strategies/scientific.go">在 Zed 打开 · scientific.go:198（hypothesisQuery）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/scientific.go:198</span>
   <ul>
     <li>盯紧：hypothesisQuery 已经是「生成恰好 N 个假设，针对：原文」的整句，再填进 {query}，模型收到的是两层「生成…假设」叠在一起。</li>
@@ -837,7 +837,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · 包装层：断言失败就静默退回默认值</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/wrappers.go:108">在 Zed 打开 · wrappers.go:108（chainOfThoughtPattern.Execute）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/wrappers.go:108" href="../go/orchestrator/internal/workflows/patterns/wrappers.go">在 Zed 打开 · wrappers.go:108（chainOfThoughtPattern.Execute）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/wrappers.go:108</span>
   <ul>
     <li>盯紧：cfg 先给五步、不解释、不展示，再对 input.Config 做具体结构体断言；模板路径传进来的是 map，断言必然失败。</li>
@@ -849,7 +849,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 10 · 原生推理：唯一能进门的入口</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:59">在 Zed 打开 · completions.py:59（generate_completion）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/completions.py:59" href="../python/llm-service/llm_service/api/completions.py">在 Zed 打开 · completions.py:59（generate_completion）</a>
 <span class="copy-path">python/llm-service/llm_service/api/completions.py:59</span>
   <ul>
     <li>盯紧：thinking 与 reasoning_effort 在这里只搬一次家，从请求体取出原样交给 provider 管理器，服务层不解释、不校验、不换算预算。</li>
@@ -1026,28 +1026,28 @@ footer.foot {
 <div class="trap">
 <h3>坑一：推理强度这个字段，在编排链路上根本不存在</h3>
 <p><code>ChainOfThought</code> 发执行请求时只带了 Query、AgentID、Context、Mode、SessionID、UserID、History、ParentWorkflowID 八个字段，没有任何一个能表达「多想一会儿」。<code>Mode</code> 填的是字面量 <code>"reasoning"</code>，看着像开关，实际跨到 Rust 侧只参与一次档位映射：simple 走 small、complex 走 large、其余一律 medium——这个字符串落到 Python 时已经变成模型档位，之后再没有任何地方读它。于是面对 o 系列或 Claude，provider 收到的是一次普通补全，用默认值；「分步推理」只剩 prompt 里那句格式要求。正常做法是在这份输入里补一个推理强度字段，一路透到 <code>CompletionRequest</code> 的同名字段，由 provider 换算成思考预算或 effort，这样「分几步」才是预算决定的，不是模型自愿的。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:127">在 Zed 打开 · chain_of_thought.go:127（ExecuteAgent）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/chain_of_thought.go:127" href="../go/orchestrator/internal/workflows/patterns/chain_of_thought.go">在 Zed 打开 · chain_of_thought.go:127（ExecuteAgent）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:127</span>
 </div>
 
 <div class="trap">
 <h3>坑二：分隔符参数是死的，白名单只列到 3.</h3>
 <p><code>parseReasoningSteps</code> 的第二个参数就是分隔符，函数体里一次都没读过——判定只有六个硬编码前缀：<code>→</code>、<code>Step</code>、<code>1.</code>、<code>2.</code>、<code>3.</code>、<code>•</code>。配置项 <code>StepDelimiter</code> 有默认值、也能自定义，看起来是生效的，实际只影响别处的字符串拼接与提示语。白名单只到 3.，模型规规矩矩写 <code>4. …</code> 那一行就掉出步骤集；中文回答没有 <code>". "</code>，按句兜底也切不出长度超过 20 的片段，最后交回一个空列表。而空列表不报错，置信度从 0.5 起算，整条链继续往下跑。业界做法是把步骤形状写进 schema，字段校验由 provider 做，回收失败就是一次失败，调用方至少知道该重试。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:392">在 Zed 打开 · chain_of_thought.go:392（parseReasoningSteps）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/chain_of_thought.go:392" href="../go/orchestrator/internal/workflows/patterns/chain_of_thought.go">在 Zed 打开 · chain_of_thought.go:392（parseReasoningSteps）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:392</span>
 </div>
 
 <div class="trap">
 <h3>坑三：置信度是本地数连接词，不是模型自评</h3>
 <p>分数从 0.5 起，四件事各加一点：步骤 ≥3 加 0.2、逻辑连接词命中 ≥3 次加 0.15、出现 Step 或箭头加 0.1、出现 therefore 或 final answer 加 0.05，封顶 1.0。连接词用 <code>strings.Count</code> 数子串，<code>so</code> 会把 also、some、solution、person 一起数进去，一段两百词的英文几乎必然凑够三次，白拿 0.15。所以这个数衡量的是「格式像不像推理」，不是「结论对不对」：步骤齐全但算错的回答能拿 1.0，一段中文短答只能拿 0.5。更麻烦的是它被包装层原样写进结果，随任务元数据外露给前端和监控——看板上那个「置信度」是格式分，却被当成可信度用。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:488">在 Zed 打开 · chain_of_thought.go:488（calculateReasoningConfidence）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/chain_of_thought.go:488" href="../go/orchestrator/internal/workflows/patterns/chain_of_thought.go">在 Zed 打开 · chain_of_thought.go:488（calculateReasoningConfidence）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:488</span>
 </div>
 
 <div class="trap">
 <h3>坑四：MaxSteps 只被当成切片容量，配 3 和配 50 一样</h3>
 <p>这个参数全函数只出现两次：初始化 <code>ReasoningSteps</code> 切片时当容量，以及写进启动日志。<code>parseReasoningSteps</code> 收完响应后不截断、不校验，配 3 不会少收，配 50 也不会多收。科学 workflow 传进来的其实是「假设条数」，所以「最多 N 步」这个承诺在任何分支上都不成立。真正限流的只有按句兜底那一段（最多 5 段），而它只在白名单一条都没命中时才跑——也就是说正常输出完全不受控。要硬约束，就在解析后按上限截断并记下被丢了几条，或者干脆把步骤交给 schema 生成，让 provider 在生成时就只给这么多。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:97">在 Zed 打开 · chain_of_thought.go:97（MaxSteps）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/chain_of_thought.go:97" href="../go/orchestrator/internal/workflows/patterns/chain_of_thought.go">在 Zed 打开 · chain_of_thought.go:97（MaxSteps）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:97</span>
 </div>
 
@@ -1055,8 +1055,8 @@ footer.foot {
 <h3>坑五：思考块在 Rust 边界消失，而且消失得无声</h3>
 <p>Python 侧把回填这件事做到了位：响应结构里的 <code>content_blocks</code> 保留 assistant 消息中每个块的原始顺序，provider 管理器序列化响应时把它一并写进缓存，流式的 done 事件里也带一份——不这么做，命中缓存的那次调用就会退回旧形状，思考块凭空消失，下一轮直接被 Anthropic 拒绝。但 Rust 的响应结构只反序列化 response、tokens_used、model_used、provider、finish_reason、metadata 六个字段，<code>content_blocks</code> 被 serde 忽略；Go 的结果结构同样没有这个字段。于是经过 orchestrator 的每一次调用，思考块都在这一跳丢掉，且不留痕：Python 以为交出去了，Go 不知道有这个东西。只有不走编排器、直接打直通代理的客户端，才能把思考块原样带回下一轮。</p>
 <p>直通代理那条路也不干净：请求进 provider 之前会过一遍清理器，连续两条同角色消息只保留后一条——客户端若把一轮回答拆成「思考」和「文本」两条 assistant，前一条会连同 <code>signature</code> 一起被删掉，下一轮 Anthropic 就以缺少思考块为由拒绝，而调用方只看到一次 500。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_provider/base.py:294">在 Zed 打开 · base.py:294（content_blocks）</a>
-<span class="copy-path">python/llm-service/llm_provider/base.py:294</span> <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_provider/base.py:797">在 Zed 打开 · base.py:797（sanitize_completion_messages）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_provider/base.py:294" href="../python/llm-service/llm_provider/base.py">在 Zed 打开 · base.py:294（content_blocks）</a>
+<span class="copy-path">python/llm-service/llm_provider/base.py:294</span> <a class="zed-link" data-zed="python/llm-service/llm_provider/base.py:797" href="../python/llm-service/llm_provider/base.py">在 Zed 打开 · base.py:797（sanitize_completion_messages）</a>
 <span class="copy-path">python/llm-service/llm_provider/base.py:797</span>
 </div>
 
@@ -1092,5 +1092,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 12 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

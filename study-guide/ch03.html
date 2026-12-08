@@ -701,7 +701,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 1 · 网关第二入口：只查一个布尔</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/tools.go:311">在 Zed 打开 · tools.go:311（ExecuteTool）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/tools.go:311" href="../go/orchestrator/cmd/gateway/internal/handlers/tools.go">在 Zed 打开 · tools.go:311（ExecuteTool）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/tools.go:311</span>
   <ul>
     <li>盯紧：授权只有 <code>dangerous</code> 布尔加登录态——同一 handler 里 <code>bash</code> 被 403、<code>web_search</code> 放行，没有角色与租户。</li>
@@ -713,7 +713,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · Python 注册表：register 存类，get_tool_schema 取形状</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/registry.py:51">在 Zed 打开 · registry.py:51（ToolRegistry.register）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/registry.py:51" href="../python/llm-service/llm_service/tools/registry.py">在 Zed 打开 · registry.py:51（ToolRegistry.register）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/registry.py:51</span>
   <ul>
     <li>盯紧：register 用临时实例换 metadata 后丢弃，真实例首次取用才构造；20 个类只有 17 个真注册。</li>
@@ -725,7 +725,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 白名单三态与 schema 上送</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1854">在 Zed 打开 · agent.py:1854（effective_allowed_tools）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/agent.py:1854" href="../python/llm-service/llm_service/api/agent.py">在 Zed 打开 · agent.py:1854（effective_allowed_tools）</a>
 <span class="copy-path">python/llm-service/llm_service/api/agent.py:1854</span>
   <ul>
     <li>盯紧：<code>None</code> 套 preset、<code>[]</code> 明确禁用、<code>use_preset_tools</code> 是唯一例外；两次交集静默剔除只留 warning。</li>
@@ -738,7 +738,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 内层校验与强转：唯一真正看参数的地方</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/base.py:193">在 Zed 打开 · base.py:193（Tool.execute）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/tools/base.py:193" href="../python/llm-service/llm_service/tools/base.py">在 Zed 打开 · base.py:193（Tool.execute）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/base.py:193</span>
   <ul>
     <li>盯紧：先 <code>coerce</code> 后 <code>validate</code>——数字串转 int、越界静默 clamp，模型以为按原值执行。</li>
@@ -750,7 +750,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 执行、超时与错误文本</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:2468">在 Zed 打开 · agent.py:2468（_execute_and_format_tools）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/agent.py:2468" href="../python/llm-service/llm_service/api/agent.py">在 Zed 打开 · agent.py:2468（_execute_and_format_tools）</a>
 <span class="copy-path">python/llm-service/llm_service/api/agent.py:2468</span>
   <ul>
     <li>盯紧：一批 tool_calls 一次交出，<code>arguments</code> 到这里才 <code>json.loads</code>；解析失败折算成该工具的错误文本，不是整批失败。</li>
@@ -762,7 +762,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 文本回灌与结果截断</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:2589">在 Zed 打开 · agent.py:2589（messages.append）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/agent.py:2589" href="../python/llm-service/llm_service/api/agent.py">在 Zed 打开 · agent.py:2589（messages.append）</a>
 <span class="copy-path">python/llm-service/llm_service/api/agent.py:2589</span>
   <ul>
     <li>盯紧：助手那轮是 <code>"I'll execute the {第一个工具} tool…"</code>，没有 tool_call_id，一批调用压成一句话。</li>
@@ -774,7 +774,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · Activity 重试：整轮重跑，没有幂等键</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/supervisor_workflow.go:200">在 Zed 打开 · supervisor_workflow.go:200（actOpts）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/supervisor_workflow.go:200" href="../go/orchestrator/internal/workflows/supervisor_workflow.go">在 Zed 打开 · supervisor_workflow.go:200（actOpts）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/supervisor_workflow.go:200</span>
   <ul>
     <li>盯紧：<code>MaximumAttempts: 3</code> 配 10 分钟窗口，重试单位是整个任务；计数器是局部变量，重跑归零。</li>
@@ -938,35 +938,35 @@ footer.foot {
 <h3>坑一：Activity 重试重放整轮工具调用</h3>
 <p>Temporal 只看 <code>ExecuteAgent</code> 成败，10 分钟与 3 次尝试覆盖整任务；循环计数是局部变量，失败即归零。重试会重新请求模型、重新生成 tool_calls，<code>file_write(append)</code>、<code>bash</code>、<code>file_delete</code> 因此真实执行 2 到 3 次；全库 <code>idempot</code> 只在网关与 CLI 出现。规避：非幂等工具拆独立 Activity 限 1 次，或给 <code>Tool.execute</code> 加幂等键。</p>
 <p><b>边界要分清</b>：工具返回业务错误时不走这条路——循环把它折成一行文本、Activity 仍算成功，Temporal 不重试；只有 Activity 自身超时或崩溃，才触发这 3 次重试并重放整轮工具。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/supervisor_workflow.go:200">在 Zed 打开 · supervisor_workflow.go:200（actOpts）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/supervisor_workflow.go:200" href="../go/orchestrator/internal/workflows/supervisor_workflow.go">在 Zed 打开 · supervisor_workflow.go:200（actOpts）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/supervisor_workflow.go:200</span>
 </div>
 
 <div class="trap">
 <h3>坑二：未知工具名被静默剔除</h3>
 <p>白名单收窄两次：先与 preset 求交集，再与 <code>registry.list_tools()</code> 求交集；两次都只写 warning，响应无 dropped 字段。调用方以为授权了 <code>file_write</code>，模型侧却怎么都不用。业界做法：授权失败回 4xx。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1854">在 Zed 打开 · agent.py:1854（effective_allowed_tools）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/api/agent.py:1854" href="../python/llm-service/llm_service/api/agent.py">在 Zed 打开 · agent.py:1854（effective_allowed_tools）</a>
 <span class="copy-path">python/llm-service/llm_service/api/agent.py:1854</span>
 </div>
 
 <div class="trap">
 <h3>坑三：<code>[]</code> 与 <code>null</code> 是两种授权</h3>
 <p><code>allowed_tools</code> 三态：缺失或 <code>null</code> 回落 preset；<code>[]</code> 明确禁用；有值与 preset 交集。两条路发的“空”不是同一种东西：<b>主链路</b>（Go → Rust）在 <code>query_agent</code> 里被 <code>unwrap_or_default()</code> 折成空 Vec，序列化结果<b>永远是 <code>allowed_tools: []</code></b>，Python 只会走“显式禁用”；<b>只有绕过 Rust 的 Go 直连旁路</b>（<code>ExecuteAgentWithForcedTools</code> 自己 <code>json.Marshal</code>）在 <code>SuggestedTools</code> 为 nil 时才发 <code>null</code>，才会回落 preset。规避：字段 required 且默认空列表，别依赖“没传”表达语义。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1854">在 Zed 打开 · agent.py:1854（effective_allowed_tools）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/api/agent.py:1854" href="../python/llm-service/llm_service/api/agent.py">在 Zed 打开 · agent.py:1854（effective_allowed_tools）</a>
 <span class="copy-path">python/llm-service/llm_service/api/agent.py:1854</span>
 </div>
 
 <div class="trap">
 <h3>坑四：错误是给人读的字符串</h3>
 <p>工具失败收敛成 <code>ToolResult(success=False)</code>，再拼成 <code>Error executing X: &lt;str&gt;</code>。<code>Unknown parameters</code> 里没有字段名、期望类型与 retryable，schema 也没写 <code>additionalProperties:false</code>。模型要按字段改参数，拿到的却是句子，只能试错；撞两次触发熔断。业界做法：回 <code>{code, field, expected}</code> 带 <code>tool_call_id</code>。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/base.py:391">在 Zed 打开 · base.py:391（Tool._validate_parameters）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/tools/base.py:391" href="../python/llm-service/llm_service/tools/base.py">在 Zed 打开 · base.py:391（Tool._validate_parameters）</a>
 <span class="copy-path">python/llm-service/llm_service/tools/base.py:391</span>
 </div>
 
 <div class="trap">
 <h3>坑五：危险工具只做候选池过滤</h3>
 <p><code>dangerous</code> 是注册期写死的全局布尔，只有网关直连端点读它：真则 403，假则放行；不区分租户，循环内也不看它。直连还绕过白名单与预算，结果另走 6000 字符截断。规避：端点要求服务间 token，布尔升级为角色白名单。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/tools.go:365">在 Zed 打开 · tools.go:365（ExecuteTool）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/tools.go:365" href="../go/orchestrator/cmd/gateway/internal/handlers/tools.go">在 Zed 打开 · tools.go:365（ExecuteTool）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/tools.go:365</span>
 </div>
 
@@ -993,5 +993,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 3 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

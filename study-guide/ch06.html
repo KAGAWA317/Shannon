@@ -692,7 +692,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 1 · Publish：一次调用，三处落点</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:456">在 Zed 打开 · manager.go:456（Manager.Publish）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/streaming/manager.go:456" href="../go/orchestrator/internal/streaming/manager.go">在 Zed 打开 · manager.go:456（Manager.Publish）</a>
 <span class="copy-path">go/orchestrator/internal/streaming/manager.go:456</span>
   <ul>
     <li>盯紧：真实顺序是五步——<code>INCR</code> 取号、<code>XAdd</code> 写 workflow 流（MAXLEN≈256、Approx）、两条 <code>Expire</code>（stream 24h / seqKey 48h）、完成或失败事件再写通知流、白名单类型进 <code>persistCh</code>；内存广播被 <code>redis == nil</code> 挡住，正常部署不走。</li>
@@ -705,7 +705,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 订阅端：每个客户端一条 XRead，不是扇出</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:223">在 Zed 打开 · manager.go:223（streamReaderFrom）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/streaming/manager.go:223" href="../go/orchestrator/internal/streaming/manager.go">在 Zed 打开 · manager.go:223（streamReaderFrom）</a>
 <span class="copy-path">go/orchestrator/internal/streaming/manager.go:223</span>
   <ul>
     <li>盯紧：<code>SubscribeFrom</code> 先登记 channel，再起一个 <code>streamReaderFrom</code>；Redis 在场时这条协程循环 <code>XRead</code>（Count 10、Block 5s），把同一批消息为这个客户端重新反序列化一遍。</li>
@@ -718,7 +718,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · SSE 起点：一个 header 决定补多少历史</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/httpapi/streaming.go:333">在 Zed 打开 · streaming.go:333（handleSSE / startFrom）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/httpapi/streaming.go:333" href="../go/orchestrator/internal/httpapi/streaming.go">在 Zed 打开 · streaming.go:333（handleSSE / startFrom）</a>
 <span class="copy-path">go/orchestrator/internal/httpapi/streaming.go:333</span>
   <ul>
     <li>盯紧：<code>Last-Event-ID</code> 先看 header 再看 <code>last_event_id</code> query；含 <code>-</code> 当 Redis Stream ID、纯数字当 seq，两种格式决定走 <code>ReplayFromStreamID</code> 还是 <code>ReplaySince</code>。</li>
@@ -732,7 +732,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 网关代理：改路径、摘凭证、把 flush 拉到最急</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/proxy/streaming.go:116">在 Zed 打开 · streaming.go:116（FlushInterval）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/proxy/streaming.go:116" href="../go/orchestrator/cmd/gateway/internal/proxy/streaming.go">在 Zed 打开 · streaming.go:116（FlushInterval）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/proxy/streaming.go:116</span>
   <ul>
     <li>盯紧：Director 削掉 <code>/api/v1</code> 前缀，再把 query 里的 <code>token</code> 与 <code>api_key</code> 删除——EventSource 不能自定义 header，凭证只能放 URL，而 URL 会进日志。</li>
@@ -745,7 +745,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · Python 生产端：入队不 await，丢了不留痕</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/events.py:89">在 Zed 打开 · events.py:89（EventEmitter.emit）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/events.py:89" href="../python/llm-service/llm_service/events.py">在 Zed 打开 · events.py:89（EventEmitter.emit）</a>
 <span class="copy-path">python/llm-service/llm_service/events.py:89</span>
   <ul>
     <li>盯紧：<code>emit</code> 组完 dict 只做 <code>put_nowait</code>；队列默认 1000（<code>main.py</code> 未传参，实际不可配）满了抛 <code>QueueFull</code>，被一个 <code>pass</code> 吞掉——没有 await、没有返回值、没有计数器。</li>
@@ -758,7 +758,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · Go Activity：一行 Publish，永远返回 nil</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/stream_events.go:127">在 Zed 打开 · stream_events.go:127（EmitTaskUpdate）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/stream_events.go:127" href="../go/orchestrator/internal/activities/stream_events.go">在 Zed 打开 · stream_events.go:127（EmitTaskUpdate）</a>
 <span class="copy-path">go/orchestrator/internal/activities/stream_events.go:127</span>
   <ul>
     <li>盯紧：先 <code>logger.Info</code> 再 <code>Publish</code> 同一个结构体，然后 <code>return nil</code>；Activity 的成败与事件是否送达完全解耦。</li>
@@ -771,7 +771,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 落库队列：400 个槽位，满了就丢</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:866">在 Zed 打开 · manager.go:866（enqueuePersistEvent / 丢弃分支）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/streaming/manager.go:866" href="../go/orchestrator/internal/streaming/manager.go">在 Zed 打开 · manager.go:866（enqueuePersistEvent / 丢弃分支）</a>
 <span class="copy-path">go/orchestrator/internal/streaming/manager.go:866</span>
   <ul>
     <li>盯紧：<code>persistCh</code> 容量 <code>batchSize*4</code>（默认 100 → 400）；入队 <code>select/default</code>，非 critical 只 Warn、critical 才 Error，单条不重试。</li>
@@ -784,7 +784,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 写库：唯一索引如何吸收 seq=0</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/db/event_log.go:59">在 Zed 打开 · event_log.go:59（SaveEventLog / ON CONFLICT）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/db/event_log.go:59" href="../go/orchestrator/internal/db/event_log.go">在 Zed 打开 · event_log.go:59（SaveEventLog / ON CONFLICT）</a>
 <span class="copy-path">go/orchestrator/internal/db/event_log.go:59</span>
   <ul>
     <li>盯紧：<code>SaveEventLog</code> 补 uuid 与 timestamp、空串转 NULL，然后 <code>INSERT ... ON CONFLICT (workflow_id, type, seq) WHERE seq IS NOT NULL DO NOTHING</code>。</li>
@@ -797,7 +797,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · policy：唯一能说「不」的地方，但默认不说</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/policy/engine.go:259">在 Zed 打开 · engine.go:259（OPAEngine.Evaluate / fail-open）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/policy/engine.go:259" href="../go/orchestrator/internal/policy/engine.go">在 Zed 打开 · engine.go:259（OPAEngine.Evaluate / fail-open）</a>
 <span class="copy-path">go/orchestrator/internal/policy/engine.go:259</span>
   <ul>
     <li>盯紧：三层语义方向并不一致——引擎未启用直接放行（<code>Allow</code> 取 <code>!FailClosed</code>）、求值报错按 FailClosed、解析不到匹配规则反而默认拒绝（<code>Allow</code> 初始为 false）。</li>
@@ -987,35 +987,35 @@ footer.foot {
 <div class="trap">
 <h3>坑一：落库队列一满就丢，一批 100 条共用一个 5 秒 context</h3>
 <p>队列容量是 <code>batchSize*4</code> 即 400，入队用 <code>select/default</code>；消费端 <code>persistWorker</code> 单协程，flush 时逐条 INSERT 且整批共用一个 5 秒 context。数据库一慢，第一条卡满 5 秒，后面全部 <code>context deadline exceeded</code>，随后 <code>batch = batch[:0]</code> 无条件清空。压力还被人为放大：每个订阅者的 XRead 读到事件后都会再入队一次，N 个在线客户端就是 N+1 份，唯一索引只负责吸收重复、不减少入队次数。Redis 里的副本只活 24 小时，超过一天回看，这段历史彻底不存在。规避：一条事件一个 context，或整批失败退回队列重试。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:866">在 Zed 打开 · manager.go:866（enqueuePersistEvent / 丢弃分支）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/streaming/manager.go:866" href="../go/orchestrator/internal/streaming/manager.go">在 Zed 打开 · manager.go:866（enqueuePersistEvent / 丢弃分支）</a>
 <span class="copy-path">go/orchestrator/internal/streaming/manager.go:866</span>
 </div>
 
 <div class="trap">
 <h3>坑二：通知流只有生产端，没有消费端</h3>
 <p><code>isNotifiableEvent</code> 只放行 <code>WORKFLOW_COMPLETED</code> 与 <code>WORKFLOW_FAILED</code>，写进 <code>shannon:notifications:global</code>（MAXLEN 10000、TTL 48 小时）。全仓没有任何 <code>XReadGroup</code> 读这个 key——唯一的那个在 daemon 的 <code>dispatch_bridge.go</code>，读的是派发流。于是「完成即通知」在仓库内等于不存在，而写入仍然成功、指标仍然干净。规避：删掉这条管道，或给它 group 和 ack。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:540">在 Zed 打开 · manager.go:540（isNotifiableEvent 写通知流）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/streaming/manager.go:540" href="../go/orchestrator/internal/streaming/manager.go">在 Zed 打开 · manager.go:540（isNotifiableEvent 写通知流）</a>
 <span class="copy-path">go/orchestrator/internal/streaming/manager.go:540</span>
 </div>
 
 <div class="trap">
 <h3>坑三：不带 Last-Event-ID 的新连接从 <code>0-0</code> 全量回放</h3>
 <p>起点三档：有 stream ID 从它之后读、只有数字 seq 先 <code>ReplaySince</code> 再订最新、什么都没有就 <code>0-0</code> 读全量。麻烦在两种「什么都没有」行为不一致——<code>EventSource</code> 自动重连带 <code>Last-Event-ID</code> 走增量，手动刷新走全量，前端按追加渲染就重复，按 seq 去重得自己写。再叠一层：回放窗口只有 <code>MAXLEN≈256</code> 与 24 小时，超出即静默缺段，<code>done</code> 照常到达，没有任何「你落后了」的信号。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/httpapi/streaming.go:348">在 Zed 打开 · streaming.go:348（handleSSE / 0-0 起点）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/httpapi/streaming.go:348" href="../go/orchestrator/internal/httpapi/streaming.go">在 Zed 打开 · streaming.go:348（handleSSE / 0-0 起点）</a>
 <span class="copy-path">go/orchestrator/internal/httpapi/streaming.go:348</span>
 </div>
 
 <div class="trap">
 <h3>坑四：Python 事件的时间戳必被摄入时刻覆盖</h3>
 <p>Python 侧用 <code>"%Y-%m-%dT%H:%M:%S"</code> 产出 <code>2026-11-27T01:54:12</code>，没有时区后缀也没有小数秒；Go 侧 <code>time.Parse(time.RFC3339Nano, ...)</code> 必然报 <code>cannot parse</code>，于是回落到 <code>time.Now()</code>。结果 <code>event_logs.timestamp</code> 全部等于摄入时刻，而同一行的 <code>ts_nano</code> 只是这个回退时刻的纳秒精度版本，两列同源、并不矛盾，但都不是事件真实发生时刻；跨服务时序分析仍然失真，越忙偏差越大。规避：发 RFC3339Nano 带 <code>Z</code>，或直接发 UnixNano；解析失败要报错，别用 now 兜底。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/events.py:78">在 Zed 打开 · events.py:78（emit / timestamp）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/events.py:78" href="../python/llm-service/llm_service/events.py">在 Zed 打开 · events.py:78（emit / timestamp）</a>
 <span class="copy-path">python/llm-service/llm_service/events.py:78</span>
 </div>
 
 <div class="trap">
 <h3>坑五：dry-run 把已经算出来的 deny 改写成 allow</h3>
 <p><code>policy</code> 是全章唯一能说不的地方，却被三处削弱：默认 fail-open（加载失败、求值报错、未启用，全放行）；dry-run 不是「只记录」，它把已算出的 <code>Allow</code> 直接改写为 true，只在 <code>Reason</code> 前加 <code>DRY-RUN</code> 前缀；决策缓存 5 分钟，策略更新后仍按旧结论执行。于是「先开着观察一下」在生产里等于全放行，日志里却满是合理的拒绝理由。规避：dry-run 只写旁路日志不动 decision；拒绝要返回 error，否则上层当成「这轮没产出」。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/policy/engine.go:664">在 Zed 打开 · engine.go:664（applyModeToDecision / dry-run）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/policy/engine.go:664" href="../go/orchestrator/internal/policy/engine.go">在 Zed 打开 · engine.go:664（applyModeToDecision / dry-run）</a>
 <span class="copy-path">go/orchestrator/internal/policy/engine.go:664</span>
 </div>
 
@@ -1043,5 +1043,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 6 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

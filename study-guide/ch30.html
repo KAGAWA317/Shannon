@@ -688,9 +688,9 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 建立连接：身份在握手之前就定了</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/daemon.go:54">在 Zed 打开 · daemon.go:54（升级前鉴权）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/daemon.go:54" href="../go/orchestrator/cmd/gateway/internal/handlers/daemon.go">在 Zed 打开 · daemon.go:54（升级前鉴权）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/daemon.go:54</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/daemon.go:46">在 Zed 打开 · daemon.go:46（接入入口）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/daemon.go:46" href="../go/orchestrator/cmd/gateway/internal/handlers/daemon.go">在 Zed 打开 · daemon.go:46（接入入口）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/daemon.go:46</span>
   <ul>
     <li>盯紧：身份取自 HTTP 升级之前的鉴权结果，租户与用户从上下文里拿；握手之后消息体里自报的身份一律不采信——daemon 跑在用户自己机器上，它说什么不算数。</li>
@@ -702,9 +702,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 登记：连接一建立就进三张表，清理挂在退出收尾上</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/conn_handler.go:141">在 Zed 打开 · conn_handler.go:141（注册与收尾）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/conn_handler.go:141" href="../go/orchestrator/internal/daemon/conn_handler.go">在 Zed 打开 · conn_handler.go:141（注册与收尾）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/conn_handler.go:141</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/hub.go:93">在 Zed 打开 · hub.go:93（三张表）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/hub.go:93" href="../go/orchestrator/internal/daemon/hub.go">在 Zed 打开 · hub.go:93（三张表）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/hub.go:93</span>
   <ul>
     <li>盯紧：注册发生在连接对象构造之后、读循环之前；注销挂在 defer 上，正常关闭、读错误、异常恢复都走得到，不必再拿心跳超时兜底。</li>
@@ -716,9 +716,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 派发：编排进程手里没有连接，只能往 Stream 里丢</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go:116">在 Zed 打开 · daemon_dispatch.go:116（写完就返回的活动）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go:116" href="../go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go">在 Zed 打开 · daemon_dispatch.go:116（写完就返回的活动）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go:116</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/dispatch_bridge.go:21">在 Zed 打开 · dispatch_bridge.go:21（为什么是 Stream）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/dispatch_bridge.go:21" href="../go/orchestrator/internal/daemon/dispatch_bridge.go">在 Zed 打开 · dispatch_bridge.go:21（为什么是 Stream）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/dispatch_bridge.go:21</span>
   <ul>
     <li>盯紧：派发是一个写完就返回的活动，不在活动里等结果；长任务挂在活动上会占住活动槽，一台卡住的机器能拖干整个 worker 池。</li>
@@ -730,9 +730,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 消费：进程内只有一个消费者，成败都确认</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/dispatch_bridge.go:83">在 Zed 打开 · dispatch_bridge.go:83（消费组）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/dispatch_bridge.go:83" href="../go/orchestrator/internal/daemon/dispatch_bridge.go">在 Zed 打开 · dispatch_bridge.go:83（消费组）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/dispatch_bridge.go:83</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/dispatch_bridge.go:154">在 Zed 打开 · dispatch_bridge.go:154（读完就确认）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/dispatch_bridge.go:154" href="../go/orchestrator/internal/daemon/dispatch_bridge.go">在 Zed 打开 · dispatch_bridge.go:154（读完就确认）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/dispatch_bridge.go:154</span>
   <ul>
     <li>盯紧：消费组幂等创建，消费者名每次启动都不同；网关多副本时同一条派发只被一个副本读到，不会同时投给两台机器。</li>
@@ -744,9 +744,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 投递：锁内挑连接，锁外逐条写</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/hub.go:233">在 Zed 打开 · hub.go:233（发不到算什么）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/hub.go:233" href="../go/orchestrator/internal/daemon/hub.go">在 Zed 打开 · hub.go:233（发不到算什么）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/hub.go:233</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/hub.go:308">在 Zed 打开 · hub.go:308（锁外发送）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/hub.go:308" href="../go/orchestrator/internal/daemon/hub.go">在 Zed 打开 · hub.go:308（锁外发送）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/hub.go:308</span>
   <ul>
     <li>盯紧：先按线程找粘性连接，找不到再按用户广播；渠道元数据挂进待配对记录，等 daemon 抢单时合并，这份记录带九十秒过期，否则就是永不消费的内存垃圾。</li>
@@ -758,9 +758,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 抢占：一条命令定唯一执行者</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/hub.go:381">在 Zed 打开 · hub.go:381（合并与抢占）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/hub.go:381" href="../go/orchestrator/internal/daemon/hub.go">在 Zed 打开 · hub.go:381（合并与抢占）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/hub.go:381</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/claims.go:85">在 Zed 打开 · claims.go:85（不存在才写）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/claims.go:85" href="../go/orchestrator/internal/daemon/claims.go">在 Zed 打开 · claims.go:85（不存在才写）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/claims.go:85</span>
   <ul>
     <li>盯紧：抢锁必须是「不存在才写」的单条命令。先读再写之间有一个窗口，两台机器同时抢会双双成功，对外表现是重复回复、重复扣费。</li>
@@ -772,11 +772,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 心跳：每帧续一次租，顺手把执行关联起来</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/hub.go:437">在 Zed 打开 · hub.go:437（心跳的两件事）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/hub.go:437" href="../go/orchestrator/internal/daemon/hub.go">在 Zed 打开 · hub.go:437（心跳的两件事）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/hub.go:437</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/claims.go:100">在 Zed 打开 · claims.go:100（覆盖而非累加）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/claims.go:100" href="../go/orchestrator/internal/daemon/claims.go">在 Zed 打开 · claims.go:100（覆盖而非累加）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/claims.go:100</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/claims.go:61">在 Zed 打开 · claims.go:61（默认租期）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/claims.go:61" href="../go/orchestrator/internal/daemon/claims.go">在 Zed 打开 · claims.go:61（默认租期）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/claims.go:61</span>
   <ul>
     <li>盯紧：续租是把过期时间重置回满值，不是往上加；累加式续租在长任务上越推越远，进程被 kill 后锁要挂很久才放。租期可被配置覆盖，但默认值必须自己站得住。</li>
@@ -788,11 +788,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 回收：结果不返回，绕一圈变成信号</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/conn_handler.go:409">在 Zed 打开 · conn_handler.go:409（首条事件建流）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/conn_handler.go:409" href="../go/orchestrator/internal/daemon/conn_handler.go">在 Zed 打开 · conn_handler.go:409（首条事件建流）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/conn_handler.go:409</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/daemon.go:80">在 Zed 打开 · daemon.go:80（合成流过滤）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/daemon.go:80" href="../go/orchestrator/cmd/gateway/internal/handlers/daemon.go">在 Zed 打开 · daemon.go:80（合成流过滤）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/daemon.go:80</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/daemon.go:147">在 Zed 打开 · daemon.go:147（回调发信号）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/daemon.go:147" href="../go/orchestrator/cmd/gateway/internal/handlers/daemon.go">在 Zed 打开 · daemon.go:147（回调发信号）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/daemon.go:147</span>
   <ul>
     <li>盯紧：流不是等显式通知才建，而是第一条事件到达时就地建；合成流 ID 加前缀，和 Temporal 的工作流 ID 岔开。完成事件必须赶在拆锁之前发出，反了锁一删，后续事件就找不到元数据。</li>
@@ -804,11 +804,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · 断线：先摘表再清锁，重连拿到的是空连接</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/hub.go:486">在 Zed 打开 · hub.go:486（注销）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/hub.go:486" href="../go/orchestrator/internal/daemon/hub.go">在 Zed 打开 · hub.go:486（注销）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/hub.go:486</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/conn_handler.go:119">在 Zed 打开 · conn_handler.go:119（两步都不中断）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/conn_handler.go:119" href="../go/orchestrator/internal/daemon/conn_handler.go">在 Zed 打开 · conn_handler.go:119（两步都不中断）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/conn_handler.go:119</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/claims.go:151">在 Zed 打开 · claims.go:151（扫表释放）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/claims.go:151" href="../go/orchestrator/internal/daemon/claims.go">在 Zed 打开 · claims.go:151（扫表释放）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/claims.go:151</span>
   <ul>
     <li>盯紧：注销只做两件事——从三张表里摘掉自己，再让锁管理器删掉这条连接持有的全部抢占；释放失败只记警告，绝不在收尾里返回错误，否则 goroutine 会带着半关闭的连接泄漏。</li>
@@ -972,28 +972,28 @@ footer.foot {
 <div class="trap">
 <h3>广播时在锁内收集目标，锁外再发</h3>
 <p>连接池最顺手的写法是持锁遍历、顺手往连接里写。一条慢连接就能把整个 Hub 卡在写超时上，其余 daemon 的心跳全部排队，最后一起被判成掉线——压测里看不出来，只有真实网络抖动时才集中爆。Shannon 先把目标连接收进切片、解锁之后再逐个发送，每个发送自己还有十秒写超时。代价是一次多余的内存分配，换来的是单个客户端变慢不影响全局。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/hub.go:308">在 Zed 打开 · hub.go:308（Hub.Dispatch / 锁外发送）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/daemon/hub.go:308" href="../go/orchestrator/internal/daemon/hub.go">在 Zed 打开 · hub.go:308（Hub.Dispatch / 锁外发送）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/hub.go:308</span>
 </div>
 
 <div class="trap">
 <h3>租期可以配置，但默认值必须自己兜住</h3>
 <p>把 TTL 做成配置项很自然，但配置缺失时读到零值，等于「立刻过期」或「永不占用」——两种都会让抢占失效，而补配置这件事总是最后一个才做。Shannon 在读取处给六十秒默认值：配置到位就覆盖，没配也不至于退化成无锁。代价是默认值本身成了隐式契约，改它等于改所有没有显式配置的部署。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/claims.go:61">在 Zed 打开 · claims.go:61（claimTTL / 默认值兜底）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/daemon/claims.go:61" href="../go/orchestrator/internal/daemon/claims.go">在 Zed 打开 · claims.go:61（claimTTL / 默认值兜底）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/claims.go:61</span>
 </div>
 
 <div class="trap">
 <h3>完成事件先发出去，再拆掉抢占</h3>
 <p>回复与释放锁看起来可以任意排序，实际不行。先删租约，重连的 daemon 再来查就查不到这条消息归谁，完成事件只能落在一个没有归属的连接上，等待方永远收不到。Shannon 把完成事件的发送放在释放之前，只有发送失败才继续走释放。代价是释放失败时会留下一条等 TTL 过期的记录——比起丢结果，这个代价可以接受。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/conn_handler.go:264">在 Zed 打开 · conn_handler.go:264（HandleReply / 先发后释放）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/daemon/conn_handler.go:264" href="../go/orchestrator/internal/daemon/conn_handler.go">在 Zed 打开 · conn_handler.go:264（HandleReply / 先发后释放）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/conn_handler.go:264</span>
 </div>
 
 <div class="trap">
 <h3>审批决定发不出去时，把审批放回池子</h3>
 <p>后台任务不能停下来等审批，但审批本身可能已经产生。网关把决定转发给 daemon 失败时，顺手标成「已处理」最省事，用户看到的是一条被静默吞掉的批准，任务继续卡在等待里直到超时。Shannon 在发送失败时把审批重新放回待处理池，让下一次轮询还能取到。代价是可能重复投递，所以审批决定本身必须幂等。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/daemon.go:271">在 Zed 打开 · daemon.go:271（审批放回池子）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/daemon.go:271" href="../go/orchestrator/cmd/gateway/internal/handlers/daemon.go">在 Zed 打开 · daemon.go:271（审批放回池子）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/daemon.go:271</span>
 </div>
 
@@ -1001,7 +1001,7 @@ footer.foot {
 <div class="trap">
 <h3>一次性投递加租约，不构成「任务一定有结果」</h3>
 <p>这条链路里每一步都只写一次：租约到期记录自动消失，投递进 Stream 就算发出，中间没有任何人核对任务有没有跑完。Shannon 的取舍也是如此，消费后无论派发成功与否都确认——没有连接时重试也没用。照抄会得到一个任务会静默消失的系统：daemon 收到了消息，但进程崩在抢单之前，云端没有任何记录；等待方要一直等到自己的十分钟定时器才判失败，原因只能写成「超时」。标准做法是把派发做成可查询的持久状态，已派发、已抢占、已完成、已超时各占一格，再用一个巡检任务扫「派发超过 N 分钟仍无人抢占」的记录主动判死或改派；租约只负责防并发，不承担任务的生命周期。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/dispatch_bridge.go:154">在 Zed 打开 · dispatch_bridge.go:154（一次性投递 / 成败都确认）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/daemon/dispatch_bridge.go:154" href="../go/orchestrator/internal/daemon/dispatch_bridge.go">在 Zed 打开 · dispatch_bridge.go:154（一次性投递 / 成败都确认）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/dispatch_bridge.go:154</span>
 </div>
 
@@ -1012,5 +1012,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 30 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

@@ -708,7 +708,7 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 计划由另一次模型写出来</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/research_plan.go:67">在 Zed 打开 · research_plan.go:67（GenerateResearchPlan）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/research_plan.go:67" href="../go/orchestrator/internal/activities/research_plan.go">在 Zed 打开 · research_plan.go:67（GenerateResearchPlan）</a>
 <span class="copy-path">go/orchestrator/internal/activities/research_plan.go:67</span>
   <ul>
     <li>盯紧：只做两件事——把查询发给 Python 规划端点，再把回包剥掉 <code>[RESEARCH_BRIEF]</code> 与 <code>[INTENT:...]</code> 给用户看；Go 侧不拼计划。</li>
@@ -720,7 +720,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 确认闸门：信号与计时器二选一</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:521">在 Zed 打开 · orchestrator_router.go:521（Selector 确认等待）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:521" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:521（Selector 确认等待）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:521</span>
   <ul>
     <li>盯紧：只有请求开了 <code>require_review</code>（或 <code>review_plan=manual</code>）才走这整段，否则直接进研究 workflow；信号名带工作流 ID，同一租户两个任务不会收错批准。确认会话另存 Redis，工作流从不读它，读它的是网关。</li>
@@ -732,7 +732,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 确认过的那段话再解析一次</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/research_refine.go:108">在 Zed 打开 · research_refine.go:108（refineWithHITL）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/research_refine.go:108" href="../go/orchestrator/internal/activities/research_refine.go">在 Zed 打开 · research_refine.go:108（refineWithHITL）</a>
 <span class="copy-path">go/orchestrator/internal/activities/research_refine.go:108</span>
   <ul>
     <li>盯紧：有 <code>confirmed_plan</code> 就跳过常规扩展，走专门解析，把用户批准的话读成优先级、跳过项与研究维度。</li>
@@ -744,7 +744,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 并发闸门放在发车处</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:4189">在 Zed 打开 · research.go:4189（子任务并发闸门）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:4189" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:4189（子任务并发闸门）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:4189</span>
   <ul>
     <li>盯紧：每发一个协程前先看在场数，到上限就先收一个结果再发下一个——限的是同时在跑的检索循环，不是收结果的速度。</li>
@@ -756,7 +756,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 综合：首稿一次，之后每轮重压</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:5334">在 Zed 打开 · research.go:5334（首稿综合）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:5334" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:5334（首稿综合）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:5334</span>
   <ul>
     <li>盯紧：首稿只跑一次，标准以上的策略把档位抬到大模型档；一路没有任何成功的工具执行时先强制补一次网页搜索，否则模型会凭记忆写一篇零引用的报告。</li>
@@ -768,7 +768,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 覆盖评估：模型打分，护栏改结论</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:5671">在 Zed 打开 · research.go:5671（覆盖判定）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:5671" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:5671（覆盖判定）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:5671</span>
   <ul>
     <li>盯紧：退出判据是"是否继续"与"建议动作"，但结论会被四条硬护栏改写：首轮覆盖低于零点五、有 critical 缺口且还有轮次、覆盖低于零点三且还有轮次都强制继续，轮数用尽则一律判完成。</li>
@@ -780,7 +780,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 只有真补到料才重写终稿</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:6050">在 Zed 打开 · research.go:6050（终稿重写判定）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:6050" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:6050（终稿重写判定）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:6050</span>
   <ul>
     <li>盯紧：一个布尔决定重不重跑综合——没补到新结果就保留首稿。重写要重读全部输出，还可能丢掉上一版的细节与引用。</li>
@@ -1028,21 +1028,21 @@ footer.foot {
 <div class="trap">
 <h3>人工确认要同时等信号与计时器，且计时器必须取消</h3>
 <p>平时写人工确认最容易只写一行信号接收：没人点确认，workflow 就永久挂起，占着事件历史与并发配额，直到运维发现。演示环境总有人点，所以这个问题只在没人值守的夜里出现。Shannon 把批准信号与计时器放进同一个 <code>Selector</code>，谁先到谁结束等待；信号名里编进 workflowID，同一租户并发提交的两个任务不会互相收到对方的批准；收到信号立刻取消计时器，避免它继续留在事件历史里干扰排查。超时不是报错，而是先发一条错误事件说明超时，再发一条完成事件让前端从运行中退出。代价是确认窗口有上限，聊太久要重新提交。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:546">在 Zed 打开 · orchestrator_router.go:546（确认闸门 / 超时分支）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:546" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:546（确认闸门 / 超时分支）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:546</span>
 </div>
 
 <div class="trap">
 <h3>综合之前先查执行记录，而不是相信回答里的措辞</h3>
 <p>研究任务最常见的空转是模型写了一篇像模像样的报告，但一次检索都没做，引用为零；下游的引用合并与事实校验全部空转，读者拿到的是一段没有出处的长文。Shannon 在综合之前扫一遍所有 agent 的工具执行记录，一个成功的都没有就强制补一次检索，工具白名单只留 <code>web_search</code>，结果并进同一批再进综合。判据是执行记录而不是回答内容——回答里写「根据资料」不算证据。这条检查必须放在最贵的那次综合调用之前，否则补了也没人用。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:5111">在 Zed 打开 · research.go:5111（综合前置兜底）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:5111" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:5111（综合前置兜底）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:5111</span>
 </div>
 
 <div class="trap">
 <h3>过滤器自带保留率兜底，删得太狠等于没删对</h3>
 <p>实体过滤最容易写成「不相关就删」，结果在冷门实体上把整份引用清空，报告变成没有出处的长文，而单元测试里全是绿。Shannon 的过滤带保留率兜底：过滤后剩下的比例太低就整体回退到未过滤的集合，并记一条警告；首稿收集与补检后重收两处走同一套口径，避免首稿和终稿的引用质量不一致。判据是「删完还剩多少」，不是「规则写得对不对」——规则再合理，把有效引用一起干掉就是错的。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:5233">在 Zed 打开 · research.go:5233（引用实体过滤 / 保留率回退）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:5233" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:5233（引用实体过滤 / 保留率回退）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:5233</span>
 </div>
 
@@ -1050,7 +1050,7 @@ footer.foot {
 <div class="trap">
 <h3>确认过的计划在分解之后就被删掉，之后没有任何一处拿它校验</h3>
 <p>这段的妥协路径是：用户确认的整段自然语言先被一次模型调用解析成优先级、跳过项与研究维度，再被分解改写成子任务描述，然后把这些字段从上下文里全部删除，子 agent 只看到改写后的描述。每一步都可能丢失或改写用户的约束，而全链路没有一处拿确认结果做裁剪或校验。照抄会得到一个「确认了但没生效」的系统：用户明确说不要调研某个方向，它仍可能出现在子任务里，报告里也没有任何痕迹说明计划被谁改过。标准做法是把确认结果落成结构化契约——明确的范围、排除项与深度，在分解与综合两处都当输入校验，并在终稿元数据里回填实际覆盖与确认范围的差异。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/research.go:2861">在 Zed 打开 · research.go:2861（分解后清理 HITL 字段）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/research.go:2861" href="../go/orchestrator/internal/workflows/strategies/research.go">在 Zed 打开 · research.go:2861（分解后清理 HITL 字段）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/research.go:2861</span>
 </div>
 
@@ -1061,5 +1061,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 19 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

@@ -701,9 +701,9 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 鉴权入口：两个协议，同一份身份</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/middleware.go:66">在 Zed 打开 · middleware.go:66（认证入口）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/auth/middleware.go:66" href="../go/orchestrator/internal/auth/middleware.go">在 Zed 打开 · middleware.go:66（认证入口）</a>
 <span class="copy-path">go/orchestrator/internal/auth/middleware.go:66</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/middleware.go:138">在 Zed 打开 · middleware.go:138（gRPC 侧同一逻辑）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/auth/middleware.go:138" href="../go/orchestrator/internal/auth/middleware.go">在 Zed 打开 · middleware.go:138（gRPC 侧同一逻辑）</a>
 <span class="copy-path">go/orchestrator/internal/auth/middleware.go:138</span>
   <ul>
     <li>盯紧：先 Authorization 里的 Bearer，没有再退回 X-API-Key，都没有就 401；顺序反了，被盗的 key 能盖掉用户身份。</li>
@@ -716,11 +716,11 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 限流：按谁计数，几个窗口</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:173">在 Zed 打开 · ratelimit.go:173（分桶与档位）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:173" href="../go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go">在 Zed 打开 · ratelimit.go:173（分桶与档位）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:173</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:251">在 Zed 打开 · ratelimit.go:251（三窗口计数）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:251" href="../go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go">在 Zed 打开 · ratelimit.go:251（三窗口计数）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:251</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292">在 Zed 打开 · ratelimit.go:292（故障开放）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292" href="../go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go">在 Zed 打开 · ratelimit.go:292（故障开放）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292</span>
   <ul>
     <li>盯紧：API key 按 key 分桶、JWT 按用户分桶，档位取 key 档位或租户套餐，空值兜底 free；桶是「每人」不是「每租户」。</li>
@@ -733,7 +733,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 工具审批单：一张单子寄存在 Redis</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/approvals.go:8">在 Zed 打开 · approvals.go:8（审批单管理）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/approvals.go:8" href="../go/orchestrator/internal/daemon/approvals.go">在 Zed 打开 · approvals.go:8（审批单管理）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/approvals.go:8</span>
   <ul>
     <li>盯紧：这是任务审批之外的第二套，只服务守护进程的工具调用：单号由请求方给，落 Redis，TTL 5 分钟，答复走 HTTP 回调而不是 Temporal 信号。</li>
@@ -746,9 +746,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 审批裁决：一次审批只生效一次</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/approvals.go:101">在 Zed 打开 · approvals.go:101（原子取走）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/approvals.go:101" href="../go/orchestrator/internal/daemon/approvals.go">在 Zed 打开 · approvals.go:101（原子取走）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/approvals.go:101</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/approvals.go:161">在 Zed 打开 · approvals.go:161（断线撤销）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/daemon/approvals.go:161" href="../go/orchestrator/internal/daemon/approvals.go">在 Zed 打开 · approvals.go:161（断线撤销）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/approvals.go:161</span>
   <ul>
     <li>盯紧：裁决用一段 Lua 把 GET 和 DEL 合成一步，第二个点同意的人拿到 not found——多渠道同时点是默认场景，先读后删会让两个人都以为自己批了。</li>
@@ -761,9 +761,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 降级判定：数几个依赖坏了</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/degradation/strategy.go:147">在 Zed 打开 · strategy.go:147（分级判据）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/degradation/strategy.go:147" href="../go/orchestrator/internal/degradation/strategy.go">在 Zed 打开 · strategy.go:147（分级判据）</a>
 <span class="copy-path">go/orchestrator/internal/degradation/strategy.go:147</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/degradation/strategy.go:189">在 Zed 打开 · strategy.go:189（按操作兜底）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/degradation/strategy.go:189" href="../go/orchestrator/internal/degradation/strategy.go">在 Zed 打开 · strategy.go:189（按操作兜底）</a>
 <span class="copy-path">go/orchestrator/internal/degradation/strategy.go:189</span>
   <ul>
     <li>盯紧：判据是失败依赖数，1 个轻微、2 个中度、3 个以上严重；错误率会被慢依赖带偏。</li>
@@ -776,9 +776,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 降级的空档：算得出等级，改不了模式</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/degradation/manager.go:225">在 Zed 打开 · manager.go:225（建议模式无人调用）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/degradation/manager.go:225" href="../go/orchestrator/internal/degradation/manager.go">在 Zed 打开 · manager.go:225（建议模式无人调用）</a>
 <span class="copy-path">go/orchestrator/internal/degradation/manager.go:225</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/degradation/manager.go:109">在 Zed 打开 · manager.go:109（30 秒健康循环）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/degradation/manager.go:109" href="../go/orchestrator/internal/degradation/manager.go">在 Zed 打开 · manager.go:109（30 秒健康循环）</a>
 <span class="copy-path">go/orchestrator/internal/degradation/manager.go:109</span>
   <ul>
     <li>盯紧：30 秒循环只做一件事：读依赖健康、写指标，不做决策；真正会改变执行模式的两个入口 GetRecommendedMode 与 CreateModeDecision 都没有调用点。</li>
@@ -791,9 +791,9 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 熔断：状态在下一次请求里结算</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/circuitbreaker/circuit_breaker.go:202">在 Zed 打开 · circuit_breaker.go:202（状态结算）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/circuitbreaker/circuit_breaker.go:202" href="../go/orchestrator/internal/circuitbreaker/circuit_breaker.go">在 Zed 打开 · circuit_breaker.go:202（状态结算）</a>
 <span class="copy-path">go/orchestrator/internal/circuitbreaker/circuit_breaker.go:202</span>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/circuitbreaker/circuit_breaker.go:290">在 Zed 打开 · circuit_breaker.go:290（代际号）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/circuitbreaker/circuit_breaker.go:290" href="../go/orchestrator/internal/circuitbreaker/circuit_breaker.go">在 Zed 打开 · circuit_breaker.go:290（代际号）</a>
 <span class="copy-path">go/orchestrator/internal/circuitbreaker/circuit_breaker.go:290</span>
   <ul>
     <li>盯紧：没有后台定时器，每次请求进来先结算——open 到期转 half-open，closed 窗口过期清零，再决定放不放行。</li>
@@ -806,7 +806,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 角色授权：认证完了不等于授权完了</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/middleware.go:251">在 Zed 打开 · middleware.go:251（无人调用的 scope 校验）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/auth/middleware.go:251" href="../go/orchestrator/internal/auth/middleware.go">在 Zed 打开 · middleware.go:251（无人调用的 scope 校验）</a>
 <span class="copy-path">go/orchestrator/internal/auth/middleware.go:251</span>
   <ul>
     <li>盯紧：RequireScopes 实现完整却全仓没有调用点；九个 scope 里只有 skills:dangerous 被下一行那处手写检查消费。</li>
@@ -972,28 +972,28 @@ footer.foot {
 <div class="trap">
 <h3>连接断开就撤销待批单，不等过期时间兜底</h3>
 <p>待批单最常见的写法是只靠过期时间：连接断了，单子还挂在存储里；用户重连后点「同意」，批的是一个已经不存在的会话，换个渠道再点一次还会批第二遍。Shannon 在连接断开时按连接号扫描，把这个连接名下的待批单批量删掉，回调再进来只能拿到 not found。代价是断线期间发起的审批永远等不到答复，只能重新发起——这比让一个幽灵会话被批准便宜得多。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/approvals.go:161">在 Zed 打开 · approvals.go:161（CancelByConn / 断线即撤销）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/daemon/approvals.go:161" href="../go/orchestrator/internal/daemon/approvals.go">在 Zed 打开 · approvals.go:161（CancelByConn / 断线即撤销）</a>
 <span class="copy-path">go/orchestrator/internal/daemon/approvals.go:161</span>
 </div>
 
 <div class="trap">
 <h3>存储故障时放行，身份不明时拒绝</h3>
 <p>限流中间件里两种失败最容易被一视同仁：都返回 429，Redis 抖一下全站不可用；都放行，拿不到租户的请求静默落进免费档。Shannon 给它们相反的默认值——Redis 报错记一条日志后继续放行，因为限流是保护措施，不该在存储故障时把所有人挡在门外；拿不到用户上下文或租户为空直接 401，因为那不是故障，是身份不明，放行等于开了一条免费通道。判据只有一句：这次失败是否说明调用方不可信。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292">在 Zed 打开 · ratelimit.go:292（checkAllWindows / 故障开放）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292" href="../go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go">在 Zed 打开 · ratelimit.go:292（checkAllWindows / 故障开放）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292</span>
 </div>
 
 <div class="trap">
 <h3>兜底按操作名分派，不按等级一刀切</h3>
 <p>降级表最常见的写法是一档一种行为：等级一升，日志、agent 执行、模型调用一起被砍。Shannon 的兜底行为按操作名分派：agent 执行坏了降模式，模型调用坏了走缓存，非必要的日志只在严重档直接跳过。同样是「严重」，三种操作三种退法，可观测性不会被顺手砍掉。代价是这张表要跟着操作类型一起维护，新增一种操作就得补一行，漏了就会退回默认行为。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/degradation/strategy.go:189">在 Zed 打开 · strategy.go:189（GetFallbackBehavior / 按操作分派）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/degradation/strategy.go:189" href="../go/orchestrator/internal/degradation/strategy.go">在 Zed 打开 · strategy.go:189（GetFallbackBehavior / 按操作分派）</a>
 <span class="copy-path">go/orchestrator/internal/degradation/strategy.go:189</span>
 </div>
 
 <div class="trap">
 <h3>用代际号丢弃上一代的迟到结果</h3>
 <p>手写熔断器最容易漏的是「旧请求」：跳闸之前发出去的慢调用，在恢复探测阶段才回来报错，把刚回到半开的熔断器立刻打回 open，于是永远在跳闸和探测之间来回抖。Shannon 每次状态切换都把代际号加一、计数清零，结果回来时先比对代际，对不上就直接丢弃。代价是这些迟到的失败不再计入统计，排障时得另看上游日志才知道它们存在。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/circuitbreaker/circuit_breaker.go:290">在 Zed 打开 · circuit_breaker.go:290（toNewGeneration / 代际号）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/circuitbreaker/circuit_breaker.go:290" href="../go/orchestrator/internal/circuitbreaker/circuit_breaker.go">在 Zed 打开 · circuit_breaker.go:290（toNewGeneration / 代际号）</a>
 <span class="copy-path">go/orchestrator/internal/circuitbreaker/circuit_breaker.go:290</span>
 </div>
 
@@ -1001,14 +1001,14 @@ footer.foot {
 <div class="trap">
 <h3>认证做完，不等于授权做完</h3>
 <p>中间件只做了一件事：验证凭证，把用户上下文放进 ctx。真正判断「这个用户能不能做这件事」的函数有完整实现，全仓却没有一个调用点；唯一的授权判断是危险 skill 门里手写的一段——admin/owner 角色或 skills:dangerous scope，否则 403。于是除危险 skill 外，任何通过认证的用户都能调用所有挂了中间件的路由，权限差异只剩下限流档位，而从代码上看不出这个缺口——中间件叫 auth，很容易让人以为授权也在里面。标准做法是每个路由显式声明所需 scope，由统一的授权中间件在认证之后校验，管理类端点再叠一层角色判断，而不是散落在 handler 里。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/middleware.go:251">在 Zed 打开 · middleware.go:251（RequireScopes / 有实现无调用点）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/auth/middleware.go:251" href="../go/orchestrator/internal/auth/middleware.go">在 Zed 打开 · middleware.go:251（RequireScopes / 有实现无调用点）</a>
 <span class="copy-path">go/orchestrator/internal/auth/middleware.go:251</span>
 </div>
 
 <div class="trap">
 <h3>降级只算不执行，接进 workflow 还会破坏重放</h3>
 <p>降级模块被构造出来，30 秒循环只做一件事：把依赖健康写进指标。真正会改变执行模式的两个入口（GetRecommendedMode、CreateModeDecision）都没有调用点，workflow 侧也不引用这个包。更麻烦的是它被设计成「供 workflow 调用」：注释要求判定满足重放确定性，内部读的却是熔断器与外部上报的实时健康——同一份历史重放两次，可能得出两个模式。照抄的后果二选一：降级永远不生效，或者某天接进 workflow 后拿到不可重放的执行历史。标准做法是把决策放在 workflow 之外，网关或提交前的服务端算完，把结论作为输入字段固化进 workflow；确实要在执行期决策，就放进 activity，把结果写回变量。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/degradation/manager.go:225">在 Zed 打开 · manager.go:225（GetRecommendedMode / 只算不执行）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/degradation/manager.go:225" href="../go/orchestrator/internal/degradation/manager.go">在 Zed 打开 · manager.go:225（GetRecommendedMode / 只算不执行）</a>
 <span class="copy-path">go/orchestrator/internal/degradation/manager.go:225</span>
 </div>
 <nav class="bottomnav">
@@ -1018,5 +1018,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 24 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

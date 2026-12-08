@@ -816,9 +816,9 @@ footer.foot {
 <p>POST /api/v1/tasks 进了 OrchestratorService.SubmitTask 之后，前面一千行都在做准备：解析 user_id、tenant_id、session_id，按请求里的 mode 挑 workflow 类型，拼 workflowOptions。真正的副作用从 1100 行开始，s.temporalClient.ExecuteWorkflow 把 workflow 交给 Temporal，这一行返回时任务已经在跑了，worker 可能已经开始第一次模型调用。写完之后代码才回头写数据库：1128 行用本地 uuid.New() 造一个 taskID，拼出 db.TaskExecution{WorkflowID: workflowExecution.GetID(), Status: "RUNNING", StartedAt: started}，到 1163 行才调 s.dbClient.SaveTaskExecution 把这行插进 task_executions。</p>
 <p>这条 INSERT 本身是幂等的，task_writer.go 里写的是 INSERT INTO task_executions ... ON CONFLICT (workflow_id) DO UPDATE，重复提交只会覆盖同一行；workflow_id 在 002 迁移里是 VARCHAR(255) UNIQUE NOT NULL，一行对应一个 workflow，没有第二张表兜底。毛病全在失败分支：1163 行拿到 error 后，1166 行只打一条 s.logger.Warn("Initial task persist failed, will retry on completion")，函数继续往下返回 workflow id，HTTP 层照常 200。那句 will retry 指的是进程里的 watchAndPersist，可这个等结果的协程本身也活在进程里，进程一死它跟着没了。更糟的是进程恰好死在这两步之间：Temporal 里 workflow 已经提交、甚至已经成功，Postgres 连行都没有，事后没有任何逻辑会去补。</p>
 <p>当年这么做有很实际的考虑：提交接口要快，一次写库失败不该把已经起跑的 workflow 卡住，于是登记被当成事后补写的附属动作。但顺序一颠倒，写库失败就从「提交被拒绝、客户端重试」变成了「接口成功、数据没了」。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1100">在 Zed 核对 · service.go:1100</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:1100" href="../go/orchestrator/internal/server/service.go">在 Zed 核对 · service.go:1100</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:1100</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1166">在 Zed 核对 · service.go:1166</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:1166" href="../go/orchestrator/internal/server/service.go">在 Zed 核对 · service.go:1166</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:1166</span>
 </div>
 
@@ -904,9 +904,9 @@ footer.foot {
 <p>SubmitTask 在 1184 行用 go 关键字把终态持久化甩给一个协程：go s.watchAndPersist(workflowExecution.GetID(), workflowExecution.GetRunID())。函数体从 2829 行开始，循环里每轮先用 5 分钟的 ctx 去 GetWorkflow 阻塞等结果，超时之后再花 30 秒调 DescribeWorkflowExecution 看状态。describe 出错就 consecutiveErrors++ 并 Warn 一句，攒到 2846 行的 maxConsecutiveErrors = 12 就在 2876 行直接 return：不重建、不写死信、不告警。按每轮至少五分钟算，意思是连续一小时 describe 都失败，这个任务的终态就再没人管。</p>
 <p>写终态只有一条 SQL，从 2936 行开始：UPDATE task_executions SET status = $2, completed_at = $3, duration_ms = COALESCE(duration_ms, $4) WHERE workflow_id = $1 AND status NOT IN ('COMPLETED', 'FAILED')。WHERE 里那道守卫确实能防重复写，也不会把 CANCELLED 改回 COMPLETED，但它的前提是有人执行这条语句，而这个「有人」就是那个协程。orchestrator 是滚动发布，pod 一换协程跟着消失，新 pod 不会为已在跑的 workflow 重建它，启动时也没有扫一遍非终态行重新认领的逻辑。</p>
 <p>当年写这段的人处境很好理解：workflow 一旦 return，内部就没有代码可执行了，写终态只能由外部代劳。用进程内协程最省事，不用建队列、不用建定时任务、不用改 workflow 签名，写完就能跑。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1184">在 Zed 核对 · service.go:1184</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:1184" href="../go/orchestrator/internal/server/service.go">在 Zed 核对 · service.go:1184</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:1184</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:2941">在 Zed 核对 · service.go:2941</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:2941" href="../go/orchestrator/internal/server/service.go">在 Zed 核对 · service.go:2941</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:2941</span>
 </div>
 
@@ -957,9 +957,9 @@ footer.foot {
 <p>execution.ExecuteParallel 在 parallel.go 里用 workflow.NewSelector 收 future，按完成顺序处理。每条 future 回来先 f.Get，成功就把结果填进 results[fwi.Index]、totalTokens 累加、successCount++；失败就 309 行 logger.Error("Agent execution failed") 打一句，313 行 errorCount++，再发一个 StreamEventErrorOccurred 事件给前端，然后结束——那个位置在 results 里留的是零值 AgentExecutionResult，失败的 task id 没有进任何列表。函数末尾 return &ParallelResult{Results: results, TotalTokens: totalTokens, Metadata: md}, nil，error 恒为 nil，失败数只活在 Metadata 这个 map 里。</p>
 <p>hybrid.go 走得更彻底。170 行收到 result.Error 后打日志，175 行执行 completedTasks[result.TaskID] = true，注释写得很直白：Mark failed task as completed to unblock dependents。下游节点的依赖检查只看 completedTasks，于是以为依赖满足了，去 taskResults 里取结果取到空字符串，拿一段没有内容的前置输入继续跑。再往上一层，dag.go 的 executeParallelPattern 在 1254 行 return result.Results, result.TotalTokens，Metadata 在这个返回签名里根本没有出口，DAGWorkflow 拿不到失败数，照常调 SynthesizeResultsLLM 合成，最后写一个 COMPLETED。</p>
 <p>当初的动机可以理解：并行分支里死一个子任务不该把整条 DAG 拖垮，所以失败被当成可以软处理的统计项，只记不抛。问题是一个统计项既不影响返回值，也不影响任务状态，就等于没人看。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/parallel.go:313">在 Zed 核对 · parallel.go:313</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/parallel.go:313" href="../go/orchestrator/internal/workflows/patterns/execution/parallel.go">在 Zed 核对 · parallel.go:313</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/parallel.go:313</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/hybrid.go:175">在 Zed 核对 · hybrid.go:175</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/hybrid.go:175" href="../go/orchestrator/internal/workflows/patterns/execution/hybrid.go">在 Zed 核对 · hybrid.go:175</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/hybrid.go:175</span>
 </div>
 
@@ -1058,9 +1058,9 @@ footer.foot {
 <div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
 <p>ReactLoop 在 react.go 第 134 行进主循环 <code>for iteration &lt; config.MaxIterations</code>，每轮先让模型 REASON，再照它说的动作 ACT。REASON 的提示词第 185 行明确写着 Keep response in the same language as the user's query，模型照做，用中文回答。可同一轮末尾的 isTaskComplete 拿到这段回复后，先做一次 ToLower，再去撞 completionPhrases 里那八个英文短语（第 959 行开始的那张表：task complete、problem solved、found the answer、successfully completed、objective achieved、goal reached、finished、done）。中文的「已完成」一个都命中不了，这条「模型自己说干完了」的出口对中文任务等于不存在；反过来模型解释一句 not done yet，里面含 done，立刻判成完成，unfinished 里含 finished，下场一样。</p>
 <p>第二道出口 shouldStopReactLoop 在第 1003 行，把最后两条观测送去 areSimilar：长度比落在 0.5 到 2 之间、长度超过三个词的词重叠超过七成就停。第 1043 行的 hasHighConfidenceSolution 是同一路子，在一段观测文本里找 success、correct、found、comprehensive 这些英文词。当年这么写的原因很实际：不想为了一个终止信号去改 proto，也不想每轮多花一次结构化输出调用，一段字符串匹配实现成本为零。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:185">在 Zed 核对 · react.go:185</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/react.go:185" href="../go/orchestrator/internal/workflows/patterns/react.go">在 Zed 核对 · react.go:185</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:185</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:959">在 Zed 核对 · react.go:959</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/react.go:959" href="../go/orchestrator/internal/workflows/patterns/react.go">在 Zed 核对 · react.go:959</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:959</span>
 </div>
 
@@ -1182,9 +1182,9 @@ footer.foot {
 <div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
 <p>ReflectOnResult 在 reflection.go 第 65 行进循环 <code>for retryCount &lt; config.MaxRetries</code>：每轮先用 ExecuteActivity 调一次 EvaluateResult，拿到分数后在第 108 行比 <code>evalResult.Score &gt;= config.ConfidenceThreshold</code>，够了就把当前稿原样交回，不够才往下走去重写。问题出在打分器本身——activities/evaluate.go 里根本没有模型调用：trim 之后短于八个字符返回 0.3，其余一律走到第 63 行的 <code>Score: 0.85</code>，feedback 只是把 criteria 拼成一句 Check criteria: completeness, correctness, clarity。它不读答案内容，也不判断结论对不对。</p>
 <p>阈值这边，react 传 0.7，research 传 0.8，DAG 读配置里的 0.7，全都低于 0.85，所以第一轮就达标，重写分支一次都执行不到；只有 exploratory.go 第 314 行把阈值设成 0.9，0.85 永远不够，每进一次反思就白重写一次（MaxRetries 是 2，最多也只重写一次）。还有两个副作用：reflection.go 第 43 行 <code>lastScore</code> 初值 0.5，反思关闭或者 EvaluateResult 报错时函数带着 nil 错误返回，这个 0.5 就被当成真实质量分交出去；另外 MaxRetries 数的是评估轮次，实际重写最多 MaxRetries-1 次。当年这么做的理由写在注释里：打分器做成纯本地函数，Temporal 重放才确定，CI 里不联网也能跑，还省掉一次模型调用的钱和超时风险。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/evaluate.go:63">在 Zed 核对 · evaluate.go:63</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/evaluate.go:63" href="../go/orchestrator/internal/activities/evaluate.go">在 Zed 核对 · evaluate.go:63</a>
 <span class="copy-path">go/orchestrator/internal/activities/evaluate.go:63</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/reflection.go:108">在 Zed 核对 · reflection.go:108</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/reflection.go:108" href="../go/orchestrator/internal/workflows/patterns/reflection.go">在 Zed 核对 · reflection.go:108</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/reflection.go:108</span>
 </div>
 
@@ -1220,9 +1220,9 @@ footer.foot {
 <p>ChainOfThought 把模型回复交给 parseReasoningSteps 切开（函数从第 392 行开始）：逐行 TrimSpace，然后做前缀白名单匹配——只有以 →、Step、1.、2.、3.、• 开头的行才算一步，第 402 行就是这条判断的第一项。传进来的 delimiter 参数在整个函数体里一次都没被读过，配置改了也不生效，真正的分隔符是这六个写死的前缀。它们和提示词是一对约定：第 378 到 380 行要求模型用 → 标步骤，并以 Therefore: 收尾。</p>
 <p>模型不照做时没有报错，只有退化：一条都没命中就按 ". " 切句，取长度超过 20 字节的片段，最多五段。中文没有半角句号，整段回答只能算一段，等于没拆。结论定位在 extractFinalAnswer，第 441 行的标记表按 Therefore:、Final Answer:、The answer is:、In conclusion:、Result: 的顺序找第一个出现的，取标记之后到下一个空行；正文里只要有人写了一句 Result:，答案就在那里被截断。置信度在第 489 行从 0.5 起，步骤数不少于三加 0.2，连接词命中三次加 0.15，出现箭头或 Step 加 0.1，出现 therefore 加 0.05，衡量的是格式像不像推理。</p>
 <p>当年选这套写法，是因为它不用约束模型输出 JSON，也不用在 Go 侧维护一份 schema：一段固定提示词加六个前缀判断，就能把一段自由文本变成切片，还顺带给出一个看着像质量分的数字，交给前端展示。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:402">在 Zed 核对 · chain_of_thought.go:402</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/chain_of_thought.go:402" href="../go/orchestrator/internal/workflows/patterns/chain_of_thought.go">在 Zed 核对 · chain_of_thought.go:402</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:402</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/chain_of_thought.go:442">在 Zed 核对 · chain_of_thought.go:442</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/chain_of_thought.go:442" href="../go/orchestrator/internal/workflows/patterns/chain_of_thought.go">在 Zed 核对 · chain_of_thought.go:442</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/chain_of_thought.go:442</span>
 </div>
 
@@ -1266,9 +1266,9 @@ footer.foot {
 <div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
 <p>整条编排里，规划只发生一次。orchestrator_router.go 第 786 行调 DecomposeTaskActivity 时把 <code>AvailableTools: nil</code> 传下去，注释写明让 Python 侧从自己的 registry 和 role 预设里推导工具——也就是说规划时模型能看见哪些工具，由 Python 注册表决定；decompose.go 第 78 行的请求体里只有 query、context、工具名列表，外加一个写死的 mode。返回的 DecompositionResult 挂到 <code>input.PreplannedDecomposition</code>，再作为子 workflow 的输入写进 Event History；strategies/dag.go 第 136 行只做一次值拷贝，之后整条 DAG 都按这份计划跑到底，不再问模型。</p>
 <p>规划失败不报错：router 第 810 行当场造一个 ComplexityScore 0.1、只有一个子任务的计划继续跑，用户看到一条「正在分析」，最终状态还是 success。执行期同样没有回头路：patterns/execution/hybrid.go 第 175 行在子任务失败时照样 <code>completedTasks[result.TaskID] = true</code>，唯一目的是解除下游阻塞，下游拿着空结果继续生成。当初这么做是为了省：规划做成一次 activity，模型只被问一次，计划随输入进事件历史，重放时不必再调模型，也不会出现两份互相矛盾的计划。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:786">在 Zed 核对 · orchestrator_router.go:786</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:786" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 核对 · orchestrator_router.go:786</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:786</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/hybrid.go:175">在 Zed 核对 · hybrid.go:175</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/hybrid.go:175" href="../go/orchestrator/internal/workflows/patterns/execution/hybrid.go">在 Zed 核对 · hybrid.go:175</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/hybrid.go:175</span>
 </div>
 
@@ -1460,9 +1460,9 @@ footer.foot {
 <p><b>agent_query</b> 在 <b>api/agent.py</b> 里是一个 <b>while True</b> 循环。每轮它把模型吐出来的 <b>tool_calls_from_output</b>（里面只有 name 和 arguments）交给 <b>_execute_and_format_tools</b>，这个函数按工具类型拼前缀：搜索拼成 <b>Web Search Results:</b>，计算拼成 <b>Calculation result: 4</b>，普通工具拼成 <b>{tool_name} result:</b>，失败拼成 <b>Error executing {tool_name}: ...</b>；每条都 append 进 <b>formatted_results</b>，最后在 <b>agent.py:3750</b> 用 <b>"\n\n".join(...)</b> 拼成一根字符串返回。</p>
 <p>拿到这根字符串，循环回到第 2576 行，往 messages 里追加一条 <b>role=assistant</b> 的消息，内容是 <b>I'll execute the {tool_calls_from_output[0]['name']} tool to help with this task.</b> —— 只提第一个工具的名字，参数一个都不带。紧接着第 2590 行再追加一条 <b>role=user</b> 的消息，内容是 <b>Tool execution result:\n{tool_results}\n\n{followup_instruction}</b>。于是 messages 里从头到尾没有 tool_calls 字段、没有 tool_call_id、没有 role=tool，模型下一轮看到的是一句英文模板加一段排好版的纯文本，它连自己刚才传了什么参数都得靠结果反推。</p>
 <p>当年这么干是图省事：整轮工具调用都待在这一次 /agent/query 请求里，Go 那边不用给每次调用建一个 Activity，provider 层也不用改消息转换，直接往现成的 messages 数组 append 两条就完事。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:2576">在 Zed 核对 · agent.py:2576</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/api/agent.py:2576" href="../python/llm-service/llm_service/api/agent.py">在 Zed 核对 · agent.py:2576</a>
 <span class="copy-path">python/llm-service/llm_service/api/agent.py:2576</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:2590">在 Zed 核对 · agent.py:2590</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/api/agent.py:2590" href="../python/llm-service/llm_service/api/agent.py">在 Zed 核对 · agent.py:2590</a>
 <span class="copy-path">python/llm-service/llm_service/api/agent.py:2590</span>
 </div>
 
@@ -1520,9 +1520,9 @@ footer.foot {
 <p>工具清单来自 <b>config/shannon.yaml</b> 的 mcp_tools 段，<b>_to_param</b> 只把 name、type、description、required、default 五个键抄成本地 ToolParameter，远端后来加了参数，本地永远不知道。工具层 <b>_McpTool._execute_impl</b> 在第 174 行直接 <b>await self._client._invoke(func_name, **call_args)</b>，把参数原样摊进 payload 的 args，既没有 SDK 也没有发现步骤。</p>
 <p>失败路径同样单薄：_invoke 内部用 <b>self.retries</b> 循环重试，退避是 0.5、1.0、2.0 秒，还按 URL 维护一个 <b>_SimpleBreaker</b> 熔断计数；但 except 分支不区分状态码，400 这种确定性失败照样打满三次、顺手把熔断计数加三次，最后工具层 <b>except Exception as e: return ToolResult(success=False, output=None, error=str(e))</b>，超时、5xx、熔断、JSON 解析失败全部压成同一句话。server 侧的参照实现 <b>mcp_mock.py</b> 第 49 行对未知函数只回 <b>HTTPException(400, "Unknown function")</b>，没有 JSON-RPC 的 error 对象。</p>
 <p>当年只调几个已知的内部 HTTP 函数，二十行 httpx 比接 MCP SDK 快得多；无状态还有个额外好处，Temporal 重试时不会出现会话落到另一个副本上的问题。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/mcp_client.py:168">在 Zed 核对 · mcp_client.py:168</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/mcp_client.py:168" href="../python/llm-service/llm_service/mcp_client.py">在 Zed 核对 · mcp_client.py:168</a>
 <span class="copy-path">python/llm-service/llm_service/mcp_client.py:168</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/mcp.py:174">在 Zed 核对 · mcp.py:174</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/tools/mcp.py:174" href="../python/llm-service/llm_service/tools/mcp.py">在 Zed 核对 · mcp.py:174</a>
 <span class="copy-path">python/llm-service/llm_service/tools/mcp.py:174</span>
 </div>
 
@@ -1580,9 +1580,9 @@ footer.foot {
 <p>真正决定 allowed_tools 的是 <b>agent.go</b> 第 2360 行：<b>"allowed_tools": input.SuggestedTools</b>。SuggestedTools 是上一轮 REASON activity 里模型自己写出来的建议工具列表，也就是说，被授权的一方自己写了授权书。这份列表到了 Python，第 1884 行 <b>effective_allowed_tools = [t for t in base if t in available]</b> 与 registry.list_tools() 求交集，被 role preset 或 registry 拒掉的名字只留一条 warning 日志就消失了，调用方根本不知道。</p>
 <p>执行的时候第 3276 行 <b>if tool_name not in allowed_tools: continue</b>，工具被拒这件事对模型完全不可见，它只看到这一轮没有结果，下一轮还会再试。MCP 工具在 <b>tools/mcp.py</b> 第 118 行被写死 <b>dangerous=False</b>，而网关那层 403 判断读的就是这个字段，于是 MCP 工具在任何登录用户手里都是「不危险」的，候选池过滤对它永远不起作用。</p>
 <p>当年这么定是因为授权判断放在 Python 的 registry 里最省事，Go 只当传话筒；SuggestedTools 本来就是 REASON 的输出字段，顺手拿来当白名单，不用新增授权字段也不用改策略输入结构体。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/agent.go:2360">在 Zed 核对 · agent.go:2360</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/agent.go:2360" href="../go/orchestrator/internal/activities/agent.go">在 Zed 核对 · agent.go:2360</a>
 <span class="copy-path">go/orchestrator/internal/activities/agent.go:2360</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/policy/engine.go:39">在 Zed 核对 · engine.go:39</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/policy/engine.go:39" href="../go/orchestrator/internal/policy/engine.go">在 Zed 核对 · engine.go:39</a>
 <span class="copy-path">go/orchestrator/internal/policy/engine.go:39</span>
 </div>
 
@@ -1665,9 +1665,9 @@ footer.foot {
 <p>Python 侧一次 /agent/query 请求里用 while True 跑 3 到 20 轮工具，第 2455 行 <b>tool_results, exec_records, raw_records, cost_entries = await _execute_and_format_tools(...)</b> 就写在这个循环体里。轮次计数 <b>loop_iterations</b>、已调工具 <b>tool_execution_records</b>、累计输出字符 <b>total_tool_output_chars</b> 全是进程内的局部变量，Temporal 的 Event History 里没有它们的影子。</p>
 <p>所以从 Temporal 的视角看，整件事只有「ExecuteAgent 这个 Activity 成功或失败」。LLM 超时、Python 5xx、网络断、超过 5 分钟，任何一种失败都会让这个 Activity 从头重跑：重新拿 query，重新调模型，重新把文件写一遍。前面几轮已经成功落地的副作用，没有任何记录能告诉它「这段已经做过了，跳过」。工具侧也没有幂等键，重试和新调用在服务端看起来一模一样。</p>
 <p>当年这么设计的账算得很清楚：整轮工具循环包进一个 Activity，Go 侧只写一条 RetryPolicy 就拿到了重试；拆成每个工具一个 Activity，Event History 会翻好几倍，还要给每种工具单独配超时。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:86">在 Zed 核对 · react.go:86</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/react.go:86" href="../go/orchestrator/internal/workflows/patterns/react.go">在 Zed 核对 · react.go:86</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:86</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/supervisor_workflow.go:193">在 Zed 核对 · supervisor_workflow.go:193</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/supervisor_workflow.go:193" href="../go/orchestrator/internal/workflows/supervisor_workflow.go">在 Zed 核对 · supervisor_workflow.go:193</a>
 <span class="copy-path">go/orchestrator/internal/workflows/supervisor_workflow.go:193</span>
 </div>
 
@@ -1759,9 +1759,9 @@ footer.foot {
 <p>simple、react、research 三条策略每轮开始前都估一次历史长度，估算值超过模型窗口 75% 就调 CompressAndStoreContext，请 llm-service 把早期对话压成一段摘要。目标大小在 Go 侧这样算：GetModelWindowSize(modelTier) 乘 0.375。small 档 8000 乘完 3000，medium 档 32000 乘完 12000，large 档 128000 乘完 48000，xlarge 乘完 75000。这个数字原样写进请求体的 target_tokens 字段发出去。</p>
 <p>Python 侧接收它的模型在 api/context.py 里，target_tokens 定义成 Field(default=400, ge=64, le=2000)，在那边它的意思是「这次让模型最多生成多少 token」。3000 到 75000 全部越界，FastAPI 在进函数体之前就返回 422，压缩逻辑一行都没跑。</p>
 <p>更麻烦的是 Go 侧的处理。activities/context_compress.go 只把网络层错误当 error；resp.StatusCode 不在 2xx 区间时，它把状态码拼成 status_422 塞进结果的 Error 字段，函数返回的 error 仍然是 nil。Temporal 因此认定这次 activity 成功、不重试，workflow 看到 Summary 是空字符串，就把压缩当成「没什么可压」，继续往下跑。就算把上限改对，Python 那边也只有 messages[-20:] 会进摘要，更早的历史模型根本看不到。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/context.py:30">在 Zed 核对 · context.py:30</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/api/context.py:30" href="../python/llm-service/llm_service/api/context.py">在 Zed 核对 · context.py:30</a>
 <span class="copy-path">python/llm-service/llm_service/api/context.py:30</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/context_compress.go:128">在 Zed 核对 · context_compress.go:128</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/context_compress.go:128" href="../go/orchestrator/internal/activities/context_compress.go">在 Zed 核对 · context_compress.go:128</a>
 <span class="copy-path">go/orchestrator/internal/activities/context_compress.go:128</span>
 </div>
 
@@ -1821,9 +1821,9 @@ footer.foot {
 <p>SynthesizeResultsLLM 收尾时要把每个成功 agent 的输出拼成一段 query 送给模型。拼的时候按字符数截：普通任务 maxPerAgentChars 是 4000，research 类放大到 30000；domain_analysis 的结果给三倍，synthesis 的结果给两倍；条数上限 maxAgents 平时是 6，research 或结果数大于 10 时直接放到 50。最坏情况就是 50 乘 30000，一百五十万字符，按四字符一 token 粗算约三十七万 token，一次塞进 /agent/query。</p>
 <p>代码里唯一的 token 统计在 synthesis.go:1591，把 promptStr 的 rune 长度除以四写进 diagLogger，只写给日志看，没有任何代码拿它做判断。真正有硬额度的只有输出侧：maxTokens 等于 10240 加 2048 乘 agent 数，comprehensive 风格再抬到 50000 的下限。</p>
 <p>被切掉的部分只补一个省略号。intermediate_synthesis.go 把每个 agent 的回答切到 10000 字符再加 &quot;...[truncated]&quot;，最终答案又被 truncation.go 里的 MaxSynthesisOutputChars 切到 10000。模型拿到手时不知道哪段是残的，也不知道哪些 agent 的证据被整个丢掉。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/synthesis.go:1338">在 Zed 核对 · synthesis.go:1338</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/synthesis.go:1338" href="../go/orchestrator/internal/activities/synthesis.go">在 Zed 核对 · synthesis.go:1338</a>
 <span class="copy-path">go/orchestrator/internal/activities/synthesis.go:1338</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/intermediate_synthesis.go:222">在 Zed 核对 · intermediate_synthesis.go:222</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/intermediate_synthesis.go:222" href="../go/orchestrator/internal/activities/intermediate_synthesis.go">在 Zed 核对 · intermediate_synthesis.go:222</a>
 <span class="copy-path">go/orchestrator/internal/activities/intermediate_synthesis.go:222</span>
 </div>
 
@@ -1932,9 +1932,9 @@ footer.foot {
 <p>同一个用户的长期知识落在三个互不引用的地方。第一处是 Qdrant 的 task_embeddings：任务结束时 workflow 调 RecordQuery，把 query 和最终答案算成向量 UpsertTaskEmbedding 写进去，FetchHierarchicalMemory 召回读的也是这一份，所以自动进 prompt 的记忆只有问答对。</p>
 <p>第二处是磁盘上的 markdown。USER_MEMORY_ENABLED=1 时，ExtractMemoryActivity 把结果发给 /memory/extract，模型判断值得记就 os.WriteFile 一个 .md，再更新 MEMORY.md 索引，目录在 SHANNON_USER_MEMORY_DIR 下按 user_id 分。这套只有 swarm 用一句 user_memory_prompt 提醒模型自己去 read /memory/MEMORY.md，react、simple 这些策略压根不读。</p>
 <p>第三处是 Redis 里的会话历史，只服务多轮对话。删除路径对不上：会话删除只软删 sessions 行、删 Redis 键和 workspace，Qdrant 的向量点和磁盘上的 .md 都没动。activities/session_memory.go 里那个 GetSessionContext 名字像在查会话记忆，实际还是按 session 过滤查 Qdrant。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/record_query.go:260">在 Zed 核对 · record_query.go:260</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/record_query.go:260" href="../go/orchestrator/internal/activities/record_query.go">在 Zed 核对 · record_query.go:260</a>
 <span class="copy-path">go/orchestrator/internal/activities/record_query.go:260</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/memory_extract.go:243">在 Zed 核对 · memory_extract.go:243</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/memory_extract.go:243" href="../go/orchestrator/internal/activities/memory_extract.go">在 Zed 核对 · memory_extract.go:243</a>
 <span class="copy-path">go/orchestrator/internal/activities/memory_extract.go:243</span>
 </div>
 
@@ -2075,9 +2075,9 @@ footer.foot {
 <p>Session 结构连同 History 数组被序列化成一个 Redis 字符串键，读写就是一次 GET、一次 SET。AddMessage 走的是标准读-改-写：GetSession 取整份、append 一条、超过 maxHistory 就从头部切掉多余的、再 UpdateSession 整份覆盖回去。中间没有版本号、没有 WATCH/MULTI、也不是 Redis List。</p>
 <p>两个副本同时处理同一会话，各自读到同一份历史、各自 append、各自 SET，后写的把先写的那条消息整个盖掉。不报错，不打日志，下一轮模型看到的历史里就少了用户说过的那句话。</p>
 <p>取窗口按条数算：server/service.go 用 clamp(desiredWindow, 5, 200) 定大小，再 GetRecentHistory 做尾部切片，一条十万字的工具输出和一句「好的」占同样一个名额。最后一个坑在拼接：网关先把本轮用户消息 AddMessage 写进历史、再取窗口，Python 的 /agent/query 又把 query append 成最后一条 user，同一句话在 prompt 里出现两次。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/session/manager.go:362">在 Zed 核对 · manager.go:362</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/session/manager.go:362" href="../go/orchestrator/internal/session/manager.go">在 Zed 核对 · manager.go:362</a>
 <span class="copy-path">go/orchestrator/internal/session/manager.go:362</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:815">在 Zed 核对 · service.go:815</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:815" href="../go/orchestrator/internal/server/service.go">在 Zed 核对 · service.go:815</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:815</span>
 </div>
 
@@ -2144,9 +2144,9 @@ footer.foot {
 <p>事件是在 Temporal 的 Activity 里发出去的。工作流跑到某一步，调 <code>activities.EmitTaskUpdate</code>，这个函数只做三件事：用 <code>activity.GetLogger</code> 打一行 Info 日志，把同一份结构体交给 <code>streaming.Get().Publish</code>，然后无条件 <code>return nil</code>。注意 <code>Publish</code> 自己也不返回任何错误：它在 <code>manager.go:456</code> 先 <code>Incr</code> 拿号，拿号失败就记一行 Error 把 <code>seq</code> 置成 0 继续往下走，<code>XAdd</code> 失败同样只记一行日志。也就是说，这一帧到底有没有进 Redis，Activity 的返回值里看不出来，Temporal 也不会因为它失败而重试。</p>
 <p>更要紧的是事件本身没有身份。<code>EmitTaskUpdateInput</code> 里只有 WorkflowID、EventType、AgentID、Message、Payload、Timestamp，没有任何 event_id 之类的字段。序号是发布那一瞬间现取的，同一条逻辑上完全相同的事件，只要再发一次就会拿到一个新号。</p>
 <p>真正会重发的是工具轮次。<code>go/orchestrator/internal/activities/agent.go:2984</code> 处，整个工具循环跑在一个 Activity 内部，循环体里直接调 <code>Publish</code> 发 TOOL_INVOKED。Temporal 因为超时、worker 重启或者心跳丢失重试这个 Activity 时，前面已经发过的那些事件会带着新序号从头再来一遍。数据库那头 <code>event_log.go:59</code> 的 <code>ON CONFLICT (workflow_id, type, seq) WHERE seq IS NOT NULL DO NOTHING</code> 只能挡住「同一条消息被重复入队」——判重的前提是两条消息 seq 相同。重跑换了号，两批事件在数据库看来就是两批不同的事件，各写各的。这里重复的是事件本身；同一轮工具执行在重试时副作用也会重跑，那笔账在 C4。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/stream_events.go:127">在 Zed 核对 · stream_events.go:127</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/stream_events.go:127" href="../go/orchestrator/internal/activities/stream_events.go">在 Zed 核对 · stream_events.go:127</a>
 <span class="copy-path">go/orchestrator/internal/activities/stream_events.go:127</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:456">在 Zed 核对 · manager.go:456</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/streaming/manager.go:456" href="../go/orchestrator/internal/streaming/manager.go">在 Zed 核对 · manager.go:456</a>
 <span class="copy-path">go/orchestrator/internal/streaming/manager.go:456</span>
 </div>
 
@@ -2249,9 +2249,9 @@ footer.foot {
 <p><code>Publish</code> 每次都是先 <code>Incr</code> 拿号、再 <code>XADD</code> 写入，顺手给 <code>shannon:workflow:events:&lt;wf&gt;</code> 续 24 小时，给它的 <code>:seq</code> 键续 48 小时（<code>manager.go:514</code>）。关键在于续期只发生在「有事件写进来」的时候：一个 workflow 只要连续 48 小时没发过任何事件，这个计数器键就自己过期了，下一次 <code>Incr</code> 从 1 重新开始。</p>
 <p>这个场景一点都不极端。用户点暂停，恢复点在 <code>CheckPausePoint</code> 里的 <code>workflow.Await</code> 上，这个等待没有超时，挂三天完全正常。三天后点继续，恢复后第一条事件拿到的 seq 就是 1。而 <code>event_logs</code> 里还躺着上一段的 1 到 N，唯一索引配上 <code>ON CONFLICT DO NOTHING</code>，会把恢复后同类型的事件当成重复静默吞掉，不报错也不告警。</p>
 <p>续传这条路也断了。<code>ReplaySince</code> 在 <code>manager.go:949</code> 用 <code>seq &lt;= since</code> 做过滤，客户端拿着上一段的数字 seq 来续传，恢复后的新事件 seq 全比它小，一条都拿不到。还有一种更隐蔽的情况：<code>Incr</code> 失败时 <code>seq</code> 被直接置成 0，那一批事件全撞在 0 号上，而 0 是个合法值，照样写库，只有第一条能落进去。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:514">在 Zed 核对 · manager.go:514</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/streaming/manager.go:514" href="../go/orchestrator/internal/streaming/manager.go">在 Zed 核对 · manager.go:514</a>
 <span class="copy-path">go/orchestrator/internal/streaming/manager.go:514</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/db/event_log.go:59">在 Zed 核对 · event_log.go:59</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/db/event_log.go:59" href="../go/orchestrator/internal/db/event_log.go">在 Zed 核对 · event_log.go:59</a>
 <span class="copy-path">go/orchestrator/internal/db/event_log.go:59</span>
 </div>
 
@@ -2329,9 +2329,9 @@ footer.foot {
 <p>SSE 这边在 <code>streaming.go:457</code> 是这么写的：过滤之前先算 <code>isStreamEnd</code> 和 <code>isCompleted</code>，判断类型不在过滤名单里就直接 <code>return</code>。问题是这个 <code>return</code> 只是把连接关掉，不给客户端补一帧结束事件，客户端只知道「连接断了」。gRPC 那边 <code>streaming_service.go:151</code> 只认 <code>WORKFLOW_COMPLETED</code>，压根不认 <code>STREAM_END</code>，收到 STREAM_END 又不在过滤名单里就当普通事件跳过了。</p>
 <p>WebSocket 最省事，<code>websocket.go:162</code> 的写泵循环里类型不匹配就 <code>continue</code>，连 <code>STREAM_END</code> 都不看一眼，写循环没有任何终止判断，连接永远不关。</p>
 <p>重连更麻烦。<code>streaming.go:334</code> 用 <code>lastSentStreamID</code> 决定实时订阅的起点，而 <code>lastSentStreamID</code> 只在真正写出帧的时候才会被赋值。回放阶段的事件全被过滤掉的话，它一直是空串，起点就落到 <code>$</code>，从此只剩每 10 秒一条 ping。前端 EventSource 看到连接被关掉会自动重连，重连后带着最后一帧的 id 回来，服务端把这之后的事件又全过滤掉，界面就永远停在运行中。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/httpapi/streaming.go:457">在 Zed 核对 · streaming.go:457</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/httpapi/streaming.go:457" href="../go/orchestrator/internal/httpapi/streaming.go">在 Zed 核对 · streaming.go:457</a>
 <span class="copy-path">go/orchestrator/internal/httpapi/streaming.go:457</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/httpapi/websocket.go:162">在 Zed 核对 · websocket.go:162</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/httpapi/websocket.go:162" href="../go/orchestrator/internal/httpapi/websocket.go">在 Zed 核对 · websocket.go:162</a>
 <span class="copy-path">go/orchestrator/internal/httpapi/websocket.go:162</span>
 </div>
 
@@ -2440,9 +2440,9 @@ footer.foot {
 
 <div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
 <p>预算由 <code>go/orchestrator/internal/budget</code> 里的 <code>BudgetManager</code> 管。NewBudgetManager 建对象时顺手建了两张 map：sessionBudgets 和 userBudgets，已用额度都存在这两个 map 指向的 TokenBudget 结构体上，第 156 行就是那行初始化，背后既没有 Redis 也没有数据库。CheckBudget 的流程是：先按 sessionID 去 map 里查，查不到就现场造一个，TaskBudget 给默认 10000、SessionBudget 给默认 50000，HardLimit 这一行写死 false（第 253 行）。之后它把结构体里的 TaskTokensUsed 和 TaskBudget 比一下，没超就把 CanProceed 置 true 返回；HardLimit 是 false 的时候，超了也只是往 result.Warnings 里加一句话，调用方照样放行。真正记账在 RecordUsage：把这次调用的 token 加到同一个结构体的 TaskTokensUsed 上，再往 Postgres 的 token_usage 表写一行。问题是这张表只进不出——进程启动的时候，没有任何一段 SQL 把它读回来填进 TaskTokensUsed。所以进程一重启，map 是空的，每个 session 都被当成全新的，从零开始算。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:156">在 Zed 核对 · manager.go:156</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/budget/manager.go:156" href="../go/orchestrator/internal/budget/manager.go">在 Zed 核对 · manager.go:156</a>
 <span class="copy-path">go/orchestrator/internal/budget/manager.go:156</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:253">在 Zed 核对 · manager.go:253</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/budget/manager.go:253" href="../go/orchestrator/internal/budget/manager.go">在 Zed 核对 · manager.go:253</a>
 <span class="copy-path">go/orchestrator/internal/budget/manager.go:253</span>
 </div>
 
@@ -2509,9 +2509,9 @@ footer.foot {
 
 <div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
 <p>这一条把两件事混在了一起：单次调用最多生成多少 token，和整个 agent 循环累计能烧多少 token。ReactLoop 每一轮 REASON 都把 <code>opts.BudgetAgentMax</code> 塞进 ActivityInput 的 MaxTokens 字段（react.go 第 223 行），ExecuteAgentWithBudget 拿到后，在 budget.go 第 357 行把它写进 Context 的 <code>max_tokens</code> 键，随 gRPC 请求发给 Python，Python 的 agent 直接拿它当这一次 completion 的 max_tokens。它管的是单次生成长度，不是循环总量，循环多跑一轮，同一个额度就再用一次。记账在同一个文件的后半段：第 385 行比较 result.TokensUsed 和 input.MaxTokens，超了先在第 390 行把 TokensUsed 改写成 MaxTokens，再在第 422 行按 6 比 4 拆成 InputTokens 和 OutputTokens 交给 RecordUsage。上限 1 万、模型实际生成 8 万的时候，账本上只会出现 1 万，超出的 7 万在 token_usage 里根本不存在。整个循环也没有累计判断，超了不停，一直跑到 MaxIterations 才收手。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/budget.go:390">在 Zed 核对 · budget.go:390</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/budget.go:390" href="../go/orchestrator/internal/activities/budget.go">在 Zed 核对 · budget.go:390</a>
 <span class="copy-path">go/orchestrator/internal/activities/budget.go:390</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:223">在 Zed 核对 · react.go:223</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/react.go:223" href="../go/orchestrator/internal/workflows/patterns/react.go">在 Zed 核对 · react.go:223</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:223</span>
 </div>
 
@@ -2540,9 +2540,9 @@ footer.foot {
 
 <div class="iv-step"><h4><span class="iv-num">①</span>Shannon 实际是怎么做的（以及当年为什么要这么妥协）</h4>
 <p>策略裁决发生在 <code>ExecuteAgent</code> 内部，位置是 activities/agent.go。流程是：<code>engine.IsEnabled()</code> 为真就调 evaluateAgentPolicy，拿到 Decision 后看 Allow。Allow 为 false 且模式是 enforce 时，代码 return 一个 AgentExecutionResult{Success: false, Error: "denied by policy: &lt;Reason&gt;"} 加一个 nil —— 第 993 行拼的就是这句字符串，第 994 行的第二个返回值明写 nil，注释说不返回 error 是为了避免 workflow 失败。这个选择连锁出三个后果：Activity 不报错，Temporal 也就不重试，这半边本来是对的；ReAct 循环拿到 Success=false 不知道怎么处理，当成这一轮没产出，追加一条空 thought 进入下一轮，一直转到 MaxIterations 用完；网关侧 SubmitTask 早就回了 202 和 task_id，用户轮询到的是完成，只是没有答案。更早一层还有 policy/engine.go 第 645 行：dry-run 模式下 applyModeToDecision 把已经算出来的 decision.Allow 改回 true，而出厂 config 的 mode 就是 dry-run，默认部署里这条策略连 Success=false 都不会出现。最后是错误体，task.go 第 1648 行 writeJSON 只写 {"error": message} 一个字段，前端没有 code 可以分流。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/agent.go:994">在 Zed 核对 · agent.go:994</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/agent.go:994" href="../go/orchestrator/internal/activities/agent.go">在 Zed 核对 · agent.go:994</a>
 <span class="copy-path">go/orchestrator/internal/activities/agent.go:994</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/policy/engine.go:645">在 Zed 核对 · engine.go:645</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/policy/engine.go:645" href="../go/orchestrator/internal/policy/engine.go">在 Zed 核对 · engine.go:645</a>
 <span class="copy-path">go/orchestrator/internal/policy/engine.go:645</span>
 </div>
 
@@ -2626,9 +2626,9 @@ footer.foot {
 <tr><td>gRPC</td><td>600+30=630s</td><td>go/orchestrator/internal/activities/agent.go:1566</td><td>比外层长 330s，倒挂</td></tr>
 <tr><td>流式 StreamExecuteTask</td><td>复用同一 630s，单帧 Recv 无超时</td><td>go/orchestrator/internal/activities/agent.go:1595</td><td>同样倒挂</td></tr>
 </table></div>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:84">在 Zed 核对 · react.go:84</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/react.go:84" href="../go/orchestrator/internal/workflows/patterns/react.go">在 Zed 核对 · react.go:84</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:84</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/agent.go:1566">在 Zed 核对 · agent.go:1566</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/agent.go:1566" href="../go/orchestrator/internal/activities/agent.go">在 Zed 核对 · agent.go:1566</a>
 <span class="copy-path">go/orchestrator/internal/activities/agent.go:1566</span>
 </div>
 
@@ -2655,5 +2655,19 @@ footer.foot {
 
 <footer class="foot">Shannon 架构妥协面试手册 · 所有行号对应当前工作区源码 · 单页离线</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

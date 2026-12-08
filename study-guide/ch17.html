@@ -753,7 +753,7 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 树的形状从哪来：四个数兜底，一个硬上限</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:97">在 Zed 打开 · tree_of_thoughts.go:97（TreeOfThoughts）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:97" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:97（TreeOfThoughts）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:97</span>
   <ul>
     <li>盯紧：深度、广度、剪枝阈值、节点预算四项在 pattern 入口一次性兜底，调用方传零值就等于签下这套默认值；业务侧的「最大迭代」不是深度，翻译发生在调用方（见 Step 9）。</li>
@@ -766,7 +766,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 预算摊分：除数是计划节点数</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:143">在 Zed 打开 · tree_of_thoughts.go:143（单次调用预算）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:143" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:143（单次调用预算）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:143</span>
   <ul>
     <li>盯紧：整个任务允许花的 token 除以节点预算，得到「每个 thought 的额度」，再往下传到 activity；一次生成超了就截断，本地只看到一段变短的文本。</li>
@@ -779,8 +779,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 主循环：两个出口，队列每轮重排</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:160">在 Zed 打开 · tree_of_thoughts.go:160（TreeOfThoughts 主循环）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:160</span> · <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:169">在 Zed 打开 · tree_of_thoughts.go:169（sort.Slice）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:160" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:160（TreeOfThoughts 主循环）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:160</span> · <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:169" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:169（sort.Slice）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:169</span>
   <ul>
     <li>盯紧：退出条件只有两个——队列空、已生成节点数到预算；没有「答案够好就提前收工」，也没有按置信度提前退出。想让它早点停，只能调小预算。</li>
@@ -793,7 +793,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 分支生成：一次调用换 N 个候选</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:331">在 Zed 打开 · tree_of_thoughts.go:331（generateBranches）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:331" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:331（generateBranches）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:331</span>
   <ul>
     <li>盯紧：prompt 里只放父节点那一句 Thought，根到父的整条路径不进 prompt——分支看不见自己走过的路，方向重复与自相矛盾都从这里来。</li>
@@ -806,7 +806,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 跨进程：两条 activity，终点是 Python 的单发接口</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:372">在 Zed 打开 · tree_of_thoughts.go:372（跨 RPC 调用）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:372" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:372（跨 RPC 调用）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:372</span>
   <ul>
     <li>盯紧：有预算走带预算的 activity（Context 里带 <code>max_tokens</code>），没预算走普通 activity，两条路最终都到 agent-core，再转 llm-service 的一次请求。</li>
@@ -819,7 +819,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 打分：判断压成纯 Go</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:490">在 Zed 打开 · tree_of_thoughts.go:490（evaluateThought）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:490" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:490（evaluateThought）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:490</span>
   <ul>
     <li>盯紧：基础 0.5，命中解题词加 0.2，因果词、步骤词各加 0.1，含糊词减 0.1，再按深度每层减 0.05，最后夹到 0 到 1——全程不调模型，也不读 <code>EvaluationMethod</code>。</li>
@@ -832,8 +832,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 剪枝与记账：两本账，两个口径</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:228">在 Zed 打开 · tree_of_thoughts.go:228（剪枝）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:228</span> · <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:210">在 Zed 打开 · tree_of_thoughts.go:210（thoughtsExplored）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:228" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:228（剪枝）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:228</span> · <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:210" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:210（thoughtsExplored）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:210</span>
   <ul>
     <li>盯紧：剪枝阈值由「1 减可接受置信度」算出，而评分从 0.5 起算、每层减 0.05——两个数来自完全不同的量表，默认参数下这条判断几乎不成立，真正限规模的只有节点预算。</li>
@@ -846,8 +846,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 选路与出口：平均分，根节点也算一份</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:268">在 Zed 打开 · tree_of_thoughts.go:268（findBestPath）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:268</span> · <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:282">在 Zed 打开 · tree_of_thoughts.go:282（零分支出口）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:268" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:268（findBestPath）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:268</span> · <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:282" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:282（零分支出口）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:282</span>
   <ul>
     <li>盯紧：选路是一次全树深度优先遍历，走到叶子或终态节点就结算这条路径的平均分，取最高的一条；根节点写死的 1.0 也进平均，路径越短被抬得越高。</li>
@@ -860,8 +860,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · 两个调用点：同一套结构，两套参数</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/exploratory.go:88">在 Zed 打开 · exploratory.go:88（ExploratoryWorkflow）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/strategies/exploratory.go:88</span> · <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/scientific.go:334">在 Zed 打开 · scientific.go:334（ScientificWorkflow）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/exploratory.go:88" href="../go/orchestrator/internal/workflows/strategies/exploratory.go">在 Zed 打开 · exploratory.go:88（ExploratoryWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/exploratory.go:88</span> · <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/scientific.go:334" href="../go/orchestrator/internal/workflows/strategies/scientific.go">在 Zed 打开 · scientific.go:334（ScientificWorkflow）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/scientific.go:334</span>
   <ul>
     <li>盯紧：exploratory 做的是单位翻译而不是赋值——最大迭代当深度、迭代乘分支当节点预算、可接受置信度取补数当剪枝阈值；pattern 只认这四个数，永远不读业务配置。</li>
@@ -1011,28 +1011,28 @@ footer.foot {
 <div class="trap">
 <h3>预算扣的是生成出来的节点数，不是发出去的请求数</h3>
 <p>自己写，最顺手的记法是每展开一个节点扣一次预算——宽 3 的一层只扣 1，实际却长出 3 个候选，于是「预算 15」在宽树上能跑出四十多个节点。这段把候选数累加进已探索数，剪掉的照扣，因为 token 已经花出去了；预算因此是硬上限：分支 3、深度 3 的最坏情况是 27 个节点，预算 15 装不下。它和单次配额配套：每个 thought 的 token 上限是总预算除以节点预算，两个数同一个分母，成本才可预测。避开的是预算与真实花费脱钩——按调用数记账，宽度每加一成本就翻倍，账面却看不出来。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:210">在 Zed 打开 · tree_of_thoughts.go:210（TreeOfThoughts）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:210" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:210（TreeOfThoughts）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:210</span>
 </div>
 
 <div class="trap">
 <h3>回溯只重算路径，不重跑模型</h3>
 <p>置信度不够时，直觉是换个方向再探一次，代价是预算与延迟翻倍，而且第二次的结果和第一次不可比，等于把一次搜索变成两次独立搜索。这段不重新生成：取队列里剩下的前三个节点，顺着父指针把路径拼回来、重算平均分，谁高用谁，全程零次模型调用。它也有明确的能力边界——只能在已经付过钱的分支里重挑，补救不了从根上就选错的展开顺序。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:294">在 Zed 打开 · tree_of_thoughts.go:294（TreeOfThoughts）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:294" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:294（TreeOfThoughts）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:294</span>
 </div>
 
 <div class="trap">
 <h3>只有置信度不够才启动下一段</h3>
 <p>三段流水线最容易写成每单跑满：树探索、辩论、反思全上，用最贵的模式去修一个只需要重写一遍的答案。这段在每段之间放一道门槛：树的置信度够高就直接收工；不够才把树的结论改写成「基于这些发现，最好的答案是什么」，连同探索路径一起交给辩论；辩论后仍不够才进反思。避开的是成本错配——方向错了才值得多花一个数量级，质量不够只该重写一遍。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/exploratory.go:268">在 Zed 打开 · exploratory.go:268（ExploratoryWorkflow）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/exploratory.go:268" href="../go/orchestrator/internal/workflows/strategies/exploratory.go">在 Zed 打开 · exploratory.go:268（ExploratoryWorkflow）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/exploratory.go:268</span>
 </div>
 
 <div class="trap">
 <h3>预算不够时沿链降级，不是降一档</h3>
 <p>常见写法是一个 if：预算低于某个数就换便宜模式，于是预算再低一档时没有分支接住，直接失败。这段把阈值表和降级链分开：每档策略有自己的最低预算，当前这档装不下就换下一档，直到某档的阈值低于预算，或者链走完。避开的是中间档被跳过——预算落在两档之间时，不会因为只判断了最高那一档而掉到最便宜的模式上。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/degrade.go:80">在 Zed 打开 · degrade.go:80（DegradeByBudget）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/degrade.go:80" href="../go/orchestrator/internal/workflows/patterns/degrade.go">在 Zed 打开 · degrade.go:80（DegradeByBudget）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/degrade.go:80</span>
 </div>
 
@@ -1041,14 +1041,14 @@ footer.foot {
 <div class="trap">
 <h3>评分器只数关键词，剪枝阈值又和它不同源</h3>
 <p>平时会把「可接受置信度 0.85」和「剪枝阈值 0.15」当成同一个旋钮的两端，其实两个数来自不同量表：阈值是置信度的补数，评分却从 0.5 起算、每深一层减 0.05，深度上限 5 时的最低分恰好也在 0.15 附近，于是这条判断在默认参数下几乎不成立，真正限制规模的只有节点预算。评分本身也只数关键词：解题词 +0.2、因果词与步骤词各 +0.1、含糊词 −0.1——同一句话换成同义表达分数就掉，模型学会堆连接词分数就涨。照抄的后果不是少剪几个分支，是误判可调性：把阈值往上抬，行为会从「几乎不剪」直接跳到「整层全剪」，中间没有过渡区，于是把「效果没变化」归因为模型不行。标准做法是让阈值和评分在同一处定义、用同一套刻度，评估信号换成难以伪造的那种——相对父节点的新增信息、可执行验证、外部工具核对——旋钮要么真接上，要么从参数表里删掉。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:228">在 Zed 打开 · tree_of_thoughts.go:228（TreeOfThoughts）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:228" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:228（TreeOfThoughts）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:228</span>
 </div>
 
 <div class="trap">
 <h3>零分支会伪装成一个 0.909 的高置信答案</h3>
 <p>所有分支生成都失败时，队列很快耗尽，选路把根节点当成叶子：它没有子节点，于是返回一条只含根的路径。根节点分数恒为 1.0，置信度按「平均分 ÷ (1 + 0.1 × 路径长度)」算成 1.0 ÷ 1.1 ≈ 0.909。这个数字随后决定下游：0.85 的门槛被越过，辩论不跑；0.9 的门槛也被越过，反思不跑；最终答案是拼出来的「Solution to: 原问题」加一行空的推理路径。另一条「失败就用辩论结果顶替」的兜底永远不会执行，因为函数根本不返回错误。照抄得到的是最坏的故障形态：没有报错、置信度最高、还跳过了所有补救环节。标准做法是让「有效分支数为 0」成为显式失败——返回错误，或把置信度置 0——并且让置信度只由真实产出推导，不由根节点的常量推导。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:282">在 Zed 打开 · tree_of_thoughts.go:282（TreeOfThoughts）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:282" href="../go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go">在 Zed 打开 · tree_of_thoughts.go:282（TreeOfThoughts）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:282</span>
 </div>
 
@@ -1059,5 +1059,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 17 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

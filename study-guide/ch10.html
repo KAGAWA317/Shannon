@@ -751,7 +751,7 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 入口先早退，再发一次 activity</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:865">在 Zed 打开 · orchestrator_router.go:865（DecomposeTaskActivity）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:865" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:865（DecomposeTaskActivity）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:865</span>
   <ul>
     <li>盯紧：函数开头几个早路由（<code>skip_synthesis</code>、<code>force_swarm</code>、<code>force_research</code>）命中就直接进别的 workflow，「要不要分解」在问模型之前就定了。</li>
@@ -763,7 +763,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 输入三样，它不校验任何东西</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/decompose.go:78">在 Zed 打开 · decompose.go:78（DecomposeTask）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/decompose.go:78" href="../go/orchestrator/internal/activities/decompose.go">在 Zed 打开 · decompose.go:78（DecomposeTask）</a>
 <span class="copy-path">go/orchestrator/internal/activities/decompose.go:78</span>
   <ul>
     <li>盯紧：这个 activity 只拼一个 body（query、context、tools、<code>mode</code> 写死 standard）POST 出去，回来原样反序列化，子任务字段一个都没查。</li>
@@ -775,7 +775,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 扩展字段只有一句 data.get</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:3892">在 Zed 打开 · agent.py:3892（DecompositionResponse）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/agent.py:3892" href="../python/llm-service/llm_service/api/agent.py">在 Zed 打开 · agent.py:3892（DecompositionResponse）</a>
 <span class="copy-path">python/llm-service/llm_service/api/agent.py:3892</span>
   <ul>
     <li>盯紧：几个扩展字段取值各只有一句 <code>data.get</code>，没有类型也没有范围校验；模型给什么就是什么，类型不对整份响应直接 503。</li>
@@ -787,7 +787,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 解析不出来就 503，没有退路</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:6143">在 Zed 打开 · agent.py:6143（error path）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/agent.py:6143" href="../python/llm-service/llm_service/api/agent.py">在 Zed 打开 · agent.py:6143（error path）</a>
 <span class="copy-path">python/llm-service/llm_service/api/agent.py:6143</span>
   <ul>
     <li>盯紧：模型没按格式答时这里不做任何启发式修复，直接抛 <code>HTTPException(503)</code>；「模型答歪了」和服务挂了长得一样，Go 会按不可用重试。</li>
@@ -799,7 +799,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 失败在 router 变成一份假计划</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:877">在 Zed 打开 · orchestrator_router.go:877（fallback plan）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:877" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:877（fallback plan）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:877</span>
   <ul>
     <li>盯紧：activity 报错后这里不返回错误，而是把 503、超时、解码失败压成同一份复杂度 0.1、单子任务的假计划继续往下走；只留一条进度事件。</li>
@@ -811,7 +811,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 预算和计划里的估算无关</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1012">在 Zed 打开 · orchestrator_router.go:1012（budget preflight）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:1012" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:1012（budget preflight）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1012</span>
   <ul>
     <li>盯紧：<code>budget_agent_max</code> 是这层唯一影响执行的数字，算法是剩余额度除以子任务数；<code>total_estimated_tokens</code> 和每子任务的 <code>estimated_tokens</code> 一个字都没被读。</li>
@@ -823,7 +823,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 「简单」要两条同时成立</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1144">在 Zed 打开 · orchestrator_router.go:1144（isSimple）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:1144" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:1144（isSimple）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1144</span>
   <ul>
     <li>盯紧：分数低于阈值，并且形状真的只有一步（0 个子任务，或 1 个且无工具、无依赖）；分数很低但形状多步，照样进 DAG。</li>
@@ -835,7 +835,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 环检测只查环，不查 ID 存不存在</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:185">在 Zed 打开 · dag.go:185（ValidateDAGDependencies）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/dag.go:185" href="../go/orchestrator/internal/workflows/strategies/dag.go">在 Zed 打开 · dag.go:185（ValidateDAGDependencies）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:185</span>
   <ul>
     <li>盯紧：计划进执行前先跑一次 Kahn 拓扑排序，只在子任务多于一个时跑；有环就整个任务失败，这是唯一的结构校验。</li>
@@ -847,7 +847,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · 策略字段被一个布尔覆盖</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:376">在 Zed 打开 · dag.go:376（pattern selection）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/dag.go:376" href="../go/orchestrator/internal/workflows/strategies/dag.go">在 Zed 打开 · dag.go:376（pattern selection）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:376</span>
   <ul>
     <li>盯紧：只要任一子任务有 <code>dependencies</code> 就无条件走 hybrid，计划里写的 <code>execution_strategy</code>（哪怕明确是 sequential）从这行起不再被读。</li>
@@ -859,7 +859,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 10 · 等依赖是轮询谓词，超时 360 秒</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/hybrid.go:267">在 Zed 打开 · hybrid.go:267（waitForDependencies）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/hybrid.go:267" href="../go/orchestrator/internal/workflows/patterns/execution/hybrid.go">在 Zed 打开 · hybrid.go:267（waitForDependencies）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/hybrid.go:267</span>
   <ul>
     <li>盯紧：每个子任务一个协程，先在谓词上反复检查：依赖 ID 全在 <code>completedTasks</code> 里才放行；等满 360 秒就判这个子任务失败，不牵连整个任务。</li>
@@ -871,7 +871,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 11 · 并发上限落成信号量</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/parallel.go:107">在 Zed 打开 · parallel.go:107（semaphore）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/parallel.go:107" href="../go/orchestrator/internal/workflows/patterns/execution/parallel.go">在 Zed 打开 · parallel.go:107（semaphore）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/parallel.go:107</span>
   <ul>
     <li>盯紧：并发上限是一个 Temporal 信号量的容量，先拿许可再调 agent；许可进出写进 Event History，重放重建，进程重启不泄漏。</li>
@@ -1086,35 +1086,35 @@ footer.foot {
 <div class="trap">
 <h3>坑一：分解失败不报错，现场编一份「简单任务」继续跑</h3>
 <p>规划 activity 返回 error 时，router 只记一条 Warn，然后造一份 <code>Mode: "simple"</code>、<code>ComplexityScore: 0.1</code>、只有一个子任务、工具列表为空的计划，继续走 SimpleTaskWorkflow。Python 的 503、HTTP 超时、响应 JSON 解码失败，这三种完全不同的原因在这里被压成同一个 <code>err</code>，用户只看到一条「正在理解你的请求」，最后 <code>status=success</code>。一个本该拆成五步的调研被整段丢给 ReAct，答案短了一截，metadata 里却看不出规划失败过。正常做法是把「真的简单」和「没规划成」分开：要么直接失败并告知，要么在结果里写 <code>planning_failed</code> 并把原因带出来，再给这条路径接一个能被告警的计数。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:877">在 Zed 打开 · orchestrator_router.go:877（fallback plan）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:877" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:877（fallback plan）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:877</span>
 </div>
 
 <div class="trap">
 <h3>坑二：依赖了一个不存在的 ID，计划过检，执行期白等六分钟</h3>
 <p>模型把依赖写成上一步的描述文本、拼错 ID、或者引用了被过滤掉的任务时，环检测对这类情况直接跳过——注释写着「不是循环，但可能是错误」，代码选择不处理。图里少了这条边，Kahn 当然排得出来，计划顺利进入执行。到了 hybrid 里，<code>waitForDependencies</code> 的谓词是「所有依赖 ID 都在 completedTasks 里」，那个不存在的 ID 永远不会出现，协程就按配置的 360 秒一路等满；超时后这个子任务记 failed，但它照样被标记成完成，下游启动后拿到的是空结果，最终合成用的是一份缺了数据的结果集，状态仍是 success。计划进执行前校验一遍「每个依赖 ID 都在子任务集合里」，成本是一次 map 查找，能省掉的是六分钟和一份没人看得懂的结果。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/hybrid.go:457">在 Zed 打开 · hybrid.go:457（waitForDependencies）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/hybrid.go:457" href="../go/orchestrator/internal/workflows/patterns/execution/hybrid.go">在 Zed 打开 · hybrid.go:457（waitForDependencies）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/hybrid.go:457</span>
 </div>
 
 <div class="trap">
 <h3>坑三：只要有人带依赖，计划里写的 execution_strategy 就作废</h3>
 <p><code>if hasDependencies</code> 排在读取 <code>execution_strategy</code> 之前：只要有一个子任务带依赖，一律走 hybrid，日志里只有一行 <code>Using hybrid execution pattern for dependencies</code>，没有任何「策略被覆盖」的提示。模型声明 sequential 的计划会被并发执行，声明 parallel 却手滑写了依赖的计划反而被串行化，两种情况都不报错。执行策略是要被遵守的契约，不是提示——冲突时应该拒绝计划，或者至少把「声明值」和「实际 pattern」都写进结果 metadata，让偏差可以统计。现在这两个值一个在日志里、一个在代码分支里，永远对不上账。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:376">在 Zed 打开 · dag.go:376（pattern selection）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/dag.go:376" href="../go/orchestrator/internal/workflows/strategies/dag.go">在 Zed 打开 · dag.go:376（pattern selection）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:376</span>
 </div>
 
 <div class="trap">
 <h3>坑四：模型估的 token 没人读，预算按子任务个数平均分</h3>
 <p><code>EstimateTokensWithConfig</code> 按子任务数与复杂度重算一个粗估，不读 <code>TotalEstimatedTokens</code>；随后 <code>agentMax = RemainingTaskBudget / len(Subtasks)</code>，再被 <code>TOKEN_BUDGET_PER_AGENT</code>、context 里的值、剩余配额三道依次夹紧。<code>token_estimates</code> 这个 map 和每个子任务的 <code>estimated_tokens</code> 在 Go 侧没有任何消费者，模型说这一步要 5000 token、那一步只要 500，执行层给它们一样多。贵的子任务在预算边界上被截断，便宜的子任务拿走用不完的额度，而账单上只看到一个总数，看不出分配不合理。按权重分预算就是一次除法，前提是有人真的去读那个字段。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1012">在 Zed 打开 · orchestrator_router.go:1012（budget preflight）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:1012" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:1012（budget preflight）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1012</span>
 </div>
 
 <div class="trap">
 <h3>坑五：解析不出 JSON 就报 503，把格式问题说成服务故障</h3>
 <p><code>decompose_task</code> 把解析阶段的异常统一塞进一个 <code>except Exception</code>，然后 <code>raise HTTPException(503, "LLM service unavailable for decomposition")</code>。模型返回带 markdown 围栏的 JSON、输出被 8192 max_tokens 截断、某个字段类型不对（<code>concurrency_limit</code> 给了 null，Pydantic 直接抛），全都变成「服务不可用」。Go 侧把 503 当基础设施故障重试三次，监控上表现为 LLM Service 的 5xx 抖动，真实原因却是提示词或模型能力，排查方向一开始就偏了。解析失败和依赖不可用要分开报：前者是业务错误，值得带着原始文本和解析异常重试一次；后者才是 503。两件事故混在一个状态码里，等于两边都没法定位。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:6143">在 Zed 打开 · agent.py:6143（error path）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_service/api/agent.py:6143" href="../python/llm-service/llm_service/api/agent.py">在 Zed 打开 · agent.py:6143（error path）</a>
 <span class="copy-path">python/llm-service/llm_service/api/agent.py:6143</span>
 </div>
 
@@ -1149,5 +1149,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 10 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

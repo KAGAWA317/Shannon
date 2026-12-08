@@ -726,7 +726,7 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 初始化：六个数字决定后面所有闸门</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:1947">在 Zed 打开 · swarm_workflow.go:1947（cfg）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/swarm_workflow.go:1947" href="../go/orchestrator/internal/workflows/swarm_workflow.go">在 Zed 打开 · swarm_workflow.go:1947（cfg）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:1947</span>
   <ul>
     <li>盯紧：agent 上限、单 agent 轮数、总调用、总 token、墙钟、子 workflow 超时这六项只读一次，读不到就地兜底；随后抄进局部变量，主循环所有闸门比的都是这份副本。</li>
@@ -739,7 +739,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 规划：一个动作数组定下这一轮的形状</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:2164">在 Zed 打开 · swarm_workflow.go:2164（LeadDecision）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/swarm_workflow.go:2164" href="../go/orchestrator/internal/workflows/swarm_workflow.go">在 Zed 打开 · swarm_workflow.go:2164（LeadDecision）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:2164</span>
   <ul>
     <li>盯紧：动作是分流执行而不是按数组顺序执行——<code>revise_plan</code> 先写 TaskList，<code>spawn_agent</code> 才引得到任务号；先后由代码保证不靠提示词，顺序反了，就是拿一个还不存在的任务号去标进行中。</li>
@@ -752,7 +752,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 起人：四件事必须在同一处做完</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:2389">在 Zed 打开 · swarm_workflow.go:2389（spawnAgent）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/swarm_workflow.go:2389" href="../go/orchestrator/internal/workflows/swarm_workflow.go">在 Zed 打开 · swarm_workflow.go:2389（spawnAgent）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:2389</span>
   <ul>
     <li>盯紧：查容量、取名字、追加名单、起子 workflow 挤在一个闭包里；<code>spawnCount</code> 既是名字序号也是容量计数，到上限就返回空，调用方据此决定要不要把应完成数加一——拆开写，计数和实例数必然对不上。</li>
@@ -765,7 +765,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 干活：Agent 只能说「我停了」，不能说「我做完了」</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:956">在 Zed 打开 · swarm_workflow.go:956（TeamRoster）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/swarm_workflow.go:956" href="../go/orchestrator/internal/workflows/swarm_workflow.go">在 Zed 打开 · swarm_workflow.go:956（TeamRoster）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:956</span>
   <ul>
     <li>盯紧：<code>done</code> 在这一层被改写成 <code>idle</code>，退出权收回 Lead：agent 只能停下来等派新活或等关停；闲置十分钟没人派活才自行退出，那是唯一不经 Lead 的退出路径。</li>
@@ -778,7 +778,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 轮次推进：四路事件，空闲信号改三处状态</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:2686">在 Zed 打开 · swarm_workflow.go:2686（completedCount）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/swarm_workflow.go:2686" href="../go/orchestrator/internal/workflows/swarm_workflow.go">在 Zed 打开 · swarm_workflow.go:2686（completedCount）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:2686</span>
   <ul>
     <li>盯紧：四路多路复用——空闲、完成、两分钟定时器、人类输入，谁先到处理谁；循环条件是已完成数小于应完成数，而应完成数会因新起 agent 而涨，这就是中途加人能成立的原因。</li>
@@ -791,7 +791,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 消息路由：投递与唤醒是两件事</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:2955">在 Zed 打开 · swarm_workflow.go:2955（agentStates）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/swarm_workflow.go:2955" href="../go/orchestrator/internal/workflows/swarm_workflow.go">在 Zed 打开 · swarm_workflow.go:2955（agentStates）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:2955</span>
   <ul>
     <li>盯紧：整条转发路径不调模型——消息落 Redis 信箱是 activity，唤醒是 Go 直接发 Temporal 信号，且只叫真正空闲的接收方；在跑的 agent 下一轮开头自己会轮询到。</li>
@@ -804,7 +804,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 闸门与收敛：预算能算，终态也由 Go 判</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:3088">在 Zed 打开 · swarm_workflow.go:3088（budgetTotalLLMCalls）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/swarm_workflow.go:3088" href="../go/orchestrator/internal/workflows/swarm_workflow.go">在 Zed 打开 · swarm_workflow.go:3088（budgetTotalLLMCalls）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:3088</span>
   <ul>
     <li>盯紧：调用数只按「一次单步决策」累加，工具 token 由 agent 侧记账，这里再算就双倍；token 要把缓存读写折进去——缓存命中时账面数字远低于真实成本，不折算这道门就是摆设。超限是跳出不是取消——在跑的交给收尾关停并尽量取回结果。</li>
@@ -817,7 +817,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 收尾：五轮材料，一道字数门</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:4066">在 Zed 打开 · swarm_workflow.go:4066（buildClosingSummary）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/swarm_workflow.go:4066" href="../go/orchestrator/internal/workflows/swarm_workflow.go">在 Zed 打开 · swarm_workflow.go:4066（buildClosingSummary）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:4066</span>
   <ul>
     <li>盯紧：摘要是重新组织的材料不是拼接：每个 agent 的编号、角色、成败与截断后的自述，加上文件清单；本轮写出的给全文，以往轮次只给路径与大小。</li>
@@ -976,35 +976,35 @@ footer.foot {
 <div class="trap">
 <h3>Agent 只能说「我停下来等」，不能说「我做完了」</h3>
 <p>平时写多 agent，最省事的是子 agent 返回完成就退出，父级拿到的只是一段自述——一个只查了两页的 agent 和一个查了二十页的 agent，在下游看起来一模一样，Lead 再没有机会验收。这段在 <code>AgentLoop</code> 里把 <code>done</code> 改写成 <code>idle</code>：agent 停下来，把摘要、写过的文件、团队知识一起上报，然后阻塞在 new-task / shutdown / peer-message 三个信号上，空闲十分钟没人派活才自行退出。退出权收归 Lead，由它决定派新活还是关停。避开的是生命周期归属错位——agent 一旦能自裁，重试与追问就无处安放，团队规模一上来就会互相踩。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:956">在 Zed 打开 · swarm_workflow.go:956（TeamRoster）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/swarm_workflow.go:956" href="../go/orchestrator/internal/workflows/swarm_workflow.go">在 Zed 打开 · swarm_workflow.go:956（TeamRoster）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:956</span>
 </div>
 
 <div class="trap">
 <h3>共享工作区只交增量，而且窗口有上限</h3>
 <p>多 agent 最容易把共享区做成每轮全量重读：五个 agent 各发十条，每个 agent 每轮读五十条重复内容，token 会先于任务量爆炸。这段给每个 agent 两个游标，每轮开头只取游标之后的新条目；服务端那头再截一次窗口——每个话题只取最近 5 条、最多扫 20 个话题，再按调用方给的上限收口，先取列表长度再按范围读，不做全量扫描。避开的是上下文随协作规模平方增长。还有一个细节值得抄：游标不落 Redis，重启后从重放的循环状态里恢复同一个值，因此不会出现两个进程同时读同一信箱的竞态。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:719">在 Zed 打开 · swarm_workflow.go:719（WorkspaceListAllActivity）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/swarm_workflow.go:719" href="../go/orchestrator/internal/workflows/swarm_workflow.go">在 Zed 打开 · swarm_workflow.go:719（WorkspaceListAllActivity）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:719</span>
 </div>
 
 <div class="trap">
 <h3>发消息只投递，不负责把人叫醒</h3>
 <p>顺手把「发信」和「叫醒对方」写在一起，是这类系统最典型的成本陷阱：每发一条消息就起一轮模型调用，花费随消息数线性上涨，而绝大多数消息只是同步一下进度。这段把发信做成纯写入——消息进收件人的信箱列表，再补两个流式事件（发送方视角、接收方视角），前端因此能画出一条带方向的线；收件方下一轮开头自己来取，取不到就继续干活。避开的是「协作越密越贵」的螺旋：消息量与模型调用量解耦之后，agent 之间可以高频对表而不产生额外花费。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:2955">在 Zed 打开 · swarm_workflow.go:2955（agentStates）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/swarm_workflow.go:2955" href="../go/orchestrator/internal/workflows/swarm_workflow.go">在 Zed 打开 · swarm_workflow.go:2955（agentStates）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:2955</span>
 </div>
 
 <div class="trap">
 <h3>信箱写入之前先量体积</h3>
 <p>信箱是共享介质，最容易被单个 agent 一次灌爆——比如把整份抓取结果当消息体发出去，几十条就能把 Redis 内存顶穿。这段在写之前先把 payload 序列化量一次长度，超过 1MB 直接报错拒绝，同时过一遍团队动作策略留下审计痕迹；工作区写入用的是同一套做法。避开的是两类只在流量上来后才现身的线上事故：单条消息打爆内存，以及绕过策略的私聊通道——两者功能测试都测不出来。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/p2p.go:71">在 Zed 打开 · p2p.go:71（SendAgentMessage）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/p2p.go:71" href="../go/orchestrator/internal/activities/p2p.go">在 Zed 打开 · p2p.go:71（SendAgentMessage）</a>
 <span class="copy-path">go/orchestrator/internal/activities/p2p.go:71</span>
 </div>
 
 <div class="trap">
 <h3>「结束」这个动作要过一遍事实检查</h3>
 <p>模型经常一边在摘要里写「等待其他 agent 完成」，一边返回一个结束动作；照单全收的话，还在跑的那个 agent 的成果会在合成前被丢掉，而且没有任何报错。这段在收到 <code>done</code> / <code>reply</code> 时先扫一遍 <code>agentStates</code>，只要还有 <code>running</code> 就整条丢弃并记日志，让这一轮白跑。避开的是截断式丢数据：合成阶段只看得见 results 里的条目，提前收工等于把在跑的活直接扔掉，事后只能从答案莫名变短猜到出过问题。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:3841">在 Zed 打开 · swarm_workflow.go:3841（hasRunning）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/swarm_workflow.go:3841" href="../go/orchestrator/internal/workflows/swarm_workflow.go">在 Zed 打开 · swarm_workflow.go:3841（hasRunning）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:3841</span>
 </div>
 
@@ -1013,7 +1013,7 @@ footer.foot {
 <div class="trap">
 <h3>验收权和派活权一起交给了同一个模型</h3>
 <p>收尾放行只看一个条件：去掉空白后不少于五十个字符；第二个入参（工作区文件列表）收了，从头到尾没读过一次。这不是阈值调小了——改成五百字也还是同一个坑：判定的是「总结够不够长」，不是「活干没干完」，而写总结的和派活的又是同一个模型。照抄不会崩，只会系统性误判：agent 少做一半、文件只有三行，只要 Lead 愿意写一段像样的总结，任务就以成功状态返回，调用方拿到一份看起来完整的报告。正确做法是把验收拆出去，给验收方一个能判定的契约——文件必须含哪几段、引用能否解析、测试是否通过——长度只当兜底。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/swarm_workflow.go:4199">在 Zed 打开 · swarm_workflow.go:4199（isLeadReplyValid）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/swarm_workflow.go:4199" href="../go/orchestrator/internal/workflows/swarm_workflow.go">在 Zed 打开 · swarm_workflow.go:4199（isLeadReplyValid）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/swarm_workflow.go:4199</span>
 </div>
 
@@ -1024,5 +1024,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 15 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

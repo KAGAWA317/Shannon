@@ -693,7 +693,7 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 契约：七个字段，一个都不多</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/protos/orchestrator/orchestrator.proto:90">在 Zed 打开 · orchestrator.proto:90（SubmitTaskRequest）</a>
+  <a class="zed-link" data-zed="protos/orchestrator/orchestrator.proto:90" href="../protos/orchestrator/orchestrator.proto">在 Zed 打开 · orchestrator.proto:90（SubmitTaskRequest）</a>
 <span class="copy-path">protos/orchestrator/orchestrator.proto:90</span>
   <ul>
     <li>盯紧：没有 budget、model_tier、timeout——要么折进无类型的 context，要么由下游自己补。换来契约不动就能发版，代价是拼错键名只静默失效。</li>
@@ -705,8 +705,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 网关：依赖表就是边界，终点只做翻译</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:516">在 Zed 打开 · task.go:516（NewTaskHandler）</a>
-<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:516</span> <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:751">在 Zed 打开 · task.go:751（SubmitTask）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:516" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:516（NewTaskHandler）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:516</span> <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:751" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:751（SubmitTask）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:751</span>
   <ul>
     <li>盯紧：注入四个客户端加一个会话管理器，没有执行器、沙箱句柄、模型凭据；这层无状态，提交后手上只剩一个 ID。</li>
@@ -718,7 +718,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 编排层：依赖表里没有执行面</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:346">在 Zed 打开 · service.go:346（NewOrchestratorService）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:346" href="../go/orchestrator/internal/server/service.go">在 Zed 打开 · service.go:346（NewOrchestratorService）</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:346</span>
   <ul>
     <li>盯紧：Temporal 客户端、数据库、日志、会话管理器——没有沙箱、没有模型客户端、没有工具注册表。它能决定做什么，唯独做不了怎么做。</li>
@@ -730,7 +730,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 进 workflow 之前先把体积量掉</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:139">在 Zed 打开 · service.go:139（enforceTaskInputPayloadLimit）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:139" href="../go/orchestrator/internal/server/service.go">在 Zed 打开 · service.go:139（enforceTaskInputPayloadLimit）</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:139</span>
   <ul>
     <li>盯紧：整份输入序列化后量字节，超限从最老的历史裁，裁不下才报错。撞上单条载荷上限时，报错指向启动 workflow，根因却在数据形状。</li>
@@ -742,7 +742,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · Rust 边界：请求进来先被收窄</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/grpc_server.rs:1224">在 Zed 打开 · grpc_server.rs:1224（execute_task / 配置覆盖）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/grpc_server.rs:1224" href="../rust/agent-core/src/grpc_server.rs">在 Zed 打开 · grpc_server.rs:1224（execute_task / 配置覆盖）</a>
 <span class="copy-path">rust/agent-core/src/grpc_server.rs:1224</span>
   <ul>
     <li>盯紧：config 五个字段只有超时与内存被真正采纳，迭代上限只躺在结构里——跨语言契约是按需收窄，不是传了就生效。</li>
@@ -754,7 +754,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 沙箱按请求克隆，目录按标识现算</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/grpc_server.rs:1200">在 Zed 打开 · grpc_server.rs:1200（execute_task / 沙箱克隆）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/grpc_server.rs:1200" href="../rust/agent-core/src/grpc_server.rs">在 Zed 打开 · grpc_server.rs:1200（execute_task / 沙箱克隆）</a>
 <span class="copy-path">rust/agent-core/src/grpc_server.rs:1200</span>
   <ul>
     <li>盯紧：模板只存配置，每请求克隆后按会话与用户标识挂目录；做成进程级单例，第一个请求的目录就泄漏给第二个——跨租户读文件，日志上一切正常。</li>
@@ -766,7 +766,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 超时必须留一个能踩的刹车</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/wasi_sandbox.rs:77">在 Zed 打开 · wasi_sandbox.rs:77（epoch_interruption）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/wasi_sandbox.rs:77" href="../rust/agent-core/src/wasi_sandbox.rs">在 Zed 打开 · wasi_sandbox.rs:77（epoch_interruption）</a>
 <span class="copy-path">rust/agent-core/src/wasi_sandbox.rs:77</span>
   <ul>
     <li>盯紧：纪元中断是唯一能杀死死循环的手段；外层 timeout 只让等待方放弃，循环还在占核。Go 能抢占纯循环，却叫不停阻塞的系统调用与别的进程，这就是隔离必须落在 Rust 的原因。</li>
@@ -778,7 +778,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · Python：一个动词吃掉所有 provider</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_provider/manager.py:920">在 Zed 打开 · manager.py:920（_select_provider）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_provider/manager.py:920" href="../python/llm-service/llm_provider/manager.py">在 Zed 打开 · manager.py:920（_select_provider）</a>
 <span class="copy-path">python/llm-service/llm_provider/manager.py:920</span>
   <ul>
     <li>盯紧：三级覆盖，越具体越优先；档位到型号的映射来自配置文件，换个部署就落到别的模型。</li>
@@ -966,28 +966,28 @@ footer.foot {
 <div class="trap">
 <h3>提交与等待分成两条连接，长任务不占提交线程</h3>
 <p>流式接口最容易写成「先提交，再在这个请求里等结果」：连接一挂，任务就白跑，客户端重试还会重复提交。Shannon 把两件事拆开——<code>SubmitTask</code> 做完鉴权和组装立刻返回，另给一个流式地址，真正的长连接交给独立的订阅端点，读的是 Redis 里的流式事件，不经过编排层。代价是调用方必须自己处理「提交成功但执行失败」，协议层没有同步错误可捕获。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:817">在 Zed 打开 · task.go:817（SubmitTaskAndGetStreamURL）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:817" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:817（SubmitTaskAndGetStreamURL）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:817</span>
 </div>
 
 <div class="trap">
 <h3>配额判定留在边缘层，因为它要用租户事实</h3>
 <p>把配额写进编排层看着更集中，实际是让只该看到「已授权任务」的那一层去查租户账单与套餐。Shannon 在网关按「活跃 session 数 × 约 1GB」估算工作区用量，超了就拒，编排层完全不知道这条规则存在。代价是同一类限额分散在两处：工作区在网关，token 预算在编排层，加一条新配额要先想清楚它属于哪一边。方向不能反——边缘层拿着身份和租户数据，判断只能在这里做。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:1899">在 Zed 打开 · task.go:1899（checkWorkspaceQuota）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:1899" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:1899（checkWorkspaceQuota）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:1899</span>
 </div>
 
 <div class="trap">
 <h3>模块先卡大小再编译，别让编译期吃下整个文件</h3>
 <p>沙箱最容易直接 <code>Module::from_file</code>：一个几十兆的 wasm 进来，编译就要几百兆内存和数秒 CPU，请求方早就超时了，进程还在这份模块上打转。Shannon 在读文件之前先看大小，超过五十兆直接拒绝，连编译都不做。代价是合法的超大模块也被挡在门外，阈值只能靠配置调；收益是拒绝发生在最便宜的位置，恶意输入连解析器都碰不到。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/wasi_sandbox.rs:214">在 Zed 打开 · wasi_sandbox.rs:214（模块前置校验）</a>
+<a class="zed-link" data-zed="rust/agent-core/src/wasi_sandbox.rs:214" href="../rust/agent-core/src/wasi_sandbox.rs">在 Zed 打开 · wasi_sandbox.rs:214（模块前置校验）</a>
 <span class="copy-path">rust/agent-core/src/wasi_sandbox.rs:214</span>
 </div>
 
 <div class="trap">
 <h3>标准输出走有上限的内存管道，打印死循环填不满进程</h3>
 <p>把 wasm 的 stdout 直接接到进程标准输出，等于把「用户代码能写多少」交给用户：一个 <code>for</code> 里不停打印的模块就能把日志系统和磁盘打满，而外层超时只负责不再等待，写出去的字节收不回来。Shannon 用一个固定一兆上限的内存管道接住输出，写满即截断。代价是超长输出会被静默切掉，调试大段日志时看不到尾部；这个上限必须和沙箱的其它资源上限一起调，不能单独放宽。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/wasi_sandbox.rs:497">在 Zed 打开 · wasi_sandbox.rs:497（内存管道）</a>
+<a class="zed-link" data-zed="rust/agent-core/src/wasi_sandbox.rs:497" href="../rust/agent-core/src/wasi_sandbox.rs">在 Zed 打开 · wasi_sandbox.rs:497（内存管道）</a>
 <span class="copy-path">rust/agent-core/src/wasi_sandbox.rs:497</span>
 </div>
 
@@ -995,7 +995,7 @@ footer.foot {
 <div class="trap">
 <h3>预算三层都以为别人在管，实际没有任何一层真的拦住超额</h3>
 <p>Python 侧默认关闭预算，注释写明「预算是 Go 编排层的职责」；Go 侧确实建了池子也做预检——<code>CheckBudget</code> 拿累计用量和 task/session 上限比——但会话级 <code>HardLimit</code> 默认 false，超了只写 warning，<code>CanProceed</code> 仍是 true；而且池子只在进程内存，重启清零，DB 里的 <code>token_usage</code> 启动时不回填。两边都以为对方在扣，合起来就是一个默认配置下永远不拒绝的系统：账单和 <code>TokensUsed</code> 对不上，之后所有按 token 做的容量规划全部失真。标准做法是先定唯一所有者——打开 Go 侧的 <code>HardLimit</code> 让池子真正拦，或者让模型层按 session 真正拒绝。两个都松等于没有预算，两个都紧等于重复计费，只能选一个。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_provider/manager.py:1234">在 Zed 打开 · manager.py:1234（预算检查）</a>
+<a class="zed-link" data-zed="python/llm-service/llm_provider/manager.py:1234" href="../python/llm-service/llm_provider/manager.py">在 Zed 打开 · manager.py:1234（预算检查）</a>
 <span class="copy-path">python/llm-service/llm_provider/manager.py:1234</span>
 </div>
 
@@ -1006,5 +1006,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 20 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

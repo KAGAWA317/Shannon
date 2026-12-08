@@ -676,7 +676,7 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 网关：补 ID、外置附件</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:638">在 Zed 打开 · task.go:638（TaskHandler.SubmitTask）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:638" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:638（TaskHandler.SubmitTask）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:638</span>
   <ul>
     <li>盯紧：没带会话 ID 不是错误，当场生成并回传；它同时是会话键、数据库主键与 workflow ID 来源。</li>
@@ -688,7 +688,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 会话重建：跨轮延续靠 ID</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:629">在 Zed 打开 · service.go:629（SubmitTask）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:629" href="../go/orchestrator/internal/server/service.go">在 Zed 打开 · service.go:629（SubmitTask）</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:629</span>
   <ul>
     <li>盯紧：每次提交都按会话 ID 从 Redis 取会话，取不到才新建；上一轮谁执行的不影响这一轮。</li>
@@ -701,7 +701,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 载荷成型：一次装配</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:947">在 Zed 打开 · service.go:947（workflows.TaskInput）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:947" href="../go/orchestrator/internal/server/service.go">在 Zed 打开 · service.go:947（workflows.TaskInput）</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:947</span>
   <ul>
     <li>盯紧：历史是窗口不是全量，逐级兜底后硬裁到五到两百；窗口每次重算，不写回会话。</li>
@@ -714,7 +714,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 载荷清单：整份任务结构</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/types.go:23">在 Zed 打开 · types.go:23（TaskInput）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/types.go:23" href="../go/orchestrator/internal/workflows/strategies/types.go">在 Zed 打开 · types.go:23（TaskInput）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/types.go:23</span>
   <ul>
     <li>盯紧：结构里没有为交接单独设计的字段：没有原因、目标能力、回传地址。</li>
@@ -727,7 +727,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 路由分派：唯一发生交接的地方</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:52">在 Zed 打开 · orchestrator_router.go:52（OrchestratorWorkflow）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:52" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:52（OrchestratorWorkflow）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:52</span>
   <ul>
     <li>盯紧：它不执行 agent，只分解、判形状、选出口；模板、具名 agent、简单、DAG、研究、swarm 都从这里出门。</li>
@@ -740,7 +740,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 模板分支：先宣告再交接</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:267">在 Zed 打开 · orchestrator_router.go:267（TemplateWorkflow）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:267" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:267（TemplateWorkflow）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:267</span>
   <ul>
     <li>盯紧：宣告与交接是两条独立命令，前者失败被吞掉：文案尽力而为，控制权转移才是主线。</li>
@@ -753,7 +753,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 边界：先写事件地址再等待</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1157">在 Zed 打开 · orchestrator_router.go:1157（parentWorkflowID）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:1157" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:1157（parentWorkflowID）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1157</span>
   <ul>
     <li>盯紧：起子前先把父的 workflow ID 写进输入：子的事件都发到父那条流，前端只看到一条时间线。</li>
@@ -766,7 +766,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 简单分支：多带白名单与参数</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1375">在 Zed 打开 · orchestrator_router.go:1375（简单分支交接）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:1375" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:1375（简单分支交接）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1375</span>
   <ul>
     <li>盯紧：只多带两样：分解给出的工具白名单与预构造参数，其余原样透传；形状判据保证最多一个子任务。</li>
@@ -778,7 +778,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · 对外：四个文案三个调用点</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/stream_messages.go:211">在 Zed 打开 · stream_messages.go:211（MsgHandoffSimple）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/stream_messages.go:211" href="../go/orchestrator/internal/activities/stream_messages.go">在 Zed 打开 · stream_messages.go:211（MsgHandoffSimple）</a>
 <span class="copy-path">go/orchestrator/internal/activities/stream_messages.go:211</span>
   <ul>
     <li>盯紧：四个函数不到二十行，三个在路由里有调用点；「交给 supervisor」那条不在路由里用，Supervisor 是提交时按模式直接启动的。</li>
@@ -922,35 +922,35 @@ footer.foot {
 <div class="trap">
 <h3>交接要有收口：父停在结果上等，控制权不分裂</h3>
 <p>平时写编排最容易把「派活」写成异步：起一个 goroutine 或发一条消息就返回，父级继续往下走。等到两边都开始写同一份结果，才发现没人定义谁收尾；另一种写法更常见——发出去就结束请求，前端从此收不到这个任务的任何后续。这段的处理是父 workflow 起子 workflow 之后阻塞在结果上，子结束才拿回控制权，期间不处理其他工作；子产生的事件全部挂到父的 workflow ID 上，前端只看到一条连续的流。强制 swarm 那条早路由分支上，人工输入由父开一个协程收下再转发，因为信号按 workflow ID 投递，子收不到。避开的是双写与「谁负责收尾」的模糊——代价是父在子结束前做不了别的事：收尾、补 context、发结束事件都得等结果。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:399">在 Zed 打开 · orchestrator_router.go:399（OrchestratorWorkflow）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:399" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:399（OrchestratorWorkflow）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:399</span>
 </div>
 
 <div class="trap">
 <h3>失败回落只开一个口子，其余一律上抛</h3>
 <p>「尽力而为」是多层编排里最贵的四个字：模板失败换 AI 分解，分解失败换简单模式，最后一层兜底把错误吞掉返回一个空结果。功能测试全绿，线上没人知道实际跑的是哪条路，预算按一条路算、产物按另一条路出，出了问题连回放都对不上号。这段只在模板那一条分支上把命中标记置假、继续往下走，其余分支把子 workflow 的错误连同 metadata 一起上抛。理由是两条路性质不同：模板是可选加速器，坏了可以不用；策略是已经做出的决定，偷偷换一条会让预算与产物同时失真。避开的是层层兜底造成的静默降级——每一层都「尽力」，等于没有任何一层对结果负责。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:281">在 Zed 打开 · orchestrator_router.go:281（OrchestratorWorkflow）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/orchestrator_router.go:281" href="../go/orchestrator/internal/workflows/orchestrator_router.go">在 Zed 打开 · orchestrator_router.go:281（OrchestratorWorkflow）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:281</span>
 </div>
 
 <div class="trap">
 <h3>会话标识是外部输入，取回来先验归属再当上下文用</h3>
 <p>交接的上下文来自会话，而会话是按调用方传来的标识取回的。最省事的写法是取到就用，于是任何人拿到别人的标识，就能把别人的历史、附件、持久 context 一起继承过来当作本次任务的输入——功能上一切正常，答案还更「懂上下文」。这段在取回会话之后先校验归属，不匹配就当作不存在：置空、按新会话重建，不报错，也不泄漏这个会话是否存在。避开的是跨租户上下文泄漏：这类问题不会让任何一条测试变红，只会让某个用户的资料出现在另一个用户的回答里，而且在日志里看起来像一次成功的交接。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:550">在 Zed 打开 · service.go:550（SubmitTask）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/server/service.go:550" href="../go/orchestrator/internal/server/service.go">在 Zed 打开 · service.go:550（SubmitTask）</a>
 <span class="copy-path">go/orchestrator/internal/server/service.go:550</span>
 </div>
 
 <div class="trap">
 <h3>大对象不跟着控制权走，先落外部存储再递引用</h3>
 <p>附件最自然的处理是塞进请求体一路透传，直到它进了 workflow 的输入才发现装不下；这时子 workflow 已经起来了，失败会算在子任务头上，看起来像「执行出错」而不是「请求太大」。这段在网关转发之前就把内联附件抽出来落进外部存储，原地换成一个引用，请求体只保留身份、查询、上下文等固定几个字段，预算与模型档不在其中。避开的是「起完才发现装不下」，同时让重放时的输入保持同一份大小——如果每次重跑都重新读一遍附件，两次执行就可能看到不同的内容。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:717">在 Zed 打开 · task.go:717（SubmitTask）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:717" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:717（SubmitTask）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:717</span>
 </div>
 
 <div class="trap">
 <h3>交接失败要分类到调用方能据此行动</h3>
 <p>把所有失败都映射成 500，等于告诉调用方「重试吧」，而参数写错重试一百次也还是错，配额耗尽越重试越糟。这段在入口就把错误分好：参数问题映射成四百，配额耗尽映射成四百二十九，其余才是五百。分类点放在入口而不是让每个策略自己返回状态码，因为入口是唯一知道「这次请求是谁、带了什么」的地方，再往下一层就只剩错误对象。避开的是重试风暴与用户的无效等待——前者打垮上游，后者让人反复修改一个本来没问题的请求。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:763">在 Zed 打开 · task.go:763（SubmitTask）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:763" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:763（SubmitTask）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:763</span>
 </div>
 
@@ -959,7 +959,7 @@ footer.foot {
 <div class="trap">
 <h3>把状态文案当成交接协议</h3>
 <p>这段在交接上做了简化：没有交接请求体，没有目标能力声明，没有回传通道，代码里能给交接留下的可见痕迹只有四个文案函数。文案与真正起子 workflow 的那条命令之间没有任何结构关联：改文案不影响交接，改交接也不必改文案。照抄会得到一个回答不了「谁把控制权交给谁、为什么、交了什么、失败了退回哪里」的系统，事后只能翻事件流猜，交接既不能审计也不能单测。标准做法是把交接做成一条有类型的事件或记录——来源、目标、原因、携带的上下文摘要、失败回退点——文案只是它的一个渲染结果。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/stream_messages.go:221">在 Zed 打开 · stream_messages.go:221（MsgHandoffSupervisor）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/stream_messages.go:221" href="../go/orchestrator/internal/activities/stream_messages.go">在 Zed 打开 · stream_messages.go:221（MsgHandoffSupervisor）</a>
 <span class="copy-path">go/orchestrator/internal/activities/stream_messages.go:221</span>
 </div>
 <nav class="bottomnav">
@@ -969,5 +969,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 16 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

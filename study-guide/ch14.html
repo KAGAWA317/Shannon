@@ -716,7 +716,7 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 入口：一个函数跑完六步</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:51">在 Zed 打开 · dag.go:51（DAGWorkflow）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/dag.go:51" href="../go/orchestrator/internal/workflows/strategies/dag.go">在 Zed 打开 · dag.go:51（DAGWorkflow）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:51</span>
   <ul>
     <li>盯紧：计划来源分两条——上游已经算好就直接值拷贝，没有才自己调分解活动；差别只在谁付那次 LLM 调用，之后完全同构。</li>
@@ -728,7 +728,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 两层活动选项：谁盖掉谁</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:74">在 Zed 打开 · dag.go:74（activityOptions）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/dag.go:74" href="../go/orchestrator/internal/workflows/strategies/dag.go">在 Zed 打开 · dag.go:74（activityOptions）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:74</span>
   <ul>
     <li>盯紧：这里的五分钟与三次重试只覆盖它自己发起的活动——分解、合成、记账；跑 agent 的那几次在执行器内部重新声明十分钟，把这层整体盖掉。</li>
@@ -740,7 +740,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 简单与复杂：不看子任务条数</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:236">在 Zed 打开 · dag.go:236（simpleByShape）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/dag.go:236" href="../go/orchestrator/internal/workflows/strategies/dag.go">在 Zed 打开 · dag.go:236（simpleByShape）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:236</span>
   <ul>
     <li>盯紧：零子任务直接算简单；一个子任务还必须不带建议工具、不带依赖、不带产出与消费才算；两个以上一律复杂。判据是「形状 + 工具 + 复杂度阈值 0.3」，不是数量。</li>
@@ -752,7 +752,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 关键分叉：只问有没有依赖</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:354">在 Zed 打开 · dag.go:354（hasDependencies）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/dag.go:354" href="../go/orchestrator/internal/workflows/strategies/dag.go">在 Zed 打开 · dag.go:354（hasDependencies）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:354</span>
   <ul>
     <li>盯紧：这里只算出一个布尔值——任一子任务的依赖数组非空即为真；真就整份交给混合执行器，假才轮到计划里写的执行策略，依赖优先于策略。</li>
@@ -764,7 +764,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 装配：三份几乎一样的搬运</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:1223">在 Zed 打开 · dag.go:1223（executeParallelPattern）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/dag.go:1223" href="../go/orchestrator/internal/workflows/strategies/dag.go">在 Zed 打开 · dag.go:1223（executeParallelPattern）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:1223</span>
   <ul>
     <li>盯紧：三个包装函数做的事相同——把计划里的子任务逐条翻成执行器的任务结构，补上会话、历史、预算、模型档位；差异只在配置结构体开放的那几个开关。</li>
@@ -776,7 +776,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 并行执行器：协程全开，许可限流</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/parallel.go:143">在 Zed 打开 · parallel.go:143（ExecuteParallel）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/parallel.go:143" href="../go/orchestrator/internal/workflows/patterns/execution/parallel.go">在 Zed 打开 · parallel.go:143（ExecuteParallel）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/parallel.go:143</span>
   <ul>
     <li>盯紧：有几个子任务就起几个协程，一次性全开；真正限制同时干活的是信号量，容量等于并发上限（默认 5）——许可是全图唯一的并发边界，协程数不是成本。</li>
@@ -788,7 +788,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 收集器：动态登记，按处理数排空</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/parallel.go:543">在 Zed 打开 · parallel.go:543（ExecuteParallel / 收集器）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/parallel.go:543" href="../go/orchestrator/internal/workflows/patterns/execution/parallel.go">在 Zed 打开 · parallel.go:543（ExecuteParallel / 收集器）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/parallel.go:543</span>
   <ul>
     <li>盯紧：结果句柄不是一开始就全挂上，而是每收到一条「已提交」消息才登记一个；失败节点不发句柄，只发错误事件，结果数组对应位置保持零值。</li>
@@ -800,7 +800,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 混合执行器：先等依赖，再抢许可</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/hybrid.go:295">在 Zed 打开 · hybrid.go:295（executeHybridTask）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/hybrid.go:295" href="../go/orchestrator/internal/workflows/patterns/execution/hybrid.go">在 Zed 打开 · hybrid.go:295（executeHybridTask）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/hybrid.go:295</span>
   <ul>
     <li>盯紧：顺序是先等依赖再取许可，释放用 defer 兜住所有退出路径。反过来一条十步链会把信号量占满：十个协程各持一个许可互相等，谁也跑不到取许可之后。</li>
@@ -812,7 +812,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · 失败也写完成表</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/hybrid.go:196">在 Zed 打开 · hybrid.go:196（ExecuteHybrid / 完成表）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/hybrid.go:196" href="../go/orchestrator/internal/workflows/patterns/execution/hybrid.go">在 Zed 打开 · hybrid.go:196（ExecuteHybrid / 完成表）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/hybrid.go:196</span>
   <ul>
     <li>盯紧：失败分支同样写完成标记，但不写结果表。依赖谓词只查完成表：不标完成，所有下游会一起等满六分钟，一个节点的错误放大成整片超时。</li>
@@ -824,7 +824,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 10 · 三种形状：上层按下标对齐</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/parallel.go:300">在 Zed 打开 · parallel.go:300（结果形状）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/parallel.go:300" href="../go/orchestrator/internal/workflows/patterns/execution/parallel.go">在 Zed 打开 · parallel.go:300（结果形状）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/parallel.go:300</span>
   <ul>
     <li>盯紧：并行返回与任务等长的切片、失败位留零值；串行只追加成功项、切片会变短；混合返回以任务标识为键的映射、失败项没有键，装配层再按原顺序摊平。三种形状，上层只有一套按下标取结果的逻辑。</li>
@@ -993,28 +993,28 @@ footer.foot {
 <div class="trap">
 <h3>许可不是在任务跑完时还，而是在结果被收走之后还</h3>
 <p>自己写并发池最常见的写法是把释放挂在任务函数上：任务一返回，许可立刻回池，下一个任务放行——但结果还在通道里排队。并发上限于是只管「在飞」的任务，不管「已完成待处理」的积压；模型比收集器快的时候，future 在内存里堆到落库跟不上。Shannon 让每个协程投递结果后阻塞在一条私有回执通道上，收集器把结果写回原位置、发完事件才回一个信号；配套的排空条件数的也是「已处理完的条数」，不是「已收到的消息数」——这两个数在并发下并不相等。代价是慢收集器会反过来压住吞吐，这是有意的背压。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/parallel.go:543">在 Zed 打开 · parallel.go:543（ExecuteParallel）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/parallel.go:543" href="../go/orchestrator/internal/workflows/patterns/execution/parallel.go">在 Zed 打开 · parallel.go:543（ExecuteParallel）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/parallel.go:543</span>
 </div>
 
 <div class="trap">
 <h3>先等依赖、再抢许可，链式计划才不会自己锁死自己</h3>
 <p>把取许可写在协程的第一行是最自然的顺序，代价是一条十步链式计划配十个许可就能死锁：十个协程各持一个许可互相等上游，谁也走不到真正干活那一步——并发调得越大，越容易撞上。Shannon 把许可的获取放在依赖等待之后，释放用 <code>defer</code> 兜住所有退出路径。由此还能推出一个反直觉的结论：链式计划的并发度天然是 1，把信号量调大不会更快，只会多几个协程在排队。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/hybrid.go:295">在 Zed 打开 · hybrid.go:295（executeHybridTask）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/hybrid.go:295" href="../go/orchestrator/internal/workflows/patterns/execution/hybrid.go">在 Zed 打开 · hybrid.go:295（executeHybridTask）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/hybrid.go:295</span>
 </div>
 
 <div class="trap">
 <h3>结果按任务标识回填，交付时再按计划顺序摊平</h3>
 <p>混合执行器交出的是一张以任务标识为键的映射，完成顺序与计划顺序无关；装配层按原任务顺序把它摊成切片，合成阶段拿到的次序才和计划一致。少了这一步，同一份计划两次执行，合成提示词里 agent 的先后不同，回归对比会出现「内容一样、顺序不同」的假差异，按序展示的前端也会跳。摊平之后长度会变短：失败项没有键，切片长度不再等于任务数，下游任何按下标取结果的地方都要先意识到这一点。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/dag.go:1452">在 Zed 打开 · dag.go:1452（executeHybridPattern）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/dag.go:1452" href="../go/orchestrator/internal/workflows/strategies/dag.go">在 Zed 打开 · dag.go:1452（executeHybridPattern）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/dag.go:1452</span>
 </div>
 
 <div class="trap">
 <h3>带依赖的任务在发出前先清掉上游的工具参数</h3>
 <p>下游任务的结构体里往往原样带着从计划继承来的工具参数：上游那套搜索词、文件路径、表达式会被下一个 agent 继续用，于是它拿别人的查询词又搜了一遍，产出一段看着相关其实错位的内容。Shannon 在装配带依赖的任务时把工具参数置空，让下游自己决定要不要用工具、用什么参数；清空的是具体取值，工具白名单照旧保留。判据很简单：只要这个任务声明了依赖，上游的参数就不该顺着传下去。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/sequential.go:204">在 Zed 打开 · sequential.go:204（ExecuteSequential）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/sequential.go:204" href="../go/orchestrator/internal/workflows/patterns/execution/sequential.go">在 Zed 打开 · sequential.go:204（ExecuteSequential）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/sequential.go:204</span>
 </div>
 
@@ -1022,7 +1022,7 @@ footer.foot {
 <div class="trap">
 <h3>三种执行器交回三种形状的结果，上层却按位置对齐</h3>
 <p>并行执行器按任务数预分配等长切片、失败位置留零值；串行执行器只追加成功项，切片比任务数短；混合执行器交出缺键的映射，装配层再按原顺序摊平，长度同样变短。三条路各自都能跑，但它们的结果集是三种不同形状，而合成阶段是用计划下标去索引结果数组的——只有「并行 + 全部成功」这一种组合下，下标与标识才一一对应，另外两种会静默取到别人的结果，任务照样显示成功。照抄到新项目，任何按下标取结果的下游（合成、逐 agent 记账、前端按序展示）都会在串行或混合路径上取错对象。标准做法是执行器统一返回「任务标识 → 结果、状态、错误」的映射，失败的节点也保留一条带错误状态的记录，上层只按标识取；本页骨架一开始就用 <code>map</code> 正是为此。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/parallel.go:300">在 Zed 打开 · parallel.go:300（ExecuteParallel）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/execution/parallel.go:300" href="../go/orchestrator/internal/workflows/patterns/execution/parallel.go">在 Zed 打开 · parallel.go:300（ExecuteParallel）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/parallel.go:300</span>
 </div>
 
@@ -1033,5 +1033,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 14 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

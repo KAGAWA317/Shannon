@@ -753,7 +753,7 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 入口：外壳 workflow 只做分诊</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:8">在 Zed 打开 · scheduled_task_workflow.go:8（定时任务外壳）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:8" href="../go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go">在 Zed 打开 · scheduled_task_workflow.go:8（定时任务外壳）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:8</span>
   <ul>
     <li>盯紧：调度本身（cron 表达式、下次触发时刻）由 Temporal Schedule 管，工作流只对「这一次」负责；外壳只做三件事——记一行执行记录、选执行端、把结果写回。</li>
@@ -765,8 +765,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 子 workflow：长过程用流程承载，不用一个大 activity</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:160">在 Zed 打开 · scheduled_task_workflow.go:160（子 workflow 交接）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:160</span> <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:64">在 Zed 打开 · scheduled_task_workflow.go:64（子 workflow ID）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:160" href="../go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go">在 Zed 打开 · scheduled_task_workflow.go:160（子 workflow 交接）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:160</span> <a class="zed-link" data-zed="go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:64" href="../go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go">在 Zed 打开 · scheduled_task_workflow.go:64（子 workflow ID）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:64</span>
   <ul>
     <li>盯紧：为什么是子 workflow 而不是一个 activity——一次任务可能跑几十分钟，activity 的超时与心跳模型不适合承载这么长的业务过程，超时就会触发整段业务重跑。拆成子流程后，「长」归流程，「可重试」归每一步。</li>
@@ -779,7 +779,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 边界：派发是活动，等待是信号</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:340">在 Zed 打开 · scheduled_task_workflow.go:340（daemon 路径等回复）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:340" href="../go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go">在 Zed 打开 · scheduled_task_workflow.go:340（daemon 路径等回复）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:340</span>
   <ul>
     <li>盯紧：同一条路被拆成两层——派发是一次快活动（超时短、可重试），等待是定时器加信号（回复窗口 10 分钟、不占资源）。这是全章最干净的一处边界划分。</li>
@@ -791,7 +791,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 重试与超时：三套策略，别复用同一份</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/persistence_helpers.go:34">在 Zed 打开 · persistence_helpers.go:34（落库旁路）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/persistence_helpers.go:34" href="../go/orchestrator/internal/workflows/persistence_helpers.go">在 Zed 打开 · persistence_helpers.go:34（落库旁路）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/persistence_helpers.go:34</span>
   <ul>
     <li>盯紧：主链 activity 是长超时多次重试（模型 5 分钟 × 3），落库旁路是 5 秒 × 1 且调用后不取结果。旁路正常只把记录塞进写队列就返回、不等数据库；一旦队列满退回同步写，复用主链选项才会让每个 agent 多等十几分钟。重试也救不回来：agent 行拿预生成主键去插，重试只会撞主键冲突，工具行没有稳定 ID 反而会多写一行。</li>
@@ -804,8 +804,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 信号：三个名字加一条常驻循环</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/control/handler.go:76">在 Zed 打开 · handler.go:76（信号循环）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/control/handler.go:76</span> <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/control/signals.go:61">在 Zed 打开 · signals.go:61（控制状态）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/control/handler.go:76" href="../go/orchestrator/internal/workflows/control/handler.go">在 Zed 打开 · handler.go:76（信号循环）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/control/handler.go:76</span> <a class="zed-link" data-zed="go/orchestrator/internal/workflows/control/signals.go:61" href="../go/orchestrator/internal/workflows/control/signals.go">在 Zed 打开 · signals.go:61（控制状态）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/control/signals.go:61</span>
   <ul>
     <li>盯紧：信号循环用 <code>workflow.Go</code> 与主逻辑并发跑，否则主逻辑一进长等待就没人收暂停；三个通道对应暂停、恢复、取消，循环里 Select 三选一。</li>
@@ -818,7 +818,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 暂停：Await 而不是轮询；取消要带类型</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/control/handler.go:293">在 Zed 打开 · handler.go:293（暂停阻塞）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/control/handler.go:293" href="../go/orchestrator/internal/workflows/control/handler.go">在 Zed 打开 · handler.go:293（暂停阻塞）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/control/handler.go:293</span>
   <ul>
     <li>盯紧：暂停用 <code>workflow.Await</code> 表达，条件由信号处理器改内存状态触发；它不产生事件、不占调度，条件满足即返回。</li>
@@ -831,8 +831,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 定时器与 Selector：等一个可能永远不来的答复</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/middleware_approval.go:134">在 Zed 打开 · middleware_approval.go:134（信号与定时器二选一）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/middleware_approval.go:134</span> <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/middleware_approval.go:146">在 Zed 打开 · middleware_approval.go:146（审批定时器）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/middleware_approval.go:134" href="../go/orchestrator/internal/workflows/middleware_approval.go">在 Zed 打开 · middleware_approval.go:134（信号与定时器二选一）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/middleware_approval.go:134</span> <a class="zed-link" data-zed="go/orchestrator/internal/workflows/middleware_approval.go:146" href="../go/orchestrator/internal/workflows/middleware_approval.go">在 Zed 打开 · middleware_approval.go:146（审批定时器）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/middleware_approval.go:146</span>
   <ul>
     <li>盯紧：先建信号通道与定时器，再一起交给 Selector，信号先到就取消定时器。只等信号会在没人点的时候永久挂起，只等定时器则信号到了也不处理。</li>
@@ -845,8 +845,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 版本闸门：新分支的入场券</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/control/handler.go:51">在 Zed 打开 · handler.go:51（版本闸门）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/control/handler.go:51</span> <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:94">在 Zed 打开 · scheduled_task_workflow.go:94（分支前过闸）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/control/handler.go:51" href="../go/orchestrator/internal/workflows/control/handler.go">在 Zed 打开 · handler.go:51（版本闸门）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/control/handler.go:51</span> <a class="zed-link" data-zed="go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:94" href="../go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go">在 Zed 打开 · scheduled_task_workflow.go:94（分支前过闸）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:94</span>
   <ul>
     <li>盯紧：闸门放在注册查询与订阅信号之前，老执行整段跳过——不只是跳过新逻辑，连新注册的查询与信号通道都不建，老历史重放时不会缺事件。</li>
@@ -859,8 +859,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · 重放安全与收尾：先写表，再给结论</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/persistence_helpers.go:49">在 Zed 打开 · persistence_helpers.go:49（SideEffect 关联键）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/persistence_helpers.go:49</span> <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:278">在 Zed 打开 · scheduled_task_workflow.go:278（收尾顺序）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/persistence_helpers.go:49" href="../go/orchestrator/internal/workflows/persistence_helpers.go">在 Zed 打开 · persistence_helpers.go:49（SideEffect 关联键）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/persistence_helpers.go:49</span> <a class="zed-link" data-zed="go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:278" href="../go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go">在 Zed 打开 · scheduled_task_workflow.go:278（收尾顺序）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:278</span>
   <ul>
     <li>盯紧：执行 ID 走 <code>workflow.SideEffect</code>：第一次执行时生成并写进历史，之后每次重放都读回同一个值。它是 agent 记录与工具记录之间唯一的关联键，当成普通语句随手生成，恢复后两份记录会指向不同的父 ID。</li>
@@ -1025,35 +1025,35 @@ footer.foot {
 <div class="trap">
 <h3>观测写入单独一套策略，不和主链共用重试</h3>
 <p>埋点最容易写成复用主链的 activity 选项：五分钟超时、三次重试。旁路正常只把记录塞进写队列就返回、不等数据库，可一旦队列满退回同步写，一次数据库抖动就让每个 agent 多等十几分钟，整条任务被一条日志拖死；重试也救不回来——agent 行用预生成主键插入，重试只会撞主键冲突，工具行没有稳定 ID，重试反而多写一行。Shannon 给落库单独开五秒超时、只试一次，调用后连结果都不取——写失败就丢一条记录，既不重试也不冒泡。这是拿观测完整性换主流程可用性的显式选择，代价写清楚了才敢用。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/persistence_helpers.go:34">在 Zed 打开 · persistence_helpers.go:34（落库旁路：五秒一次不等待）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/persistence_helpers.go:34" href="../go/orchestrator/internal/workflows/persistence_helpers.go">在 Zed 打开 · persistence_helpers.go:34（落库旁路：五秒一次不等待）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/persistence_helpers.go:34</span>
 </div>
 
 <div class="trap">
 <h3>超时按拒绝处理，不把业务沉默算成故障</h3>
 <p>等人最容易写成「超时就返回 error」，结果是没人审批被记成系统故障：报警涨、失败率涨，上层还可能按失败重试一次，把同一个动作再走一遍。Shannon 把定时器分支填成未通过加一句原因，流程继续走拒绝分支——语义是「人没同意」，不是「系统坏了」。代价要认：超时和明确拒绝在下游看起来一样，只能靠反馈文本区分。判据是「这是不是一次正常的业务结论」，是就别用 error 表达。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/middleware_approval.go:160">在 Zed 打开 · middleware_approval.go:160（超时分支：填未通过不抛错）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/middleware_approval.go:160" href="../go/orchestrator/internal/workflows/middleware_approval.go">在 Zed 打开 · middleware_approval.go:160（超时分支：填未通过不抛错）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/middleware_approval.go:160</span>
 </div>
 
 <div class="trap">
 <h3>检查暂停前先让出一次调度</h3>
 <p>workflow 是协作式调度：信号已经进了通道，处理协程也得等主协程让出才跑得起来。主逻辑恰好走到检查点、不让出就读状态，读到的是信号处理前的旧值，表现成「点了暂停，下一轮还在跑」——只在时序巧合下复现，日志里看不出异常。Shannon 在检查点先 <code>Sleep(0)</code> 让出一次，待处理信号先执行，再读状态就是最新的；成本只是历史里一条空定时器事件。这类坑没法靠 review 发现，只能靠对调度模型的理解提前埋好。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/control/handler.go:247">在 Zed 打开 · handler.go:247（检查点先让出调度）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/control/handler.go:247" href="../go/orchestrator/internal/workflows/control/handler.go">在 Zed 打开 · handler.go:247（检查点先让出调度）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/control/handler.go:247</span>
 </div>
 
 <div class="trap">
 <h3>取消返回带类型的取消错误</h3>
 <p>用户主动取消，代码里随便返回一个 error，Temporal 就把它记成失败：失败率被取消拉高、告警跟着响，重试策略还可能把它当成可重试故障再拉起一次，成本翻倍。Shannon 用 SDK 的取消错误构造器返回，状态语义是「已取消」，重试策略也不会把它当瞬时故障。区别不在错误文案，在错误类型——上游是靠类型分流的，不是靠字符串匹配。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/control/handler.go:269">在 Zed 打开 · handler.go:269（取消：返回 CanceledError）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/control/handler.go:269" href="../go/orchestrator/internal/workflows/control/handler.go">在 Zed 打开 · handler.go:269（取消：返回 CanceledError）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/control/handler.go:269</span>
 </div>
 
 <div class="trap">
 <h3>失败时先落结果，再返回错误</h3>
 <p>收尾最容易写成「先 return err，记录下次再说」，于是 Temporal 那边显示失败过，任务表里查不到这一条，排查时对不上账。Shannon 把顺序反过来：先把状态、成本、token 写进任务表，再返回错误交给 Temporal 记 FAILED。多写一行，换来的是「执行记录」和「业务记录」永远同时存在——出问题时能直接从表里拿到失败原因，而不是去翻事件历史。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:278">在 Zed 打开 · scheduled_task_workflow.go:278（收尾：先落结果再返回错误）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:278" href="../go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go">在 Zed 打开 · scheduled_task_workflow.go:278（收尾：先落结果再返回错误）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:278</span>
 </div>
 
@@ -1064,5 +1064,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 21 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

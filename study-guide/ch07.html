@@ -753,7 +753,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 1 · 网关收请求：40 MB 的桶，和一句被改写的话</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:15">在 Zed 打开 · task.go:15（SubmitTask / package handlers）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:15" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:15（SubmitTask / package handlers）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:15</span>
   <ul>
     <li>盯紧：请求体先用 40 MB 的 <code>MaxBytesReader</code> 包住，超限在读 body 时就断开，进不到 JSON 解码；没有它，一个 base64 附件就能把网关内存打满。</li>
@@ -766,7 +766,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 附件外置：Redis 一个键，30 分钟后自己消失</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:1754">在 Zed 打开 · task.go:1754（extractAndStoreContextAttachments / NewStore）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:1754" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:1754（extractAndStoreContextAttachments / NewStore）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:1754</span>
   <ul>
     <li>盯紧：每个内联附件解码后写成一个 Redis 键 <code>shannon:att:&lt;12 位随机 id&gt;</code>，TTL 30 分钟；键名里不带 session、不带租户，谁知道 id 谁就能读。</li>
@@ -779,7 +779,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 两套准入：同一份文件，内联 400、URL 放行</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:1847">在 Zed 打开 · task.go:1847（extractAndStoreContextAttachments / IsExtractable）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:1847" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:1847（extractAndStoreContextAttachments / IsExtractable）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:1847</span>
   <ul>
     <li>盯紧：内联附件要连过 <code>IsDangerous</code> 与 <code>IsExtractable</code> 两道，zip、mp4 不在白名单里直接 400；URL 附件只查 <code>IsDangerous</code>，网关不下载也不校验大小。</li>
@@ -792,7 +792,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 交棒：ctxMap 变成 structpb，失败就整包丢</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:481">在 Zed 打开 · task.go:481（applyTaskContextAndLabels / structpb）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:481" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:481（applyTaskContextAndLabels / structpb）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:481</span>
   <ul>
     <li>盯紧：<code>structpb.NewStruct</code> 把 <code>map[string]any</code> 转成 proto Struct，数字统一成 double，nil 值会让整次转换失败。</li>
@@ -805,7 +805,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 清洗：10000 字符从尾部截，system_prompt 不例外</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/agent.go:293">在 Zed 打开 · agent.go:293（sanitizeContextValue / string truncation）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/agent.go:293" href="../go/orchestrator/internal/activities/agent.go">在 Zed 打开 · agent.go:293（sanitizeContextValue / string truncation）</a>
 <span class="copy-path">go/orchestrator/internal/activities/agent.go:293</span>
   <ul>
     <li>盯紧：字符串值按 rune 数卡 10000，从尾部直接切掉，不加省略号也不报错；技能正文、用户粘贴的长文档、上游塞的摘要走同一条规则。</li>
@@ -818,7 +818,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 压缩闸门：先数条数，再看窗口</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/react.go:193">在 Zed 打开 · react.go:193（ReactWorkflow / compression gate）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/react.go:193" href="../go/orchestrator/internal/workflows/strategies/react.go">在 Zed 打开 · react.go:193（ReactWorkflow / compression gate）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/react.go:193</span>
   <ul>
     <li>盯紧：第一道闸是 <code>len(history) &gt; 20</code>：少于等于 20 条连估算都不做，所以一条 50 万字的单条消息永远不会触发压缩。</li>
@@ -831,7 +831,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 压缩请求：目标 0.375 窗口，摘要写进 Qdrant 就停</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/react.go:240">在 Zed 打开 · react.go:240（ReactWorkflow / compress result）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/react.go:240" href="../go/orchestrator/internal/workflows/strategies/react.go">在 Zed 打开 · react.go:240（ReactWorkflow / compress result）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/react.go:240</span>
   <ul>
     <li>盯紧：<code>TargetTokens</code> 取窗口 × 0.375，medium 档算出来是 12000；Python 的 <code>CompressRequest</code> 把 <code>target_tokens</code> 限在 64..2000，请求在进入函数之前就被 422 拒掉。</li>
@@ -844,7 +844,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 观测窗口：每轮只看 3 条，更早的直接丢</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:193">在 Zed 打开 · react.go:193（ReactLoop / reasonContext observations）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/react.go:193" href="../go/orchestrator/internal/workflows/patterns/react.go">在 Zed 打开 · react.go:193（ReactLoop / reasonContext observations）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:193</span>
   <ul>
     <li>盯紧：<code>reasonContext["observations"]</code> 代码默认只放最近 3 条，配置文件把它调成 5；更早的证据不是被摘要，是从数组里切掉，循环自己不知道丢过什么。</li>
@@ -857,7 +857,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · 拼装：query 的长度是「100 万减去附件」</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1594">在 Zed 打开 · agent.py:1594（agent_query / query clamp）</a>
+  <a class="zed-link" data-zed="python/llm-service/llm_service/api/agent.py:1594" href="../python/llm-service/llm_service/api/agent.py">在 Zed 打开 · agent.py:1594（agent_query / query clamp）</a>
 <span class="copy-path">python/llm-service/llm_service/api/agent.py:1594</span>
   <ul>
     <li>盯紧：prompt 软上限 100 万字符，先扣掉附件文本（单文件 40 万、合计 80 万），剩下的才是 query 能用的长度，最低留 1000。</li>
@@ -1008,7 +1008,7 @@ footer.foot {
 <p>网关把 base64 换成 <code>{id, media_type, filename, size_bytes}</code> 四字段引用，正文只写 Redis 单键，TTL 30 分钟；每次读取续期，没人读就到期消失。Temporal 里只有引用，Postgres 里没有备份，这个文件从此不存在。</p>
 <p>任务排队、人工审批、Activity 重试任何一环超过 30 分钟，Python 侧解析附件时拿到的是空，只记一条 warning，然后继续拼 prompt。模型在没有任何文件的情况下作答，用户看到的是一份自信的、建立在空气上的回答。</p>
 <p>规避：附件落对象存储并把 key 写进任务；Redis 只做缓存。读不到要返回明确错误，让这一次调用失败，而不是让模型猜。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:1754">在 Zed 打开 · task.go:1754（extractAndStoreContextAttachments / Redis 单键）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:1754" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:1754（extractAndStoreContextAttachments / Redis 单键）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:1754</span>
 </div>
 
@@ -1017,7 +1017,7 @@ footer.foot {
 <p><code>sanitizeContextValue</code> 对字符串一律按 rune 截到 10000，<code>system_prompt</code>、上游塞进来的摘要、技能正文、用户粘贴的长文档走同一条规则。截断处不加省略号、不加标记，模型看到的是一句戛然而止的话。</p>
 <p>日志只有一行 Warn，带 key 与原长度；响应里没有。于是「模型为什么漏了最后一段」这个问题，在调用方那里无从查起——它拿到的是 200 和一份完整回答。</p>
 <p>被截的如果是一段 JSON 或代码，下游解析失败的位置离截断点很远，排查时很难联想到这一层。规避：截断要带标记与计数，并且把「被截了」放进响应或事件里。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/agent.go:293">在 Zed 打开 · agent.go:293（sanitizeContextValue / 10000 rune 截断）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/agent.go:293" href="../go/orchestrator/internal/activities/agent.go">在 Zed 打开 · agent.go:293（sanitizeContextValue / 10000 rune 截断）</a>
 <span class="copy-path">go/orchestrator/internal/activities/agent.go:293</span>
 </div>
 
@@ -1026,7 +1026,7 @@ footer.foot {
 <p>压缩目标是「窗口 × 0.375」，但这个数字是传给 Python 的摘要生成额度，不是压完之后的水位。Go 侧拿到 summary 只 <code>logger.Info</code> 一行，既不写 <code>baseContext</code>，也不替换 <code>input.History</code>；本轮发给模型的历史一条没少，压缩对这次回答零收益。</p>
 <p>对照 simple 流程：那边会把摘要写进 context 的 <code>context_summary</code> 键，再用 <code>shapeHistory</code> 裁成首尾两段。ReAct 这条路径没有对应的两行，于是同样的压缩逻辑在两个流程里收益完全不同。</p>
 <p>还有一层：存储标记为假时整个分支跳过，连压缩状态都不更新，下一轮会再压一遍——同样的钱花两次，模型一次没受益。规避：压完必须重算 token、必须替换本轮历史，并把压缩前后的大小写进指标。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/react.go:240">在 Zed 打开 · react.go:240（compress result 只打日志）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/strategies/react.go:240" href="../go/orchestrator/internal/workflows/strategies/react.go">在 Zed 打开 · react.go:240（compress result 只打日志）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/strategies/react.go:240</span>
 </div>
 
@@ -1035,7 +1035,7 @@ footer.foot {
 <p>每轮 <code>reasonContext</code> 只带最近 <code>ObservationWindow</code> 条观测——代码默认 3、配置里写 5。更早的证据没有摘要、没有「已查过」标记，直接丢；一个要六轮才能拼出全貌的任务，第四轮起就在重复搜第一轮已经查到的东西。</p>
 <p>同一份切片又被格式化进 <code>reasonQuery</code>：Python 侧一份进 system 尾部、一份进 user 消息，同一批 token 付两遍。窗口三条时影响不大，调到二十条就是双倍上下文。</p>
 <p>单条观测没有大小上限：工具返回两兆的网页正文，它就原样成为下一条观测，再被塞进下一轮 prompt。规避：观测要么全量保留交给整体压缩，要么只留摘要；同一份内容只出现一次；单条要有上限。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:208">在 Zed 打开 · react.go:208（reasonQuery 重复拼观测）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/workflows/patterns/react.go:208" href="../go/orchestrator/internal/workflows/patterns/react.go">在 Zed 打开 · react.go:208（reasonQuery 重复拼观测）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:208</span>
 </div>
 
@@ -1067,5 +1067,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 7 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

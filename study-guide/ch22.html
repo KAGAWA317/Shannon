@@ -770,7 +770,7 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · trace 初始化：开关关掉，句柄也得能用</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/tracing/tracing.go:43">在 Zed 打开 · tracing.go:43（初始化与句柄）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/tracing/tracing.go:43" href="../go/orchestrator/internal/tracing/tracing.go">在 Zed 打开 · tracing.go:43（初始化与句柄）</a>
 <span class="copy-path">go/orchestrator/internal/tracing/tracing.go:43</span>
   {ZED:ch22.tracing_init|OTel 初始化}
   <ul>
@@ -783,7 +783,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · span 边界：只有 Go 出站 HTTP 有</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/tracing/tracing.go:152">在 Zed 打开 · tracing.go:152（出站 span）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/tracing/tracing.go:152" href="../go/orchestrator/internal/tracing/tracing.go">在 Zed 打开 · tracing.go:152（出站 span）</a>
 <span class="copy-path">go/orchestrator/internal/tracing/tracing.go:152</span>
   {ZED:ch22.tracing_http_span|出站 span 与注入}
   <ul>
@@ -796,7 +796,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 网关中间件：先定 ID，再进业务</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/tracing.go:41">在 Zed 打开 · tracing.go:41（网关中间件）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/middleware/tracing.go:41" href="../go/orchestrator/cmd/gateway/internal/middleware/tracing.go">在 Zed 打开 · tracing.go:41（网关中间件）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/tracing.go:41</span>
   {ZED:ch22.gw_middleware|请求关联中间件}
   <ul>
@@ -809,7 +809,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 两套 ID：本地 UUID 与透传的 traceparent</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/tracing.go:64">在 Zed 打开 · tracing.go:64（本地 trace）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/middleware/tracing.go:64" href="../go/orchestrator/cmd/gateway/internal/middleware/tracing.go">在 Zed 打开 · tracing.go:64（本地 trace）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/tracing.go:64</span>
   {ZED:ch22.gw_fake_trace|本地 trace 注入}
   <ul>
@@ -822,7 +822,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · Rust 装配：日志永远在，OTel 是可选层</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tracing.rs:26">在 Zed 打开 · tracing.rs:26（Rust 装配）</a>
+  <a class="zed-link" data-zed="rust/agent-core/src/tracing.rs:26" href="../rust/agent-core/src/tracing.rs">在 Zed 打开 · tracing.rs:26（Rust 装配）</a>
 <span class="copy-path">rust/agent-core/src/tracing.rs:26</span>
   {ZED:ch22.rust_init|Rust 观测初始化}
   <ul>
@@ -835,7 +835,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · workflow 指标：一个收尾入口，四件套同批落</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/metrics/metrics.go:629">在 Zed 打开 · metrics.go:629（收尾入口）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/metrics/metrics.go:629" href="../go/orchestrator/internal/metrics/metrics.go">在 Zed 打开 · metrics.go:629（收尾入口）</a>
 <span class="copy-path">go/orchestrator/internal/metrics/metrics.go:629</span>
   {ZED:ch22.metrics_record_workflow|workflow 收尾记账}
   <ul>
@@ -848,7 +848,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 基数：唯一按会话打标签的破例</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/metrics/metrics.go:475">在 Zed 打开 · metrics.go:475（会话标签）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/metrics/metrics.go:475" href="../go/orchestrator/internal/metrics/metrics.go">在 Zed 打开 · metrics.go:475（会话标签）</a>
 <span class="copy-path">go/orchestrator/internal/metrics/metrics.go:475</span>
   {ZED:ch22.metrics_session_label|按会话打标签}
   <ul>
@@ -861,7 +861,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 事件发射：流与表在白名单处分岔</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:624">在 Zed 打开 · manager.go:624（落库分拣）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/streaming/manager.go:624" href="../go/orchestrator/internal/streaming/manager.go">在 Zed 打开 · manager.go:624（落库分拣）</a>
 <span class="copy-path">go/orchestrator/internal/streaming/manager.go:624</span>
   {ZED:ch22.manager_persist_policy|事件落库白名单}
   <ul>
@@ -874,7 +874,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · 丢弃分级：同一个队列满，不同音量</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:412">在 Zed 打开 · manager.go:412（严重级别）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/streaming/manager.go:412" href="../go/orchestrator/internal/streaming/manager.go">在 Zed 打开 · manager.go:412（严重级别）</a>
 <span class="copy-path">go/orchestrator/internal/streaming/manager.go:412</span>
   {ZED:ch22.manager_critical|critical 事件判定}
   <ul>
@@ -887,7 +887,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 10 · 落表与回放：唯一索引吸收重复</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/migrations/postgres/004_event_logs.sql:76">在 Zed 打开 · 004_event_logs.sql:76（唯一索引）</a>
+  <a class="zed-link" data-zed="migrations/postgres/004_event_logs.sql:76" href="../migrations/postgres/004_event_logs.sql">在 Zed 打开 · 004_event_logs.sql:76（唯一索引）</a>
 <span class="copy-path">migrations/postgres/004_event_logs.sql:76</span>
   {ZED:ch22.events_unique|事件表唯一索引}
   <ul>
@@ -1045,28 +1045,28 @@ footer.foot {
 <div class="trap">
 <h3>关闭链路追踪，也要留一个能用的 tracer</h3>
 <p>平时接 OTel 最容易写成「enabled 为真才创建 tracer」，于是所有 Start 辅助函数在关闭态解引用空指针。它不会在开发机炸——开发机通常开着追踪——只在没接 collector 的默认部署里炸，而那恰好是最常走的路径。Shannon 在判断开关之前先取句柄，关闭时直接返回；创建 span 的辅助函数里再兜一次 nil，建 span 退化成空操作。代价是关闭态没人提醒你 trace 没生效，只有启动时一行 Info。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/tracing/tracing.go:43">在 Zed 打开 · tracing.go:43（Initialize / 关闭态仍可建 span）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/tracing/tracing.go:43" href="../go/orchestrator/internal/tracing/tracing.go">在 Zed 打开 · tracing.go:43（Initialize / 关闭态仍可建 span）</a>
 <span class="copy-path">go/orchestrator/internal/tracing/tracing.go:43</span>
 </div>
 
 <div class="trap">
 <h3>重复事件用唯一约束吸收，不靠消费者自觉</h3>
 <p>每个在线客户端各起一条读循环，同一条事件会被 N 个订阅者各入队一次，一次事件写 N+1 遍是常态。应用层去重最难保证：漏一个入口就重复，补一个入口又多一次查询。Shannon 把「同一 workflow、同一类型、同一 seq」钉成一行，重复插入直接冲突丢弃。带 <code>WHERE seq IS NOT NULL</code> 不是为了给空值豁免——唯一索引里 NULL 本来就互不相等——而是让索引只收带 seq 的行：无 seq 的事件占多数又不可能冲突，收进去只是撑大索引、拖慢写入。代价要认：写放大还在，数据库压力随连接数上涨，约束只保证不重复、不保证不丢。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/migrations/postgres/004_event_logs.sql:76">在 Zed 打开 · 004_event_logs.sql:76（uq_event_logs_wf_type_seq）</a>
+<a class="zed-link" data-zed="migrations/postgres/004_event_logs.sql:76" href="../migrations/postgres/004_event_logs.sql">在 Zed 打开 · 004_event_logs.sql:76（uq_event_logs_wf_type_seq）</a>
 <span class="copy-path">migrations/postgres/004_event_logs.sql:76</span>
 </div>
 
 <div class="trap">
 <h3>同一个队列满，不同事件用不同音量</h3>
 <p>落库是有界队列，满了就丢。一律 Warn，事故复盘时分不清丢的是心跳还是失败原因；一律 Error，日志会被高频增量刷爆。Shannon 只把五类事件算作 critical（含 <code>WORKFLOW_COMPLETED</code>），队列满时它们打 Error，其余打 Warn；不重试、不阻塞，只让日志音量匹配后果。成本是一个五行判定，收益是告警噪音不会掩埋真事故。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:412">在 Zed 打开 · manager.go:412（isCriticalEvent）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/streaming/manager.go:412" href="../go/orchestrator/internal/streaming/manager.go">在 Zed 打开 · manager.go:412（isCriticalEvent）</a>
 <span class="copy-path">go/orchestrator/internal/streaming/manager.go:412</span>
 </div>
 
 <div class="trap">
 <h3>没有 collector 也要能启动</h3>
 <p>观测后端缺失不该阻断服务启动：本地开发、CI、没配 collector 的部署都得能跑，不该为了跑测试先架一个 Jaeger。Shannon 在不接 OTel 的分支里只装一个纯日志订阅器，照常干活。代价是两条路径的日志形态不同——JSON 格式只在降级分支里读，接上 OTel 之后反而没人管格式，采集规则得写两套。更好的做法是把格式选择提到公共路径，让 trace 只是多一层，而不是换一套。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tracing.rs:102">在 Zed 打开 · tracing.rs:102（init_basic_tracing）</a>
+<a class="zed-link" data-zed="rust/agent-core/src/tracing.rs:102" href="../rust/agent-core/src/tracing.rs">在 Zed 打开 · tracing.rs:102（init_basic_tracing）</a>
 <span class="copy-path">rust/agent-core/src/tracing.rs:102</span>
 </div>
 
@@ -1074,14 +1074,14 @@ footer.foot {
 <div class="trap">
 <h3>请求头搬运冒充链路追踪</h3>
 <p>中间件只是把 trace_id 当字符串搬：有 traceparent 就抄它的第二段，没有才现场生成 UUID，然后塞进字符串键的 context，只在响应头露一面；它不参与 OTel，不会被任何 span 引用。跨 gRPC 时携带的是浏览器原始 traceparent，跟这个 UUID 毫无关系；执行层有 extract 函数却没有生产调用点，调模型的注入还被注释掉。于是照抄会得到一个「页面上有 X-Trace-ID、后端查不到任何一条对应 span」的系统：用户报障给你一个编号，你在链路系统里搜不到，在日志里也搜不到，因为那条请求日志是 Debug 级、生产 logger 是 Info 级。标准做法是只认一套上下文：入口用 propagator 从 traceparent 提取并起服务端 span，用强类型键向下传，gRPC、Temporal、HTTP 三处各注入一次；自造请求号可以留，但只能与 trace_id 并列，不能冒充它。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/tracing.go:64">在 Zed 打开 · tracing.go:64（Middleware / 上下文注入）</a>
+<a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/middleware/tracing.go:64" href="../go/orchestrator/cmd/gateway/internal/middleware/tracing.go">在 Zed 打开 · tracing.go:64（Middleware / 上下文注入）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/tracing.go:64</span>
 </div>
 
 <div class="trap">
 <h3>在 workflow 函数体里自增计数器</h3>
 <p>Temporal 的 workflow 代码在 worker 重启、缓存淘汰、任务重投时都会从事件历史重跑，写在函数体里的 <code>WorkflowsStarted.Inc()</code> 会跟着重跑；而完成数全仓只有一个调用点、<code>workflowType</code> 还硬编码成 <code>AgentDAGWorkflow</code>，另外四种类型的完成数根本没记。两者类型对不上，相除得到的数没有业务含义，看图的人却会以为大量任务卡住，去查一个并不存在的积压——偏偏这个指标又最容易被拿来做容量规划，偏大比没有更危险。标准做法是把计数放在 activity 内，或在工作流结束后由服务端统一打点；确实要在 workflow 里留痕，就写 workflow logger，SDK 会按事件去重，不要动进程内计数器。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/metrics/metrics.go:24">在 Zed 打开 · metrics.go:24（WorkflowsStarted）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/metrics/metrics.go:24" href="../go/orchestrator/internal/metrics/metrics.go">在 Zed 打开 · metrics.go:24（WorkflowsStarted）</a>
 <span class="copy-path">go/orchestrator/internal/metrics/metrics.go:24</span>
 </div>
 
@@ -1092,5 +1092,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 22 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>

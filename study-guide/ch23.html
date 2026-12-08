@@ -703,7 +703,7 @@ footer.foot {
 <div class="steps">
 <div class="step">
   <h3>Step 1 · 配置：一行任务额度派生两级上限</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/config/shannon.yaml:50">在 Zed 打开 · shannon.yaml:50（任务额度这一行）</a>
+  <a class="zed-link" data-zed="config/shannon.yaml:50" href="../config/shannon.yaml">在 Zed 打开 · shannon.yaml:50（任务额度这一行）</a>
 <span class="copy-path">config/shannon.yaml:50</span>
   <ul>
     <li>盯紧：这个键在启动时被读成账本的默认任务额度，会话额度由它乘四得到——会话上限不是独立配置，是派生值。</li>
@@ -715,7 +715,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 账本创建：一个 worker 进程一份</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/budget.go:61">在 Zed 打开 · budget.go:61（账本的唯一创建点）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/budget.go:61" href="../go/orchestrator/internal/activities/budget.go">在 Zed 打开 · budget.go:61（账本的唯一创建点）</a>
 <span class="copy-path">go/orchestrator/internal/activities/budget.go:61</span>
   <ul>
     <li>盯紧：账本在注册活动时创建一次，四个方法都挂在这一个实例上——同进程内预检与记账看同一份 map，跨进程什么都看不到。</li>
@@ -727,7 +727,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 预检：只读投影，读完什么都不改</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:240">在 Zed 打开 · manager.go:240（CheckBudget）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/budget/manager.go:240" href="../go/orchestrator/internal/budget/manager.go">在 Zed 打开 · manager.go:240（CheckBudget）</a>
 <span class="copy-path">go/orchestrator/internal/budget/manager.go:240</span>
   <ul>
     <li>盯紧：计数值先拷到局部变量再比较，估算值只参与比较、不落账——检查失败不用回滚，因为检查本身没有写。</li>
@@ -740,7 +740,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 硬限判定：唯一的拒绝点，默认关着</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:318">在 Zed 打开 · manager.go:318（硬限分支）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/budget/manager.go:318" href="../go/orchestrator/internal/budget/manager.go">在 Zed 打开 · manager.go:318（硬限分支）</a>
 <span class="copy-path">go/orchestrator/internal/budget/manager.go:318</span>
   <ul>
     <li>盯紧：会话账本第一次被访问时才创建，创建时写死硬限关闭、阈值八成、无需审批——拦截行为由这三行默认值决定，不由配置决定。</li>
@@ -753,7 +753,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 预扣：只有一次除法，没有预留</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/middleware_budget.go:134">在 Zed 打开 · middleware_budget.go:134（预检层）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/workflows/middleware_budget.go:134" href="../go/orchestrator/internal/workflows/middleware_budget.go">在 Zed 打开 · middleware_budget.go:134（预检层）</a>
 <span class="copy-path">go/orchestrator/internal/workflows/middleware_budget.go:134</span>
   <ul>
     <li>盯紧：唯一的事前切分是路由层把剩余任务额度除以子任务数，写进上下文的 budget_agent_max——这是分配，不是扣减。</li>
@@ -765,7 +765,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · activity 记账：幂等键与含缓存口径</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/budget.go:252">在 Zed 打开 · budget.go:252（RecordTokenUsage）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/activities/budget.go:252" href="../go/orchestrator/internal/activities/budget.go">在 Zed 打开 · budget.go:252（RecordTokenUsage）</a>
 <span class="copy-path">go/orchestrator/internal/activities/budget.go:252</span>
   <ul>
     <li>盯紧：记账做三件事——拼一个挡住重复投递的键、反推缺的供应商、交给账本落账；activity 是至少一次语义，这个键是唯一防线。</li>
@@ -779,7 +779,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 重启与多副本：上限还在，已用归零</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:619">在 Zed 打开 · manager.go:619（storeUsage）</a>
+  <a class="zed-link" data-zed="go/orchestrator/internal/budget/manager.go:619" href="../go/orchestrator/internal/budget/manager.go">在 Zed 打开 · manager.go:619（storeUsage）</a>
 <span class="copy-path">go/orchestrator/internal/budget/manager.go:619</span>
   <ul>
     <li>盯紧：上限在配置、已用在内存、流水在数据库，三处不同存储：重启后同一会话的已用从零开始，额度事实上被重置。</li>
@@ -791,7 +791,7 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 网关：配额只覆盖存储</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:60">在 Zed 打开 · task.go:60（网关的配额声明）</a>
+  <a class="zed-link" data-zed="go/orchestrator/cmd/gateway/internal/handlers/task.go:60" href="../go/orchestrator/cmd/gateway/internal/handlers/task.go">在 Zed 打开 · task.go:60（网关的配额声明）</a>
 <span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:60</span>
   <ul>
     <li>盯紧：网关没有 token 预算，只有 workspace 存储配额的声明；请求体里没有 token 额度字段，超额请求在入口处不可见。</li>
@@ -957,35 +957,35 @@ footer.foot {
 <div class="trap">
 <h3>预检只读，睡眠交给 workflow</h3>
 <p>平时写限流最容易在「检查」里顺手把额度扣掉：检查失败还得回滚，回滚漏一次就把额度永久吞掉；另一种常见写法是在检查函数里直接等，等到额度恢复再返回。Shannon 的预检全程只读——把几个计数拷到局部变量再比较，估算值只参与比较、不落账；背压按使用率算出五档延迟（50 到 5000 毫秒）返回给调用方，真正睡的是 workflow 层的 <code>workflow.Sleep</code>，活动侧注释明确写着不要在这里睡。避开的是两件事：检查变成写操作之后，任何一次超时重投都会多扣一份；活动里睡觉会在背压最频繁的时刻把 worker 槽位全占满，限流变成自我堵塞。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:930">在 Zed 打开 · manager.go:930（CheckBudgetWithBackpressure / 背压）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/budget/manager.go:930" href="../go/orchestrator/internal/budget/manager.go">在 Zed 打开 · manager.go:930（CheckBudgetWithBackpressure / 背压）</a>
 <span class="copy-path">go/orchestrator/internal/budget/manager.go:930</span>
 </div>
 
 <div class="trap">
 <h3>配额用含缓存的总量，缓存读写为零也要落一条流水</h3>
 <p>只看输入加输出的 token 数，在开了 prompt cache 的模型上会系统性偏低：缓存的读取与写入都是真金白银，但在 <code>prompt_tokens</code> 里常常是 0。Shannon 一次调用算两个总量，一个与 OpenAI 口径一致，另一个把缓存读取与缓存写入也加进去，累加任务与会话用量时只用后者；落库前还有一道判断，即使输入输出都是 0，只要碰过缓存就必须写一行。避开的是「token 数看着健康、账单对不上」——这种偏差只在开了缓存的模型上出现，且总在月底对账时才被发现。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:425">在 Zed 打开 · manager.go:425（RecordUsage / 计量口径）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/budget/manager.go:425" href="../go/orchestrator/internal/budget/manager.go">在 Zed 打开 · manager.go:425（RecordUsage / 计量口径）</a>
 <span class="copy-path">go/orchestrator/internal/budget/manager.go:425</span>
 </div>
 
 <div class="trap">
 <h3>写账之前先有幂等键</h3>
 <p>记账活动是至少一次投递，网络抖动、worker 重启都会把同一条指令重投一遍。靠调用方自觉去重最不可靠：漏一个入口就重复，补一个入口又多一次查询。Shannon 在写账之前先拼一个字符串键，把 workflow、activity 与尝试次数钉在一起，命中就直接返回。避开的是账本虚高：同一笔用量记两遍会让正常任务被误判超额，而这种偏差在报表上看起来完全合理，极难反查。这里要认一个代价——尝试次数参与拼键，意味着重试会换一个新键，真正挡住的是同一次尝试内的重复投递，库里没有唯一约束，落库仍可能多行。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/budget.go:275">在 Zed 打开 · budget.go:275（RecordTokenUsage / 幂等键）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/activities/budget.go:275" href="../go/orchestrator/internal/activities/budget.go">在 Zed 打开 · budget.go:275（RecordTokenUsage / 幂等键）</a>
 <span class="copy-path">go/orchestrator/internal/activities/budget.go:275</span>
 </div>
 
 <div class="trap">
 <h3>加法之前先判溢出</h3>
 <p>计数器是 <code>int</code>，累加到溢出会变成负数，而所有判断都写成「已用大于上限」——负数永远不成立。于是一次溢出之后这个会话再也不会被拦，没有任何日志提示，只有把账本重启才能恢复。Shannon 在累加前用「上限减增量」做前置比较，越界直接返回一个专门的错误，而不是先加再判断。骨架里的 <code>Reserve</code> 用的是同一种写法：拿估算值去比「上限减已用」的差，不拿「已用加估算」去比上限。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:387">在 Zed 打开 · manager.go:387（RecordUsage / 溢出检查）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/budget/manager.go:387" href="../go/orchestrator/internal/budget/manager.go">在 Zed 打开 · manager.go:387（RecordUsage / 溢出检查）</a>
 <span class="copy-path">go/orchestrator/internal/budget/manager.go:387</span>
 </div>
 
 <div class="trap">
 <h3>阈值告警走旁路，发不出去也不拖垮任务</h3>
 <p>告警要发到 Redis 流，而流不可用是常态：重启、网络分区、订阅者掉线。把发布写成同步阻塞，观测组件一挂，所有任务跟着失败，爆炸半径远大于它要观测的东西。Shannon 把整段包成尽力而为：没有 workflow 标识就直接返回，发布失败只记一条调试日志，绝不上抛。代价是告警可能丢，所以真正的拦截不能依赖它——拦不拦必须由预检的返回值决定。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:1277">在 Zed 打开 · manager.go:1277（emitBudgetThresholdEvent）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/budget/manager.go:1277" href="../go/orchestrator/internal/budget/manager.go">在 Zed 打开 · manager.go:1277（emitBudgetThresholdEvent）</a>
 <span class="copy-path">go/orchestrator/internal/budget/manager.go:1277</span>
 </div>
 
@@ -993,7 +993,7 @@ footer.foot {
 <div class="trap">
 <h3>进程内的 map 不是配额，扩容等于放开限额</h3>
 <p>这段把「已用多少」存在账本自己的字段里，而账本由活动实例持有，一个 worker 进程一份。后果有三层：进程重启后已用归零，等于给所有会话续了一次额度；多副本各算各的，副本越多总量越松；预检只读不预留，同一会话的并发子任务会同时读到同一份剩余额度并全部放行，随后一起把账本记超。照抄会得到一个「流量越大、允许消耗越多」的系统，而监控上的使用率永远健康。标准做法是把额度放进共享存储用原子操作扣减——Redis 的 <code>DECRBY</code> 加余额校验，或数据库行锁——让预检与扣减合成一次比较并交换；进程内的 map 只能当缓存，而且必须保留一条从共享存储回填的路径。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:105">在 Zed 打开 · manager.go:105（BudgetManager / 账本归属）</a>
+<a class="zed-link" data-zed="go/orchestrator/internal/budget/manager.go:105" href="../go/orchestrator/internal/budget/manager.go">在 Zed 打开 · manager.go:105（BudgetManager / 账本归属）</a>
 <span class="copy-path">go/orchestrator/internal/budget/manager.go:105</span>
 </div>
 
@@ -1004,5 +1004,19 @@ footer.foot {
 </nav>
 <footer class="foot">Shannon 源码研读 · 第 23 章 · 行号由源码注释块实测定位</footer>
 </main>
-</body>
+<script>
+/*zed-relative：链接在页面里存仓库相对路径，打开时按当前机器拼成绝对路径*/
+(function(){
+  if(location.protocol!=='file:')return;
+  var p=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+  var root=p.replace(/\/study-guide\/[^\/]*$/,'');
+  if(root===p)return;
+  root=root.replace(/^\//,'');
+  var a=document.querySelectorAll('a.zed-link[data-zed]');
+  for(var i=0;i<a.length;i++){
+    var v=a[i].getAttribute('data-zed'),c=v.lastIndexOf(':');
+    a[i].setAttribute('href','zed://file/'+root+'/'+v.slice(0,c)+':'+v.slice(c+1));
+  }
+})();
+</script></body>
 </html>
