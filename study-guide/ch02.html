@@ -706,8 +706,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 3 · 一轮 = 两次 Activity，中间隔一次落盘</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:69">在 Zed 打开 · react.go:69（ReactLoop）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:69</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:76">在 Zed 打开 · react.go:76（ReactLoop）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:76</span>
 <ul><li>REASON 只产出「下一步做什么」的自然语言，ACT 带着 suggestedTools 去执行；两次调用各有独立重试。</li><li>收益：进程崩溃后从最后一次 Activity 结果重放，不会重复调模型。代价：粒度停在「一次调用」，看不到内层单次工具。</li></ul>
 <p class="flow">跨层字段：observations/thoughts/actions（workflow 内存）→ Event History</p>
 <p class="skip">本文件可略过：PROGRESS 事件、token 记账</p>
@@ -716,8 +716,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 4 · 循环边界与 iteration 自增的位置</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:134">在 Zed 打开 · react.go:134（loop_bound）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:134</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:148">在 Zed 打开 · react.go:148（loop_bound）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:148</span>
 <ul><li>唯一硬边界是 iteration &lt; MaxIterations；ACT 失败只往 observations 塞一条 Error 文本，随后照常 iteration++，所以不会卡在同一轮。</li><li>轮次耗尽不做告警，直接进 synthesis——用户拿到的是「基于残缺观测的完整答案」。</li><li>书里的 TokenBudget 硬停止在代码里不存在：BudgetAgentMax 只作为单次调用的 max_tokens 传下去。</li></ul>
 <p class="flow">跨层字段：MaxIterations → loop 条件（真截断在 Python 的 3/20）</p>
 <p class="skip">本文件可略过：iteration 计数与 debug 日志</p>
@@ -726,8 +726,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 5 · 每轮重建 context，只带三样东西</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:169">在 Zed 打开 · react.go:169（reasonContext）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:169</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:183">在 Zed 打开 · react.go:183（reasonContext）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:183</span>
 <ul><li>reasonContext 每轮新建，跨轮只带 observations（窗口默认 3）、thoughts、actions；早期证据被挤出窗口，于是长任务容易重复搜同一件事。</li><li>同一份 observations 既进 context 又拼进 reasonQuery 字符串，模型看到两份措辞不同的同样内容。</li></ul>
 <p class="flow">跨层字段：observations[] → getRecentObservations(window) → context + prompt 文本</p>
 <p class="skip">本文件可略过：query/iteration 透传</p>
@@ -736,8 +736,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 6 · 完成判定：模型自述 + 代码复核</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:329">在 Zed 打开 · react.go:329（completion）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:329</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:343">在 Zed 打开 · react.go:343（completion）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:343</span>
 <ul><li>canComplete 先由 isTaskComplete 判文本，再被 MinIterations、research 证据门、零观测门依次否决——这是少见的代码级否决权。</li><li>终止时机因此由提示词写法决定，改一句 prompt 就能改变循环长度。</li></ul>
 <p class="flow">跨层字段：reasonResult.Response → bool → 是否进入 synthesis</p>
 <p class="skip">本文件可略过：事件发射</p>
@@ -746,8 +746,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 7 · 工具清单是 Go 硬编码的</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:391">在 Zed 打开 · react.go:391（suggestedTools）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:391</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:405">在 Zed 打开 · react.go:405（suggestedTools）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:405</span>
 <ul><li>force_research 或带 research_strategy → web_search / web_fetch / python_executor；否则只给 python_executor。每轮重算。</li><li>加一个工具要改这里并重新发版；名单一路传到 Python 变成 effective_allowed_tools，任何一环变空，模型就退化成纯聊天。</li></ul>
 <p class="flow">跨层字段：suggestedTools []string → allowedByRole → proto AvailableTools</p>
 <p class="skip">本文件可略过：bias 注释与 context 读取</p>
@@ -756,8 +756,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 8 · ACT 失败为什么不会被重试</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:578">在 Zed 打开 · react.go:578（act_error）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:578</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:599">在 Zed 打开 · react.go:599（act_error）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:599</span>
 <ul><li>错误被降级成一条观测文本（"Error: …"），Activity 本身返回成功，Temporal 因此不重试。</li><li>非幂等工具若已产生副作用无人回滚；下一轮 REASON 读到的是自然语言而不是结构化错误码。</li><li>正确切法：瞬时错误（网络/超时）应让 Activity 失败走重试，业务性失败才降级成观测。</li></ul>
 <p class="flow">跨层字段：err → observations[] 字符串</p>
 <p class="skip">本文件可略过：emit acting complete</p>
@@ -766,8 +766,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 9 · 完成判据是英文子串表</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:955">在 Zed 打开 · react.go:955（isTaskComplete）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:955</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:976">在 Zed 打开 · react.go:976（isTaskComplete）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:976</span>
 <ul><li>isTaskComplete 只认 task complete / found the answer / finished / done 等英文短语，而 REASON 的提示词要求用用户的语言回答。</li><li>中文任务于是永不自然终止，只能撞 MaxIterations；反向还会误判——"not done" 含 done，"unfinished" 含 finished。</li></ul>
 <p class="flow">跨层字段：response 文本 → strings.Contains → bool</p>
 <p class="skip">本文件可略过：同函数里的注释与列表常量</p>
@@ -776,8 +776,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 10 · 收尾：第 2N+1 次调用</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:744">在 Zed 打开 · react.go:744（synthesis）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:744</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:765">在 Zed 打开 · react.go:765（synthesis）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:765</span>
 <ul><li>synthesis 把原问题 + 全部 thoughts/actions/observations 塞进一个 prompt，没有二次截断，长任务极可能超上下文。</li><li>超限时由 provider 侧截断或报错，用户拿到「答案被削掉一半」，而 workflow 仍记成功；合成与推理共用同一 tier，不能单独选便宜模型。</li></ul>
 <p class="flow">跨层字段：ReactLoopResult 全部字段 → 一个 prompt → 最终文本</p>
 <p class="skip">本文件可略过：预算分支</p>
@@ -786,8 +786,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 11 · Rust 把一个布尔当成三态用</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/grpc_server.rs:1329">在 Zed 打开 · grpc_server.rs:1329（has_suggested_tools）</a>
-<span class="copy-path">rust/agent-core/src/grpc_server.rs:1329</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/grpc_server.rs:1360">在 Zed 打开 · grpc_server.rs:1360（has_suggested_tools）</a>
+<span class="copy-path">rust/agent-core/src/grpc_server.rs:1360</span>
 <ul><li>has_suggested_tools 只看 available_tools 是否为空，于是「未指定」与「空列表」合并；下游 tools_option 再变 None，最终 JSON 永远是 allowed_tools 数组。</li><li>后果：Python 收到显式空列表，role preset 分支在这条路上走不到；想用默认工具集只能在 Go 侧显式列名单。</li></ul>
 <p class="flow">跨层字段：AvailableTools → has_suggested_tools → Option&lt;Vec&gt; → allowed_tools: []</p>
 <p class="skip">本文件可略过：metrics 与 TokenUsage</p>
@@ -796,8 +796,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 12 · 内层：真正的多轮在 Python</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:2364">在 Zed 打开 · agent.py:2364（inner_loop）</a>
-<span class="copy-path">python/llm-service/llm_service/api/agent.py:2364</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:2377">在 Zed 打开 · agent.py:2377（inner_loop）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:2377</span>
 <ul><li>一次 HTTP 调用内部可能跑 3 轮（research 20）、5 次调用（25）、60000 字符（300000），连续 2 轮全失败才熔断。</li><li>预算在执行之后才判，越界那一轮的工具已经真跑完；三个 stop_reason 只写日志不随响应返回，Go 无法区分「答完了」与「被截断」。</li></ul>
 <p class="flow">跨层字段：allowed_tools → tools_param → tool_calls → 文本回灌 → stop_reason（仅日志）</p>
 <p class="skip">本文件可略过：cache_control 搬移、XML 兜底解析</p>
@@ -960,27 +960,27 @@ footer.foot {
 <div class="trap">
 <h3>坑二：书中的 TokenBudget 硬停止在代码里不存在</h3>
 <p><code>BudgetAgentMax</code> 只做一件事：写进 <code>Context["max_tokens"]</code> 当作单次调用上限。循环里 <code>totalTokens</code> 一路累加，从不与任何上限比较，所以“累计超预算就停”这条护栏没有落点。真正截断的是 Python 内层的四个计数器（轮数 3/20、调用 5/25、输出字符 60000/300000、连续全失败 2 轮），而它们是请求内局部变量，Activity 一重试就归零。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:205">在 Zed 打开 · react.go:205（budget_agent）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:205</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:219">在 Zed 打开 · react.go:219（budget_agent）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:219</span>
 </div>
 <div class="trap">
 <h3>坑三：完成判定是一张英文子串表</h3>
 <p><code>isTaskComplete</code> 认的是 task complete / problem solved / found the answer / done 这类短语，而 REASON 的提示词明确要求用用户的语言回答。中文任务几乎不可能自然终止，循环长度由提示词语言决定，最后只能撞 <code>MaxIterations</code>。反方向也会错：“not done” 里包含 “done”，否定句被读成收工。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:955">在 Zed 打开 · react.go:955（isTaskComplete）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:955</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:976">在 Zed 打开 · react.go:976（isTaskComplete）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:976</span>
 </div>
 <div class="trap">
 <h3>坑四：ACT 失败被降级成一行文本，Temporal 不会重试</h3>
 <p>工具报错时循环不返回 error，只往 observations 追加一条 <code>"Error: …"</code>，然后照常 <code>iteration++</code>。对 Temporal 来说这次 Activity 是成功的，重试策略无从触发；对上层来说这一轮和成功的一轮没有区别。非幂等工具的副作用没有人回滚，这是“看起来成功”的最大来源。</p>
 <p><b>边界要分清</b>：工具返回业务错误时，循环把它折成文本、Activity 仍算成功，<b>Temporal 不重试</b>；只有 Activity 自身超时或崩溃，才会触发 3 次重试并重放整轮工具调用。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:578">在 Zed 打开 · react.go:578（act_error）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:578</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:599">在 Zed 打开 · react.go:599（act_error）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:599</span>
 </div>
 <div class="trap">
 <h3>坑五：stop_reason 只进日志，不进响应</h3>
 <p>内层循环有三个出口：budget、no_tool_call、consecutive_tool_failures，但它们只出现在一行日志里。Go 侧拿到的只有 tokens 汇总、每轮 2 条 <code>AgentResults</code> 和最终文本，返回结构里没有这个字段。于是一段短回答是“答完了”还是“预算耗尽”，上游分不出来，也无法重试或告警。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:865">在 Zed 打开 · react.go:865（loop_result）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:865</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:886">在 Zed 打开 · react.go:886（loop_result）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:886</span>
 </div>
 <details class="detail-box"><summary>细碎枚举 · 最容易漏的十处</summary>
 <ul>

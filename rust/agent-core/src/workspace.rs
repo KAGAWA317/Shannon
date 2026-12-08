@@ -12,6 +12,13 @@ use tracing::{debug, info};
 
 /// Manages per-session workspace directories.
 /// 管理每个 session 的工作区目录。
+/*
+[CH25][导读] 这个文件决定「每个会话的文件放在哪」，是沙箱挂载点的来源，也是路径穿越的第一道闸。
+ 1. 角色：一个根目录加一个会话 ID 拼出一个目录，创建、校验、统计都在这里。
+ 2. 必看：会话 ID 的字符集校验与「上跳」拒绝，以及创建工作区时创建前后各一次的检查。
+ 3. 可跳过：目录大小统计与清理逻辑，和隔离无关，只影响配额。
+ 4. 上下游：上游是每个 gRPC 请求带的会话 ID，下游是 WASI 的工作区挂载点。
+*/
 pub struct WorkspaceManager {
     base_dir: PathBuf,
 }
@@ -25,6 +32,12 @@ impl WorkspaceManager {
 
     /// Create from environment variable or default.
     /// 从环境变量或默认值创建。
+    /*
+    	[CH25][→下一站] 根目录从环境变量来，默认落在临时目录下；这个变量名在 Python 侧也出现，两侧必须指同一个物理目录。
+    	 1. 下一站：python/llm-service/llm_service/tools/builtin/bash_executor.py :: _execute_impl | 跨边界字段变化：同一个工作区根变量，一侧拼出挂载点，一侧拼出子进程的工作目录。
+    	 2. 风险点：两边各自读环境变量、各自拼路径，谁都不知道对方拼出来的是不是同一个目录；部署时少配一个，bash 写进 A，沙箱读的是 B。
+    	 3. 这也解释了为什么两侧各自实现了一遍会话 ID 校验——没有共享代码，只能靠约定。
+    */
     pub fn from_env() -> Self {
         let base = std::env::var("SHANNON_SESSION_WORKSPACES_DIR")
             .unwrap_or_else(|_| "/tmp/shannon-sessions".to_string());
@@ -39,6 +52,12 @@ impl WorkspaceManager {
 
     /// Validate session ID format (alphanumeric + hyphen only).
     /// 校验 session ID 格式（仅允许字母数字与连字符）。
+    /*
+    	[CH25][!避坑] 会话 ID 的校验是白名单式的：只允许字母数字、连字符、下划线、点，长度封顶，并且拒绝上跳与点开头。
+    	 1. 平时容易只做「非空 + 长度」两项，然后直接把 ID 拼进路径——斜杠与上跳就是从这里进来的。
+    	 2. 这里的顺序是：先字符集（连斜杠都进不来），再单独拒上跳，最后拒点开头（挡住隐藏目录与相对路径写法）。
+    	 3. 避开的是「路径穿越不需要复杂构造」：一个上跳就够了，而这类输入往往来自会话创建接口，不是攻击者手工构造。
+    */
     fn validate_session_id(session_id: &str) -> Result<()> {
         if session_id.is_empty() {
             return Err(anyhow!("Session ID cannot be empty"));
@@ -69,6 +88,13 @@ impl WorkspaceManager {
     /// 安全：校验工作区路径不会逃出根目录，
     /// by checking the canonical path BEFORE and AFTER creation to prevent TOCTOU attacks.
     /// 在创建前后都检查规范化路径，以防止 TOCTOU 攻击。
+    /*
+    	[CH25][★核心] 这个函数的价值不在「拼路径」，在「拼完之后还要怀疑一次」：创建前比前缀，已存在时查软链，创建竞态时重查。
+    	 1. 攻击面：会话 ID 来自请求，直接拼就能落到别人的目录；所以先用字符集把斜杠与上跳挡死，再拼，再比前缀。
+    	 2. 为什么查软链：普通的存在性判断会跟随软链，一个指向根目录的同名目录在它眼里完全正常；只有取链接自身的元数据才看得出「这一项本身是链接」。
+    	 3. 状态归属：目录建在宿主机上、跨请求存活，进程重启后仍在；沙箱只是消费者，不拥有它。
+    	 4. 收益：隔离的最小单位是目录，不是进程——同一台机器上跑一百个会话，靠的就是这一层划分。
+    */
     pub fn get_workspace(&self, session_id: &str) -> Result<PathBuf> {
         Self::validate_session_id(session_id)?;
 

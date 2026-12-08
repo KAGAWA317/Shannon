@@ -706,8 +706,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 1 · 接单：身份与租户从哪来</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:409">在 Zed 打开 · service.go:409（SubmitTask）</a>
-<span class="copy-path">go/orchestrator/internal/server/service.go:409</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:433">在 Zed 打开 · service.go:433（SubmitTask）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:433</span>
 <ul><li>auth ctx 优先于请求 metadata，只有默认 dev 用户（末尾 0002）才回落到 metadata——跳过鉴权的部署里，租户隔离实际由网关注入决定。</li><li>session 先在 Redis 取，取不到才新建；所以「会话」是进程外状态，而 task 行是另一套存储，二者没有事务关系。</li></ul>
 <p class="flow">跨层字段：HTTP 请求 → SubmitTaskRequest（proto）→ 内部 userID/tenantID/sessionID 三个字符串</p>
 <p class="skip">本文件可略过：gRPC 指标计时、cron_schedule 解析、附件缩略图</p>
@@ -716,8 +716,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 2 · 控制权转移：交给 Temporal 的那一刻</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1029">在 Zed 打开 · service.go:1029（StartWorkflowOptions）</a>
-<span class="copy-path">go/orchestrator/internal/server/service.go:1029</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1127">在 Zed 打开 · service.go:1127（StartWorkflowOptions）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:1127</span>
 <ul><li>workflowID 是 task-&lt;userID&gt;-&lt;秒级时间戳&gt;，不是重试键：同秒重提会被唯一性约束拒绝，跨秒重提则是两个独立任务。</li><li>Memo 是索引不是业务数据：tenant_id 与 mode 塞进去，供 GetTaskStatus 做归属校验，省一次查库。</li><li>TaskQueue 决定哪批 worker 消费——优先级是换队列名，不是加参数。</li></ul>
 <p class="flow">跨层字段：StartWorkflowOptions{ID, TaskQueue, Memo} → Temporal 内部 execution</p>
 <p class="skip">本文件可略过：browser 早路由、P2P/swarm 开关</p>
@@ -726,8 +726,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 3 · 先启 workflow、后写行的顺序陷阱</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1163">在 Zed 打开 · service.go:1163（SaveTaskExecution）</a>
-<span class="copy-path">go/orchestrator/internal/server/service.go:1163</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1261">在 Zed 打开 · service.go:1261（SaveTaskExecution）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:1261</span>
 <ul><li>顺序是反的：<code>service.go:1029</code> 先 <code>ExecuteWorkflow</code> 启动任务，<code>service.go:1163</code> 才把初始行写进 task_executions——中间这段窗口里，跑着的任务没有对应的行。</li><li>首次落库失败只打一条 Warn（注释写着「完成时会再写一次」），workflow 照常启动；后果链：行没建 → 后续 token_usage 的外键引用失败 → 该任务用量与成本缺失，账单出现无主消耗。</li></ul>
 <p class="flow">跨层字段：db.TaskExecution{Status:RUNNING} → 同步 INSERT</p>
 <p class="skip">本文件可略过：附件 context 的 JSONB 组装</p>
@@ -736,8 +736,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 4 · 终态由谁写：一个 goroutine 的看门狗</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:2829">在 Zed 打开 · service.go:2829（watchAndPersist）</a>
-<span class="copy-path">go/orchestrator/internal/server/service.go:2829</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:2940">在 Zed 打开 · service.go:2940（watchAndPersist）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:2940</span>
 <ul><li>workflow 一旦 return 就没有代码可执行，所以终态只能由外部轮询补写——这就是 watchAndPersist 存在的唯一理由。</li><li>幂等靠 SQL：UPDATE ... WHERE status NOT IN ('COMPLETED','FAILED')，重复写不会覆盖已定终态，也不会把 CANCELLED 改回 COMPLETED。</li></ul>
 <p class="flow">跨层字段：Temporal DescribeWorkflowExecution → statusStr → Postgres UPDATE</p>
 <p class="skip">本文件可略过：cost/result 的富持久化分支</p>
@@ -746,8 +746,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 5 · 容错窗口：1 小时之后会发生什么</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:2846">在 Zed 打开 · service.go:2846（maxConsecutiveErrors）</a>
-<span class="copy-path">go/orchestrator/internal/server/service.go:2846</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:2957">在 Zed 打开 · service.go:2957（maxConsecutiveErrors）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:2957</span>
 <ul><li>单次等待 5 分钟、Describe 失败退避 30 秒、连续 12 次失败即放弃——加起来约一小时。</li><li>越过这个窗口，goroutine 静默 return，不告警不重试；task_executions 停在 RUNNING，直到有人手工对账才发现。</li><li>对齐业界做法：终态应由 workflow 内部的 activity 落库，或由 outbox + 定时对账兜底，而不是靠客户端进程的 goroutine。</li></ul>
 <p class="flow">跨层字段：consecutiveErrors → return（无补偿动作）</p>
 <p class="skip">本文件可略过：sleep 退避与 debug 日志</p>
@@ -756,8 +756,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 6 · 读路径：API 与 DB 为什么可以不一致</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1232">在 Zed 打开 · service.go:1232（GetTaskStatus）</a>
-<span class="copy-path">go/orchestrator/internal/server/service.go:1232</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1337">在 Zed 打开 · service.go:1337（GetTaskStatus）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:1337</span>
 <ul><li>status 以 Temporal 为准；只有 serviceerror.NotFound（保留期过期）才回退查库，其它错误一律向上抛，避免把故障伪装成 404。</li><li>memo 里的 tenant_id 与 ctx 不符时返回 NotFound——用不泄漏存在性换取不泄漏他人任务。</li></ul>
 <p class="flow">跨层字段：Temporal status → pb.GetTaskStatusResponse；DB 仅兜底</p>
 <p class="skip">本文件可略过：gRPC 指标与 grpcStart 计时</p>
@@ -766,8 +766,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 7 · 路由：自主性分级落在 switch 上</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:62">在 Zed 打开 · orchestrator_router.go:62（OrchestratorWorkflow）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:62</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:69">在 Zed 打开 · orchestrator_router.go:69（OrchestratorWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:69</span>
 <ul><li>模型只在 decompose 阶段给一个字符串建议，能不能落地取决于这张 switch 有没有分支；越权建议只留一行 Warn。</li><li>每处行为变化都套了 workflow.GetVersion，否则老 history 重放会走进不存在的分支而卡死。</li><li>新增一种模式要同时改三处：decompose 枚举、这里的分支、strategy 实现——扩展是发版不是配置。</li></ul>
 <p class="flow">跨层字段：TaskInput → routeStrategyWorkflow(strategy) → child workflow</p>
 <p class="skip">本文件可略过：browser v1 兼容分支、PROGRESS 事件</p>
@@ -786,8 +786,8 @@ footer.foot {
 
 <div class="step">
 <h3>Step 9 · Rust 把「没给工具」抹成「空列表」，下游再也分不清</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/grpc_server.rs:1393">在 Zed 打开 · grpc_server.rs:1393（tools_option）</a>
-<span class="copy-path">rust/agent-core/src/grpc_server.rs:1393</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/grpc_server.rs:1424">在 Zed 打开 · grpc_server.rs:1424（tools_option）</a>
+<span class="copy-path">rust/agent-core/src/grpc_server.rs:1424</span>
 <ul><li>Go 的空 repeated → Rust 空 Vec → has_suggested_tools=false → tools_option=None → unwrap_or_default() → JSON 里是 allowed_tools: []。</li><li>于是 Python 收到的是「显式空列表」而不是「未指定」，role preset 分支在这条路径上永远走不到。</li></ul>
 <p class="flow">跨层字段：AvailableTools []string → Vec<String> → Option&lt;Vec&gt; → allowed_tools: []</p>
 <p class="skip">本文件可略过：metrics 与 TokenUsage 拼装</p>
@@ -949,18 +949,18 @@ footer.foot {
 <h3>终态双写：看门狗一死，记录永久悬空</h3>
 <p><code>SubmitTask</code> 在 <code>ExecuteWorkflow</code> 之后起 goroutine：每次 <code>GetWorkflow().Get()</code> 阻塞 5 分钟，超时再用 Describe 判状态；UPDATE 带 <code>status NOT IN ('COMPLETED','FAILED')</code>，靠 WHERE 子句做幂等，重复写不会把 CANCELLED 翻回 COMPLETED。</p>
 <p>问题在出口：连续 12 次 Describe 失败（约 1 小时）后 goroutine 直接 <code>return</code>——不报错、不重试、不告警。此时 Temporal 侧可能早已完成，<code>GetTaskStatus</code> 读 Temporal 仍返回成功，而 <code>task_executions</code> 永远停在 RUNNING。两个视图由不同进程写、没有对账任务，只能靠人工发现。这也是为什么「workflow 能重放」不等于「任务可恢复」：能重放的是编排过程，那张给人看的任务表不在重放范围里。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1184">在 Zed 打开 · service.go:1184（watchAndPersist 的启动点）</a>
-<span class="copy-path">go/orchestrator/internal/server/service.go:1184</span>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:2846">在 Zed 打开 · service.go:2846（maxConsecutiveErrors）</a>
-<span class="copy-path">go/orchestrator/internal/server/service.go:2846</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1282">在 Zed 打开 · service.go:1282（watchAndPersist 的启动点）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:1282</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:2957">在 Zed 打开 · service.go:2957（maxConsecutiveErrors）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:2957</span>
 </div>
 
 <div class="trap">
 <h3>接单成功 ≠ 登记成功</h3>
 <p>同步写 <code>task_executions</code> 的本意，是保证 workflow 的 activity 执行前行已存在——token_usage 的外键依赖它。但写失败只降级成一条 Warn，workflow 照常启动。DB 抖动的那几秒里，任务已经在跑，行却不存在；随后 token_usage 引用失败，这个任务的用量与成本永久丢失，账上出现无主消耗，而任务本身还是成功的。</p>
 <p>修法不需要新组件：让「登记成功」成为启动前提，同一事务写行再 ExecuteWorkflow；或者至少硬失败返回 Unavailable，让客户端带同一个 workflowID 重试——ID 的唯一性约束已经具备幂等基础，比事后补写便宜。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1163">在 Zed 打开 · service.go:1163（SaveTaskExecution）</a>
-<span class="copy-path">go/orchestrator/internal/server/service.go:1163</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1261">在 Zed 打开 · service.go:1261（SaveTaskExecution）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:1261</span>
 </div>
 
 <div class="trap">

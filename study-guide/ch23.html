@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 23 章：Token 预算控制 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 23 章</span></nav>
+<h1>第 23 章：Token 预算控制</h1>
+<p class="lede">这一章要回答的不是数字怎么算准，而是额度记在谁的账上：上限来自配置，已用写在编排进程的内存里，流水落进数据库，三处不在同一个存储。Shannon 的预检只读、实扣只落在账本的 RecordUsage 上、拦截靠一个默认关闭的硬限开关，所以超额时四层里没有任何一层会拒绝。代价是重启和多副本之后额度事实上被重置，而报表看起来一切正常。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch23-fig1">
+<figcaption>图 1 预算在四层的分布：扣账发生在 activity 层，网关只有存储配额声明</figcaption>
+<svg class="dg" viewBox="0 0 900 587" role="img" aria-label="图 1 预算在四层的分布：扣账发生在 activity 层，网关只有存储配额声明" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch23-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="100"/><text x="10" y="14.0">① 网关（Go）· 只有 workspace 配额声明，没有 token 额度</text></g>
+<g class="dg-lane"><rect x="0" y="115" width="900" height="150"/><text x="10" y="129.0">② 编排层（orchestrator 进程内存）· 额度真正住的地方</text></g>
+<g class="dg-lane"><rect x="0" y="280" width="900" height="160"/><text x="10" y="294.0">③ activity 层 · 预检与记账都要过 RPC 边界</text></g>
+<g class="dg-lane"><rect x="0" y="455" width="900" height="120"/><text x="10" y="469.0">④ 模型侧 · 上游服务不查这份预算</text></g>
+<path class="dg-edge" d="M235,90 L235,145" marker-end="url(#arw-ch23-fig1)"/>
+<text class="dg-edge-label" x="241" y="117.5" text-anchor="middle">gRPC 提交任务</text>
+<path class="dg-edge" d="M450,184 L480,184" marker-end="url(#arw-ch23-fig1)"/>
+<text class="dg-edge-label" x="465" y="178" text-anchor="middle">读</text>
+<path class="dg-edge" d="M680,223 L680,310" marker-end="url(#arw-ch23-fig1)"/>
+<text class="dg-edge-label" x="686" y="266.5" text-anchor="middle">预检 / 记账</text>
+<path class="dg-edge" d="M480,349 L450,349" marker-end="url(#arw-ch23-fig1)"/>
+<text class="dg-edge-label" x="465" y="343" text-anchor="middle">INSERT</text>
+<path class="dg-edge" d="M680,388 L680,485" marker-end="url(#arw-ch23-fig1)"/>
+<text class="dg-edge-label" x="686" y="436.5" text-anchor="middle">调用</text>
+<g class="dg-node" data-group="go">
+<rect x="20" y="30" width="430" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="54">TaskHandler：只声明 workspace 存储配额</text>
+<text class="dg-node-text" x="32" y="72">请求体里没有 token 预算字段</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="480" y="30" width="400" height="60" rx="6"/>
+<text class="dg-node-text" x="492" y="54">checkWorkspaceQuota</text>
+<text class="dg-node-text" x="492" y="72">按活跃会话数估算存储；调用点已注释</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="145" width="430" height="78" rx="6"/>
+<text class="dg-node-text" x="32" y="169">BudgetManager 的两份 map</text>
+<text class="dg-node-text" x="32" y="187">sessionBudgets / userBudgets</text>
+<text class="dg-node-text" x="32" y="205">一个 worker 进程一份</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="480" y="145" width="400" height="78" rx="6"/>
+<text class="dg-node-text" x="492" y="169">CheckBudget：只读投影</text>
+<text class="dg-node-text" x="492" y="187">已用 + 估算 vs 两级上限</text>
+<text class="dg-node-text" x="492" y="205">不写回、不预留</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="480" y="310" width="400" height="78" rx="6"/>
+<text class="dg-node-text" x="492" y="334">RecordUsage（唯一写入口）</text>
+<text class="dg-node-text" x="492" y="352">两个活动都落到这里：记账 / 带预算执行</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="20" y="310" width="430" height="78" rx="6"/>
+<text class="dg-node-text" x="32" y="334">token_usage 明细表（Postgres）</text>
+<text class="dg-node-text" x="32" y="352">上限在配置 / 已用在内存 / 流水在库</text>
+</g>
+<g class="dg-node" data-group="rust">
+<rect x="480" y="485" width="400" height="78" rx="6"/>
+<text class="dg-node-text" x="492" y="509">agent-core 发起模型调用</text>
+<text class="dg-node-text" x="492" y="527">不带任何预算上下文</text>
+<text class="dg-node-text" x="492" y="545">上游照单全收，照样计费</text>
+</g>
+</svg></figure>
+
+<p>图 1 的读法是「谁有权拒绝」：网关只有一句存储配额声明，检查函数没有任何调用者，请求体里也没有 token 额度字段；编排层的账本是一份进程内 map，预检读一遍就还回去；真正改数字的只有账本的 RecordUsage，两个活动都落到它；模型侧照单全收。四层里唯一会拒绝的是硬限分支，而它默认关着。</p>
+
+<figure class="dg-fig" id="ch23-fig2">
+<figcaption>图 2 一次调用的预算生命周期：预扣这一步是空的</figcaption>
+<svg class="dg" viewBox="0 0 900 597" role="img" aria-label="图 2 一次调用的预算生命周期：预扣这一步是空的" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch23-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="145"/><text x="10" y="14.0">① 预检（有实现）：估算 + 只读比较</text></g>
+<g class="dg-lane"><rect x="0" y="160" width="900" height="140"/><text x="10" y="174.0">② 预扣（空的）：只有一次除法，没有预留</text></g>
+<g class="dg-lane"><rect x="0" y="315" width="900" height="125"/><text x="10" y="329.0">③ 实扣（唯一写）：RecordUsage</text></g>
+<g class="dg-lane"><rect x="0" y="455" width="900" height="130"/><text x="10" y="469.0">④ 结算（被动）：下一轮预检才看见</text></g>
+<path class="dg-edge" d="M450,108 L450,190" marker-end="url(#arw-ch23-fig2)"/>
+<text class="dg-edge-label" x="456" y="149" text-anchor="middle">放行</text>
+<path class="dg-edge" d="M450,268 L450,345" marker-end="url(#arw-ch23-fig2)"/>
+<text class="dg-edge-label" x="456" y="306.5" text-anchor="middle">执行完</text>
+<path class="dg-edge" d="M450,423 L450,485" marker-end="url(#arw-ch23-fig2)"/>
+<text class="dg-edge-label" x="456" y="454" text-anchor="middle">下一轮</text>
+<path class="dg-edge" d="M650,69 L665,69 L665,60 L680,60" marker-end="url(#arw-ch23-fig2)"/>
+<text class="dg-edge-label" x="665" y="58.5" text-anchor="middle">阈值</text>
+<path class="dg-edge" d="M650,229 L680,229" marker-end="url(#arw-ch23-fig2)"/>
+<path class="dg-edge" d="M650,524 L680,524" marker-end="url(#arw-ch23-fig2)"/>
+<g class="dg-node" data-group="go">
+<rect x="250" y="30" width="400" height="78" rx="6"/>
+<text class="dg-node-text" x="262" y="54">EstimateTokensWithConfig</text>
+<text class="dg-node-text" x="262" y="72">CheckBudget 比较已用 + 估算</text>
+<text class="dg-node-text" x="262" y="90">只读，不改账本</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="680" y="30" width="200" height="60" rx="6"/>
+<text class="dg-node-text" x="692" y="54">超 0.8 → 发告警</text>
+<text class="dg-node-text" x="692" y="72">任务继续跑</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="250" y="190" width="400" height="78" rx="6"/>
+<text class="dg-node-text" x="262" y="214">agentMax = 剩余 / 子任务数</text>
+<text class="dg-node-text" x="262" y="232">写进 Context 给子 workflow</text>
+</g>
+<g class="dg-node" data-group="warn">
+<rect x="680" y="190" width="200" height="78" rx="6"/>
+<g class="nbadge"><rect x="692" y="194" width="22" height="16" rx="8"/><text x="703" y="205.5">空</text></g>
+<text class="dg-node-text" x="692" y="232">没有任何计数器被扣</text>
+<text class="dg-node-text" x="692" y="250">并发各自读到全量</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="250" y="345" width="400" height="78" rx="6"/>
+<text class="dg-node-text" x="262" y="369">RecordTokenUsage</text>
+<text class="dg-node-text" x="262" y="387">→ RecordUsage：幂等键 + 口径</text>
+<text class="dg-node-text" x="262" y="405">累加后落一行流水</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="250" y="485" width="400" height="78" rx="6"/>
+<text class="dg-node-text" x="262" y="509">下一轮预检读到的「已用」</text>
+<text class="dg-node-text" x="262" y="527">= 上一轮实扣的结果</text>
+</g>
+<g class="dg-node" data-group="warn">
+<rect x="680" y="485" width="200" height="78" rx="6"/>
+<text class="dg-node-text" x="692" y="509">没有预留要释放</text>
+<text class="dg-node-text" x="692" y="527">也没有预扣要回滚</text>
+</g>
+</svg></figure>
+
+<p>图 2 的重点在第二步：预检有实现、实扣有实现，唯独预扣是空的——路由层只做一次除法，把剩余额度分给子 workflow，没有任何计数器因此减少。于是结算也是被动的：没有预留可释放，下一轮预检读到的已用，就是上一轮实扣的结果。</p>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="steps">
+<div class="step">
+  <h3>Step 1 · 配置：一行任务额度派生两级上限</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/config/shannon.yaml:50">在 Zed 打开 · shannon.yaml:50（任务额度这一行）</a>
+<span class="copy-path">config/shannon.yaml:50</span>
+  <ul>
+    <li>盯紧：这个键在启动时被读成账本的默认任务额度，会话额度由它乘四得到——会话上限不是独立配置，是派生值。</li>
+    <li>盯紧：下一行 per-agent 那个键在 Go 侧没有读取点，只被解析和校验；真正生效的单次上限来自环境变量 TOKEN_BUDGET_PER_AGENT 与请求 context。</li>
+  </ul>
+  <p class="flow">配置 session 段 → 启动读取 → 任务额度（乘四得会话额度）→ 运行时分派的 agentMax 进事件历史</p>
+  <p class="skip">可略过：session 段其余配置项。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · 账本创建：一个 worker 进程一份</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/budget.go:61">在 Zed 打开 · budget.go:61（账本的唯一创建点）</a>
+<span class="copy-path">go/orchestrator/internal/activities/budget.go:61</span>
+  <ul>
+    <li>盯紧：账本在注册活动时创建一次，四个方法都挂在这一个实例上——同进程内预检与记账看同一份 map，跨进程什么都看不到。</li>
+    <li>盯紧：map 的键只有 userID 与 sessionID，租户 ID 没进预检的入参；隔离粒度实际是会话，不是租户。</li>
+  </ul>
+  <p class="flow">注册 activity → 建账本单例 → 预检与记账共用同一份内存</p>
+  <p class="skip">可略过：三个查额度的包装。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · 预检：只读投影，读完什么都不改</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:240">在 Zed 打开 · manager.go:240（CheckBudget）</a>
+<span class="copy-path">go/orchestrator/internal/budget/manager.go:240</span>
+  <ul>
+    <li>盯紧：计数值先拷到局部变量再比较，估算值只参与比较、不落账——检查失败不用回滚，因为检查本身没有写。</li>
+    <li>盯紧：不预留、不占位：同一会话的 N 个并发子任务读到同一份剩余额度，然后一起放行，一起把账本记超。</li>
+    <li>盯紧：只有 UserID 非空才发起预检，匿名调用整层跳过——既不查额度，也不给子 workflow 写单次上限。</li>
+  </ul>
+  <p class="flow">估算值 + 内存已用 → 与任务、会话两级上限各比一次 → 放行 / 告警 / 拒绝</p>
+  <p class="skip">可略过：阈值事件的发布。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · 硬限判定：唯一的拒绝点，默认关着</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:318">在 Zed 打开 · manager.go:318（硬限分支）</a>
+<span class="copy-path">go/orchestrator/internal/budget/manager.go:318</span>
+  <ul>
+    <li>盯紧：会话账本第一次被访问时才创建，创建时写死硬限关闭、阈值八成、无需审批——拦截行为由这三行默认值决定，不由配置决定。</li>
+    <li>盯紧：硬限与软限的差别只在这一个分支：同一个超额条件，打开就改成不可继续，关掉只追加一条告警，任务继续跑完。</li>
+    <li>盯紧：全仓没有调用点去打开它，所以默认部署里超额永远不拒绝；拒绝也只回一个失败结果加标记，HTTP 仍是 200。</li>
+  </ul>
+  <p class="flow">CanProceed=false → 任务结果{成功:false, budget_blocked} → 网关 200</p>
+  <p class="skip">可略过：网关那条资源耗尽分支。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · 预扣：只有一次除法，没有预留</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/middleware_budget.go:134">在 Zed 打开 · middleware_budget.go:134（预检层）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/middleware_budget.go:134</span>
+  <ul>
+    <li>盯紧：唯一的事前切分是路由层把剩余任务额度除以子任务数，写进上下文的 budget_agent_max——这是分配，不是扣减。</li>
+    <li>盯紧：n 个并发子任务各拿「剩余除以 n」同时起跑，总量上限是 n 倍而不是一份；留给多租户配额的钩子是个空函数。</li>
+  </ul>
+  <p class="flow">剩余任务额度 / 子任务数 → 上下文 budget_agent_max → 子 workflow 输入</p>
+  <p class="skip">可略过：估算函数的分支系数。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · activity 记账：幂等键与含缓存口径</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/budget.go:252">在 Zed 打开 · budget.go:252（RecordTokenUsage）</a>
+<span class="copy-path">go/orchestrator/internal/activities/budget.go:252</span>
+  <ul>
+    <li>盯紧：记账做三件事——拼一个挡住重复投递的键、反推缺的供应商、交给账本落账；activity 是至少一次语义，这个键是唯一防线。</li>
+    <li>盯紧：它也不是唯一入口——带预算执行的那个活动内部直接调 RecordUsage，所以调用方必须二选一，否则同一笔用量记两遍。</li>
+    <li>盯紧：键里带 attempt，重试会换新键：防住的是同一次尝试内的重复投递，跨尝试仍可能多记，库里也没有唯一约束兜底。</li>
+    <li>盯紧：口径用含缓存总量（输入加输出加缓存读写），只看输入加输出，会让 prompt cache 密集的会话悄悄超支。</li>
+  </ul>
+  <p class="flow">用量输入 → 幂等键 → 账本累加（内存）→ token_usage 一行</p>
+  <p class="skip">可略过：供应商反推的匹配表。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · 重启与多副本：上限还在，已用归零</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:619">在 Zed 打开 · manager.go:619（storeUsage）</a>
+<span class="copy-path">go/orchestrator/internal/budget/manager.go:619</span>
+  <ul>
+    <li>盯紧：上限在配置、已用在内存、流水在数据库，三处不同存储：重启后同一会话的已用从零开始，额度事实上被重置。</li>
+    <li>盯紧：启动时不回读流水重建计数；多副本各持一份账本，A 扣的 B 看不见，副本越多总量越松，而使用率永远健康。</li>
+  </ul>
+  <p class="flow">内存 map（易失）→ 落库 → token_usage（持久）→ 报表只读</p>
+  <p class="skip">可略过：报表的聚合与分页。</p>
+</div>
+
+<div class="step">
+  <h3>Step 8 · 网关：配额只覆盖存储</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:60">在 Zed 打开 · task.go:60（网关的配额声明）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:60</span>
+  <ul>
+    <li>盯紧：网关没有 token 预算，只有 workspace 存储配额的声明；请求体里没有 token 额度字段，超额请求在入口处不可见。</li>
+    <li>盯紧：这段检查在两处提交路径上都被注释成「推迟到 Phase 2」，函数没有调用者——连存储配额也拦不住，更挡不住一个会话消耗太多 token。</li>
+  </ul>
+  <p class="flow">租户 → 活跃会话数 → 估算存储占用 → 专门的错误值（未接线）</p>
+  <p class="skip">可略过：函数体里两次 SQL 查询的细节。</p>
+</div>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH23][★核心]</code> 串起账本、预检、硬限与记账四个落点，搜 <code>[CH23][!避坑]</code> 看幂等键与计量口径，搜 <code>[CH23][→下一站]</code> 跟到落库与带预算执行。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">预算是全系统最热的共享可变状态：每一轮模型调用都要读它，每一笔用量都要写它。下面这份骨架只回答一件事——额度怎么在并发下被准确地占住、结算、退回，并且在进程重启之后还能接着算。Shannon 补齐的不是另一套接口，而是估算函数、分级上限、落库流水与旁路告警；缺口只留在一处，账本仍然住在进程内存里。</p>
+
+<details class="code-box"><summary><span class="code-lang">Go</span><span class="code-title">最小预算池 · main.go</span><span class="code-meta">130 行 · 预扣 / 实扣 / 回滚 / 回填 / 并发 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span><span data-line="112">112</span><span data-line="113">113</span><span data-line="114">114</span><span data-line="115">115</span><span data-line="116">116</span><span data-line="117">117</span><span data-line="118">118</span><span data-line="119">119</span><span data-line="120">120</span><span data-line="121">121</span><span data-line="122">122</span><span data-line="123">123</span><span data-line="124">124</span><span data-line="125">125</span><span data-line="126">126</span><span data-line="127">127</span><span data-line="128">128</span><span data-line="129">129</span><span data-line="130">130</span></div><pre><code class="lang-go"><span class="tok-com">// 最小预算池：预扣 → 实扣 → 回滚三步分开，硬限与软限只差一个布尔。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;sync&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">var</span> <span class="tok-type">ErrHardLimit</span> <span class="tok-op">=</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;budget: task or session limit reached&quot;</span><span class="tok-op">)</span>
+
+<span class="tok-com">// Limits 两级上限。只记一级，另一级的合法请求就能绕过去。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Limits</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">Task</span><span class="tok-op">,</span> <span class="tok-type">Session</span> <span class="tok-type">int64</span>
+	<span class="tok-type">Hard</span>          <span class="tok-type">bool</span>    <span class="tok-com">// true 超额即拒；false 只告警，照常放行</span>
+	<span class="tok-type">Threshold</span>     <span class="tok-type">float64</span> <span class="tok-com">// 告警线用比例，不写绝对值</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Reservation 是预扣凭据：Settle 补差额，Release 全额退回，done 让重投无副作用。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Reservation</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">task</span><span class="tok-op">,</span> <span class="tok-var">session</span> <span class="tok-type">string</span>
+	<span class="tok-var">amount</span>        <span class="tok-type">int64</span>
+	<span class="tok-var">done</span>          <span class="tok-type">bool</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Pool</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">mu</span>                 <span class="tok-var">sync</span><span class="tok-op">.</span><span class="tok-type">Mutex</span>
+	<span class="tok-var">limits</span>             <span class="tok-type">Limits</span>
+	<span class="tok-var">taskUsed</span><span class="tok-op">,</span> <span class="tok-var">sessUsed</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int64</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">NewPool</span><span class="tok-op">(</span><span class="tok-var">l</span> <span class="tok-type">Limits</span><span class="tok-op">)</span> <span class="tok-op">*</span><span class="tok-type">Pool</span> <span class="tok-op">{</span>
+	<span class="tok-kw">return</span> <span class="tok-op">&amp;</span><span class="tok-type">Pool</span><span class="tok-op">{</span><span class="tok-var">limits</span><span class="tok-op">:</span> <span class="tok-var">l</span><span class="tok-op">,</span> <span class="tok-var">taskUsed</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int64</span><span class="tok-op">{},</span> <span class="tok-var">sessUsed</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int64</span><span class="tok-op">{}}</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Reserve 一次判完两级上限并当场占额度：预检与扣减必须是同一个原子操作，否则并发子任务会读到同一份剩余额度一起放行。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">p</span> <span class="tok-op">*</span><span class="tok-type">Pool</span><span class="tok-op">)</span> <span class="tok-fn">Reserve</span><span class="tok-op">(</span><span class="tok-var">task</span><span class="tok-op">,</span> <span class="tok-var">session</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">est</span> <span class="tok-type">int64</span><span class="tok-op">)</span> <span class="tok-op">(*</span><span class="tok-type">Reservation</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">est</span> <span class="tok-op">&lt;=</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+		<span class="tok-var">est</span> <span class="tok-op">=</span> <span class="tok-num">1</span> <span class="tok-com">// 估算为 0 时预扣是空操作，并发下等于没有上限</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-com">// 用减法比较：used+est 溢出会变负，判断永远不成立。</span>
+	<span class="tok-var">over</span> <span class="tok-op">:=</span> <span class="tok-var">est</span> <span class="tok-op">&gt;</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">limits</span><span class="tok-op">.</span><span class="tok-type">Task</span><span class="tok-op">-</span><span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">taskUsed</span><span class="tok-op">[</span><span class="tok-var">task</span><span class="tok-op">]</span> <span class="tok-op">||</span> <span class="tok-var">est</span> <span class="tok-op">&gt;</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">limits</span><span class="tok-op">.</span><span class="tok-type">Session</span><span class="tok-op">-</span><span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">sessUsed</span><span class="tok-op">[</span><span class="tok-var">session</span><span class="tok-op">]</span>
+	<span class="tok-kw">if</span> <span class="tok-var">over</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">limits</span><span class="tok-op">.</span><span class="tok-type">Hard</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-type">ErrHardLimit</span> <span class="tok-com">// 两级都不预扣，不留半份残额</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">taskUsed</span><span class="tok-op">[</span><span class="tok-var">task</span><span class="tok-op">]</span> <span class="tok-op">+=</span> <span class="tok-var">est</span>
+	<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">sessUsed</span><span class="tok-op">[</span><span class="tok-var">session</span><span class="tok-op">]</span> <span class="tok-op">+=</span> <span class="tok-var">est</span>
+	<span class="tok-com">// 告警线按比例算：用户上限各不同，写死绝对值会在十分之一处就掐断。</span>
+	<span class="tok-kw">if</span> <span class="tok-fn">float64</span><span class="tok-op">(</span><span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">taskUsed</span><span class="tok-op">[</span><span class="tok-var">task</span><span class="tok-op">])</span> <span class="tok-op">&gt;=</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">limits</span><span class="tok-op">.</span><span class="tok-type">Threshold</span><span class="tok-op">*</span><span class="tok-fn">float64</span><span class="tok-op">(</span><span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">limits</span><span class="tok-op">.</span><span class="tok-type">Task</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Printf</span><span class="tok-op">(</span><span class="tok-str">&quot;warn: task %s 到达额度告警线\n&quot;</span><span class="tok-op">,</span> <span class="tok-var">task</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-op">&amp;</span><span class="tok-type">Reservation</span><span class="tok-op">{</span><span class="tok-var">task</span><span class="tok-op">:</span> <span class="tok-var">task</span><span class="tok-op">,</span> <span class="tok-var">session</span><span class="tok-op">:</span> <span class="tok-var">session</span><span class="tok-op">,</span> <span class="tok-var">amount</span><span class="tok-op">:</span> <span class="tok-var">est</span><span class="tok-op">},</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Settle 把预扣换成实扣，只补差额。实扣允许越过上限：token 已经花掉了，硬夹回上限账本和账单就永久对不上。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">p</span> <span class="tok-op">*</span><span class="tok-type">Pool</span><span class="tok-op">)</span> <span class="tok-fn">Settle</span><span class="tok-op">(</span><span class="tok-var">r</span> <span class="tok-op">*</span><span class="tok-type">Reservation</span><span class="tok-op">,</span> <span class="tok-var">actual</span> <span class="tok-type">int64</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-kw">if</span> <span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">done</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">done</span> <span class="tok-op">=</span> <span class="tok-kw">true</span>
+	<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">taskUsed</span><span class="tok-op">[</span><span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">task</span><span class="tok-op">]</span> <span class="tok-op">+=</span> <span class="tok-var">actual</span> <span class="tok-op">-</span> <span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">amount</span>
+	<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">sessUsed</span><span class="tok-op">[</span><span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">session</span><span class="tok-op">]</span> <span class="tok-op">+=</span> <span class="tok-var">actual</span> <span class="tok-op">-</span> <span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">amount</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Release 只用于「一个 token 都没花」的失败路径，预扣全额退回。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">p</span> <span class="tok-op">*</span><span class="tok-type">Pool</span><span class="tok-op">)</span> <span class="tok-fn">Release</span><span class="tok-op">(</span><span class="tok-var">r</span> <span class="tok-op">*</span><span class="tok-type">Reservation</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-kw">if</span> <span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">done</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">done</span> <span class="tok-op">=</span> <span class="tok-kw">true</span>
+	<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">taskUsed</span><span class="tok-op">[</span><span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">task</span><span class="tok-op">]</span> <span class="tok-op">-=</span> <span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">amount</span>
+	<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">sessUsed</span><span class="tok-op">[</span><span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">session</span><span class="tok-op">]</span> <span class="tok-op">-=</span> <span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">amount</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Backfill 把重启前花掉的额度从流水读回来：内存账本一重启就清零，不回填等于每次发布都续一次额度。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">p</span> <span class="tok-op">*</span><span class="tok-type">Pool</span><span class="tok-op">)</span> <span class="tok-fn">Backfill</span><span class="tok-op">(</span><span class="tok-var">taskUsed</span><span class="tok-op">,</span> <span class="tok-var">sessUsed</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int64</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-kw">for</span> <span class="tok-var">k</span><span class="tok-op">,</span> <span class="tok-var">v</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">taskUsed</span> <span class="tok-op">{</span>
+		<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">taskUsed</span><span class="tok-op">[</span><span class="tok-var">k</span><span class="tok-op">]</span> <span class="tok-op">+=</span> <span class="tok-var">v</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">for</span> <span class="tok-var">k</span><span class="tok-op">,</span> <span class="tok-var">v</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">sessUsed</span> <span class="tok-op">{</span>
+		<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">sessUsed</span><span class="tok-op">[</span><span class="tok-var">k</span><span class="tok-op">]</span> <span class="tok-op">+=</span> <span class="tok-var">v</span>
+	<span class="tok-op">}</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">assert</span><span class="tok-op">(</span><span class="tok-var">ok</span> <span class="tok-type">bool</span><span class="tok-op">,</span> <span class="tok-var">why</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">ok</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">why</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">p</span> <span class="tok-op">:=</span> <span class="tok-fn">NewPool</span><span class="tok-op">(</span><span class="tok-type">Limits</span><span class="tok-op">{</span><span class="tok-type">Task</span><span class="tok-op">:</span> <span class="tok-num">1000</span><span class="tok-op">,</span> <span class="tok-type">Session</span><span class="tok-op">:</span> <span class="tok-num">2500</span><span class="tok-op">,</span> <span class="tok-type">Hard</span><span class="tok-op">:</span> <span class="tok-kw">true</span><span class="tok-op">,</span> <span class="tok-type">Threshold</span><span class="tok-op">:</span> <span class="tok-num">0.8</span><span class="tok-op">})</span>
+	<span class="tok-var">first</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-fn">Reserve</span><span class="tok-op">(</span><span class="tok-str">&quot;t1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;s1&quot;</span><span class="tok-op">,</span> <span class="tok-num">400</span><span class="tok-op">)</span> <span class="tok-com">// 400 当场被占住，别的子任务拿不到</span>
+	<span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-fn">Reserve</span><span class="tok-op">(</span><span class="tok-str">&quot;t1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;s1&quot;</span><span class="tok-op">,</span> <span class="tok-num">700</span><span class="tok-op">)</span>
+	<span class="tok-fn">assert</span><span class="tok-op">(</span><span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-type">ErrHardLimit</span><span class="tok-op">,</span> <span class="tok-str">&quot;硬限没有拦住超额预扣&quot;</span><span class="tok-op">)</span>
+	<span class="tok-fn">assert</span><span class="tok-op">(</span><span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">taskUsed</span><span class="tok-op">[</span><span class="tok-str">&quot;t1&quot;</span><span class="tok-op">]</span> <span class="tok-op">==</span> <span class="tok-num">400</span><span class="tok-op">,</span> <span class="tok-str">&quot;被拒的预扣留下了残额&quot;</span><span class="tok-op">)</span>
+	<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-fn">Settle</span><span class="tok-op">(</span><span class="tok-var">first</span><span class="tok-op">,</span> <span class="tok-num">250</span><span class="tok-op">)</span> <span class="tok-com">// 实扣 250，多占的 150 退回</span>
+	<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-fn">Settle</span><span class="tok-op">(</span><span class="tok-var">first</span><span class="tok-op">,</span> <span class="tok-num">250</span><span class="tok-op">)</span> <span class="tok-com">// 同一凭据重投一次必须无副作用</span>
+	<span class="tok-fn">assert</span><span class="tok-op">(</span><span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">taskUsed</span><span class="tok-op">[</span><span class="tok-str">&quot;t1&quot;</span><span class="tok-op">]</span> <span class="tok-op">==</span> <span class="tok-num">250</span><span class="tok-op">,</span> <span class="tok-str">&quot;settle 不幂等，重投会重复记账&quot;</span><span class="tok-op">)</span>
+	<span class="tok-var">back</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-fn">Reserve</span><span class="tok-op">(</span><span class="tok-str">&quot;t1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;s1&quot;</span><span class="tok-op">,</span> <span class="tok-num">500</span><span class="tok-op">)</span>
+	<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-fn">Release</span><span class="tok-op">(</span><span class="tok-var">back</span><span class="tok-op">)</span>
+	<span class="tok-fn">assert</span><span class="tok-op">(</span><span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">taskUsed</span><span class="tok-op">[</span><span class="tok-str">&quot;t1&quot;</span><span class="tok-op">]</span> <span class="tok-op">==</span> <span class="tok-num">250</span><span class="tok-op">,</span> <span class="tok-str">&quot;release 没有全额退回&quot;</span><span class="tok-op">)</span>
+	<span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">limits</span><span class="tok-op">.</span><span class="tok-type">Hard</span> <span class="tok-op">=</span> <span class="tok-kw">false</span> <span class="tok-com">// 软限：同样的超额只告警，照常放行</span>
+	<span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">=</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-fn">Reserve</span><span class="tok-op">(</span><span class="tok-str">&quot;t1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;s1&quot;</span><span class="tok-op">,</span> <span class="tok-num">800</span><span class="tok-op">)</span>
+	<span class="tok-fn">assert</span><span class="tok-op">(</span><span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-var">taskUsed</span><span class="tok-op">[</span><span class="tok-str">&quot;t1&quot;</span><span class="tok-op">]</span> <span class="tok-op">==</span> <span class="tok-num">1050</span><span class="tok-op">,</span> <span class="tok-str">&quot;软限不该拒绝，且要照常预扣&quot;</span><span class="tok-op">)</span>
+	<span class="tok-var">restarted</span> <span class="tok-op">:=</span> <span class="tok-fn">NewPool</span><span class="tok-op">(</span><span class="tok-type">Limits</span><span class="tok-op">{</span><span class="tok-type">Task</span><span class="tok-op">:</span> <span class="tok-num">1000</span><span class="tok-op">,</span> <span class="tok-type">Session</span><span class="tok-op">:</span> <span class="tok-num">2500</span><span class="tok-op">,</span> <span class="tok-type">Hard</span><span class="tok-op">:</span> <span class="tok-kw">true</span><span class="tok-op">,</span> <span class="tok-type">Threshold</span><span class="tok-op">:</span> <span class="tok-num">0.8</span><span class="tok-op">})</span>
+	<span class="tok-var">restarted</span><span class="tok-op">.</span><span class="tok-fn">Backfill</span><span class="tok-op">(</span><span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int64</span><span class="tok-op">{</span><span class="tok-str">&quot;t1&quot;</span><span class="tok-op">:</span> <span class="tok-num">2400</span><span class="tok-op">},</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int64</span><span class="tok-op">{</span><span class="tok-str">&quot;s1&quot;</span><span class="tok-op">:</span> <span class="tok-num">2400</span><span class="tok-op">})</span>
+	<span class="tok-fn">assert</span><span class="tok-op">(</span><span class="tok-var">restarted</span><span class="tok-op">.</span><span class="tok-var">sessUsed</span><span class="tok-op">[</span><span class="tok-str">&quot;s1&quot;</span><span class="tok-op">]</span> <span class="tok-op">==</span> <span class="tok-num">2400</span><span class="tok-op">,</span> <span class="tok-str">&quot;回填没有把已用额度读回来&quot;</span><span class="tok-op">)</span>
+	<span class="tok-com">// 32 个子任务同时要 50，上限 1000 只够 20 个；预检若只读不预扣，会全部放行。</span>
+	<span class="tok-var">race</span> <span class="tok-op">:=</span> <span class="tok-fn">NewPool</span><span class="tok-op">(</span><span class="tok-type">Limits</span><span class="tok-op">{</span><span class="tok-type">Task</span><span class="tok-op">:</span> <span class="tok-num">1000</span><span class="tok-op">,</span> <span class="tok-type">Session</span><span class="tok-op">:</span> <span class="tok-num">1</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-num">20</span><span class="tok-op">,</span> <span class="tok-type">Hard</span><span class="tok-op">:</span> <span class="tok-kw">true</span><span class="tok-op">,</span> <span class="tok-type">Threshold</span><span class="tok-op">:</span> <span class="tok-num">1</span><span class="tok-op">})</span>
+	<span class="tok-var">results</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">(</span><span class="tok-kw">chan</span> <span class="tok-type">bool</span><span class="tok-op">,</span> <span class="tok-num">32</span><span class="tok-op">)</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span> <span class="tok-op">:=</span> <span class="tok-num">0</span><span class="tok-op">;</span> <span class="tok-var">i</span> <span class="tok-op">&lt;</span> <span class="tok-num">32</span><span class="tok-op">;</span> <span class="tok-var">i</span><span class="tok-op">++</span> <span class="tok-op">{</span>
+		<span class="tok-kw">go</span> <span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-op">{</span> <span class="tok-fn">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">race</span><span class="tok-op">.</span><span class="tok-fn">Reserve</span><span class="tok-op">(</span><span class="tok-str">&quot;t3&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;s3&quot;</span><span class="tok-op">,</span> <span class="tok-num">50</span><span class="tok-op">);</span> <span class="tok-var">results</span> <span class="tok-op">&lt;-</span> <span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">}()</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">granted</span> <span class="tok-op">:=</span> <span class="tok-num">0</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span> <span class="tok-op">:=</span> <span class="tok-num">0</span><span class="tok-op">;</span> <span class="tok-var">i</span> <span class="tok-op">&lt;</span> <span class="tok-num">32</span><span class="tok-op">;</span> <span class="tok-var">i</span><span class="tok-op">++</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-op">&lt;-</span><span class="tok-var">results</span> <span class="tok-op">{</span>
+			<span class="tok-var">granted</span><span class="tok-op">++</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-fn">assert</span><span class="tok-op">(</span><span class="tok-var">granted</span> <span class="tok-op">==</span> <span class="tok-num">20</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;预扣不原子：应放行 20 个，实放 %d 个&quot;</span><span class="tok-op">,</span> <span class="tok-var">granted</span><span class="tok-op">))</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-str">&quot;ok&quot;</span><span class="tok-op">)</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+
+<p>骨架留了三处空白，恰好是 Shannon 用复杂度换来的部分：锁只有一把，所有任务共用，量一上来先卡在锁上；回填的入参是一张已经算好的 map，真正从流水汇总的那一步没写；上限只有任务与会话两级，租户这一维根本没进结构体。它值得抄的是顺序——先判两级上限再占额度，判与占在同一个临界区里完成，结算只补差额、失败才全额退回。顺序错了，后面补多少代码都救不回来。</p>
+
+<div class="tw"><table>
+<thead><tr><th>能力</th><th>最小骨架</th><th>Shannon 补齐了什么</th></tr></thead>
+<tbody>
+<tr><td>预扣与实扣分离</td><td><code>Reserve</code> 当场占额度，<code>Settle</code> 只补差额，<code>Release</code> 全额退回，三者共用一个 <code>done</code> 标记挡住重投</td><td>没有预扣：预检是一次只读投影，估算值只参与比较、不写回任何计数器；唯一的事前切分是路由层把剩余额度除以子任务数，并发子任务照样读到同一份余额</td></tr>
+<tr><td>硬限与软限</td><td>一个布尔决定超额是拒绝还是告警，软限也照常预扣，否则告警之后的用量没人记</td><td>会话账本第一次被访问时才创建，创建时写死软限：硬限关闭、阈值八成；全仓没有调用点打开硬限，于是超额只发一条事件，任务继续跑</td></tr>
+<tr><td>账本归属</td><td>一把互斥锁护住两级 map，判上限与加计数都在临界区内</td><td>账本由活动实例持有，一个 worker 进程一份；多副本各算各的，副本越多总量越松，代码里没有任何跨进程同步</td></tr>
+<tr><td>重启回填</td><td>启动时按 scope 汇总流水回填，重启不续额度</td><td>库里只有用量明细，启动时不回读；已用归零，等于每次发布都给所有会话续一次额度，而报表里的历史消耗照旧</td></tr>
+<tr><td>计量口径</td><td>预扣用估算，实扣用真实用量，差额退回</td><td>单独算一个含缓存读写与缓存写入的总量，配额只用它累加；输入输出都是 0 时，只要碰过缓存也必须落一条流水</td></tr>
+<tr><td>记账幂等</td><td><code>Settle</code> 的 <code>done</code> 让同一张凭据重复结算无副作用</td><td>幂等键由 workflow、activity 与尝试次数拼成，进程内保留一小时；尝试次数参与拼键意味着重试会换新键，库里也没有对应的唯一约束</td></tr>
+</tbody></table></div>
+
+<h2>④ 核心工程避坑亮点与防学歪提醒</h2>
+<p class="mod-lede">五条值得抄走；末尾单独说一条照抄会踩的架构坑。</p>
+
+<div class="trap">
+<h3>预检只读，睡眠交给 workflow</h3>
+<p>平时写限流最容易在「检查」里顺手把额度扣掉：检查失败还得回滚，回滚漏一次就把额度永久吞掉；另一种常见写法是在检查函数里直接等，等到额度恢复再返回。Shannon 的预检全程只读——把几个计数拷到局部变量再比较，估算值只参与比较、不落账；背压按使用率算出五档延迟（50 到 5000 毫秒）返回给调用方，真正睡的是 workflow 层的 <code>workflow.Sleep</code>，活动侧注释明确写着不要在这里睡。避开的是两件事：检查变成写操作之后，任何一次超时重投都会多扣一份；活动里睡觉会在背压最频繁的时刻把 worker 槽位全占满，限流变成自我堵塞。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:930">在 Zed 打开 · manager.go:930（CheckBudgetWithBackpressure / 背压）</a>
+<span class="copy-path">go/orchestrator/internal/budget/manager.go:930</span>
+</div>
+
+<div class="trap">
+<h3>配额用含缓存的总量，缓存读写为零也要落一条流水</h3>
+<p>只看输入加输出的 token 数，在开了 prompt cache 的模型上会系统性偏低：缓存的读取与写入都是真金白银，但在 <code>prompt_tokens</code> 里常常是 0。Shannon 一次调用算两个总量，一个与 OpenAI 口径一致，另一个把缓存读取与缓存写入也加进去，累加任务与会话用量时只用后者；落库前还有一道判断，即使输入输出都是 0，只要碰过缓存就必须写一行。避开的是「token 数看着健康、账单对不上」——这种偏差只在开了缓存的模型上出现，且总在月底对账时才被发现。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:425">在 Zed 打开 · manager.go:425（RecordUsage / 计量口径）</a>
+<span class="copy-path">go/orchestrator/internal/budget/manager.go:425</span>
+</div>
+
+<div class="trap">
+<h3>写账之前先有幂等键</h3>
+<p>记账活动是至少一次投递，网络抖动、worker 重启都会把同一条指令重投一遍。靠调用方自觉去重最不可靠：漏一个入口就重复，补一个入口又多一次查询。Shannon 在写账之前先拼一个字符串键，把 workflow、activity 与尝试次数钉在一起，命中就直接返回。避开的是账本虚高：同一笔用量记两遍会让正常任务被误判超额，而这种偏差在报表上看起来完全合理，极难反查。这里要认一个代价——尝试次数参与拼键，意味着重试会换一个新键，真正挡住的是同一次尝试内的重复投递，库里没有唯一约束，落库仍可能多行。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/budget.go:275">在 Zed 打开 · budget.go:275（RecordTokenUsage / 幂等键）</a>
+<span class="copy-path">go/orchestrator/internal/activities/budget.go:275</span>
+</div>
+
+<div class="trap">
+<h3>加法之前先判溢出</h3>
+<p>计数器是 <code>int</code>，累加到溢出会变成负数，而所有判断都写成「已用大于上限」——负数永远不成立。于是一次溢出之后这个会话再也不会被拦，没有任何日志提示，只有把账本重启才能恢复。Shannon 在累加前用「上限减增量」做前置比较，越界直接返回一个专门的错误，而不是先加再判断。骨架里的 <code>Reserve</code> 用的是同一种写法：拿估算值去比「上限减已用」的差，不拿「已用加估算」去比上限。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:387">在 Zed 打开 · manager.go:387（RecordUsage / 溢出检查）</a>
+<span class="copy-path">go/orchestrator/internal/budget/manager.go:387</span>
+</div>
+
+<div class="trap">
+<h3>阈值告警走旁路，发不出去也不拖垮任务</h3>
+<p>告警要发到 Redis 流，而流不可用是常态：重启、网络分区、订阅者掉线。把发布写成同步阻塞，观测组件一挂，所有任务跟着失败，爆炸半径远大于它要观测的东西。Shannon 把整段包成尽力而为：没有 workflow 标识就直接返回，发布失败只记一条调试日志，绝不上抛。代价是告警可能丢，所以真正的拦截不能依赖它——拦不拦必须由预检的返回值决定。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:1277">在 Zed 打开 · manager.go:1277（emitBudgetThresholdEvent）</a>
+<span class="copy-path">go/orchestrator/internal/budget/manager.go:1277</span>
+</div>
+
+<h3>如果照抄会踩的架构坑</h3>
+<div class="trap">
+<h3>进程内的 map 不是配额，扩容等于放开限额</h3>
+<p>这段把「已用多少」存在账本自己的字段里，而账本由活动实例持有，一个 worker 进程一份。后果有三层：进程重启后已用归零，等于给所有会话续了一次额度；多副本各算各的，副本越多总量越松；预检只读不预留，同一会话的并发子任务会同时读到同一份剩余额度并全部放行，随后一起把账本记超。照抄会得到一个「流量越大、允许消耗越多」的系统，而监控上的使用率永远健康。标准做法是把额度放进共享存储用原子操作扣减——Redis 的 <code>DECRBY</code> 加余额校验，或数据库行锁——让预检与扣减合成一次比较并交换；进程内的 map 只能当缓存，而且必须保留一条从共享存储回填的路径。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/budget/manager.go:105">在 Zed 打开 · manager.go:105（BudgetManager / 账本归属）</a>
+<span class="copy-path">go/orchestrator/internal/budget/manager.go:105</span>
+</div>
+
+<nav class="bottomnav">
+<a href="ch22.html">← 第 22 章</a>
+<a href="index.html">目录</a>
+<a href="ch24.html">第 24 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 23 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

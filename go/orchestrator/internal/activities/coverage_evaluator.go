@@ -55,6 +55,13 @@ type CoverageGap struct {
 
 // EvaluateCoverage assesses research coverage and identifies gaps
 // EvaluateCoverage 评估研究覆盖度并识别缺口。
+/*
+[CH27][导读] 这个活动回答一个问题：现在这份综合，够不够交付？它是整条深研链上唯一有资格说「停」的地方。
+ 1. 角色：拿研究维度、当前综合、已覆盖领域做一次小模型评估，产出覆盖分、关键缺口与建议动作。
+ 2. 必看：结论返回前的五条确定性规则——它们会把模型的乐观判断改回来。
+ 3. 可跳过：提示词模板与 JSON 解析细节，它们只决定模型输出什么形状。
+ 4. 上下游：上游是迭代循环（第 2 轮起带着中间综合进来），下游是子查询生成器——缺口就是它的输入。
+*/
 func (a *Activities) EvaluateCoverage(ctx context.Context, input CoverageEvaluationInput) (*CoverageEvaluationResult, error) {
 	logger := activity.GetLogger(ctx)
 	logger.Info("EvaluateCoverage: starting",
@@ -151,6 +158,12 @@ func (a *Activities) EvaluateCoverage(ctx context.Context, input CoverageEvaluat
 		)
 		// Fallback: determine based on iteration
 		// 兜底：按 iteration 判断是否继续。
+		/*
+			[CH27][!避坑] 模型没按 JSON 回答时，这里不报错、也不结束研究，而是给一个「覆盖中等、继续」的默认结论。
+			 1. 平时写评估最容易让解析失败直接冒泡，一次格式抖动就打断整条研究链，前面几轮的检索全白费。
+			 2. 这段把解析失败降级成一次保守判断：覆盖分给中等值，是否继续看轮次，理由写清「无法解析，默认继续」。
+			 3. 收益是链路韧性——评估只是辅助判断，不该拥有否决整条任务的能力。
+		*/
 		result.OverallCoverage = 0.6
 		result.ShouldContinue = input.Iteration < input.MaxIterations
 		result.RecommendedAction = "continue"
@@ -162,6 +175,12 @@ func (a *Activities) EvaluateCoverage(ctx context.Context, input CoverageEvaluat
 	// Override LLM judgments with deterministic safety rules for replay consistency
 	// === 确定性护栏 ===
 	// 用确定性安全规则覆盖 LLM 判断，保证 replay 结果一致。
+	/*
+		[CH27][★核心] 模型的结论在这里被接管：先记下它原本的判断，再用五条规则逐条改写，最后才返回。
+		 1. 五条规则分别管：首轮覆盖低必须继续、有关键缺口且轮次未尽必须继续、覆盖极低必须继续、综合过短却自称覆盖高只降置信度、轮次用尽强制完成。
+		 2. 收益是停止条件不依赖模型的自我评价：研究最常见的失败是「查了两页就说够了」，而规则只认覆盖分与缺口数。
+		 3. 状态归属：改写发生在活动内部，写进事件历史的是改写后的结论；重放看到的是最终值，不会变回模型的原始判断。
+	*/
 	originalShouldContinue := result.ShouldContinue
 	originalReasoning := result.Reasoning
 
@@ -177,6 +196,11 @@ func (a *Activities) EvaluateCoverage(ctx context.Context, input CoverageEvaluat
 
 	// Rule 2: Critical gaps exist and iterations remain → always continue
 	// 规则 2：存在 critical gaps 且还有剩余 iteration → 强制继续。
+	/*
+		[CH27][→下一站] 关键缺口一旦判定存在，就会沿返回值往上走，变成下一轮补查的题目。
+		 1. 下一站：go/orchestrator/internal/activities/subquery_generator.go :: GenerateSubqueries | 跨边界字段变化：{缺口区域, 重要度, 待答问题, 建议来源类型} 变成 {最多三条补查查询, 每条带来源指引}。
+		 2. 注意缺口的「重要度」在这一跳被压平：关键与可选缺口合成一个列表再出题，优先级只体现在模型给出的顺序里。
+	*/
 	if len(result.CriticalGaps) > 0 && input.Iteration < input.MaxIterations {
 		result.ShouldContinue = true
 		result.RecommendedAction = "continue"
@@ -210,6 +234,12 @@ func (a *Activities) EvaluateCoverage(ctx context.Context, input CoverageEvaluat
 
 	// Rule 5: Max iterations reached → always stop
 	// 规则 5：已达 max iterations → 强制结束。
+	/*
+		[CH27][★核心] 轮数用尽是最后一条规则，也是唯一不需要看覆盖分的规则：到了上限一律判完成。
+		 1. 它保证循环一定收敛：不管模型每轮都说「还差一点」，轮数到了就收尾，不会无限补查。
+		 2. 收益是把「质量」与「成本」分开兜底：前几条规则负责别停太早，这一条负责别停不下来。
+		 3. 状态归属：这条规则只改返回值，不动任何持久状态；真正决定报告内容的是循环结束时手里那版综合。
+	*/
 	if input.Iteration >= input.MaxIterations {
 		result.ShouldContinue = false
 		result.RecommendedAction = "complete"

@@ -713,8 +713,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · Python 注册表：register 存类，get_tool_schema 取形状</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/registry.py:44">在 Zed 打开 · registry.py:44（ToolRegistry.register）</a>
-<span class="copy-path">python/llm-service/llm_service/tools/registry.py:44</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/registry.py:51">在 Zed 打开 · registry.py:51（ToolRegistry.register）</a>
+<span class="copy-path">python/llm-service/llm_service/tools/registry.py:51</span>
   <ul>
     <li>盯紧：register 用临时实例换 metadata 后丢弃，真实例首次取用才构造；20 个类只有 17 个真注册。</li>
     <li>盯紧：<code>get_tool_schema</code> 查不到返回 <code>None</code>，调用方一律 <code>continue</code>——名字不一致时工具静默消失。</li>
@@ -725,8 +725,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 白名单三态与 schema 上送</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1841">在 Zed 打开 · agent.py:1841（effective_allowed_tools）</a>
-<span class="copy-path">python/llm-service/llm_service/api/agent.py:1841</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1854">在 Zed 打开 · agent.py:1854（effective_allowed_tools）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:1854</span>
   <ul>
     <li>盯紧：<code>None</code> 套 preset、<code>[]</code> 明确禁用、<code>use_preset_tools</code> 是唯一例外；两次交集静默剔除只留 warning。</li>
     <li>盯紧：主链路（Go → Rust）经 <code>unwrap_or_default()</code> 已把 <code>None</code> 折成空 Vec，发出去的永远是 <code>allowed_tools: []</code>；「未指定」在这条路上不可表达，Python 只会走“显式禁用”。</li>
@@ -750,8 +750,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 5 · 执行、超时与错误文本</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:2455">在 Zed 打开 · agent.py:2455（_execute_and_format_tools）</a>
-<span class="copy-path">python/llm-service/llm_service/api/agent.py:2455</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:2468">在 Zed 打开 · agent.py:2468（_execute_and_format_tools）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:2468</span>
   <ul>
     <li>盯紧：一批 tool_calls 一次交出，<code>arguments</code> 到这里才 <code>json.loads</code>；解析失败折算成该工具的错误文本，不是整批失败。</li>
     <li>盯紧：<code>timeout_seconds</code> 只是 metadata——Python 不强制，能中断的是 Rust 沙箱 epoch（30s），HTTP 工具没有中断点。</li>
@@ -762,8 +762,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 6 · 文本回灌与结果截断</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:2576">在 Zed 打开 · agent.py:2576（messages.append）</a>
-<span class="copy-path">python/llm-service/llm_service/api/agent.py:2576</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:2589">在 Zed 打开 · agent.py:2589（messages.append）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:2589</span>
   <ul>
     <li>盯紧：助手那轮是 <code>"I'll execute the {第一个工具} tool…"</code>，没有 tool_call_id，一批调用压成一句话。</li>
     <li>盯紧：结果进 <code>role:"user"</code> 与输入同信任级；累计 60000 字符在轮末 break，单条无上限。</li>
@@ -945,15 +945,15 @@ footer.foot {
 <div class="trap">
 <h3>坑二：未知工具名被静默剔除</h3>
 <p>白名单收窄两次：先与 preset 求交集，再与 <code>registry.list_tools()</code> 求交集；两次都只写 warning，响应无 dropped 字段。调用方以为授权了 <code>file_write</code>，模型侧却怎么都不用。业界做法：授权失败回 4xx。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1841">在 Zed 打开 · agent.py:1841（effective_allowed_tools）</a>
-<span class="copy-path">python/llm-service/llm_service/api/agent.py:1841</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1854">在 Zed 打开 · agent.py:1854（effective_allowed_tools）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:1854</span>
 </div>
 
 <div class="trap">
 <h3>坑三：<code>[]</code> 与 <code>null</code> 是两种授权</h3>
 <p><code>allowed_tools</code> 三态：缺失或 <code>null</code> 回落 preset；<code>[]</code> 明确禁用；有值与 preset 交集。两条路发的“空”不是同一种东西：<b>主链路</b>（Go → Rust）在 <code>query_agent</code> 里被 <code>unwrap_or_default()</code> 折成空 Vec，序列化结果<b>永远是 <code>allowed_tools: []</code></b>，Python 只会走“显式禁用”；<b>只有绕过 Rust 的 Go 直连旁路</b>（<code>ExecuteAgentWithForcedTools</code> 自己 <code>json.Marshal</code>）在 <code>SuggestedTools</code> 为 nil 时才发 <code>null</code>，才会回落 preset。规避：字段 required 且默认空列表，别依赖“没传”表达语义。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1841">在 Zed 打开 · agent.py:1841（effective_allowed_tools）</a>
-<span class="copy-path">python/llm-service/llm_service/api/agent.py:1841</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1854">在 Zed 打开 · agent.py:1854（effective_allowed_tools）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:1854</span>
 </div>
 
 <div class="trap">

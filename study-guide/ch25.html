@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 25 章：安全执行：沙箱、能力白名单与工作区隔离 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 25 章</span></nav>
+<h1>第 25 章：安全执行</h1>
+<p class="lede">这一章问的是：模型写出来的代码，凭什么能在你的机器上跑。答案是四条互不重叠的边界——入口认身份、执行认能力位、路径认规范形、命令认名单，每条都假设上一条可能已被绕过。代价是执行面被切成三份：wasm 沙箱、宿主子进程、可选 microVM，强度差一个量级，而最弱的那条恰好是模型最常用的。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch25-fig1">
+<figcaption>图 1 不可信代码的隔离边界：四个面各自默认拒绝什么</figcaption>
+<svg class="dg" viewBox="0 0 900 602" role="img" aria-label="图 1 不可信代码的隔离边界：四个面各自默认拒绝什么" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch25-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="140"/><text x="10" y="14.0">① 宿主进程 · 沙箱在这里被调用，也在这里被限流</text></g>
+<g class="dg-lane"><rect x="0" y="150" width="900" height="140"/><text x="10" y="164.0">② wasm 实例 · 默认拒绝，逐项显式添加</text></g>
+<g class="dg-lane"><rect x="0" y="300" width="900" height="140"/><text x="10" y="314.0">③ 工作区与记忆目录 · 两个可写点（RW）</text></g>
+<g class="dg-lane"><rect x="0" y="450" width="900" height="140"/><text x="10" y="464.0">④ 网络与命令 · 不存在比关掉更强</text></g>
+<path class="dg-edge" d="M170,90 L170,180" marker-end="url(#arw-ch25-fig1)"/>
+<text class="dg-edge-label" x="176" y="135" text-anchor="middle">ExecuteTask</text>
+<path class="dg-edge" d="M170,240 L170,330" marker-end="url(#arw-ch25-fig1)"/>
+<text class="dg-edge-label" x="176" y="285" text-anchor="middle">过校验才挂</text>
+<g class="dg-node" data-group="host">
+<rect x="20" y="30" width="300" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="54">gRPC 入口</text>
+<text class="dg-node-text" x="32" y="72">wasm_path + stdin + argv</text>
+</g>
+<g class="dg-node" data-group="gap">
+<rect x="640" y="30" width="240" height="42" rx="6"/>
+<text class="dg-node-text" x="652" y="54">缺口：不校验模块来源</text>
+</g>
+<g class="dg-node" data-group="wasm">
+<rect x="20" y="180" width="300" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="204">空构造起步</text>
+<text class="dg-node-text" x="32" y="222">环境、stdio、目录全空</text>
+</g>
+<g class="dg-node" data-group="deny">
+<rect x="640" y="180" width="240" height="42" rx="6"/>
+<text class="dg-node-text" x="652" y="204">拒绝：socket 无 API</text>
+</g>
+<g class="dg-node" data-group="dir">
+<rect x="20" y="330" width="300" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="354">/workspace 与点号</text>
+<text class="dg-node-text" x="32" y="372">同一目录挂两次</text>
+</g>
+<g class="dg-node" data-group="dir">
+<rect x="640" y="330" width="240" height="60" rx="6"/>
+<text class="dg-node-text" x="652" y="354">/memory：带</text>
+<text class="dg-node-text" x="652" y="372">user_id 才解析</text>
+</g>
+<g class="dg-node" data-group="cmd">
+<rect x="20" y="480" width="300" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="504">网络：preview1 无 socket</text>
+<text class="dg-node-text" x="32" y="522">代码里没有开关</text>
+</g>
+<g class="dg-node" data-group="cmd">
+<rect x="640" y="480" width="240" height="42" rx="6"/>
+<text class="dg-node-text" x="652" y="504">命令：精确首词，零次 fork</text>
+</g>
+</svg></figure>
+
+<p>图 1 的四个面是四层各自独立的裁剪，不是一道门。宿主只从请求里拿一个模块路径，字节自己读，从不校验这个模块是谁的；wasm 实例从空的能力集合起步，环境、stdio、目录预开全靠显式添加——忘了加只是功能跑不通，不会有静默的后门。可写点只有两个：会话工作区（挂成 <code>/workspace</code> 与点号）和用户记忆目录（<code>/memory</code>）；这套配置里压根没有 <code>/tmp</code> 这个 guest 挂载点，临时文件只能落在工作区里。</p>
+
+<figure class="dg-fig" id="ch25-fig2">
+<figcaption>图 2 一次工具调用的安检链：五段，每段各挡一类东西</figcaption>
+<svg class="dg" viewBox="0 0 900 650" role="img" aria-label="图 2 一次工具调用的安检链：五段，每段各挡一类东西" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch25-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="118"/><text x="10" y="14.0">① 选工具 · 候选池先减一次</text></g>
+<g class="dg-lane"><rect x="0" y="130" width="900" height="118"/><text x="10" y="144.0">② 参数校验 · 不认识就拒，不做兼容</text></g>
+<g class="dg-lane"><rect x="0" y="260" width="900" height="118"/><text x="10" y="274.0">③ 路径 canonicalize · 先规范化再比前缀</text></g>
+<g class="dg-lane"><rect x="0" y="390" width="900" height="118"/><text x="10" y="404.0">④ 执行 · 两条路，隔离强度差一个量级</text></g>
+<g class="dg-lane"><rect x="0" y="520" width="900" height="118"/><text x="10" y="534.0">⑤ 回收 · 结果先截断再压缩</text></g>
+<path class="dg-edge" d="M170,90 L170,160" marker-end="url(#arw-ch25-fig2)"/>
+<text class="dg-edge-label" x="176" y="125" text-anchor="middle">通过</text>
+<path class="dg-edge" d="M170,220 L170,290" marker-end="url(#arw-ch25-fig2)"/>
+<text class="dg-edge-label" x="176" y="255" text-anchor="middle">通过</text>
+<path class="dg-edge" d="M170,350 L170,420" marker-end="url(#arw-ch25-fig2)"/>
+<text class="dg-edge-label" x="176" y="385" text-anchor="middle">通过</text>
+<path class="dg-edge" d="M170,480 L170,550" marker-end="url(#arw-ch25-fig2)"/>
+<text class="dg-edge-label" x="176" y="515" text-anchor="middle">产物</text>
+<g class="dg-node" data-group="stage">
+<rect x="20" y="30" width="300" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="54">① 选工具</text>
+<text class="dg-node-text" x="32" y="72">从候选池里挑</text>
+</g>
+<g class="dg-node" data-group="deny">
+<rect x="350" y="30" width="530" height="42" rx="6"/>
+<text class="dg-node-text" x="362" y="54">挡：补位时才跳过的危险工具</text>
+</g>
+<g class="dg-node" data-group="stage">
+<rect x="20" y="160" width="300" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="184">② 参数校验</text>
+<text class="dg-node-text" x="32" y="202">元字符 → 切词 → 首词</text>
+</g>
+<g class="dg-node" data-group="deny">
+<rect x="350" y="160" width="530" height="42" rx="6"/>
+<text class="dg-node-text" x="362" y="184">挡：含 | ; &amp;&amp; $( ) 的串，首词不在名单</text>
+</g>
+<g class="dg-node" data-group="stage">
+<rect x="20" y="290" width="300" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="314">③ 路径 canonicalize</text>
+<text class="dg-node-text" x="32" y="332">规范形比前缀</text>
+</g>
+<g class="dg-node" data-group="deny">
+<rect x="350" y="290" width="530" height="42" rx="6"/>
+<text class="dg-node-text" x="362" y="314">挡：绝对路径、.. 上跳、指向外部的软链</text>
+</g>
+<g class="dg-node" data-group="stage">
+<rect x="20" y="420" width="300" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="444">④ 执行</text>
+<text class="dg-node-text" x="32" y="462">WASI 或宿主子进程</text>
+</g>
+<g class="dg-node" data-group="deny">
+<rect x="350" y="420" width="530" height="42" rx="6"/>
+<text class="dg-node-text" x="362" y="444">挡：内存 / 表 / fuel 超限、墙钟超时、输出爆量</text>
+</g>
+<g class="dg-node" data-group="stage">
+<rect x="20" y="550" width="300" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="574">⑤ 回收</text>
+<text class="dg-node-text" x="32" y="592">截断 → 压成一条结果</text>
+</g>
+<g class="dg-node" data-group="deny">
+<rect x="350" y="550" width="530" height="42" rx="6"/>
+<text class="dg-node-text" x="362" y="574">不挡：失败也照常返回，只是 success=false</text>
+</g>
+</svg></figure>
+
+<p>图 2 是串行链，每段只管一件事，任何一段失败就停在原地。前两段在 Python 侧：候选池先按名单收窄（危险标记只在补位时查），再切词、精确比对首词；第三段做规范化，因为逃逸发生在解析而不是检查；后两段是两条强度不同的执行路，和把输出截断、失败压成一条结果的收尾。</p>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="steps">
+<div class="step">
+  <h3>Step 1 · 候选池：危险标记描述位置，不描述能力</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/bash_executor.py:147">在 Zed 打开 · bash_executor.py:147（危险标记与执行面）</a>
+<span class="copy-path">python/llm-service/llm_service/tools/builtin/bash_executor.py:147</span>
+  <ul>
+    <li>盯紧：<code>bash</code> 标危险、不在沙箱里，<code>python_executor</code> 标不危险、在沙箱里——两者都能跑任意代码，差别只在执行位置；同一个布尔却兼管「默认不进候选池」和「直接执行端点返回 403」。</li>
+    <li>盯紧：<code>filter_tools_for_agent</code> 在生产里没有调用者，真正跑的是按任务类型过滤，而它只在补位那一步查危险标记；默认 task filtering 关闭，角色预设的 <code>allowed_tools</code> 直接当全集，<code>bash</code> 照样能进候选池——开了过滤反而会在补位时把它丢掉。</li>
+  </ul>
+  <p class="flow">跨层字段：工具声明(dangerous, sandboxed) → 注册表默认过滤 → 网关强制排除 → 预设名单绕过</p>
+  <p class="skip">可略过：每个工具的 JSON 参数声明。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · 执行入口：五步顺序不能换，限额先于运行</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/wasi_sandbox.rs:192">在 Zed 打开 · wasi_sandbox.rs:192（沙箱执行入口）</a>
+<span class="copy-path">rust/agent-core/src/wasi_sandbox.rs:192</span>
+  <ul>
+    <li>盯紧：先卡大小与魔数，再编译一次只为读出声明的内存上限，超限直接拒——顺序反了，「限制内存」就变成跑到一半陷阱，用户看到无法解释的中途失败。</li>
+    <li>盯紧：wasm 同步阻塞，必须交给阻塞线程池，否则一个沙箱卡住会让无关请求一起超时；fuel 管指令数、epoch 每 100ms 递增管墙钟，只设 fuel 时「死循环被杀，sleep 一万年不会」。</li>
+  </ul>
+  <p class="flow">跨层字段：wasm_path → 读字节 → 预编译读内存声明 → 限额与 fuel 装进 Store → epoch 定时器</p>
+  <p class="skip">可略过：引擎配置与编译缓存参数。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · 默认拒绝：空构造起步，目录两档校验</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/wasi_sandbox.rs:666">在 Zed 打开 · wasi_sandbox.rs:666（目录白名单校验）</a>
+<span class="copy-path">rust/agent-core/src/wasi_sandbox.rs:666</span>
+  <ul>
+    <li>盯紧：构建器是空构造，不继承环境、不继承标准输入输出、不预开目录；「默认没有」的失败方向是安全的——忘了加，功能跑不通会立刻被发现。</li>
+    <li>盯紧：白名单目录先规范化，再与预期规范形逐字比对，不一致只记警告然后跳过；启动期分两档：目录不存在只警告，存在但不是目录直接报错。</li>
+  </ul>
+  <p class="flow">跨层字段：配置(只读目录列表) → canonicalize → 与预期规范形比对 → 通过才预打开</p>
+  <p class="skip">可略过：告警文案与路径拼接。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · 工作区：唯一可写，挂两次，拼完再怀疑一次</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/wasi_sandbox.rs:424">在 Zed 打开 · wasi_sandbox.rs:424（工作区挂载）</a>
+<span class="copy-path">rust/agent-core/src/wasi_sandbox.rs:424</span>
+  <ul>
+    <li>盯紧：同一目录挂了两次，一次叫 <code>/workspace</code>，一次叫点号——WASI 没有 chdir，相对路径全靠点号解析；<code>/memory</code> 单独挂，命令显式引用且带 <code>user_id</code> 才解析。</li>
+    <li>盯紧：会话 ID 走白名单字符校验，根目录先规范化再拼接、创建前比前缀；已存在时用元数据调用判断是否为软链，存在性判断会跟随软链，指向根目录的同名链接在它眼里完全正常。</li>
+  </ul>
+  <p class="flow">跨层字段：session_id → 字符集校验 → 规范化(根目录)后拼接 → 前缀比对 → 软链检查 → 挂载</p>
+  <p class="skip">可略过：挂载权限位常量。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · 命令白名单：精确首词，零次 fork</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/safe_commands.rs:97">在 Zed 打开 · safe_commands.rs:97（命令解析）</a>
+<span class="copy-path">rust/agent-core/src/safe_commands.rs:97</span>
+  <ul>
+    <li>盯紧：按空格切开，第一个词必须精确等于十四个字面量之一，不是正则也不是前缀；参数交给各自的小解析器逐条读，执行时直接调文件系统接口与自写通配。</li>
+    <li>盯紧：进程从没 fork 过 shell——没有解释器，就没有「注入」这个类别；元字符拦截在切词之前，顺序反了就给注入留窗口，它本身是硬错误返回，只是给拒绝留一句可读理由，不是安全边界。</li>
+  </ul>
+  <p class="flow">跨层字段：命令字符串 → 元字符扫描 → 切词 → 首词精确匹配 → 各自的参数解析器</p>
+  <p class="skip">可略过：十四个命令的实现与解析测试。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · 路径白名单：先规范化，再比前缀</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/safe_commands.rs:438">在 Zed 打开 · safe_commands.rs:438（路径解析）</a>
+<span class="copy-path">rust/agent-core/src/safe_commands.rs:438</span>
+  <ul>
+    <li>盯紧：先剥掉客人视角的 <code>/workspace</code> 前缀，再拒绝绝对路径；目标存在就规范化后与工作区比前缀，不存在就退一步校验父目录。</li>
+    <li>盯紧：先拼字符串再比前缀是无效的——<code>/workspace/../../etc/passwd</code> 在字符串层面确实以 <code>/workspace</code> 开头；工作区里放一个指向系统目录的软链，同理。</li>
+  </ul>
+  <p class="flow">跨层字段：客人路径 → 剥前缀 → 拒绝绝对路径 → canonicalize → 与工作区比前缀</p>
+  <p class="skip">可略过：记忆目录分支对 <code>..</code> 的二次检查。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · 宿主机那一路：名单只挡首词</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/bash_executor.py:236">在 Zed 打开 · bash_executor.py:236（二进制白名单）</a>
+<span class="copy-path">python/llm-service/llm_service/tools/builtin/bash_executor.py:236</span>
+  <ul>
+    <li>盯紧：切词后拿第一个词比固定二进制集合，不在名单里直接失败；起进程不经过 shell，环境变量只留白名单几项，家目录改写成工作区。</li>
+    <li>盯紧：隔离只有三样——工作目录、环境变量、可执行文件名单，没有文件系统牢笼；而 <code>python</code>、<code>node</code>、<code>git</code> 都在名单里，一条内联脚本就能以服务进程身份读写整台机器——白名单从 <code>python</code> / <code>node</code> 内部起子进程就绕过了，它只挡首词。</li>
+  </ul>
+  <p class="flow">跨层字段：命令 → 元字符扫描 → 切词 → 首词比名单 → 子进程(cwd=工作区, env=安全变量)</p>
+  <p class="skip">可略过：参数个数与命令长度上限。</p>
+</div>
+
+<div class="step">
+  <h3>Step 8 · 执行之外：三道闸包住整个调用</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/enforcement.rs:106">在 Zed 打开 · enforcement.rs:106（请求执行前的四道闸）</a>
+<span class="copy-path">rust/agent-core/src/enforcement.rs:106</span>
+  <ul>
+    <li>盯紧：顺序是先比最便宜的估算上限，再碰可能走网络的令牌桶，最后看熔断窗口，超时包住整个执行；限流键是用户而不是会话，同一用户开十个会话共用一个桶。</li>
+    <li>盯紧：超时与下游错误都记一次失败，熔断统计的是用户视角的失败率；三种失败翻成三个状态码，调用方都退避，但监控里要分清是慢还是被限。</li>
+  </ul>
+  <p class="flow">跨层字段：user_id → 估算上限 → 令牌桶 → 熔断窗口 → 超时包裹执行 → gRPC 状态码</p>
+  <p class="skip">可略过：两种令牌桶实现，都是标准算法。</p>
+</div>
+
+<div class="step">
+  <h3>Step 9 · 回收：输出先截断，失败压成一句话</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/wasi_sandbox.rs:651">在 Zed 打开 · wasi_sandbox.rs:651（沙箱收尾）</a>
+<span class="copy-path">rust/agent-core/src/wasi_sandbox.rs:651</span>
+  <ul>
+    <li>盯紧：标准输出与错误各走一条 1MB 内存管道，无限打印的脚本最多填满这一兆，吃不掉宿主进程的内存。</li>
+    <li>盯紧：收尾先停 epoch 定时器再取结果，沙箱内部的失败到这里只剩失败标志加一段字符串；超时与限流在更外层被翻成状态码，两层各管一段。</li>
+  </ul>
+  <p class="flow">跨层字段：Store 结果 → 1MB 管道截断 → 停止定时器 → 字符串结果 → gRPC 回包</p>
+  <p class="skip">可略过：结果字段的组装顺序。</p>
+</div>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH25][★核心]</code> 串起能力位、路径解析与两套名单，搜 <code>[CH25][!避坑]</code> 看默认拒绝与软链检查，搜 <code>[CH25][→下一站]</code> 跟到执行侧与工作区来源。</p>
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">沙箱的标准做法只有一句话：把不可信代码放进一个只认识几个目录、只拿到几份预算的世界，然后从外面看表。下面一百三十行把五件事串成一条不能跳步的顺序——规范化之后再比白名单、只读与读写两套权限、运行前的资源上限、宿主调用点的墙钟预算、输出截断；<code>main</code> 用断言把每一条都跑一遍，引擎是接口替身，不装 wasmtime 也能跑。</p>
+
+<details class="code-box"><summary><span class="code-lang">Go</span><span class="code-title">沙箱执行骨架 · main.go</span><span class="code-meta">130 行 · 路径 / 两套权限 / 上限 / 预算 / 截断 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span><span data-line="112">112</span><span data-line="113">113</span><span data-line="114">114</span><span data-line="115">115</span><span data-line="116">116</span><span data-line="117">117</span><span data-line="118">118</span><span data-line="119">119</span><span data-line="120">120</span><span data-line="121">121</span><span data-line="122">122</span><span data-line="123">123</span><span data-line="124">124</span><span data-line="125">125</span><span data-line="126">126</span><span data-line="127">127</span><span data-line="128">128</span><span data-line="129">129</span><span data-line="130">130</span></div><pre><code class="lang-go"><span class="tok-com">// 沙箱执行骨架：白名单路径、两套权限、资源上限、epoch 超时、输出截断。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;context&quot;</span>
+	<span class="tok-str">&quot;errors&quot;</span>
+	<span class="tok-str">&quot;os&quot;</span>
+	<span class="tok-str">&quot;path/filepath&quot;</span>
+	<span class="tok-str">&quot;strings&quot;</span>
+	<span class="tok-str">&quot;time&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-com">// Engine 是 wasmtime 的替身：budget 是墙钟预算，引擎在每个宿主调用点比一次。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Engine</span> <span class="tok-kw">interface</span> <span class="tok-op">{</span>
+	<span class="tok-fn">Run</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">mod</span> <span class="tok-op">[]</span><span class="tok-type">byte</span><span class="tok-op">,</span> <span class="tok-var">stdin</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">budget</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Duration</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// 上限构造时定型；写权限只给会话与记忆两个访客路径。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Sandbox</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">Engine</span>   <span class="tok-type">Engine</span>
+	<span class="tok-type">Mem</span>      <span class="tok-type">int64</span>
+	<span class="tok-type">Timeout</span>  <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Duration</span>
+	<span class="tok-type">MaxOut</span>   <span class="tok-type">int</span>
+	<span class="tok-type">ReadOnly</span> <span class="tok-op">[]</span><span class="tok-type">string</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">var</span> <span class="tok-op">(</span>
+	<span class="tok-type">ErrMem</span>    <span class="tok-op">=</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;declared memory over limit&quot;</span><span class="tok-op">)</span>
+	<span class="tok-type">ErrEscape</span> <span class="tok-op">=</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;path escapes workspace&quot;</span><span class="tok-op">)</span>
+	<span class="tok-type">ErrTime</span>   <span class="tok-op">=</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;epoch deadline exceeded&quot;</span><span class="tok-op">)</span>
+<span class="tok-op">)</span>
+
+<span class="tok-com">// resolve 先规范化再比前缀，目标不存在就退一步校验父目录：字符串前缀挡不住上跳与软链。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">resolve</span><span class="tok-op">(</span><span class="tok-var">base</span><span class="tok-op">,</span> <span class="tok-var">rel</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">IsAbs</span><span class="tok-op">(</span><span class="tok-var">rel</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-type">ErrEscape</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">root</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">EvalSymlinks</span><span class="tok-op">(</span><span class="tok-var">base</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">real</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">EvalSymlinks</span><span class="tok-op">(</span><span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Join</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">,</span> <span class="tok-var">rel</span><span class="tok-op">))</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">real</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">=</span> <span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">EvalSymlinks</span><span class="tok-op">(</span><span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Dir</span><span class="tok-op">(</span><span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Join</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">,</span> <span class="tok-var">rel</span><span class="tok-op">)));</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">HasPrefix</span><span class="tok-op">(</span><span class="tok-var">real</span><span class="tok-op">+</span><span class="tok-fn">string</span><span class="tok-op">(</span><span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-type">Separator</span><span class="tok-op">),</span> <span class="tok-var">root</span><span class="tok-op">+</span><span class="tok-fn">string</span><span class="tok-op">(</span><span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-type">Separator</span><span class="tok-op">))</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-type">ErrEscape</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">real</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// mounts 两套权限：白名单目录只读，读写只给会话与记忆两个访客路径。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">s</span> <span class="tok-op">*</span><span class="tok-type">Sandbox</span><span class="tok-op">)</span> <span class="tok-fn">mounts</span><span class="tok-op">(</span><span class="tok-var">session</span><span class="tok-op">,</span> <span class="tok-var">memory</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">out</span> <span class="tok-op">:=</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">string</span><span class="tok-op">{}</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">dir</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">ReadOnly</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">real</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">resolve</span><span class="tok-op">(</span><span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Dir</span><span class="tok-op">(</span><span class="tok-var">dir</span><span class="tok-op">),</span> <span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Base</span><span class="tok-op">(</span><span class="tok-var">dir</span><span class="tok-op">));</span> <span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-var">out</span><span class="tok-op">[</span><span class="tok-str">&quot;/&quot;</span><span class="tok-op">+</span><span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Base</span><span class="tok-op">(</span><span class="tok-var">real</span><span class="tok-op">)]</span> <span class="tok-op">=</span> <span class="tok-var">real</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">for</span> <span class="tok-var">guest</span><span class="tok-op">,</span> <span class="tok-var">dir</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-str">&quot;/workspace&quot;</span><span class="tok-op">:</span> <span class="tok-var">session</span><span class="tok-op">,</span> <span class="tok-str">&quot;/memory&quot;</span><span class="tok-op">:</span> <span class="tok-var">memory</span><span class="tok-op">}</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">dir</span> <span class="tok-op">==</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">{</span>
+			<span class="tok-kw">continue</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">real</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">resolve</span><span class="tok-op">(</span><span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Dir</span><span class="tok-op">(</span><span class="tok-var">dir</span><span class="tok-op">),</span> <span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Base</span><span class="tok-op">(</span><span class="tok-var">dir</span><span class="tok-op">))</span>
+		<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">err</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">out</span><span class="tok-op">[</span><span class="tok-var">guest</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">real</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Run 的顺序不能跳：最便宜的检查在最前，编译之前就把超限的挡掉。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">s</span> <span class="tok-op">*</span><span class="tok-type">Sandbox</span><span class="tok-op">)</span> <span class="tok-fn">Run</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">mod</span> <span class="tok-op">[]</span><span class="tok-type">byte</span><span class="tok-op">,</span> <span class="tok-var">stdin</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">declared</span> <span class="tok-type">int64</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">declared</span> <span class="tok-op">&gt;</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">Mem</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-type">ErrMem</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">Engine</span><span class="tok-op">.</span><span class="tok-fn">Run</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">mod</span><span class="tok-op">,</span> <span class="tok-var">stdin</span><span class="tok-op">,</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">Timeout</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">out</span><span class="tok-op">)</span> <span class="tok-op">&gt;</span> <span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">MaxOut</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">ToValidUTF8</span><span class="tok-op">(</span><span class="tok-var">out</span><span class="tok-op">[:</span><span class="tok-var">s</span><span class="tok-op">.</span><span class="tok-type">MaxOut</span><span class="tok-op">],</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-str">&quot;\n[truncated]&quot;</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// fakeEngine 不看字节码：每 5ms 走一跳，每跳前比一次墙钟预算。</span>
+<span class="tok-kw">type</span> <span class="tok-var">fakeEngine</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">round</span> <span class="tok-type">int</span>
+	<span class="tok-var">out</span>   <span class="tok-type">string</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">f</span> <span class="tok-var">fakeEngine</span><span class="tok-op">)</span> <span class="tok-fn">Run</span><span class="tok-op">(</span><span class="tok-var">_</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">[]</span><span class="tok-type">byte</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">budget</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Duration</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">deadline</span> <span class="tok-op">:=</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Now</span><span class="tok-op">().</span><span class="tok-fn">Add</span><span class="tok-op">(</span><span class="tok-var">budget</span><span class="tok-op">)</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span> <span class="tok-op">:=</span> <span class="tok-num">0</span><span class="tok-op">;</span> <span class="tok-var">i</span> <span class="tok-op">&lt;</span> <span class="tok-var">f</span><span class="tok-op">.</span><span class="tok-var">round</span><span class="tok-op">;</span> <span class="tok-var">i</span><span class="tok-op">++</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Now</span><span class="tok-op">().</span><span class="tok-fn">After</span><span class="tok-op">(</span><span class="tok-var">deadline</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-type">ErrTime</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Sleep</span><span class="tok-op">(</span><span class="tok-num">5</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Millisecond</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">f</span><span class="tok-op">.</span><span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">root</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-fn">MkdirTemp</span><span class="tok-op">(</span><span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;ws&quot;</span><span class="tok-op">)</span>
+	<span class="tok-var">outside</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-fn">MkdirTemp</span><span class="tok-op">(</span><span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;outside&quot;</span><span class="tok-op">)</span>
+	<span class="tok-kw">defer</span> <span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-op">{</span> <span class="tok-fn">os</span><span class="tok-op">.</span><span class="tok-fn">RemoveAll</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">);</span> <span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-fn">RemoveAll</span><span class="tok-op">(</span><span class="tok-var">outside</span><span class="tok-op">)</span> <span class="tok-op">}()</span>
+	<span class="tok-var">_</span> <span class="tok-op">=</span> <span class="tok-var">os</span><span class="tok-op">.</span><span class="tok-fn">Symlink</span><span class="tok-op">(</span><span class="tok-var">outside</span><span class="tok-op">,</span> <span class="tok-var">filepath</span><span class="tok-op">.</span><span class="tok-fn">Join</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">,</span> <span class="tok-str">&quot;link&quot;</span><span class="tok-op">))</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">rel</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-str">&quot;../s.txt&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;link/s.txt&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;/etc/passwd&quot;</span><span class="tok-op">}</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">resolve</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">,</span> <span class="tok-var">rel</span><span class="tok-op">);</span> <span class="tok-op">!</span><span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">Is</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">,</span> <span class="tok-type">ErrEscape</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+			<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;resolve 判错: &quot;</span> <span class="tok-op">+</span> <span class="tok-var">rel</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">sb</span> <span class="tok-op">:=</span> <span class="tok-op">&amp;</span><span class="tok-type">Sandbox</span><span class="tok-op">{</span><span class="tok-type">Engine</span><span class="tok-op">:</span> <span class="tok-var">fakeEngine</span><span class="tok-op">{</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-str">&quot;ok&quot;</span><span class="tok-op">},</span> <span class="tok-type">Mem</span><span class="tok-op">:</span> <span class="tok-num">512</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-num">20</span><span class="tok-op">,</span> <span class="tok-type">Timeout</span><span class="tok-op">:</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Second</span><span class="tok-op">,</span> <span class="tok-type">MaxOut</span><span class="tok-op">:</span> <span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-type">ReadOnly</span><span class="tok-op">:</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-var">outside</span><span class="tok-op">}}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">m</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">sb</span><span class="tok-op">.</span><span class="tok-fn">mounts</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">,</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">m</span><span class="tok-op">)</span> <span class="tok-op">!=</span> <span class="tok-num">2</span> <span class="tok-op">||</span> <span class="tok-var">m</span><span class="tok-op">[</span><span class="tok-str">&quot;/workspace&quot;</span><span class="tok-op">]</span> <span class="tok-op">==</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;挂载权限不对&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">sb</span><span class="tok-op">.</span><span class="tok-fn">Run</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-op">[]</span><span class="tok-fn">byte</span><span class="tok-op">(</span><span class="tok-str">&quot;\x00asm\x01\x00\x00\x00&quot;</span><span class="tok-op">),</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">&lt;&lt;</span><span class="tok-num">30</span><span class="tok-op">);</span> <span class="tok-op">!</span><span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">Is</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">,</span> <span class="tok-type">ErrMem</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;内存声明没被拒&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-op">(&amp;</span><span class="tok-type">Sandbox</span><span class="tok-op">{</span><span class="tok-type">Engine</span><span class="tok-op">:</span> <span class="tok-var">fakeEngine</span><span class="tok-op">{</span><span class="tok-num">100</span><span class="tok-op">,</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">},</span> <span class="tok-type">Timeout</span><span class="tok-op">:</span> <span class="tok-num">30</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Millisecond</span><span class="tok-op">}).</span><span class="tok-fn">Run</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-op">[]</span><span class="tok-fn">byte</span><span class="tok-op">(</span><span class="tok-str">&quot;\x00asm\x01\x00\x00\x00&quot;</span><span class="tok-op">),</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">);</span> <span class="tok-op">!</span><span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">Is</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">,</span> <span class="tok-type">ErrTime</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;墙钟超时没生效&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-op">(&amp;</span><span class="tok-type">Sandbox</span><span class="tok-op">{</span><span class="tok-type">Engine</span><span class="tok-op">:</span> <span class="tok-var">fakeEngine</span><span class="tok-op">{</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">Repeat</span><span class="tok-op">(</span><span class="tok-str">&quot;x&quot;</span><span class="tok-op">,</span> <span class="tok-num">100</span><span class="tok-op">)},</span> <span class="tok-type">MaxOut</span><span class="tok-op">:</span> <span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-type">Timeout</span><span class="tok-op">:</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Second</span><span class="tok-op">}).</span><span class="tok-fn">Run</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-op">[]</span><span class="tok-fn">byte</span><span class="tok-op">(</span><span class="tok-str">&quot;\x00asm\x01\x00\x00\x00&quot;</span><span class="tok-op">),</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-op">!</span><span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">HasSuffix</span><span class="tok-op">(</span><span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-str">&quot;[truncated]&quot;</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;输出没被截断&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+
+<p>骨架刻意留了三个空档：路径只校验不落盘、权限只算不挂载、引擎只走时钟不跑字节码。这三处恰好是 wasmtime 的活，骨架只保证「顺序」和「判定」是对的：先规范化再比前缀，先算权限再执行，先卡预算再编译。把 <code>Engine</code> 换成真实实现，其余五行照抄即可。</p>
+
+<div class="tw"><table>
+<thead><tr><th>能力</th><th>最小骨架</th><th>Shannon 补齐了什么</th></tr></thead>
+<tbody>
+<tr><td>路径校验</td><td>先 <code>EvalSymlinks</code> 求真实路径再比前缀，目标不存在就退一步校验父目录；绝对路径直接拒</td><td>同一顺序，另加两条：<code>/memory</code> 分支先拒子路径里的 <code>..</code> 再做规范化比对；工作区目录创建前比一次前缀、已存在时用 <code>symlink_metadata</code> 判断是不是软链，创建竞态时重查</td></tr>
+<tr><td>挂载权限</td><td>白名单目录只读挂载，读写只给会话工作区与用户记忆两个访客路径</td><td>会话目录挂两次：一次叫 <code>/workspace</code>，一次叫点号——WASI 没有 chdir，相对路径靠点号解析；连解释器目录也只读，写只落在两个点上</td></tr>
+<tr><td>资源上限</td><td>模块声明的内存超过上限，在编译之前就拒；输出超限按字符边界截断</td><td>存储对象上五项独立上限（内存、表元素、实例数、内存段数、表数），增长失败不触发陷阱；fuel 另算 CPU，与墙钟预算分工</td></tr>
+<tr><td>墙钟预算</td><td>预算跟着请求走，引擎在每个宿主调用点前比一次，超了就返回超时</td><td>epoch 每 100ms 递增一次，执行结束用一次性通知停表，不等下一个心跳；三档超时各自独立（沙箱默认值、请求值与配置取小、上层再套一层）</td></tr>
+<tr><td>工具可见性</td><td>注册表按任务类型挑工具，补位时跳过标了危险的项</td><td><code>filter_tools_for_agent(exclude_dangerous=True)</code> 在生产代码里没有调用者；真正生效的是 <code>filter_tools_by_task_type</code>，危险标记只在补位那一步被查一次，核心工具与分类匹配两步都不看它。网关的直接执行端点另有一道拒绝，所以「危险工具默认不进候选池」这句话只在补位时成立</td></tr>
+</tbody></table></div>
+
+<p>最后一行是本章最容易被读反的地方。危险过滤写得很像一道门：默认参数为真，循环里一句 <code>continue</code>，看着像是「危险工具永远进不了候选池」。但那份名单在生产里没有调用者，真正跑的是按任务类型过滤——角色预设直接给出 <code>allowed_tools</code>，补位以外的两步只认名单、不认标记，而默认连这层过滤都不开。网关那两道（列表接口强制排除、直接执行端点返回 403）只管列表接口与直执，agent 路径由 preset 名单决定。判断「某个工具能不能被模型调用」，要把注册表名单、补位规则、网关三处叠起来看，只看其中一处都会得出错的结论。</p>
+
+<h2>④ 核心工程避坑亮点与防学歪提醒</h2>
+<p class="mod-lede">四条值得抄走的做法，后面两条是照抄会踩的架构坑。</p>
+
+<div class="trap">
+<h3>配置写错分两档，别让一个路径写错拖垮启动</h3>
+<p>平时校验白名单最容易写成「有一项不对就整个服务起不来」，于是配置里多写一个不存在的目录，线上直接起不来；反过来全放过，把一个普通文件当成目录挂进去，则是运行期才炸、报错还看不出根因。这段把结果分成两档：目录不存在只警告并跳过，存在但不是目录立刻报错。配错一项不影响启动，配错类型当场停住——错的方向不一样，代价也不一样。要认的代价是「目录名写错」会被静默吃掉，只能靠启动日志发现。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/wasi_sandbox.rs:666">在 Zed 打开 · wasi_sandbox.rs:666（validate_permissions / 两档判定）</a>
+<span class="copy-path">rust/agent-core/src/wasi_sandbox.rs:666</span>
+</div>
+
+<div class="trap">
+<h3>元字符先拒、再切词，顺序反了等于没拦</h3>
+<p>命令解析的顺序比规则本身重要。先切词再看元字符，<code>;</code> 已经变成一个普通参数混进 argv，此时再拒绝等于承认前面白解析了一遍；先扫一遍元字符再切词，被拒的请求连词都切不出来。这里的扫描只是给日志一个显式的拒绝理由，不是安全边界——真正的边界是命令根本不交给 shell：十四个命令各自有解析器，执行时直接调文件系统，进程没有 fork 过 shell。没有解释器在解析字符串，注入这个类别就不存在。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/safe_commands.rs:85">在 Zed 打开 · safe_commands.rs:85（DANGEROUS_PATTERNS / 先拒后切）</a>
+<span class="copy-path">rust/agent-core/src/safe_commands.rs:85</span>
+</div>
+
+<div class="trap">
+<h3>访问记忆目录必须带身份，缺了就明确拒绝</h3>
+<p>多租户的文件工具最容易在缺 <code>user_id</code> 时退回工作区，或者读一个空目录：功能看起来正常，实际是越权，或者静默丢数据，两种都比报错难查。这段在解析 <code>/memory</code> 之前先要身份，缺失就明确拒绝，不猜、不兜底；子路径里的 <code>..</code> 也先拒一次，再做规范化比对，两道都过才返回。代价是调用方必须把身份一路带到命令层，少传一层就得到一次失败，而不是一次「看起来成功」的读取。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/safe_commands.rs:464">在 Zed 打开 · safe_commands.rs:464（resolve_path / memory 分支）</a>
+<span class="copy-path">rust/agent-core/src/safe_commands.rs:464</span>
+</div>
+
+<div class="trap">
+<h3>环境变量按白名单传，家目录改写到工作区</h3>
+<p>子进程继承整套环境变量是最省事的写法，也是最容易漏的地方：凭据、代理、集群地址全在里头，一条打印环境的命令就能把它们带进模型上下文。这段只传白名单里的几个键，并把家目录改写成会话工作区，让工具把缓存与配置写进可清理的位置。三个约束叠起来才是隔离：不经过 shell、工作目录指向会话、环境只留白名单。代价是有些工具依赖的变量没传，行为与登录 shell 不同，排查时容易误判成工具坏了。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/bash_executor.py:57">在 Zed 打开 · bash_executor.py:57（SAFE_ENV_VARS / HOME 改写）</a>
+<span class="copy-path">python/llm-service/llm_service/tools/builtin/bash_executor.py:57</span>
+</div>
+
+<h3>如果照抄会踩的架构坑</h3>
+<div class="trap">
+<h3>拿「输入长度除以四」当 token 预算</h3>
+<p>这里的上限比的是输入字符串长度除以四，既不是分词结果，也不是累计消耗：它挡的是「一次扔进来一本书」，不是「跑一天烧掉多少钱」。照抄会得到一个看着在管预算、实际只按输入长度限流的系统——长会话慢慢累积的消耗它看不见，短而贵的请求它反而放行，而且估算与真实用量的偏差随语言和模型变化，没法校准。标准做法是把预算拆成两件事：单次输入长度上限在入口挡请求，累计用量记账在每次调用返回后扣减，按模型分别计价；两者的拦截点不同，混成一个数就两头都不准。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/enforcement.rs:119">在 Zed 打开 · enforcement.rs:119（token ceiling / 估算式）</a>
+<span class="copy-path">rust/agent-core/src/enforcement.rs:119</span>
+</div>
+
+<div class="trap">
+<h3>把「危险」和「在不在沙箱里」压进同一个布尔</h3>
+<p>两个都能执行任意代码的工具，一个标了危险、注明不在沙箱里，另一个标了不危险、注明在沙箱里——差别只是跑在宿主机还是 WASI 里。这个布尔同时兼着两件事：默认不进候选池，以及网关直接执行端点拒绝。后果是双向的：角色名单里显式写了那个危险工具，默认就进候选池——任务过滤只在补位那一步查标记，核心与分类两步不查；而任何标了危险的工具，连管理员走直接执行端点也进不去。照抄去做「管理员可以调用危险工具」这类权限功能会做不出来，因为它不是权限位，是「这条路径不给你走」。标准做法是拆成两个字段：一个描述能力（能不能执行代码、能不能写文件），一个描述位置（宿主机、WASI、microVM）；授权读前者，隔离策略读后者。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/tools/builtin/bash_executor.py:147">在 Zed 打开 · bash_executor.py:147（dangerous 与 sandboxed 分开看）</a>
+<span class="copy-path">python/llm-service/llm_service/tools/builtin/bash_executor.py:147</span>
+</div>
+<nav class="bottomnav">
+<a href="ch24.html">← 第 24 章</a>
+<a href="index.html">目录</a>
+<a href="ch26.html">第 26 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 25 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

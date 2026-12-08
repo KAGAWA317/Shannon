@@ -124,6 +124,13 @@ func (chainOfThoughtPattern) Execute(ctx workflow.Context, input PatternInput) (
 
 // debatePattern wraps Debate
 // debatePattern 包装 Debate
+/*
+[CH18][导读] 这是辩论模式在模板体系里的适配层：把统一的 pattern 输入翻译成辩论配置，再把辩论结果压回统一输出。
+ 1. 角色：让模板节点可以通过策略名字选到辩论；真正的辩论逻辑一行都不在这里。
+ 2. 必看：执行函数里那行默认配置、类型断言失败时的行为、以及返回时被丢掉的字段。
+ 3. 可跳过：能力声明与估算函数，它们只用于选型前的粗算与展示。
+ 4. 上下游：上游模板工作流按名字从注册表取到本适配器（注册发生在同目录的注册表文件里）→ 本文件 → 下游 debate.go。
+*/
 type debatePattern struct{}
 
 func (debatePattern) GetType() PatternType { return PatternDebate }
@@ -132,6 +139,11 @@ func (debatePattern) GetCapabilities() []PatternCapability {
 	return []PatternCapability{CapabilityMultiPerspective, CapabilityConsensusBuilding, CapabilityConflictResolution}
 }
 
+/*
+[CH18][跳过] 这个函数返回的是选型前的粗算值：有预算就原样返回，没有就给四千，全仓没有任何分支拿它做拒绝或熔断。
+ 1. 它存在的意义是满足接口形状；改它不会改变任何一次调用的真实成本。
+ 2. 结论：真正的预算约束在辩论内部的除法分摊与预算活动里，不在这里。
+*/
 func (debatePattern) EstimateTokens(input PatternInput) int {
 	if input.BudgetMax > 0 {
 		return input.BudgetMax
@@ -139,6 +151,12 @@ func (debatePattern) EstimateTokens(input PatternInput) int {
 	return 4000
 }
 
+/*
+[CH18][★核心] 适配层做了一次有损转换：辩论结果里的共识标志、票数、轮数、每个辩手的立场，全被压成一个字符串加一个写死的置信度。
+ 1. 也就是说走模板路径时，上层永远看不到「有没有达成共识」——这个信息在辩论内部是核心产出，出了这层就消失，模板无法据此分支。
+ 2. 置信度固定零点六，与辩论内部算出来的任何分数无关；模板若拿它做阈值判断，判断的是常量。
+ 3. 收益是接口统一：模板引擎不需要知道每种 pattern 的结果形状；代价是每种 pattern 的独有信号都在这一层被抹平。
+*/
 func (debatePattern) Execute(ctx workflow.Context, input PatternInput) (*PatternResult, error) {
 	cfg := DebateConfig{NumDebaters: 3, MaxRounds: 3}
 	if v, ok := input.Config.(DebateConfig); ok {
@@ -146,6 +164,11 @@ func (debatePattern) Execute(ctx workflow.Context, input PatternInput) (*Pattern
 	}
 
 	opts := Options{BudgetAgentMax: input.BudgetMax, SessionID: input.SessionID, UserID: input.UserID, ModelTier: input.ModelTier, Context: input.Context}
+	/*
+		[CH18][→下一站] 这一行是模板路径进入辩论的唯一入口：把统一输入拆成辩论要的几件东西——问题、上下文、会话、历史、配置、选项、预算。
+		 1. 注意配置在这一跳已经定死：模板里写的辩论参数到不了这里（类型断言认的是结构体，模板给的是映射表），所以模板路径永远是三人三轮。
+		 2. 下一站：go/orchestrator/internal/workflows/patterns/debate.go :: Debate | 跨边界字段变化：统一的 pattern 输入（问题、上下文、历史、预算、模型档位）→ 辩论配置（人数、轮数、视角）加选项（预算、用户、档位）。
+	*/
 	res, err := Debate(ctx, input.Query, input.Context, input.SessionID, input.History, cfg, opts)
 	if err != nil {
 		return nil, err

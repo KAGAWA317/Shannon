@@ -766,8 +766,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 附件外置：Redis 一个键，30 分钟后自己消失</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:1680">在 Zed 打开 · task.go:1680（extractAndStoreContextAttachments / NewStore）</a>
-<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:1680</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:1754">在 Zed 打开 · task.go:1754（extractAndStoreContextAttachments / NewStore）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:1754</span>
   <ul>
     <li>盯紧：每个内联附件解码后写成一个 Redis 键 <code>shannon:att:&lt;12 位随机 id&gt;</code>，TTL 30 分钟；键名里不带 session、不带租户，谁知道 id 谁就能读。</li>
     <li>盯紧：解码后字节累加卡 25 MB，是所有内联附件之和；文件名走 <code>filepath.Base</code>，<code>ctxMap["attachments"]</code> 被覆盖成 <code>{id, media_type, filename, size_bytes}</code> 四字段。</li>
@@ -779,8 +779,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · 两套准入：同一份文件，内联 400、URL 放行</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:1773">在 Zed 打开 · task.go:1773（extractAndStoreContextAttachments / IsExtractable）</a>
-<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:1773</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:1847">在 Zed 打开 · task.go:1847（extractAndStoreContextAttachments / IsExtractable）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:1847</span>
   <ul>
     <li>盯紧：内联附件要连过 <code>IsDangerous</code> 与 <code>IsExtractable</code> 两道，zip、mp4 不在白名单里直接 400；URL 附件只查 <code>IsDangerous</code>，网关不下载也不校验大小。</li>
     <li>盯紧：同一份压缩包上传被拒、写成 URL 就进链路，Python 侧再去拉；准入结论取决于传输方式而不是文件本身，日志里找不到统一答案。</li>
@@ -792,8 +792,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 4 · 交棒：ctxMap 变成 structpb，失败就整包丢</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:474">在 Zed 打开 · task.go:474（applyTaskContextAndLabels / structpb）</a>
-<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:474</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:481">在 Zed 打开 · task.go:481（applyTaskContextAndLabels / structpb）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:481</span>
   <ul>
     <li>盯紧：<code>structpb.NewStruct</code> 把 <code>map[string]any</code> 转成 proto Struct，数字统一成 double，nil 值会让整次转换失败。</li>
     <li>盯紧：失败只打 Warn、<code>Context</code> 留空、请求继续；system_prompt、allowed_tools、附件引用在同一瞬间全没了，模型拿着空上下文照常回答。</li>
@@ -844,8 +844,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 观测窗口：每轮只看 3 条，更早的直接丢</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:179">在 Zed 打开 · react.go:179（ReactLoop / reasonContext observations）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:179</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:193">在 Zed 打开 · react.go:193（ReactLoop / reasonContext observations）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:193</span>
   <ul>
     <li>盯紧：<code>reasonContext["observations"]</code> 代码默认只放最近 3 条，配置文件把它调成 5；更早的证据不是被摘要，是从数组里切掉，循环自己不知道丢过什么。</li>
     <li>盯紧：同一批观测还被格式化进 <code>reasonQuery</code> 的结尾，一份内容在一轮里出现两次，token 因此双倍计。</li>
@@ -857,8 +857,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · 拼装：query 的长度是「100 万减去附件」</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1581">在 Zed 打开 · agent.py:1581（agent_query / query clamp）</a>
-<span class="copy-path">python/llm-service/llm_service/api/agent.py:1581</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1594">在 Zed 打开 · agent.py:1594（agent_query / query clamp）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:1594</span>
   <ul>
     <li>盯紧：prompt 软上限 100 万字符，先扣掉附件文本（单文件 40 万、合计 80 万），剩下的才是 query 能用的长度，最低留 1000。</li>
     <li>盯紧：附件越多，用户问题能分到的字符越少；贴满 80 万字符附件，query 只剩 20 万，再长就保留首尾、中间插一句截断提示，只 info 一行日志，用户无感。</li>
@@ -1008,8 +1008,8 @@ footer.foot {
 <p>网关把 base64 换成 <code>{id, media_type, filename, size_bytes}</code> 四字段引用，正文只写 Redis 单键，TTL 30 分钟；每次读取续期，没人读就到期消失。Temporal 里只有引用，Postgres 里没有备份，这个文件从此不存在。</p>
 <p>任务排队、人工审批、Activity 重试任何一环超过 30 分钟，Python 侧解析附件时拿到的是空，只记一条 warning，然后继续拼 prompt。模型在没有任何文件的情况下作答，用户看到的是一份自信的、建立在空气上的回答。</p>
 <p>规避：附件落对象存储并把 key 写进任务；Redis 只做缓存。读不到要返回明确错误，让这一次调用失败，而不是让模型猜。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:1680">在 Zed 打开 · task.go:1680（extractAndStoreContextAttachments / Redis 单键）</a>
-<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:1680</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:1754">在 Zed 打开 · task.go:1754（extractAndStoreContextAttachments / Redis 单键）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:1754</span>
 </div>
 
 <div class="trap">
@@ -1035,8 +1035,8 @@ footer.foot {
 <p>每轮 <code>reasonContext</code> 只带最近 <code>ObservationWindow</code> 条观测——代码默认 3、配置里写 5。更早的证据没有摘要、没有「已查过」标记，直接丢；一个要六轮才能拼出全貌的任务，第四轮起就在重复搜第一轮已经查到的东西。</p>
 <p>同一份切片又被格式化进 <code>reasonQuery</code>：Python 侧一份进 system 尾部、一份进 user 消息，同一批 token 付两遍。窗口三条时影响不大，调到二十条就是双倍上下文。</p>
 <p>单条观测没有大小上限：工具返回两兆的网页正文，它就原样成为下一条观测，再被塞进下一轮 prompt。规避：观测要么全量保留交给整体压缩，要么只留摘要；同一份内容只出现一次；单条要有上限。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:194">在 Zed 打开 · react.go:194（reasonQuery 重复拼观测）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:194</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:208">在 Zed 打开 · react.go:208（reasonQuery 重复拼观测）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:208</span>
 </div>
 
 <details class="detail-box"><summary>细碎枚举：这条链上的数字与默认值</summary>

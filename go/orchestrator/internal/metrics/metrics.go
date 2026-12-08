@@ -1,3 +1,10 @@
+/*
+[CH22][导读] 这个文件没有逻辑，只有一张指标清单和几个记账函数；它是本章「指标信号」的唯一出处。
+ 1. 角色：六十多个 collector 在包级变量里用 promauto 注册，导入即生效，进程启动时就出现在 /metrics 上。
+ 2. 必看：每个指标的标签组合（那是成本口径与告警口径的来源）、文件末尾几个 Record 函数（谁在什么时候记账），以及 workflow 完成时那条「不要重复累加」的注释。
+ 3. 可跳过：中间大段内存、压缩、缓存、向量库的指标定义，形态完全一样，只在业务含义上有差别。
+ 4. 上下游：上游是 workflow / activity / gRPC 服务端的业务代码，下游是 orchestrator 与 gateway 各自的 /metrics 端点，由 Prometheus 定时抓取。
+*/
 package metrics
 
 import (
@@ -8,6 +15,12 @@ import (
 var (
 	// Workflow metrics
 	// 工作流指标
+	/*
+		[CH22][!防学歪] 这个计数器是在 workflow 函数体里直接自增的：OrchestratorWorkflow 里五处、它调用的 routeStrategyWorkflow 里两处，外加 gRPC 的 SubmitTask 一处——而 workflow 代码会被 Temporal 反复重放。
+		 1. 重放不是异常路径：worker 重启、缓存淘汰、任务重投都会从事件历史重跑一遍代码，于是同一个 workflow 可能给 started 加好几次，而 completed 只在收尾记一次。
+		 2. 照抄的后果是这个比值长期大于一，看图的人会以为「大量任务卡住没有完成」，然后去查一个并不存在的积压；它偏偏又是最容易拿来做容量规划的那个指标。
+		 3. 标准做法是把计数挪到 activity 内、或在工作流结束后由服务端统一打点；确实要在 workflow 里留痕，就写进 workflow 日志（Temporal 会按事件去重），不要动进程内计数器。
+	*/
 	WorkflowsStarted = promauto.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "shannon_workflows_started_total",
@@ -16,6 +29,12 @@ var (
 		[]string{"workflow_type", "mode"},
 	)
 
+	/*
+		[CH22][★核心] 完成计数比开始计数多一个 status 维度，成败两个方向都在这一条里；但它只覆盖一种 workflow 类型，别默认它是漏斗的分子。
+		 1. 维度设计：workflow_type 区分跑的是哪条链路，mode 是用户进来的语义（simple / standard / swarm / research），status 只有成功与失败两档——这三者相乘就是运维实际会切的所有视角，再多一个标签就只是让时间序列变贵。
+		 2. 告警口径：这个计数器全仓只有一个调用点（server/service.go 的 SubmitTask），传进来的 workflowType 是硬编码的 AgentDAGWorkflow；而 started 按 TemplateWorkflow / SwarmWorkflow / ResearchWorkflow / SimpleTaskWorkflow / DAGWorkflow 各打各的。两边的 workflow_type 根本对不上，直接相除得到的数没有业务含义——想算完成率，得先把完成侧补到同一批类型上。单看 started 的斜率也不行，那里面混着重放。
+		 3. 状态归属：计数器活在进程内存里，重启归零，所以它描述的是「这个副本自启动以来」而不是「系统总量」；跨副本求和是 Prometheus 的事，不是代码的事。
+	*/
 	WorkflowsCompleted = promauto.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "shannon_workflows_completed_total",
@@ -164,6 +183,11 @@ var (
 
 	// Memory metrics
 	// 内存指标
+	/*
+		[CH22][跳过] 此处到 `ChunkedQAPairs` 之前是内存、压缩、缓存、向量库几组指标的定义，形态与前面完全一致，阅读时直接跳过。
+		 1. 只有一处值得带走：命中率没有专门的指标，作者在注释里写明用两次 rate 相除在 PromQL 里算——能在查询侧算出来的派生值就不要在代码里再维护一个计数器。
+		 2. 跳过它们不影响理解指标怎么产生、怎么被抓取，也不影响后面事件与链路的判断。
+	*/
 	MemoryFetches = promauto.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "shannon_memory_fetches_total",
@@ -442,6 +466,12 @@ var (
 		},
 	)
 
+	/*
+		[CH22][★核心] 这是整份指标清单里唯一一个按会话 ID 打标签的地方，也是基数失控的教科书样本。
+		 1. 其余指标的标签都是有限枚举（workflow_type、mode、status、provider、tier、model），组合数由代码决定（agent_id 那组因为没人调用，实际永远是空的）；而 session_id 的取值由流量决定，会话有多少，时间序列就有多少，且永不回收。
+		 2. 后果不是慢，是 Prometheus 侧内存与抓取体积随用户量线性上涨，几个月后表现为「监控自己先挂」；排查时又会发现这个计数器的业务价值极低——它只想知道「有多少问答被切块」。
+		 3. 正确做法是把会话维度留在日志或事件表里，指标只保留有界标签（比如是否切块、块数区间）；需要按会话追查时用 workflow_id 去查事件，而不是给指标加标签。
+	*/
 	ChunkedQAPairs = promauto.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "shannon_chunked_qa_pairs_total",
@@ -516,8 +546,22 @@ var (
 		},
 	)
 
+	/*
+		[CH31][导读] 本章在指标文件里只需要看这一小段：三组为档位准备的计数器。
+		 1. 必看主干：请求档、选中档、漂移三个计数器的维度设计，以及配套的三个记录函数。
+		 2. 可直接跳过：文件里其余的 workflow、token、成本指标，那些属于可观测性那一章。
+		 3. 上游本应是编排器里的选型代码，下游是 Prometheus 抓取。
+		 4. 读的时候对照一个问题：这些自增点真的存在吗。
+	*/
 	// Model tier selection metrics (regression prevention)
 	// 模型档位选择指标（防止回归）
+	/*
+		[CH31][★核心] 三个计数器把要了什么、给了什么、两者是否一致拆成三条独立时间序列。
+		 1. 请求侧只有一个档位维度，选中侧多了 provider，漂移侧多一个原因，粒度是逐层加细的。
+		 2. 这样设计的好处是可以分层定位：先看请求分布，再看落到哪家，最后看漂移原因。
+		 3. 三者都是进程内计数器，重启归零、没有持久化；指标只反映速率，不反映历史。
+		 4. 标签取值写死在注释里，第四个档位一旦流进来就会多出一条计划外的序列。
+	*/
 	ModelTierRequested = promauto.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "shannon_model_tier_requested_total",
@@ -534,6 +578,13 @@ var (
 		[]string{"tier", "provider"}, // tier: small/medium/large, provider: openai/anthropic/etc 注：tier 取值 small/medium/large，provider 取值 openai/anthropic/etc
 	)
 
+	/*
+		[CH31][★核心] 漂移计数器的存在说明设计者预见到了「请求的档位与最终选中的档位不一致」这件事。
+		 1. 它要求同时给出请求档、选中档与原因，三个维度缺一不可，否则无法判断该改配置还是该改上游。
+		 2. 这类指标的价值在于比率：单看某一条没有意义，只有漂移占比才能说明映射是否健康。
+		 3. 状态完全在进程内，不落库；选错模型这件事只可能以速率形式被发现，事后无法回溯。
+		 4. 前提是它真的被调用——这一条目前没有接线，代价见下一段。
+	*/
 	TierSelectionDrift = promauto.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "shannon_tier_selection_drift_total",
@@ -569,6 +620,12 @@ var (
 
 // RecordWorkflowMetrics records metrics for a completed workflow
 // RecordWorkflowMetrics 记录已完成 workflow 的指标
+/*
+[CH22][★核心] 这是 workflow 收尾的唯一记账入口：一次调用同时落完成数、时长、token 直方图与成本直方图，四件事绑在一起是为了保证它们永远同批出现。
+ 1. 关键取舍写在函数体的注释里：这里刻意不累加会话级 token 总量，那笔账归会话更新那条路；同一笔用量被两个计数器各记一次，单看都正常，相加做容量规划时才发现总量虚高。
+ 2. 入参带 tokensUsed 与 costUSD 而不是让函数自己去查，是因为调用点（gRPC 服务端拿到 workflow 结果处）才知道这次执行真实花了多少；指标层保持无状态，不做任何推导。调用点只有一处、类型写死 AgentDAGWorkflow——「唯一记账入口」的另一面是只给一条链路记账。
+ 3. 状态归属：记完即忘，不落库；进程重启后这些直方图从零开始，历史曲线只能靠 Prometheus 侧保留，这也是为什么它的分桶要选得足够宽。
+*/
 func RecordWorkflowMetrics(workflowType, mode, status string, durationSeconds float64, tokensUsed int, costUSD float64) {
 	WorkflowsCompleted.WithLabelValues(workflowType, mode, status).Inc()
 	WorkflowDuration.WithLabelValues(workflowType, mode).Observe(durationSeconds)
@@ -586,6 +643,11 @@ func RecordWorkflowMetrics(workflowType, mode, status string, durationSeconds fl
 
 // RecordAgentMetrics records metrics for an agent execution
 // RecordAgentMetrics 记录 agent 执行的指标
+/*
+[CH22][→下一站] 指标定义看完了，去看谁在调用——这一节给出的答案有点扫兴：三个 Record 函数里，有一个全仓没人调用。
+ 1. 下一站：原地回头看 go/orchestrator/internal/metrics/metrics.go :: AgentExecutions / AgentExecutionDuration 两个定义 ｜ 跨边界字段变化：无——RecordAgentMetrics 全仓只有定义、没有调用点，这两条时间序列永远是空的。
+ 2. 对照：RecordWorkflowMetrics 有一个调用点（server/service.go 的 SubmitTask），RecordChunkingMetrics 由检索侧在调；agent 级记账是唯一一个写了接口却没人接的——要么接进执行 activity，要么把函数删掉，留着只会让人以为有数可看。
+*/
 func RecordAgentMetrics(agentID, mode string, durationMs float64) {
 	AgentExecutions.WithLabelValues(agentID, mode).Inc()
 	AgentExecutionDuration.WithLabelValues(agentID, mode).Observe(durationMs)
@@ -670,7 +732,18 @@ func RecordModelTierSelection(tier, provider string) {
 
 // RecordTierDrift records when selected tier differs from requested
 // RecordTierDrift 记录选中 tier 与 request 不一致的 event
+/*
+[CH31][→下一站] 指标的声明看完了，去看人类唯一能看到档位对应哪些型号的地方。
+ 下一站：go/orchestrator/cmd/gateway/internal/handlers/llm_models.go :: ListLLMModels | 跨边界字段变化：返回型号、provider、档位、优先级四个字段，档位为字符串，取自模型目录配置，缺省填中档。
+*/
 func RecordTierDrift(requestedTier, selectedTier, reason string) {
+	/*
+		[CH31][!避坑] 指标函数在自增前加了一道前置条件：两边都非空且不相等才计数。
+		 1. 这道闸门本身合理——比较两个空值没有意义，只会造出一条没有信息的序列。
+		 2. 但它把最值得发现的情况排除了：上游根本没传档位、下游自己挑了一个，这种不算漂移。
+		 3. 平时写指标容易只想着正常路径怎么记，忘了「缺失」也是一种需要被看见的状态。
+		 4. 更稳的写法是把缺失单独记成一条未知维度，而不是让它悄悄不计入任何桶。
+	*/
 	if requestedTier != "" && selectedTier != "" && requestedTier != selectedTier {
 		TierSelectionDrift.WithLabelValues(requestedTier, selectedTier, reason).Inc()
 	}

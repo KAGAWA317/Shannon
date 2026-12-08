@@ -753,8 +753,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 装配点：全仓只有这里打开两个开关</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/scientific.go:95">在 Zed 打开 · scientific.go:95（cotConfig）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/strategies/scientific.go:95</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/scientific.go:109">在 Zed 打开 · scientific.go:109（cotConfig）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/scientific.go:109</span>
   <ul>
     <li>盯紧：MaxSteps 取科学 workflow 的假设条数，代码兜底 3、配置文件写 5，最终生效 5——三层默认值谁也没对齐，问「默认几步」要先问取哪一层。</li>
     <li>盯紧：RequireExplanation 与 ShowIntermediateSteps 全仓只在这里为真：前者让澄清分支通电，后者把答案拼成「Reasoning: … Final Answer: …」。</li>
@@ -825,8 +825,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 8 · 科学模板：两个没被替换的字面量</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/scientific.go:184">在 Zed 打开 · scientific.go:184（hypothesisQuery）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/strategies/scientific.go:184</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/scientific.go:198">在 Zed 打开 · scientific.go:198（hypothesisQuery）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/scientific.go:198</span>
   <ul>
     <li>盯紧：hypothesisQuery 已经是「生成恰好 N 个假设，针对：原文」的整句，再填进 {query}，模型收到的是两层「生成…假设」叠在一起。</li>
     <li>盯紧：模板尾部还挂着 %s 与「列出恰好 %d 条」，ReplaceAll 不认这两个；任务照样成功，只有假设质量下降，没人会去读那段 prompt。</li>
@@ -849,8 +849,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 10 · 原生推理：唯一能进门的入口</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:52">在 Zed 打开 · completions.py:52（generate_completion）</a>
-<span class="copy-path">python/llm-service/llm_service/api/completions.py:52</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:59">在 Zed 打开 · completions.py:59（generate_completion）</a>
+<span class="copy-path">python/llm-service/llm_service/api/completions.py:59</span>
   <ul>
     <li>盯紧：thinking 与 reasoning_effort 在这里只搬一次家，从请求体取出原样交给 provider 管理器，服务层不解释、不校验、不换算预算。</li>
     <li>盯紧：它不经过 orchestrator，也不选工具，Go 那条 CoT 链路永远用不上它；反过来它也拿不到 Go 侧的会话与预算。</li>

@@ -42,6 +42,13 @@ import (
 	"github.com/Kocoro-lab/Shannon/go/orchestrator/internal/workflows/strategies"
 )
 
+/*
+[CH16][导读] 这个文件是全书唯一发生「交接」的地方：它不执行 agent，只决定把控制权交给哪个子 workflow，然后把整包输入递过去。
+ 1. 角色：分发器。模板、具名 agent、简单、DAG、研究、swarm 六个出口都在这里出门；模板、简单、DAG 与策略分派各发一条 delegation 事件，具名 agent 出口不发。
+ 2. 必看：模板分支的交接与回落、人工输入信号的代转、具名 agent 路由、简单与 DAG 两条分支的文案与起子 workflow 的顺序。
+ 3. 可跳过：连续学习路由、研究计划的人工评审块、browser_use 的旧版兼容分支——它们只在特定模式下才走，不影响交接主干。
+ 4. 上下游：上游是 orchestrator 服务的 SubmitTask；下游是 strategies 包的各个 workflow 与本包的 SimpleTask、Agent、Swarm。
+*/
 const (
 	// DefaultReviewTimeout is how long the workflow waits for human review before timing out.
 	// DefaultReviewTimeout 指定 workflow 等待人工审核的时长，超时即放弃。
@@ -191,6 +198,11 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 	}
 
 	learningVersionGate := workflow.GetVersion(ctx, "learning_router_v1", workflow.DefaultVersion, 1)
+	/*
+		[CH16][跳过] 此处到该 if 块结束为连续学习推荐策略的分支，阅读时直接跳过——它把历史成功率折算成一个策略名，再交给同一个分派函数。
+		 1. 值得记的只有一点：推荐出来的策略名如果不在白名单里，只留一行警告然后继续默认路由，不会报错。
+		 2. 结论：分支本身没有新的交接语义，真正的交接仍在后面的白名单分派里。
+	*/
 	if learningVersionGate >= 1 && !templateFound && cfg.ContinuousLearningEnabled {
 		if rec, err := recommendStrategy(ctx, input); err == nil && rec != nil && rec.Strategy != "" {
 			if input.Context == nil {
@@ -246,6 +258,12 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 			ParentClosePolicy: enums.PARENT_CLOSE_POLICY_REQUEST_CANCEL,
 		})
 		var result TaskResult
+		/*
+			[CH16][★核心] 交接的宣告与交接本身是两条独立命令，且顺序固定：先发一条 delegation 事件，再走到这一行起子 workflow。
+			 1. 前面那条事件的失败被显式吞掉，所以「前端没看到转交提示」不会阻断任务；文案是尽力而为，控制权转移才是主线。
+			 2. 顺序不能反：反了就会出现子任务已经开始跑、前端还停在上一屏的几秒空白，而这几秒恰好是用户最想确认有没有人接手的时刻。
+			 3. 状态归属：那条事件只是写进 Redis 流的一条消息，不参与任何判定；子 workflow 起没起成功，要看这一行拿到的 Future。
+		*/
 		templateFuture := workflow.ExecuteChildWorkflow(childCtx, TemplateWorkflow, templateInput)
 		var templateExec workflow.Execution
 		if err := templateFuture.GetChildWorkflowExecution().Get(childCtx, &templateExec); err != nil {
@@ -254,6 +272,12 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 		controlHandler.RegisterChildWorkflow(templateExec.ID)
 		if err := templateFuture.Get(childCtx, &result); err != nil {
 			controlHandler.UnregisterChildWorkflow(templateExec.ID)
+			/*
+				[CH16][!避坑] 这是全链唯一一处「交接失败还能撤回」的地方：模板子 workflow 报错或返回失败时，把命中标记置假，流程继续往下走 AI 分解。
+				 1. 平时写编排容易在这里做成层层兜底：模板坏了退简单、简单坏了退 DAG，每一层都「尽力而为」，最后没人知道实际跑的是哪条路。
+				 2. 这段的口径是：模板是可选加速器，坏了可以不用；策略是已经算出来的决定，偷偷换一条会让预算与产物都对不上，所以其他分支一律上抛。
+				 3. 开关也在配置里：关掉回落就把错误直接返回，行为可预期，不依赖读代码才知道。
+			*/
 			if cfg.TemplateFallbackEnabled {
 				logger.Warn("Template workflow failed; falling back to AI decomposition", "error", err)
 				ometrics.TemplateFallbackTriggered.WithLabelValues("error").Inc()
@@ -351,6 +375,12 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 		// Uses blocking Receive — goroutine sleeps until a signal arrives (zero polling).
 		// Goroutine exits naturally when the workflow context is cancelled (child completes).
 		// 用阻塞式 Receive 转发人类输入信号，无轮询；workflow context 取消（子 workflow 结束）时 goroutine 自然退出。
+		/*
+			[CH16][★核心] 控制权交给子 workflow 之后，信号地址并不会跟着走：前端只知道父的 workflow ID，子 workflow 收不到任何外部信号。
+			 1. 这段在父侧开一个阻塞接收的协程，收到人工输入就按子 workflow 的 ID 转发过去；阻塞而不是轮询，没有输入时它一分钱不花。
+			 2. 协程的退出靠父上下文取消——子 workflow 结束、父继续往下走时它自然结束，不需要额外的停止信号，也不会泄漏。
+			 3. 收益是外部接口保持单入口：调用方永远只面对父 workflow，子 workflow 换了几层都不影响前端；代价是每个跨边界信号都要在这里显式补一条转发。
+		*/
 		humanInputCh := workflow.GetSignalChannel(ctx, "human-input")
 		workflow.Go(ctx, func(gCtx workflow.Context) {
 			for {
@@ -360,6 +390,12 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 			}
 		})
 
+		/*
+			[CH16][!避坑] 交接不是「发出去就完事」：父 workflow 从这一行起阻塞，直到子 workflow 结束才拿回控制权，中间不处理任何其他工作。
+			 1. 平时写编排容易把交接做成异步投递，然后靠轮询或回调拼结果；这里选择同步等待，是因为父的下一步（收尾、补 context、发结束事件）必须看到结果。
+			 2. 代价写在配置里：父关闭策略是「请求取消」，父被终止时会通知子收尾，但子没有机会把半成品交回来——这一层没有断点续传。
+			 3. 收益是错误语义简单：子失败就是父失败，错误原样上抛，不会出现「父成功、子还在跑」的中间态。
+		*/
 		execErr := childFuture.Get(childCtx, &result)
 		controlHandler.UnregisterChildWorkflow(childExec.ID)
 		if execErr != nil {
@@ -392,6 +428,11 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 		// ── HITL: Research Plan Review (optional) ──
 		// Check both "require_review: true" (legacy) and "review_plan: manual" (frontend)
 		// 同时兼容 "require_review: true"（旧版）与 "review_plan: manual"（前端）两种开关。
+		/*
+			[CH16][跳过] 此处到研究评审块结束为「研究计划先给人看再执行」的整段逻辑，阅读时直接跳过——它是研究模式专属的人机协作，不是通用交接。
+			 1. 只需带走一个事实：评审用一条带 workflow ID 的信号通道加一个定时器做二选一，超时即放弃任务，等待上限被硬编码在十五分钟。
+			 2. 结论：这一段与「控制权交给谁」无关，它只是同一个 workflow 内部的等待，读完不增加对交接的理解。
+		*/
 		requireReview := GetContextBool(input.Context, "require_review") ||
 			GetContextString(input.Context, "review_plan") == "manual"
 		if requireReview {
@@ -427,6 +468,13 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 			// 1) Generate initial research plan via LLM + initialize Redis state
 			// 1) 通过 LLM 生成初始 research plan，并初始化 Redis 状态
 			var plan activities.ResearchPlanResult
+			/*
+				[CH19][导读] 本章的人机确认发生在这个文件里，不在研究 workflow 内部：只有请求开了 require_review（或 review_plan=manual）才走这一段——计划先给用户看，用户点了确认才把控制权交给研究流程，没开就直接起研究 workflow。
+				 1. 角色：研究模式的前置闸门——生成计划、推给前端、阻塞等待确认，再把确认结果塞进请求上下文，然后才起 ResearchWorkflow。
+				 2. 必看：等待确认的那段二选一（信号与计时器）、超时分支怎么收场、确认结果写进哪几个上下文键。
+				 3. 可跳过：评审超时时间的解析与钳制，它只决定等多久；以及后面按策略名分派的通用路由逻辑，本章不涉及。
+				 4. 上下游：上游是 Gateway 提交进来的查询与会话；下游一是生成计划的 activity（走 LLM 服务的规划端点），二是研究 workflow。
+			*/
 			planInput := activities.ResearchPlanInput{
 				Query:      input.Query,
 				Context:    input.Context,
@@ -440,6 +488,12 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 				StartToCloseTimeout: 60 * time.Second,
 				RetryPolicy:         &temporal.RetryPolicy{MaximumAttempts: 3},
 			})
+			/*
+				[CH19][→下一站] 这里是计划第一次跨进程：Go 侧只把查询与上下文打包，计划的文字完全由 Python 侧的规划端点生成。
+				 1. 跨边界字段变化：ResearchPlanInput{Query, Context, WorkflowID, SessionID, UserID, TenantID, TTL} 变成 POST /agent/research-plan 的 {query, context, conversation}。
+				 2. 下一站：go/orchestrator/internal/activities/research_plan.go :: GenerateResearchPlan | 跨边界字段变化：Go 结构体转 HTTP JSON，响应回填 Message/Intent/Round，并初始化确认会话。
+				 3. 失败语义：这一步失败整单失败，因为没有人看过的计划不允许直接开跑。
+			*/
 			if err := workflow.ExecuteActivity(planCtx, constants.GenerateResearchPlanActivity, planInput).Get(ctx, &plan); err != nil {
 				return TaskResult{Success: false, ErrorMessage: fmt.Sprintf("Failed to generate research plan: %v", err)}, err
 			}
@@ -457,6 +511,13 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 
 			// 3) Wait for user approval Signal or timeout
 			// 3) 等待用户批准的 Signal 或超时
+			/*
+				[CH19][★核心] 确认闸门只有两条路：收到批准信号，或者等到超时；两者互斥，选完就结束等待。
+				 1. 信号名带着工作流 ID，所以同一租户并发提交的两个研究任务不会互相收到对方的批准；这是把会话身份编进信号地址，而不是靠载荷里的字段区分。
+				 2. 状态归属：等待期间 workflow 只占事件历史，不占线程；进程重启后等待仍在，重放会重新进入同一个选择点。
+				 3. 设计意图：把「人要不要看」变成编排层的一个阻塞点，研究流程本身完全不感知人工步骤，因此同一条研究链路既能自动跑也能在确认模式下跑。
+				 4. 收益：超时是一个明确结局而不是异常——超时分支会发错误事件与完成事件再返回，前端不会一直停在运行中。
+			*/
 			sigName := "research-plan-approved-" + workflow.GetInfo(ctx).WorkflowExecution.ID
 			ch := workflow.GetSignalChannel(ctx, sigName)
 			timerCtx, cancelTimer := workflow.WithCancel(ctx)
@@ -475,6 +536,13 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 			})
 			sel.Select(ctx)
 
+			/*
+				[CH19][!避坑] 平时写人工确认最容易只写一个信号接收：没人点确认，workflow 就永久挂起，占着事件历史与并发配额，直到有人发现。
+				 1. 这段用计时器与信号二选一，谁先到谁结束等待；收到信号时立刻取消计时器，避免它继续留在事件历史里干扰排查。
+				 2. 超时不是抛错：先发一条错误事件说明超时，再发一条完成事件让前端从运行中状态退出，最后以未成功返回。
+				 3. 避开的是静默挂起与前端状态卡死：这两个问题在演示环境都看不出来，只在没有人值守的夜里出现。
+				 4. 代价是确认窗口有上限，长会话说服用户改需求需要重新提交；这是拿确定性换掉了无限等待。
+			*/
 			if timedOut {
 				wfID := workflow.GetInfo(ctx).WorkflowExecution.ID
 				logger.Warn("HITL review timed out", "workflow_id", wfID)
@@ -1080,6 +1148,12 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 	// 设置 parent workflow ID，供子 workflow 统一事件流使用
 	// 必须在任何 strategy workflow 路由之前设置，确保事件发往 parent
 	parentWorkflowID := workflow.GetInfo(ctx).WorkflowExecution.ID
+	/*
+		[CH16][★核心] 交接前必须先把「事件该发到哪个流」写进输入，这一行决定了子 workflow 的输出挂在哪条流上。
+		 1. 子 workflow 拿到的不是自己的 ID 而是父的 ID，所有事件都发到父那条流；前端因此只看到一条时间线，而不是父一条、子一条并行。
+		 2. 赋值位置很关键：它排在所有策略分派之前，晚一行就会有子 workflow 用空 ID 发事件，那些事件落进一个没人订阅的键。
+		 3. 状态归属：这个字段随输入进子 workflow 的事件历史，重放时值不变；它不影响判定，只影响可观测性。
+	*/
 	input.ParentWorkflowID = parentWorkflowID
 
 	// Route to AgentWorkflow if context.agent is present (single-purpose deterministic agents)
@@ -1090,6 +1164,12 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 
 			// Convert to agent workflow input
 			// 转换为 agent workflow 的输入
+			/*
+				[CH16][★核心] 这是最彻底的一次交接：控制权整个交给一个按名字选定的 agent，父层只等结果，连策略判定都不做。
+				 1. 目标由提交方在 context 里点名，不由计划决定；所以它排在分解之后、策略之前，一旦命中就直接返回，后面所有路由都不执行。
+				 2. 载荷换了结构：从任务输入转成 agent 输入，query、context、历史都要重新映射一遍，这一步转错字段不会报错，只会让 agent 看不到上下文。
+				 3. 状态：父 workflow 除了一个 Future 之外不持有任何东西，agent 的内部状态全在子 workflow 的事件历史里。
+			*/
 			agentInput, err := ConvertAgentInputFromTask(input)
 			if err != nil {
 				logger.Error("Failed to convert agent input", "error", err)
@@ -1118,6 +1198,13 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 
 	// Route to BrowserUseWorkflow if browser_use role is present (unified agent loop)
 	// 若存在 browser_use role，则路由到 BrowserUseWorkflow（统一的 agent 循环）
+	/*
+		[CH28][导读] 这个文件前面几章已经讲过主干，本章只读浏览器这一小段：请求凭什么被判成浏览器任务，判完之后又被塞了什么标记。
+		 1. 角色：早路由的一站。它在规划之后、认知策略之前，把带浏览器角色的请求直接交给浏览器子 workflow，别人改不了道。
+		 2. 必看：显式角色与自动识别两条分支的差别、两条分支都做的同一个动作、以及识别函数到底认哪些地址。
+		 3. 可跳过：同文件里的 swarm、research 早路由与事件发射，它们和浏览器无关。
+		 4. 上下游：上游是提交请求的 context 与用户 query，下游是 BrowserUseWorkflow；这一跳只改 context，不改 query。
+	*/
 	browserUseVersion := workflow.GetVersion(ctx, "browser_use_routing_v1", workflow.DefaultVersion, 2)
 	if browserUseVersion >= 2 && rolePresent && input.Context != nil {
 		if role, ok := input.Context["role"].(string); ok && role == "browser_use" {
@@ -1125,6 +1212,11 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 			// Force LLM to use browser tools (prevents hallucinating completion without tool calls)
 			// 强制 LLM 使用浏览器工具（防止未调用工具就谎称完成）
 			input.Context["force_tools"] = true
+			/*
+				[CH28][→下一站] 角色判定完就交棒，这里不再做任何浏览器相关的准备，连工具清单都不传。
+				 1. 下一站：go/orchestrator/internal/workflows/strategies/browser_use.go :: BrowserUseWorkflow ｜ 跨边界字段变化：context 里多出 role 与 force_tools 两个键，query 与 session 原样透传。
+				 2. 注意这一跳是「早路由」，排在认知策略之前；也就是说只要角色被判定，请求里带的策略名就再也改不了走向。
+			*/
 			if result, handled, err := routeStrategyWorkflow(ctx, input, "browser_use", decomp.Mode, emitCtx, controlHandler); handled {
 				return result, err
 			}
@@ -1150,6 +1242,13 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 	// detectBrowserIntent 的行为已大幅简化（仅 JS 必需域名），
 	// 故用独立 changeID 跟踪，与 workflow 路由解耦。
 	autoDetectVersion := workflow.GetVersion(ctx, "browser_auto_detect_v2", workflow.DefaultVersion, 1)
+	/*
+		[CH28][★核心] 自动识别不是「看起来像网页就用浏览器」，而是一张只有两个域名的白名单；普通网址一律放给分解流程去挑抓取工具。
+		 1. 判据在函数末尾：只有微信文章那两个域名返回真，其余 http、https、点 com 全部返回假。注释写明理由是这些站点必须执行 JavaScript 才出内容。
+		 2. 收益是成本可控：浏览器一次动作要几秒到几十秒，还占一个独立服务；把默认路径留给 HTTP 抓取，绝大多数请求不必付这个代价。
+		 3. 代价是覆盖面极窄：任何同样依赖前端渲染的新站点，在没被加进表之前都会走抓取路径，拿到的是一段空壳 HTML，而系统不会报错。
+		 4. 状态：判定只发生在路由这一瞬，结果以 role 写进 context 随 workflow 输入进事件历史，重放时不再重算。
+	*/
 	if autoDetectVersion >= 1 && !rolePresent && detectBrowserIntent(input.Query) {
 		logger.Info("Auto-detected browser intent, assigning browser_use role")
 		if input.Context == nil {
@@ -1159,6 +1258,12 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 		input.Context["role_auto_detected"] = true
 		// Force LLM to use browser tools (prevents hallucinating completion without tool calls)
 		// 强制 LLM 使用浏览器工具（防止未调用工具就谎称完成）
+		/*
+			[CH28][!避坑] 浏览器任务最常见的假成功，是模型不调任何工具、直接写一段「我已经帮你看过页面了」。
+			 1. 这里在打角色的同时置一个标记，随 context 一路传到模型服务，最后被翻译成「必须选一个工具」的调用约束，而不是一句劝告。
+			 2. 收益是把「有没有真的动手」从提示词层面提到了协议层面：模型这一轮没有工具调用就会被服务端拒绝或重试。
+			 3. 代价是模型失去了「只回答不动手」的选项，遇到纯问答类请求也会被迫点一次工具，产生一次无意义的动作与费用。
+		*/
 		input.Context["force_tools"] = true
 
 		// Emit role assignment event
@@ -1261,6 +1366,12 @@ func OrchestratorWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, er
 
 		// Pass suggested tools from decomposition to SimpleTaskWorkflow
 		// 把分解结果中的 suggested tools 传给 SimpleTaskWorkflow
+		/*
+			[CH16][★核心] 简单分支的交接只多带两样东西：分解给出的工具白名单与预构造参数，其余字段原样透传。
+			 1. 这两样是形状判据的产物：能走到这里说明计划最多一个子任务且不需要工具链，所以直接把那个子任务的建议工具塞进输入，子 workflow 不必再挑一次。
+			 2. 文案是固定的一句「处理中」，不写子 workflow 名字；对用户来说这一跳与后面几次跳转没有区别，交接的粒度在界面上被抹平了。
+			 3. 状态：工具白名单随输入进子 workflow 的历史，重放时不会重新计算，改分解逻辑只影响新任务。
+		*/
 		if len(decomp.Subtasks) > 0 && len(decomp.Subtasks[0].SuggestedTools) > 0 {
 			input.SuggestedTools = decomp.Subtasks[0].SuggestedTools
 			input.ToolParameters = decomp.Subtasks[0].ToolParameters
@@ -1623,6 +1734,11 @@ func routeStrategyWorkflow(ctx workflow.Context, input TaskInput, strategy strin
 			}
 		}
 		childCtx := workflow.WithChildOptions(ctx, childOpts)
+		/*
+			[CH16][→下一站] 这一跳是通用交接的收口：策略名先被翻译成函数值，再由 Temporal 按函数名折算成类型名去查注册表，然后起子 workflow。
+			 1. 载荷在这里换了一次类型：workflow 层的输入被逐字段搬到 strategies 层，历史消息只保留角色、正文、时间，消息级元数据被丢掉。
+			 2. 下一站：go/orchestrator/internal/workflows/strategies/react.go :: ReactWorkflow | 跨边界字段变化：TaskInput.Context 与会话 context 合并成 base context，父 workflow ID 被写进 context 供事件回流。
+		*/
 		strategyFuture := workflow.ExecuteChildWorkflow(childCtx, wfFunc, strategiesInput)
 		var strategyExecID string
 		if controlHandler != nil {

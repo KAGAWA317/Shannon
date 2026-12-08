@@ -692,8 +692,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 1 · Publish：一次调用，三处落点</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:443">在 Zed 打开 · manager.go:443（Manager.Publish）</a>
-<span class="copy-path">go/orchestrator/internal/streaming/manager.go:443</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:456">在 Zed 打开 · manager.go:456（Manager.Publish）</a>
+<span class="copy-path">go/orchestrator/internal/streaming/manager.go:456</span>
   <ul>
     <li>盯紧：真实顺序是五步——<code>INCR</code> 取号、<code>XAdd</code> 写 workflow 流（MAXLEN≈256、Approx）、两条 <code>Expire</code>（stream 24h / seqKey 48h）、完成或失败事件再写通知流、白名单类型进 <code>persistCh</code>；内存广播被 <code>redis == nil</code> 挡住，正常部署不走。</li>
     <li>盯紧：每一步失败都只落日志，不回滚——Incr 挂了 seq=0 继续、XAdd 挂了事件只可能在 DB、Expire 错误被忽略、通知流写失败只 Error，而 <code>Publish</code> 本身没有返回值。</li>
@@ -705,8 +705,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 2 · 订阅端：每个客户端一条 XRead，不是扇出</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:216">在 Zed 打开 · manager.go:216（streamReaderFrom）</a>
-<span class="copy-path">go/orchestrator/internal/streaming/manager.go:216</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:223">在 Zed 打开 · manager.go:223（streamReaderFrom）</a>
+<span class="copy-path">go/orchestrator/internal/streaming/manager.go:223</span>
   <ul>
     <li>盯紧：<code>SubscribeFrom</code> 先登记 channel，再起一个 <code>streamReaderFrom</code>；Redis 在场时这条协程循环 <code>XRead</code>（Count 10、Block 5s），把同一批消息为这个客户端重新反序列化一遍。</li>
     <li>盯紧：投递是 <code>select/default</code>，channel 256 满就丢；<code>isCriticalEvent</code> 的五个类型只把日志升到 Error，丢帧不重试、不补发、不告诉客户端。</li>
@@ -771,8 +771,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 7 · 落库队列：400 个槽位，满了就丢</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:846">在 Zed 打开 · manager.go:846（enqueuePersistEvent / 丢弃分支）</a>
-<span class="copy-path">go/orchestrator/internal/streaming/manager.go:846</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:866">在 Zed 打开 · manager.go:866（enqueuePersistEvent / 丢弃分支）</a>
+<span class="copy-path">go/orchestrator/internal/streaming/manager.go:866</span>
   <ul>
     <li>盯紧：<code>persistCh</code> 容量 <code>batchSize*4</code>（默认 100 → 400）；入队 <code>select/default</code>，非 critical 只 Warn、critical 才 Error，单条不重试。</li>
     <li>盯紧：每个订阅者的 XRead 读到需要落库的事件都会再入队一次，N 个在线客户端就是 N+1 份；唯一索引吸收重复，但队列压力按连接数放大。</li>
@@ -797,8 +797,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 9 · policy：唯一能说「不」的地方，但默认不说</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/policy/engine.go:245">在 Zed 打开 · engine.go:245（OPAEngine.Evaluate / fail-open）</a>
-<span class="copy-path">go/orchestrator/internal/policy/engine.go:245</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/policy/engine.go:259">在 Zed 打开 · engine.go:259（OPAEngine.Evaluate / fail-open）</a>
+<span class="copy-path">go/orchestrator/internal/policy/engine.go:259</span>
   <ul>
     <li>盯紧：三层语义方向并不一致——引擎未启用直接放行（<code>Allow</code> 取 <code>!FailClosed</code>）、求值报错按 FailClosed、解析不到匹配规则反而默认拒绝（<code>Allow</code> 初始为 false）。</li>
     <li>盯紧：粒度是任务级：输入是 query、session、user、agent、mode、复杂度、预算、相似历史与风险画像，没有工具名与参数，拦不住某一次 bash 调用。</li>
@@ -987,15 +987,15 @@ footer.foot {
 <div class="trap">
 <h3>坑一：落库队列一满就丢，一批 100 条共用一个 5 秒 context</h3>
 <p>队列容量是 <code>batchSize*4</code> 即 400，入队用 <code>select/default</code>；消费端 <code>persistWorker</code> 单协程，flush 时逐条 INSERT 且整批共用一个 5 秒 context。数据库一慢，第一条卡满 5 秒，后面全部 <code>context deadline exceeded</code>，随后 <code>batch = batch[:0]</code> 无条件清空。压力还被人为放大：每个订阅者的 XRead 读到事件后都会再入队一次，N 个在线客户端就是 N+1 份，唯一索引只负责吸收重复、不减少入队次数。Redis 里的副本只活 24 小时，超过一天回看，这段历史彻底不存在。规避：一条事件一个 context，或整批失败退回队列重试。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:846">在 Zed 打开 · manager.go:846（enqueuePersistEvent / 丢弃分支）</a>
-<span class="copy-path">go/orchestrator/internal/streaming/manager.go:846</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:866">在 Zed 打开 · manager.go:866（enqueuePersistEvent / 丢弃分支）</a>
+<span class="copy-path">go/orchestrator/internal/streaming/manager.go:866</span>
 </div>
 
 <div class="trap">
 <h3>坑二：通知流只有生产端，没有消费端</h3>
 <p><code>isNotifiableEvent</code> 只放行 <code>WORKFLOW_COMPLETED</code> 与 <code>WORKFLOW_FAILED</code>，写进 <code>shannon:notifications:global</code>（MAXLEN 10000、TTL 48 小时）。全仓没有任何 <code>XReadGroup</code> 读这个 key——唯一的那个在 daemon 的 <code>dispatch_bridge.go</code>，读的是派发流。于是「完成即通知」在仓库内等于不存在，而写入仍然成功、指标仍然干净。规避：删掉这条管道，或给它 group 和 ack。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:527">在 Zed 打开 · manager.go:527（isNotifiableEvent 写通知流）</a>
-<span class="copy-path">go/orchestrator/internal/streaming/manager.go:527</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/streaming/manager.go:540">在 Zed 打开 · manager.go:540（isNotifiableEvent 写通知流）</a>
+<span class="copy-path">go/orchestrator/internal/streaming/manager.go:540</span>
 </div>
 
 <div class="trap">
@@ -1015,8 +1015,8 @@ footer.foot {
 <div class="trap">
 <h3>坑五：dry-run 把已经算出来的 deny 改写成 allow</h3>
 <p><code>policy</code> 是全章唯一能说不的地方，却被三处削弱：默认 fail-open（加载失败、求值报错、未启用，全放行）；dry-run 不是「只记录」，它把已算出的 <code>Allow</code> 直接改写为 true，只在 <code>Reason</code> 前加 <code>DRY-RUN</code> 前缀；决策缓存 5 分钟，策略更新后仍按旧结论执行。于是「先开着观察一下」在生产里等于全放行，日志里却满是合理的拒绝理由。规避：dry-run 只写旁路日志不动 decision；拒绝要返回 error，否则上层当成「这轮没产出」。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/policy/engine.go:645">在 Zed 打开 · engine.go:645（applyModeToDecision / dry-run）</a>
-<span class="copy-path">go/orchestrator/internal/policy/engine.go:645</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/policy/engine.go:664">在 Zed 打开 · engine.go:664（applyModeToDecision / dry-run）</a>
+<span class="copy-path">go/orchestrator/internal/policy/engine.go:664</span>
 </div>
 
 <details class="detail-box"><summary>细碎枚举：散在四个通道里的数字</summary>

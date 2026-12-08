@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 26 章：多租户设计：租户隔离、身份传递、数据分区、配额隔离 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 26 章</span></nav>
+<h1>第 26 章：多租户设计</h1>
+<p class="lede">多租户不是功能开关，而是贯穿所有数据访问的约束：一条查询漏掉租户条件，就是一次跨租户泄露，而它和旁边二十条正确查询长得一模一样。Shannon 把租户 ID 从签发时的 claim 带到上下文、metadata、workflow 输入与数据库列，入口层是硬身份。代价是出了 Go 进程就断：执行层没有租户字段，缓存键没有租户段，配额有字段却没有闸门。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch26-fig1">
+<figcaption>图 1 租户 ID 的传播路径：从 token 里的 claim 到数据库列，五跳</figcaption>
+<svg class="dg" viewBox="0 0 900 592" role="img" aria-label="图 1 租户 ID 的传播路径：从 token 里的 claim 到数据库列，五跳" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch26-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="104"/><text x="10" y="14.0">① 签发：租户在注册时建行，签发时被拍成快照写进 token</text></g>
+<g class="dg-lane"><rect x="0" y="116" width="900" height="104"/><text x="10" y="130.0">② 网关：token 拆包，身份第一次落进请求上下文</text></g>
+<g class="dg-lane"><rect x="0" y="232" width="900" height="104"/><text x="10" y="246.0">③ 跨进程：身份变成明文 metadata，服务端重新解析一遍</text></g>
+<g class="dg-lane"><rect x="0" y="348" width="900" height="104"/><text x="10" y="362.0">④ 载荷：身份从上下文变成普通字符串，随 workflow 输入走</text></g>
+<g class="dg-lane"><rect x="0" y="464" width="900" height="116"/><text x="10" y="478.0">⑤ 落库与断点：库里只剩一列可空 UUID，出站这一跳租户消失</text></g>
+<path class="dg-edge" d="M450,60 L410,60" marker-end="url(#arw-ch26-fig1)"/>
+<text class="dg-edge-label" x="430" y="54" text-anchor="middle">按套餐建行</text>
+<path class="dg-edge" d="M215,90 L215,146" marker-end="url(#arw-ch26-fig1)"/>
+<text class="dg-edge-label" x="221" y="118" text-anchor="middle">Bearer</text>
+<path class="dg-edge" d="M410,176 L450,176" marker-end="url(#arw-ch26-fig1)"/>
+<text class="dg-edge-label" x="430" y="170" text-anchor="middle">写头</text>
+<path class="dg-edge" d="M450,176 L430,176 L430,292 L410,292" marker-end="url(#arw-ch26-fig1)"/>
+<text class="dg-edge-label" x="430" y="228" text-anchor="middle">gRPC</text>
+<path class="dg-edge" d="M215,322 L215,378" marker-end="url(#arw-ch26-fig1)"/>
+<text class="dg-edge-label" x="221" y="350" text-anchor="middle">ctx</text>
+<path class="dg-edge" d="M410,408 L450,408" marker-end="url(#arw-ch26-fig1)"/>
+<text class="dg-edge-label" x="430" y="402" text-anchor="middle">写 memo</text>
+<path class="dg-edge" d="M215,438 L215,494" marker-end="url(#arw-ch26-fig1)"/>
+<text class="dg-edge-label" x="221" y="466" text-anchor="middle">落库</text>
+<path class="dg-edge dashed" d="M410,524 L450,524" marker-end="url(#arw-ch26-fig1)"/>
+<text class="dg-edge-label" x="430" y="518" text-anchor="middle">断点</text>
+<g class="dg-node" data-group="db">
+<rect x="450" y="30" width="430" height="60" rx="6"/>
+<text class="dg-node-text" x="462" y="54">auth.tenants</text>
+<text class="dg-node-text" x="462" y="72">plan / token_limit / rate_limit</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="30" width="390" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="54">generateAccessToken</text>
+<text class="dg-node-text" x="32" y="72">claims 放 TenantID 与 Role</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="146" width="390" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="170">网关鉴权中间件</text>
+<text class="dg-node-text" x="32" y="188">Bearer 或 API key → ctx</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="450" y="146" width="430" height="60" rx="6"/>
+<text class="dg-node-text" x="462" y="170">grpcmeta</text>
+<text class="dg-node-text" x="462" y="188">取 ctx 的租户写进 metadata</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="262" width="390" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="286">orchestrator 拦截器</text>
+<text class="dg-node-text" x="32" y="304">两条来源都失败即拒</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="450" y="262" width="430" height="60" rx="6"/>
+<text class="dg-node-text" x="462" y="286">metadata 里的身份</text>
+<text class="dg-node-text" x="462" y="304">明文头，没有签名</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="378" width="390" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="402">SubmitTask</text>
+<text class="dg-node-text" x="32" y="420">ctx 优先，缺失才读 metadata</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="450" y="378" width="430" height="60" rx="6"/>
+<text class="dg-node-text" x="462" y="402">Temporal Memo</text>
+<text class="dg-node-text" x="462" y="420">同一份租户再存一份</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="20" y="494" width="390" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="518">task_executions.tenant_id</text>
+<text class="dg-node-text" x="32" y="536">可空、无外键、无回填</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="450" y="494" width="430" height="60" rx="6"/>
+<text class="dg-node-text" x="462" y="518">出站只带 workflow id</text>
+<text class="dg-node-text" x="462" y="536">执行层无 tenant 字段</text>
+</g>
+</svg></figure>
+
+<p>图 1 是同一个 UUID 的一路变形：claims → ctx → metadata 明文头 → 服务端 ctx → TaskInput 字符串 → 数据库列。每换一次载体就换一次可信度——claims 有签名，metadata 没有；库里那列可空无外键，出站这一跳干脆只带 workflow id。</p>
+
+<figure class="dg-fig" id="ch26-fig2">
+<figcaption>图 2 隔离的四个面：数据行级、缓存键、配额、限流</figcaption>
+<svg class="dg" viewBox="0 0 900 614" role="img" aria-label="图 2 隔离的四个面：数据行级、缓存键、配额、限流" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch26-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="150"/><text x="10" y="14.0">① 数据面：共享库、共享 schema，只有一列 UUID 在区分租户</text></g>
+<g class="dg-lane"><rect x="0" y="162" width="900" height="150"/><text x="10" y="176.0">② 运行时面：缓存键完全没有租户，限流只隔了一半</text></g>
+<g class="dg-lane"><rect x="0" y="324" width="900" height="150"/><text x="10" y="338.0">③ 配额面：字段齐全，调用前那道闸门是空的</text></g>
+<g class="dg-lane"><rect x="0" y="486" width="900" height="116"/><text x="10" y="500.0">④ 结论：四个面里只有一个面在真正拦人</text></g>
+<g class="dg-node" data-group="db">
+<rect x="20" y="30" width="420" height="96" rx="6"/>
+<g class="nbadge"><rect x="32" y="34" width="32" height="16" rx="8"/><text x="48" y="45.5">行级</text></g>
+<text class="dg-node-text" x="32" y="72">task_executions / sessions</text>
+<text class="dg-node-text" x="32" y="90">tenant_id 可空、无外键、无回填</text>
+<text class="dg-node-text" x="32" y="108">查询侧靠逐条 WHERE 补上</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="460" y="30" width="420" height="96" rx="6"/>
+<g class="nbadge"><rect x="472" y="34" width="32" height="16" rx="8"/><text x="488" y="45.5">半隔</text></g>
+<text class="dg-node-text" x="472" y="72">读路径两道条件闸门</text>
+<text class="dg-node-text" x="472" y="90">memo 里有租户才比</text>
+<text class="dg-node-text" x="472" y="108">列非空才比，字段缺失即放行</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="20" y="192" width="420" height="96" rx="6"/>
+<g class="nbadge"><rect x="32" y="196" width="32" height="16" rx="8"/><text x="48" y="207.5">未隔</text></g>
+<text class="dg-node-text" x="32" y="234">Redis key</text>
+<text class="dg-node-text" x="32" y="252">只有 workflow id / session id</text>
+<text class="dg-node-text" x="32" y="270">没有租户段，同前缀即同空间</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="460" y="192" width="420" height="96" rx="6"/>
+<g class="nbadge"><rect x="472" y="196" width="32" height="16" rx="8"/><text x="488" y="207.5">半隔</text></g>
+<text class="dg-node-text" x="472" y="234">限流</text>
+<text class="dg-node-text" x="472" y="252">计数桶按用户切，档位按租户给</text>
+<text class="dg-node-text" x="472" y="270">租户取不到直接 401</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="20" y="354" width="420" height="96" rx="6"/>
+<g class="nbadge"><rect x="32" y="358" width="32" height="16" rx="8"/><text x="48" y="369.5">未隔</text></g>
+<text class="dg-node-text" x="32" y="396">token 配额</text>
+<text class="dg-node-text" x="32" y="414">tenants 表有 limit 与 usage</text>
+<text class="dg-node-text" x="32" y="432">调用前的收敛函数原样返回入参</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="460" y="354" width="420" height="96" rx="6"/>
+<g class="nbadge"><rect x="472" y="358" width="32" height="16" rx="8"/><text x="488" y="369.5">未隔</text></g>
+<text class="dg-node-text" x="472" y="396">预算记账</text>
+<text class="dg-node-text" x="472" y="414">只认 user 与 session</text>
+<text class="dg-node-text" x="472" y="432">全目录零 tenant 引用</text>
+</g>
+</svg></figure>
+
+<p>图 2 四个面逐个看：数据面是行级，靠一列 tenant_id 区分，读路径两道闸门都只在字段存在时才比较；缓存键只有 workflow id 与 session id，两个租户的 key 落在同一前缀；限流是唯一在请求前真拦人的，但桶按用户切、只有档位按租户给；配额三列齐全，调用前收敛预算的函数却原样返回入参。缓存键与配额这两面连租户维度都没有。</p>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="steps">
+<div class="step">
+  <h3>Step 1 · 签发：租户先变成 token 里的一张快照</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/jwt.go:95">在 Zed 打开 · jwt.go:95（签发时写入租户）</a>
+<span class="copy-path">go/orchestrator/internal/auth/jwt.go:95</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/jwt.go:8">在 Zed 打开 · jwt.go:8（claims 结构）</a>
+<span class="copy-path">go/orchestrator/internal/auth/jwt.go:8</span>
+  <ul>
+    <li>盯紧：租户 UUID 是签发那一刻的副本，此后整条链认的都是这张快照；改套餐、迁租户不会让已发出的 token 跟着变。</li>
+    <li>盯紧：refresh token 是随机串不是 JWT，不带 claim；刷新必须回库查用户，才知道租户是谁。</li>
+  </ul>
+  <p class="flow">跨层字段：auth.tenants.id → CustomClaims.TenantID → 签名字符串</p>
+  <p class="skip">可略过：密钥读取与过期时长。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · 校验：先锁死算法，再认身份</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/jwt.go:132">在 Zed 打开 · jwt.go:132（算法白名单）</a>
+<span class="copy-path">go/orchestrator/internal/auth/jwt.go:132</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/jwt.go:122">在 Zed 打开 · jwt.go:122（校验出口）</a>
+<span class="copy-path">go/orchestrator/internal/auth/jwt.go:122</span>
+  <ul>
+    <li>盯紧：解析前先断言签名方法是 HMAC，而不是信 token 头声明的 alg——否则把 alg 改成 none 就能骗过验证。</li>
+    <li>盯紧：签名过了再校验 issuer，之后才翻成统一身份；这步不做权限判断，只回答「谁签的」。</li>
+  </ul>
+  <p class="flow">跨层字段：Authorization 头 → 解析 → CustomClaims → UserContext</p>
+  <p class="skip">可略过：失败分支的错误文案。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · 入口：身份落进上下文，两条来源都失败就拒</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/middleware.go:238">在 Zed 打开 · middleware.go:238（装进 ctx）</a>
+<span class="copy-path">go/orchestrator/internal/auth/middleware.go:238</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/middleware.go:226">在 Zed 打开 · middleware.go:226（失败即拒）</a>
+<span class="copy-path">go/orchestrator/internal/auth/middleware.go:226</span>
+  <ul>
+    <li>盯紧：先试 authorization，再试 x-api-key，两条都失败直接拒——不造默认身份、不落免费档，全章唯一「缺身份就停机」处。</li>
+    <li>盯紧：健康检查在拦截器最前面按方法名后缀放行，排在解析 token 之前；顺序反了，滚动发布时副本会被探针判死。</li>
+  </ul>
+  <p class="flow">跨层字段：token → UserContext{UserID, TenantID, Role} → ctx（typed key）</p>
+  <p class="skip">可略过：健康检查白名单。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · 出站：租户在这一跳消失</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/interceptors/workflow_interceptor.go:71">在 Zed 打开 · workflow_interceptor.go:71（出站只带两个 ID）</a>
+<span class="copy-path">go/orchestrator/internal/interceptors/workflow_interceptor.go:71</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/interceptors/workflow_interceptor.go:61">在 Zed 打开 · workflow_interceptor.go:61（元数据来源）</a>
+<span class="copy-path">go/orchestrator/internal/interceptors/workflow_interceptor.go:61</span>
+  <ul>
+    <li>盯紧：出站 HTTP 与 gRPC 都只追加 workflow id 与 run id，租户、用户、会话一个不带，执行层拿到的身份是零。</li>
+    <li>盯紧：这两个值来自 activity 上下文而非请求 ctx——只回答「替哪个 workflow 干活」，不回答「替谁干活」。</li>
+  </ul>
+  <p class="flow">跨层字段：activity 上下文 → x-workflow-id / x-run-id → agent-core（无 tenant）</p>
+  <p class="skip">可略过：非 Temporal 环境的兜底。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · 载荷：身份变成字符串，另存一份进 memo</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:478">在 Zed 打开 · service.go:478（从 ctx 定型）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:478</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1029">在 Zed 打开 · service.go:1029（memo 副本）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:1029</span>
+  <ul>
+    <li>盯紧：ctx 优先、缺失才读 metadata；后者是明文头，谁都能填——这条分支在，前面的签名校验就等于可以绕。</li>
+    <li>盯紧：一份进 workflow 输入给执行，一份进 Temporal Memo 给查询；两份没有事务保证，早版本的 memo 里可能没这个字段。</li>
+  </ul>
+  <p class="flow">跨层字段：ctx.TenantID → TaskInput.TenantID（string）→ workflow 输入 + Memo</p>
+  <p class="skip">可略过：参数校验与指标计时。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · 落库：一列可空 UUID 撑起整个数据隔离</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/migrations/postgres/003_authentication.sql:114">在 Zed 打开 · 003_authentication.sql:114（行级隔离）</a>
+<span class="copy-path">migrations/postgres/003_authentication.sql:114</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/migrations/postgres/003_authentication.sql:52">在 Zed 打开 · 003_authentication.sql:52（约束强度差）</a>
+<span class="copy-path">migrations/postgres/003_authentication.sql:52</span>
+  <ul>
+    <li>盯紧：行级隔离——共享库、共享 schema，靠 tenant_id 一列区分；没有 RLS、不分 schema，漏写一条 WHERE 就读到别人的行。</li>
+    <li>盯紧：业务表这列可空、无外键、无回填，认证自己的表却是 NOT NULL 加外键——同一概念两个强度。</li>
+  </ul>
+  <p class="flow">跨层字段：TaskInput.TenantID → 写入侧（空串转 NULL）→ task_executions.tenant_id</p>
+  <p class="skip">可略过：种子租户与触发器。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · 读路径：两道闸门，都只在字段存在时生效</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:1363">在 Zed 打开 · service.go:1363（memo 闸门）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:1363</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:3155">在 Zed 打开 · service.go:3155（库兜底）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:3155</span>
+  <ul>
+    <li>盯紧：第一道比 memo 的租户，第二道比库返回值的租户；判据是「字段存在」与「列非空」，互补，也都在缺失时放行。</li>
+    <li>盯紧：不匹配回「任务不存在」而不是「无权访问」——403 与 404 的差就是一次存在性探测。</li>
+  </ul>
+  <p class="flow">跨层字段：memo / 库里的租户 vs ctx.TenantID → NotFound</p>
+  <p class="skip">可略过：列表接口的 SQL 条件。</p>
+</div>
+
+<div class="step">
+  <h3>Step 8 · 限流与配额：一个真拦人，一个只是字段</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:183">在 Zed 打开 · ratelimit.go:183（计数桶）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:183</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:153">在 Zed 打开 · ratelimit.go:153（租户必填）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:153</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:3531">在 Zed 打开 · service.go:3531（记账放行）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:3531</span>
+  <ul>
+    <li>盯紧：桶按用户或 API key 切，只有档位来自租户套餐——开十个账号拿走十份额度；取不到租户直接 401，Redis 报错反而放行。</li>
+    <li>盯紧：token_limit 与 monthly_usage 都在表里，调用前收敛预算的函数原样返回入参；记账缺租户只打警告就返回成功。</li>
+  </ul>
+  <p class="flow">跨层字段：TenantID → plan → 档位 → Redis 桶（按用户）；token_limit → 空闸门</p>
+  <p class="skip">可略过：套餐默认数字。</p>
+</div>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH26][★核心]</code> 串起租户从 claim 到数据库列的整条路径，搜 <code>[CH26][!避坑]</code> 看算法白名单与失败即拒，搜 <code>[CH26][→下一站]</code> 跟着跳到下一层。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">多租户不是一个功能，而是所有数据访问都要带的一条约束。下面 130 行把五件事收在同一个 ctx 上：凭据换成租户、行键由租户拼、缓存键带租户前缀、限流与配额按租户扣、别人的行一律回 NotFound，<code>main</code> 用断言把每条路走一遍。Shannon 补齐的是规模与分工——两个入口各解析一次、Temporal 里留两份副本、读路径两道校验——而不是另一套 API。</p>
+
+<details class="code-box"><summary><span class="code-lang">Go</span><span class="code-title">最小多租户骨架 · main.go</span><span class="code-meta">130 行 · 身份 / 查询 / 缓存 / 限流 / 配额 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span><span data-line="112">112</span><span data-line="113">113</span><span data-line="114">114</span><span data-line="115">115</span><span data-line="116">116</span><span data-line="117">117</span><span data-line="118">118</span><span data-line="119">119</span><span data-line="120">120</span><span data-line="121">121</span><span data-line="122">122</span><span data-line="123">123</span><span data-line="124">124</span><span data-line="125">125</span><span data-line="126">126</span><span data-line="127">127</span><span data-line="128">128</span><span data-line="129">129</span><span data-line="130">130</span></div><pre><code class="lang-go"><span class="tok-com">// 最小多租户骨架：租户只从凭据解析，查询、缓存、限流、配额四处都只认 ctx。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;context&quot;</span>
+	<span class="tok-str">&quot;errors&quot;</span>
+	<span class="tok-str">&quot;net/http&quot;</span>
+	<span class="tok-str">&quot;net/http/httptest&quot;</span>
+	<span class="tok-str">&quot;sync&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">type</span> <span class="tok-var">ctxKey</span> <span class="tok-kw">struct</span><span class="tok-op">{}</span>
+<span class="tok-kw">type</span> <span class="tok-type">Tenant</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-type">Plan</span> <span class="tok-type">string</span>
+	<span class="tok-type">Quota</span>    <span class="tok-type">int</span>
+<span class="tok-op">}</span>
+<span class="tok-kw">type</span> <span class="tok-var">task</span> <span class="tok-kw">struct</span><span class="tok-op">{</span> <span class="tok-type">ID</span><span class="tok-op">,</span> <span class="tok-type">Title</span> <span class="tok-type">string</span> <span class="tok-op">}</span>
+<span class="tok-kw">type</span> <span class="tok-var">app</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">mu</span>            <span class="tok-var">sync</span><span class="tok-op">.</span><span class="tok-type">Mutex</span>
+	<span class="tok-var">rows</span>          <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-var">task</span>
+	<span class="tok-var">calls</span><span class="tok-op">,</span> <span class="tok-var">tokens</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">var</span> <span class="tok-var">errNoTenant</span> <span class="tok-op">=</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;request has no tenant&quot;</span><span class="tok-op">)</span>
+<span class="tok-kw">var</span> <span class="tok-var">errNotFound</span> <span class="tok-op">=</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;not found&quot;</span><span class="tok-op">)</span>
+<span class="tok-kw">var</span> <span class="tok-var">errRateLimited</span> <span class="tok-op">=</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;rate limited&quot;</span><span class="tok-op">)</span>
+<span class="tok-kw">var</span> <span class="tok-var">errQuotaExceeded</span> <span class="tok-op">=</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;quota exceeded&quot;</span><span class="tok-op">)</span>
+<span class="tok-kw">var</span> <span class="tok-var">tiers</span> <span class="tok-op">=</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int</span><span class="tok-op">{</span><span class="tok-str">&quot;free&quot;</span><span class="tok-op">:</span> <span class="tok-num">60</span><span class="tok-op">,</span> <span class="tok-str">&quot;pro&quot;</span><span class="tok-op">:</span> <span class="tok-num">600</span><span class="tok-op">,</span> <span class="tok-str">&quot;team&quot;</span><span class="tok-op">:</span> <span class="tok-num">3000</span><span class="tok-op">}</span>
+
+<span class="tok-com">// key 表是唯一可信的租户来源，请求头里自报的租户一律不读。</span>
+<span class="tok-kw">var</span> <span class="tok-var">keys</span> <span class="tok-op">=</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">Tenant</span><span class="tok-op">{</span><span class="tok-str">&quot;key_acme_7f3a&quot;</span><span class="tok-op">:</span> <span class="tok-op">{</span><span class="tok-str">&quot;t-acme&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;pro&quot;</span><span class="tok-op">,</span> <span class="tok-num">100</span><span class="tok-op">},</span> <span class="tok-str">&quot;key_globex_91c2&quot;</span><span class="tok-op">:</span> <span class="tok-op">{</span><span class="tok-str">&quot;t-globex&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;free&quot;</span><span class="tok-op">,</span> <span class="tok-num">5</span><span class="tok-op">}}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">authenticate</span><span class="tok-op">(</span><span class="tok-var">r</span> <span class="tok-op">*</span><span class="tok-var">http</span><span class="tok-op">.</span><span class="tok-type">Request</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">keys</span><span class="tok-op">[</span><span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-type">Header</span><span class="tok-op">.</span><span class="tok-fn">Get</span><span class="tok-op">(</span><span class="tok-str">&quot;X-Api-Key&quot;</span><span class="tok-op">)];</span> <span class="tok-var">ok</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">WithValue</span><span class="tok-op">(</span><span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-fn">Context</span><span class="tok-op">(),</span> <span class="tok-var">ctxKey</span><span class="tok-op">{},</span> <span class="tok-var">t</span><span class="tok-op">),</span> <span class="tok-kw">nil</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">errNoTenant</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// 唯一取租户的入口：取不到就是错误，不返回默认租户。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">tenantOf</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">Tenant</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">ctx</span><span class="tok-op">.</span><span class="tok-fn">Value</span><span class="tok-op">(</span><span class="tok-var">ctxKey</span><span class="tok-op">{}).(</span><span class="tok-type">Tenant</span><span class="tok-op">);</span> <span class="tok-var">ok</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-type">Tenant</span><span class="tok-op">{},</span> <span class="tok-var">errNoTenant</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// 读一行：键由 ctx 里的租户拼出，调用方给不了别人的租户。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">a</span> <span class="tok-op">*</span><span class="tok-var">app</span><span class="tok-op">)</span> <span class="tok-fn">get</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">id</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-var">task</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">tenantOf</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">task</span><span class="tok-op">{},</span> <span class="tok-var">err</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">a</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">a</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-var">row</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">a</span><span class="tok-op">.</span><span class="tok-var">rows</span><span class="tok-op">[</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">+</span><span class="tok-str">&quot;/&quot;</span><span class="tok-op">+</span><span class="tok-var">id</span><span class="tok-op">]</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">ok</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">task</span><span class="tok-op">{},</span> <span class="tok-var">errNotFound</span> <span class="tok-com">// 别人的行与不存在的行回同一个错</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">row</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">cacheKey</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">name</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">tenantOf</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-str">&quot;t:&quot;</span> <span class="tok-op">+</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span> <span class="tok-op">+</span> <span class="tok-str">&quot;:&quot;</span> <span class="tok-op">+</span> <span class="tok-var">name</span><span class="tok-op">,</span> <span class="tok-kw">nil</span> <span class="tok-com">// 前缀由函数拼，调用方拿不到裸键</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// 进门先过这道闸：计数与扣额度在同一把锁里，拿不到租户就拒。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">a</span> <span class="tok-op">*</span><span class="tok-var">app</span><span class="tok-op">)</span> <span class="tok-fn">admit</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">cost</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+	<span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">tenantOf</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">err</span> <span class="tok-com">// 身份异常就是拒绝，绝不落到免费档</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">limit</span> <span class="tok-op">:=</span> <span class="tok-var">tiers</span><span class="tok-op">[</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">Plan</span><span class="tok-op">]</span> <span class="tok-com">// 未知套餐拿到 0，直接全拒，不回落默认档</span>
+	<span class="tok-var">a</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">a</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-kw">if</span> <span class="tok-var">a</span><span class="tok-op">.</span><span class="tok-var">calls</span><span class="tok-op">[</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">]</span> <span class="tok-op">&gt;=</span> <span class="tok-var">limit</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">errRateLimited</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">Quota</span> <span class="tok-op">&gt;=</span> <span class="tok-num">0</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">a</span><span class="tok-op">.</span><span class="tok-var">tokens</span><span class="tok-op">[</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">]+</span><span class="tok-var">cost</span> <span class="tok-op">&gt;</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">Quota</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">errQuotaExceeded</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">a</span><span class="tok-op">.</span><span class="tok-var">calls</span><span class="tok-op">[</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">]++</span>
+	<span class="tok-var">a</span><span class="tok-op">.</span><span class="tok-var">tokens</span><span class="tok-op">[</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span><span class="tok-op">]</span> <span class="tok-op">+=</span> <span class="tok-var">cost</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">ctxFor</span><span class="tok-op">(</span><span class="tok-var">key</span><span class="tok-op">,</span> <span class="tok-var">claimed</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span> <span class="tok-op">{</span>
+	<span class="tok-var">r</span> <span class="tok-op">:=</span> <span class="tok-var">httptest</span><span class="tok-op">.</span><span class="tok-fn">NewRequest</span><span class="tok-op">(</span><span class="tok-str">&quot;GET&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;/tasks&quot;</span><span class="tok-op">,</span> <span class="tok-kw">nil</span><span class="tok-op">)</span>
+	<span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-type">Header</span><span class="tok-op">.</span><span class="tok-fn">Set</span><span class="tok-op">(</span><span class="tok-str">&quot;X-Api-Key&quot;</span><span class="tok-op">,</span> <span class="tok-var">key</span><span class="tok-op">)</span>
+	<span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-type">Header</span><span class="tok-op">.</span><span class="tok-fn">Set</span><span class="tok-op">(</span><span class="tok-str">&quot;X-Tenant-Id&quot;</span><span class="tok-op">,</span> <span class="tok-var">claimed</span><span class="tok-op">)</span>
+	<span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">authenticate</span><span class="tok-op">(</span><span class="tok-var">r</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-fn">tenantOf</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">);</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">ID</span> <span class="tok-op">==</span> <span class="tok-var">claimed</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;请求里自报的租户被采信了&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">ctx</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">a</span> <span class="tok-op">:=</span> <span class="tok-op">&amp;</span><span class="tok-var">app</span><span class="tok-op">{</span><span class="tok-var">rows</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-var">task</span><span class="tok-op">{</span><span class="tok-str">&quot;t-acme/task-1&quot;</span><span class="tok-op">:</span> <span class="tok-op">{</span><span class="tok-type">ID</span><span class="tok-op">:</span> <span class="tok-str">&quot;task-1&quot;</span><span class="tok-op">}},</span> <span class="tok-var">calls</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int</span><span class="tok-op">{},</span> <span class="tok-var">tokens</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int</span><span class="tok-op">{}}</span>
+	<span class="tok-var">ctxA</span><span class="tok-op">,</span> <span class="tok-var">ctxG</span> <span class="tok-op">:=</span> <span class="tok-fn">ctxFor</span><span class="tok-op">(</span><span class="tok-str">&quot;key_acme_7f3a&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;t-globex&quot;</span><span class="tok-op">),</span> <span class="tok-fn">ctxFor</span><span class="tok-op">(</span><span class="tok-str">&quot;key_globex_91c2&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;t-acme&quot;</span><span class="tok-op">)</span>
+	<span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">errA</span> <span class="tok-op">:=</span> <span class="tok-var">a</span><span class="tok-op">.</span><span class="tok-fn">get</span><span class="tok-op">(</span><span class="tok-var">ctxA</span><span class="tok-op">,</span> <span class="tok-str">&quot;task-1&quot;</span><span class="tok-op">)</span>
+	<span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">errG</span> <span class="tok-op">:=</span> <span class="tok-var">a</span><span class="tok-op">.</span><span class="tok-fn">get</span><span class="tok-op">(</span><span class="tok-var">ctxG</span><span class="tok-op">,</span> <span class="tok-str">&quot;task-1&quot;</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">errA</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-op">!</span><span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">Is</span><span class="tok-op">(</span><span class="tok-var">errG</span><span class="tok-op">,</span> <span class="tok-var">errNotFound</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;同租户应读到，跨租户应回 NotFound&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">ka</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-fn">cacheKey</span><span class="tok-op">(</span><span class="tok-var">ctxA</span><span class="tok-op">,</span> <span class="tok-str">&quot;tasks:1&quot;</span><span class="tok-op">);</span> <span class="tok-var">ka</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;t:t-acme:tasks:1&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;缓存键没有按租户分前缀&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">tenantOf</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">());</span> <span class="tok-op">!</span><span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">Is</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">,</span> <span class="tok-var">errNoTenant</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;没有身份时必须报错，不能落默认租户&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span> <span class="tok-op">:=</span> <span class="tok-num">0</span><span class="tok-op">;</span> <span class="tok-var">i</span> <span class="tok-op">&lt;</span> <span class="tok-var">tiers</span><span class="tok-op">[</span><span class="tok-str">&quot;free&quot;</span><span class="tok-op">];</span> <span class="tok-var">i</span><span class="tok-op">++</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">a</span><span class="tok-op">.</span><span class="tok-fn">admit</span><span class="tok-op">(</span><span class="tok-var">ctxG</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">a</span><span class="tok-op">.</span><span class="tok-fn">admit</span><span class="tok-op">(</span><span class="tok-var">ctxG</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">);</span> <span class="tok-op">!</span><span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">Is</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">,</span> <span class="tok-var">errRateLimited</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;免费档超过每小时次数没有被限流&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">a</span><span class="tok-op">.</span><span class="tok-fn">admit</span><span class="tok-op">(</span><span class="tok-var">ctxA</span><span class="tok-op">,</span> <span class="tok-num">150</span><span class="tok-op">);</span> <span class="tok-op">!</span><span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">Is</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">,</span> <span class="tok-var">errQuotaExceeded</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;超出额度必须拒绝&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+
+<p>骨架刻意留了三处没做：额度扣减与业务写入不在同一个事务里，真实实现要把两者放进同一个事务，或用一次 Redis 脚本把判断与扣减做成原子操作；租户只活在进程内，出站调用没有重新注入；key 表是明文对照，生产要存哈希加前缀索引。这三处恰好是 Shannon 用复杂度换来的部分，也是本节末尾两条防学歪的起点。</p>
+
+<details class="code-box"><summary><span class="code-lang">JSON</span><span class="code-title">JWT claims payload</span><span class="code-meta">签发时写进 token 的那一份 · 值为示例 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">JSON</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span></div><pre><code class="lang-json"><span class="tok-op">{</span>
+  <span class="tok-var">&quot;sub&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;usr_01J8Z3M6TQ&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;username&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;alice&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;tenant_id&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;ten_01J8Z3M6TQ7&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;role&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;admin&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;scopes&quot;</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-str">&quot;tasks:write&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;tasks:read&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;sessions:read&quot;</span><span class="tok-op">],</span>
+  <span class="tok-var">&quot;iss&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;shannon-platform&quot;</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;iat&quot;</span><span class="tok-op">:</span> <span class="tok-num">1796699564</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;exp&quot;</span><span class="tok-op">:</span> <span class="tok-num">1796703164</span><span class="tok-op">,</span>
+  <span class="tok-var">&quot;jti&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;4c1d8b7e-2a90-4f13-9a55-0e7c3d61b842&quot;</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+
+<p>claims 里只有 <code>tenant_id</code> 一个租户字段，套餐与额度不在 token 里，它们留在租户表、每次请求现查。这正是骨架与 Shannon 的第一个分岔：Shannon 把租户写进 token 当快照，租户被停用或迁移，旧 token 仍带着旧身份直到过期；骨架每次查表拿现值，代价是每个请求多一次读。</p>
+
+<div class="tw"><table>
+<thead><tr><th>能力</th><th>最小骨架</th><th>Shannon 补齐了什么</th></tr></thead>
+<tbody>
+<tr><td>租户身份来源</td><td>凭据查表得到租户，请求头里自报的 <code>X-Tenant-Id</code> 完全不读</td><td>签发时把租户写进 claim，HTTP 与 gRPC 两个入口各自解析后装进 ctx；但开发模式直接采信 <code>x-tenant-id</code> 头，头可伪造</td></tr>
+<tr><td>查询强制带租户</td><td><code>get</code> 只收 ctx，行键是「租户/ID」，业务层拿不到不带租户的入口</td><td>行级隔离：共享库、共享 schema，靠一列 UUID 区分；业务表上的列可空、无外键，写入侧空串转 NULL，读路径缺列就放行</td></tr>
+<tr><td>缓存键</td><td>前缀 <code>t:&lt;租户&gt;:</code> 由函数自己拼，调用方拿不到裸键</td><td>Redis 键只有 workflow id / session id，没有租户段，所有租户共用同一个键空间</td></tr>
+<tr><td>跨租户读</td><td>键里带租户，读不到就回 NotFound，与「不存在」同一个答案</td><td>memo 与数据库两道校验，但都是「字段存在才比较」，缺失即放行；错误码统一 NotFound，不回 Forbidden</td></tr>
+<tr><td>按租户限流</td><td>计数桶按租户切，档位取套餐，未知套餐拿到 0 直接全拒；取不到租户即拒</td><td>计数桶按用户切、档位按租户取；Redis 报错时跳过窗口放行，故障期间限流暂时失效</td></tr>
+<tr><td>按租户配额</td><td>判断与扣减在同一把锁里，<code>-1</code> 表示不限量且在比较前短路</td><td>租户表里有额度列、代码里有默认配额表，但调用前的收敛函数原样返回入参；预算管理器只认 user 与 session</td></tr>
+</tbody></table></div>
+
+<h2>④ 核心工程避坑亮点与防学歪提醒</h2>
+<p class="mod-lede">五条值得抄走，最后两条是照抄会踩的架构坑。</p>
+
+<div class="trap">
+<h3>验证 token 之前，先把算法钉死</h3>
+<p>用现成的 JWT 库，最省事的写法是解析一次、看返回的 valid 就放行；库会按 token 头里声明的 alg 去选验证方式，攻击者把 alg 改成 none 或换一种算法，内容一个字没改，验证逻辑却换了一把钥匙。Shannon 在解析之后先断言签名方法是 HMAC，再校验 issuer，两步都发生在使用 claims 之前。避开的是算法混淆：token 本身没被伪造，被换掉的是「用什么验」这个决定。代价是换签名算法要改代码，不能靠改配置。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/jwt.go:132">在 Zed 打开 · jwt.go:132（ValidateAccessToken / 算法白名单）</a>
+<span class="copy-path">go/orchestrator/internal/auth/jwt.go:132</span>
+</div>
+
+<div class="trap">
+<h3>取不到租户就 401，不要回落到免费档</h3>
+<p>限流中间件里最常见的兜底是「没有身份就当免费用户」，本地开发和压测都不会暴露，因为请求都带着合法身份。可一旦中间件顺序错了、配置丢了、开发残留没清，所有异常身份都会拿到一张不限次的通行证，日志里还一切正常。Shannon 在取不到 UserContext 或租户为空时直接 401。代价是中间件顺序错会立刻暴露成大面积 401，而不是安静地放行——这正是想要的失败方式。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:153">在 Zed 打开 · ratelimit.go:153（Middleware / 取不到租户即拒）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:153</span>
+</div>
+
+<div class="trap">
+<h3>统一鉴权之前，先给探针留一条路</h3>
+<p>给服务加统一鉴权，最容易忘的是健康检查：探针不带 token，鉴权一上线所有副本被判不健康，滚动发布时整批摘掉。本地跑不出这个问题，因为本地没有探针。Shannon 在拦截器最前面按方法名后缀放行健康检查，之后才走 token 解析。豁免范围只有一个后缀，不是整个网段，也不是「内网免鉴权」——这两者都会把第一道防线变成摆设。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/middleware.go:148">在 Zed 打开 · middleware.go:148（UnaryServerInterceptor / 健康检查豁免）</a>
+<span class="copy-path">go/orchestrator/internal/auth/middleware.go:148</span>
+</div>
+
+<div class="trap">
+<h3>限流器自己故障时放行，而不是全拒</h3>
+<p>限流跑在所有业务请求前面，把它写成 fail-closed，Redis 抖一下整个网关就 429 雪崩，保护组件变成了单点。Shannon 在 Redis 报错时跳过该窗口继续往下走，只留一条 Error 日志。代价要写清楚：故障期间限流失效，谁都能打满。这是拿「可能被刷」换「不会全站不可用」，必须显式记录在设计里，而不是悄悄吞掉——反过来，鉴权那条路必须 fail-closed，两者不能套用同一个原则。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292">在 Zed 打开 · ratelimit.go:292（checkAllWindows / 故障放行）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292</span>
+</div>
+
+<div class="trap">
+<h3>租户列可空，等于没有约束</h3>
+<p>同一份 schema 里，认证自己的表是 NOT NULL 加外键加级联删除，业务表上的租户列却只是一个可空 UUID，没有外键也没有回填。可空意味着任何一条插入都能合法地不带租户，而读路径又都是「字段存在才校验」，两处缺口正好对上。Shannon 靠写入层把空串转 NULL、更新时用 COALESCE 避免覆盖已有值，但这是应用层自律，不是数据库约束。要真隔离，租户列必须 NOT NULL 且有外键，读路径才有资格假设它一定在。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/migrations/postgres/003_authentication.sql:52">在 Zed 打开 · 003_authentication.sql:52（auth 表与业务表的两种强度）</a>
+<span class="copy-path">migrations/postgres/003_authentication.sql:52</span>
+</div>
+
+<h3>如果照抄会踩的架构坑</h3>
+<div class="trap">
+<h3>租户只在入口层是硬身份，出了进程就没人认</h3>
+<p>token 里有租户、ctx 里有租户、workflow 输入与 memo 里也有租户，但出站拦截器只追加 workflow id 与 run id，执行层整个目录没有任何租户字段。照抄会得到一个「入口校验很严、执行层完全匿名」的系统：想在执行层按租户计费、限速、隔离缓存，都只能回查 Go 侧的映射表；一旦有人在那层加一个共享缓存，就是跨租户串数据。标准做法是把租户当一等字段：每次 RPC 都放进 metadata 并由服务端强制解析，缺失即拒；沙箱上下文里也带一份；缓存键与配额键一律以它开头。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/interceptors/workflow_interceptor.go:71">在 Zed 打开 · workflow_interceptor.go:71（RoundTrip / 出站只带两个标识）</a>
+<span class="copy-path">go/orchestrator/internal/interceptors/workflow_interceptor.go:71</span>
+</div>
+
+<div class="trap">
+<h3>配额要么在调用前硬扣，要么别在表里留列</h3>
+<p>租户表里额度、已用量、每小时次数一应俱全，代码里也有按套餐写死的默认配额，但真正会在调用前收敛预算的函数原样返回入参；用量记账那条路更直接：memo 里没有租户就记一条警告然后返回成功，这次消耗不计入任何租户。照抄会得到「后台查得到配额、前台永远不拦」的系统：一个租户跑批量任务就能吃掉整月额度，账单上还分摊不出来。标准做法是二选一：要么做成调用前的硬闸——读余额、扣减、不足即拒，扣减放在有事务的存储里；要么明确不做配额，别留这些列误导人。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/server/service.go:3531">在 Zed 打开 · service.go:3531（RecordTokenUsage / memo 缺失即返回成功）</a>
+<span class="copy-path">go/orchestrator/internal/server/service.go:3531</span>
+</div>
+
+<nav class="bottomnav">
+<a href="ch25.html">← 第 25 章</a>
+<a href="index.html">目录</a>
+<a href="ch27.html">第 27 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 26 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

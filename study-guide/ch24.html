@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 24 章：策略治理：审批 / 限流 / 降级 / 熔断 / 角色 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 24 章</span></nav>
+<h1>第 24 章：策略治理</h1>
+<p class="lede">这一章讲的是五道闸各自守什么：认证回答你是谁，限流回答你能用多少，审批回答要不要人点头，预算回答这次能花多少，熔断与降级回答下游坏了怎么办。Shannon 五套都写了，成熟度却差得很远——限流和熔断完整可用，审批只卡到任务级，降级只算不执行，授权只在危险 skill 一处手写过。代价是照抄会得到一个「面板齐全、行为缺失」的治理层。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch24-fig1">
+<figcaption>图 1 一次请求要过的四道闸：鉴权与限流、预算预检、审批门、执行</figcaption>
+<svg class="dg" viewBox="0 0 900 472" role="img" aria-label="图 1 一次请求要过的四道闸：鉴权与限流、预算预检、审批门、执行" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch24-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="150"/><text x="10" y="14.0">① Gateway（Go）· 两道闸：先验身份，再扣配额</text></g>
+<g class="dg-lane"><rect x="0" y="165" width="900" height="170"/><text x="10" y="179.0">② Orchestrator workflow · 分派前两道闸：先算钱，再等人</text></g>
+<g class="dg-lane"><rect x="0" y="350" width="900" height="110"/><text x="10" y="364.0">③ 执行层 · 四道闸全过，才轮到这里花钱</text></g>
+<path class="dg-edge" d="M400,78 L450,78" marker-end="url(#arw-ch24-fig1)"/>
+<text class="dg-edge-label" x="425" y="72" text-anchor="middle">放行</text>
+<path class="dg-edge" d="M665,126 L665,195" marker-end="url(#arw-ch24-fig1)"/>
+<text class="dg-edge-label" x="671" y="160.5" text-anchor="middle">SubmitTask</text>
+<path class="dg-edge" d="M450,243 L400,243" marker-end="url(#arw-ch24-fig1)"/>
+<text class="dg-edge-label" x="425" y="237" text-anchor="middle">通过</text>
+<path class="dg-edge" d="M210,291 L210,380" marker-end="url(#arw-ch24-fig1)"/>
+<text class="dg-edge-label" x="216" y="335.5" text-anchor="middle">通过</text>
+<g class="dg-node" data-group="go">
+<rect x="20" y="30" width="380" height="96" rx="6"/>
+<text class="dg-node-text" x="32" y="54">鉴权中间件</text>
+<text class="dg-node-text" x="32" y="72">验 JWT 或 API key</text>
+<text class="dg-node-text" x="32" y="90">只放身份，不查 scope</text>
+<text class="dg-node-text" x="32" y="108">失败 → 401</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="450" y="30" width="430" height="96" rx="6"/>
+<text class="dg-node-text" x="462" y="54">限流中间件</text>
+<text class="dg-node-text" x="462" y="72">按 key 或按用户分桶</text>
+<text class="dg-node-text" x="462" y="90">三窗口各自计数</text>
+<text class="dg-node-text" x="462" y="108">超限 → 429 + Retry-After</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="450" y="195" width="430" height="96" rx="6"/>
+<text class="dg-node-text" x="462" y="219">预算预检</text>
+<text class="dg-node-text" x="462" y="237">按子任务分摊剩余额度</text>
+<text class="dg-node-text" x="462" y="255">不通过 → Success:false</text>
+<text class="dg-node-text" x="462" y="273">带 budget_blocked</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="195" width="380" height="96" rx="6"/>
+<text class="dg-node-text" x="32" y="219">审批门</text>
+<text class="dg-node-text" x="32" y="237">配置或请求触发才评估</text>
+<text class="dg-node-text" x="32" y="255">等信号，默认 60 分钟</text>
+<text class="dg-node-text" x="32" y="273">拒绝或超时 → 失败结果</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="380" width="380" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="404">过了四道闸才路由</text>
+<text class="dg-node-text" x="32" y="422">到这里才开始花钱</text>
+</g>
+</svg></figure>
+
+<p>图 1 的顺序按代码排，不按直觉排：预算预检在审批之前，因为它要用分解出的子任务数分摊额度，而审批可能要等一小时。两层失败返回也不同——鉴权与限流给 HTTP 状态码，当场就知道该补凭据还是降速；预算与审批给任务结果，HTTP 照样 200，要读 error_message 与 metadata 才知道被拦。</p>
+
+<figure class="dg-fig" id="ch24-fig2">
+<figcaption>图 2 熔断三态与降级四级：状态在请求里结算，等级在循环里算，模式切换没人接</figcaption>
+<svg class="dg" viewBox="0 0 900 617" role="img" aria-label="图 2 熔断三态与降级四级：状态在请求里结算，等级在循环里算，模式切换没人接" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch24-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="270"/><text x="10" y="14.0">① 熔断器：三个状态，全靠下一次请求顺手结算</text></g>
+<g class="dg-lane"><rect x="0" y="285" width="900" height="150"/><text x="10" y="299.0">② 降级分级：数失败依赖的个数，不按错误率</text></g>
+<g class="dg-lane"><rect x="0" y="450" width="900" height="155"/><text x="10" y="464.0">③ 等级之后：建议模式算得出来，切换开关没人接</text></g>
+<path class="dg-edge" d="M290,69 L610,69" marker-end="url(#arw-ch24-fig2)"/>
+<text class="dg-edge-label" x="450" y="63" text-anchor="middle">连续失败达阈值</text>
+<path class="dg-edge" d="M610,69 L592.5,69 L592.5,204 L575,204" marker-end="url(#arw-ch24-fig2)"/>
+<text class="dg-edge-label" x="592.5" y="130.5" text-anchor="middle">Timeout 到期</text>
+<path class="dg-edge" d="M325,204 L307.5,204 L307.5,69 L290,69" marker-end="url(#arw-ch24-fig2)"/>
+<text class="dg-edge-label" x="307.5" y="130.5" text-anchor="middle">连续成功达阈值</text>
+<g class="dg-node" data-group="go">
+<rect x="40" y="30" width="250" height="78" rx="6"/>
+<text class="dg-node-text" x="52" y="54">closed</text>
+<text class="dg-node-text" x="52" y="72">正常放行</text>
+<text class="dg-node-text" x="52" y="90">连续失败达阈值才跳闸</text>
+</g>
+<g class="dg-node" data-group="rust">
+<rect x="610" y="30" width="250" height="78" rx="6"/>
+<text class="dg-node-text" x="622" y="54">open</text>
+<text class="dg-node-text" x="622" y="72">直接返回熔断错误</text>
+<text class="dg-node-text" x="622" y="90">不再打下游</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="325" y="165" width="250" height="78" rx="6"/>
+<text class="dg-node-text" x="337" y="189">half-open</text>
+<text class="dg-node-text" x="337" y="207">限量放行探测</text>
+<text class="dg-node-text" x="337" y="225">一次失败立刻重开</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="20" y="315" width="200" height="78" rx="6"/>
+<text class="dg-node-text" x="32" y="339">0 个失败</text>
+<text class="dg-node-text" x="32" y="357">none</text>
+<text class="dg-node-text" x="32" y="375">不降级</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="240" y="315" width="200" height="78" rx="6"/>
+<text class="dg-node-text" x="252" y="339">1 个失败</text>
+<text class="dg-node-text" x="252" y="357">minor</text>
+<text class="dg-node-text" x="252" y="375">继续，附警告</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="460" y="315" width="200" height="78" rx="6"/>
+<text class="dg-node-text" x="472" y="339">2 个失败</text>
+<text class="dg-node-text" x="472" y="357">moderate</text>
+<text class="dg-node-text" x="472" y="375">复杂任务降模式</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="680" y="315" width="200" height="78" rx="6"/>
+<text class="dg-node-text" x="692" y="339">3 个以上</text>
+<text class="dg-node-text" x="692" y="357">severe</text>
+<text class="dg-node-text" x="692" y="375">非必要操作跳过</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="480" width="860" height="96" rx="6"/>
+<text class="dg-node-text" x="32" y="504">建议模式：severe → simple</text>
+<text class="dg-node-text" x="32" y="522">但 GetRecommendedMode 与 CreateModeDecision 两个入口无人调用</text>
+<text class="dg-node-text" x="32" y="540">真正在跑的只有 30 秒健康循环：读四个依赖 → 写指标</text>
+<text class="dg-node-text" x="32" y="558">执行模式不变</text>
+</g>
+</svg></figure>
+
+<p>图 2 上半是熔断器：三个状态没有后台定时器，全靠下一次请求进来时顺手结算——open 到期转 half-open，closed 的窗口过期就清零。<code>DefaultConfig</code> 是连续 5 次失败跳闸、10 秒后探测、半开 3 并发、2 次成功复位；实际包装器读 config.go 的环境变量，Redis 默认 3 次失败、15 秒后探测、半开 5 并发。下半是降级：一个依赖坏算轻微、两个中度、三个以上严重；等级算得出来，可模式建议没有调用点。</p>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="steps">
+<div class="step">
+  <h3>Step 1 · 鉴权入口：两个协议，同一份身份</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/middleware.go:66">在 Zed 打开 · middleware.go:66（认证入口）</a>
+<span class="copy-path">go/orchestrator/internal/auth/middleware.go:66</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/middleware.go:138">在 Zed 打开 · middleware.go:138（gRPC 侧同一逻辑）</a>
+<span class="copy-path">go/orchestrator/internal/auth/middleware.go:138</span>
+  <ul>
+    <li>盯紧：先 Authorization 里的 Bearer，没有再退回 X-API-Key，都没有就 401；顺序反了，被盗的 key 能盖掉用户身份。</li>
+    <li>盯紧：成功之后只把 UserContext 放进 ctx，role 与 scopes 原样带着，一句判断都不做——它只保证「你是某个用户」。</li>
+    <li>盯紧：gRPC 侧是同一套逻辑的第二份实现，漏改一处就是一条无人看守的入口。</li>
+  </ul>
+  <p class="flow">跨层字段：Authorization / X-API-Key → 校验 → UserContext{UserID, Role, Scopes} → ctx</p>
+  <p class="skip">可略过：开发态跳过认证时的默认用户。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · 限流：按谁计数，几个窗口</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:173">在 Zed 打开 · ratelimit.go:173（分桶与档位）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:173</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:251">在 Zed 打开 · ratelimit.go:251（三窗口计数）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:251</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292">在 Zed 打开 · ratelimit.go:292（故障开放）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292</span>
+  <ul>
+    <li>盯紧：API key 按 key 分桶、JWT 按用户分桶，档位取 key 档位或租户套餐，空值兜底 free；桶是「每人」不是「每租户」。</li>
+    <li>盯紧：三个窗口并列，各自 INCR 加 EXPIRE 再统一判断；先加一再判断，但任一处越界就立即返回——分钟超限不会计进小时与天，小时超限时分钟已经计上。</li>
+    <li>盯紧：Redis 出错时打日志后放行，拿不到用户或租户却是 401——判据是这次失败是否说明调用方不可信。</li>
+  </ul>
+  <p class="flow">跨层字段：UserContext{APIKeyTier, TenantPlan} → ratelimit:key:* / user:* → 429 或放行</p>
+  <p class="skip">可略过：五档默认配额表。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · 工具审批单：一张单子寄存在 Redis</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/approvals.go:8">在 Zed 打开 · approvals.go:8（审批单管理）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/approvals.go:8</span>
+  <ul>
+    <li>盯紧：这是任务审批之外的第二套，只服务守护进程的工具调用：单号由请求方给，落 Redis，TTL 5 分钟，答复走 HTTP 回调而不是 Temporal 信号。</li>
+    <li>盯紧：这一层只管存、取、删，不做通知也不等待——等的人在别的进程里，所以它无状态。</li>
+    <li>盯紧：与任务审批不共享任何状态；过期即不存在，回调只能拿到 not found，调用方必须自己处理「单子已经没了」。</li>
+  </ul>
+  <p class="flow">跨层字段：PendingApproval{request_id, conn_id, tool, args} → Redis SET（5 分钟）→ 网关读出 → 回调裁决</p>
+  <p class="skip">可略过：渠道消息 ID 的回填与撤回。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · 审批裁决：一次审批只生效一次</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/approvals.go:101">在 Zed 打开 · approvals.go:101（原子取走）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/approvals.go:101</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/approvals.go:161">在 Zed 打开 · approvals.go:161（断线撤销）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/approvals.go:161</span>
+  <ul>
+    <li>盯紧：裁决用一段 Lua 把 GET 和 DEL 合成一步，第二个点同意的人拿到 not found——多渠道同时点是默认场景，先读后删会让两个人都以为自己批了。</li>
+    <li>盯紧：批准、拒绝、过期清理三条路并发到达，靠 Redis 单线程执行脚本收敛成一条，多副本无需分布式锁。</li>
+    <li>盯紧：连接断开时按 ConnID 扫出待批单批量删除，而不是等 5 分钟过期；否则断线后那张单还能被批，批的却是一个不在的会话。</li>
+  </ul>
+  <p class="flow">跨层字段：request_id → Lua GET+DEL → 单子或 not found → 批准/拒绝 → 回给守护进程</p>
+  <p class="skip">可略过：批量删除的键扫描。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · 降级判定：数几个依赖坏了</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/degradation/strategy.go:147">在 Zed 打开 · strategy.go:147（分级判据）</a>
+<span class="copy-path">go/orchestrator/internal/degradation/strategy.go:147</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/degradation/strategy.go:189">在 Zed 打开 · strategy.go:189（按操作兜底）</a>
+<span class="copy-path">go/orchestrator/internal/degradation/strategy.go:189</span>
+  <ul>
+    <li>盯紧：判据是失败依赖数，1 个轻微、2 个中度、3 个以上严重；错误率会被慢依赖带偏。</li>
+    <li>盯紧：数据来源不对称——redis 与 database 读熔断器，agent-core 与 llm 读外部上报的布尔值。</li>
+    <li>盯紧：兜底按操作名分派：agent 执行坏了降模式、llm 坏了用缓存、非必要日志在严重时跳过；默认继续执行并附警告。</li>
+  </ul>
+  <p class="flow">跨层字段：四依赖健康 → failedCount → Level{minor / moderate / severe} → 每个操作的 FallbackBehavior</p>
+  <p class="skip">可略过：部分结果聚合。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · 降级的空档：算得出等级，改不了模式</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/degradation/manager.go:225">在 Zed 打开 · manager.go:225（建议模式无人调用）</a>
+<span class="copy-path">go/orchestrator/internal/degradation/manager.go:225</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/degradation/manager.go:109">在 Zed 打开 · manager.go:109（30 秒健康循环）</a>
+<span class="copy-path">go/orchestrator/internal/degradation/manager.go:109</span>
+  <ul>
+    <li>盯紧：30 秒循环只做一件事：读依赖健康、写指标，不做决策；真正会改变执行模式的两个入口 GetRecommendedMode 与 CreateModeDecision 都没有调用点。</li>
+    <li>盯紧：它被写成「供 workflow 调用」的样子，注释还要求重放确定性，可它读实时健康——真接进去，同一份历史会重放出不同模式。</li>
+    <li>盯紧：标准做法是把降级决策放在 workflow 之外，结论作为输入字段固化；或在 activity 里决策再写回变量。</li>
+  </ul>
+  <p class="flow">跨层字段：依赖健康（实时）→ Level → 模式建议{standard / simple} → 没有下游消费者</p>
+  <p class="skip">可略过：门面里部分结果管理器的转发方法。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · 熔断：状态在下一次请求里结算</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/circuitbreaker/circuit_breaker.go:202">在 Zed 打开 · circuit_breaker.go:202（状态结算）</a>
+<span class="copy-path">go/orchestrator/internal/circuitbreaker/circuit_breaker.go:202</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/circuitbreaker/circuit_breaker.go:290">在 Zed 打开 · circuit_breaker.go:290（代际号）</a>
+<span class="copy-path">go/orchestrator/internal/circuitbreaker/circuit_breaker.go:290</span>
+  <ul>
+    <li>盯紧：没有后台定时器，每次请求进来先结算——open 到期转 half-open，closed 窗口过期清零，再决定放不放行。</li>
+    <li>盯紧：closed 下连续失败到阈值才开，一次成功就清零；half-open 下一次失败立刻重开，连续成功够次数才回 closed。</li>
+    <li>盯紧：每次切换推进一个代际号，迟到的旧结果按代际号丢弃；否则 open 前的慢请求会在半开期回来失败，把熔断器打回 open。</li>
+  </ul>
+  <p class="flow">跨层字段：Execute → beforeRequest（放行 / 熔断错误）→ 调用 → onSuccess / onFailure</p>
+  <p class="skip">可略过：五个包装器与默认参数。</p>
+</div>
+
+<div class="step">
+  <h3>Step 8 · 角色授权：认证完了不等于授权完了</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/middleware.go:251">在 Zed 打开 · middleware.go:251（无人调用的 scope 校验）</a>
+<span class="copy-path">go/orchestrator/internal/auth/middleware.go:251</span>
+  <ul>
+    <li>盯紧：RequireScopes 实现完整却全仓没有调用点；九个 scope 里只有 skills:dangerous 被下一行那处手写检查消费。</li>
+    <li>盯紧：唯一一处授权判断手写在任务提交里：危险 skill 要 admin/owner 或该 scope，拒绝是 403。</li>
+    <li>盯紧：结果是除危险 skill 外「登录即全权」，权限差异只剩限流档位；标准做法是每个路由声明 scope，由中间件统一校验。</li>
+  </ul>
+  <p class="flow">跨层字段：JWT claims{role, scopes} → UserContext → 只有危险 skill 门读 role 与 scopes</p>
+  <p class="skip">可略过：scope 常量清单。</p>
+</div>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH24][★核心]</code> 串起五道闸的判定点，搜 <code>[CH24][!避坑]</code> 看断线撤销、故障开放与代际号，搜 <code>[CH24][→下一站]</code> 跟到网关回调与熔断状态机。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">治理的几件事在代码里是同一种形状：一次调用进来，按顺序问几个问题，任何一问不过就停。骨架把这些问题写成一条链，再补两个不在链上的东西——熔断器决定「还要不要试」，降级档位决定「试的时候用哪套参数」。Shannon 补齐的不是算法，而是每道闸门的状态落点与边界。</p>
+
+<details class="code-box"><summary><span class="code-lang">Go</span><span class="code-title">最小可运行骨架 · main.go</span><span class="code-meta">129 行 · 策略链 / 审批等待 / 熔断状态机 / 降级档位 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span><span data-line="112">112</span><span data-line="113">113</span><span data-line="114">114</span><span data-line="115">115</span><span data-line="116">116</span><span data-line="117">117</span><span data-line="118">118</span><span data-line="119">119</span><span data-line="120">120</span><span data-line="121">121</span><span data-line="122">122</span><span data-line="123">123</span><span data-line="124">124</span><span data-line="125">125</span><span data-line="126">126</span><span data-line="127">127</span><span data-line="128">128</span><span data-line="129">129</span></div><pre><code class="lang-go"><span class="tok-com">// 策略链骨架：鉴权 → 限流 → 审批 → 预算 依次过闸，闸门之后是熔断与降级开关。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;context&quot;</span>
+	<span class="tok-str">&quot;errors&quot;</span>
+	<span class="tok-str">&quot;time&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Request</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">UserID</span><span class="tok-op">,</span> <span class="tok-type">Scope</span> <span class="tok-type">string</span>
+	<span class="tok-type">Cost</span>          <span class="tok-type">int</span>
+	<span class="tok-type">Human</span>         <span class="tok-type">bool</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Policy 是链上一环：nil 放行，error 拒绝并说明是哪道闸门。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Policy</span> <span class="tok-kw">interface</span> <span class="tok-op">{</span>
+	<span class="tok-fn">Check</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-op">*</span><span class="tok-type">Request</span><span class="tok-op">)</span> <span class="tok-type">error</span>
+<span class="tok-op">}</span>
+<span class="tok-kw">type</span> <span class="tok-var">fn</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-op">*</span><span class="tok-type">Request</span><span class="tok-op">)</span> <span class="tok-type">error</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">f</span> <span class="tok-var">fn</span><span class="tok-op">)</span> <span class="tok-fn">Check</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">r</span> <span class="tok-op">*</span><span class="tok-type">Request</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-fn">f</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">r</span><span class="tok-op">)</span> <span class="tok-op">}</span>
+<span class="tok-kw">func</span> <span class="tok-fn">errUnless</span><span class="tok-op">(</span><span class="tok-var">ok</span> <span class="tok-type">bool</span><span class="tok-op">,</span> <span class="tok-var">msg</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">ok</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-var">msg</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// gates 按声明顺序返回四道闸门：鉴权、限流、审批、预算。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">gates</span><span class="tok-op">(</span><span class="tok-var">answer</span> <span class="tok-op">&lt;-</span><span class="tok-kw">chan</span> <span class="tok-type">bool</span><span class="tok-op">)</span> <span class="tok-op">[]</span><span class="tok-type">Policy</span> <span class="tok-op">{</span>
+	<span class="tok-var">seen</span><span class="tok-op">,</span> <span class="tok-var">spent</span> <span class="tok-op">:=</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">int</span><span class="tok-op">{},</span> <span class="tok-num">0</span>
+	<span class="tok-kw">return</span> <span class="tok-op">[]</span><span class="tok-type">Policy</span><span class="tok-op">{</span>
+		<span class="tok-fn">fn</span><span class="tok-op">(</span><span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">_</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">r</span> <span class="tok-op">*</span><span class="tok-type">Request</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-fn">errUnless</span><span class="tok-op">(</span><span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-type">Scope</span> <span class="tok-op">==</span> <span class="tok-str">&quot;workflows:write&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;authz: scope 不足&quot;</span><span class="tok-op">)</span>
+		<span class="tok-op">}),</span>
+		<span class="tok-fn">fn</span><span class="tok-op">(</span><span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">_</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">r</span> <span class="tok-op">*</span><span class="tok-type">Request</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+			<span class="tok-var">k</span> <span class="tok-op">:=</span> <span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-type">UserID</span> <span class="tok-op">+</span> <span class="tok-str">&quot;@&quot;</span> <span class="tok-op">+</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Now</span><span class="tok-op">().</span><span class="tok-fn">Format</span><span class="tok-op">(</span><span class="tok-str">&quot;150405&quot;</span><span class="tok-op">)</span> <span class="tok-com">// 窗口起点进 key，过期即换桶</span>
+			<span class="tok-var">seen</span><span class="tok-op">[</span><span class="tok-var">k</span><span class="tok-op">]++</span>
+			<span class="tok-kw">return</span> <span class="tok-fn">errUnless</span><span class="tok-op">(</span><span class="tok-var">seen</span><span class="tok-op">[</span><span class="tok-var">k</span><span class="tok-op">]</span> <span class="tok-op">&lt;=</span> <span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-str">&quot;ratelimit: 超出配额&quot;</span><span class="tok-op">)</span>
+		<span class="tok-op">}),</span>
+		<span class="tok-fn">fn</span><span class="tok-op">(</span><span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">_</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">r</span> <span class="tok-op">*</span><span class="tok-type">Request</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+			<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-type">Human</span> <span class="tok-op">{</span>
+				<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+			<span class="tok-op">}</span>
+			<span class="tok-var">t</span> <span class="tok-op">:=</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">NewTimer</span><span class="tok-op">(</span><span class="tok-num">20</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Millisecond</span><span class="tok-op">)</span>
+			<span class="tok-kw">defer</span> <span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-fn">Stop</span><span class="tok-op">()</span>
+			<span class="tok-kw">select</span> <span class="tok-op">{</span>
+			<span class="tok-kw">case</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-op">&lt;-</span><span class="tok-var">answer</span><span class="tok-op">:</span>
+				<span class="tok-kw">return</span> <span class="tok-fn">errUnless</span><span class="tok-op">(</span><span class="tok-var">ok</span><span class="tok-op">,</span> <span class="tok-str">&quot;approval: 人工拒绝&quot;</span><span class="tok-op">)</span>
+			<span class="tok-kw">case</span> <span class="tok-op">&lt;-</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-type">C</span><span class="tok-op">:</span>
+				<span class="tok-kw">return</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;approval: 审批超时&quot;</span><span class="tok-op">)</span>
+			<span class="tok-op">}</span>
+		<span class="tok-op">}),</span>
+		<span class="tok-fn">fn</span><span class="tok-op">(</span><span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">_</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">r</span> <span class="tok-op">*</span><span class="tok-type">Request</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+			<span class="tok-var">spent</span> <span class="tok-op">+=</span> <span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-type">Cost</span> <span class="tok-com">// 先记账再判断，和限流同构：被拒的请求也吃额度</span>
+			<span class="tok-kw">return</span> <span class="tok-fn">errUnless</span><span class="tok-op">(</span><span class="tok-var">spent</span> <span class="tok-op">&lt;=</span> <span class="tok-num">100</span><span class="tok-op">,</span> <span class="tok-str">&quot;budget: 预算不足&quot;</span><span class="tok-op">)</span>
+		<span class="tok-op">}),</span>
+	<span class="tok-op">}</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">run</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">chain</span> <span class="tok-op">[]</span><span class="tok-type">Policy</span><span class="tok-op">,</span> <span class="tok-var">r</span> <span class="tok-op">*</span><span class="tok-type">Request</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">p</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">chain</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-fn">Check</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">r</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-var">err</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// 熔断：closed 连续失败到阈值跳 open；open 冷却后转 half-open；半开一次失败就重开。</span>
+<span class="tok-kw">type</span> <span class="tok-var">breaker</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">st</span>           <span class="tok-type">string</span>
+	<span class="tok-var">gen</span>          <span class="tok-type">uint64</span>
+	<span class="tok-var">fails</span><span class="tok-op">,</span> <span class="tok-var">limit</span> <span class="tok-type">int</span>
+	<span class="tok-var">cooldown</span>     <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Duration</span>
+	<span class="tok-var">until</span>        <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Time</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">b</span> <span class="tok-op">*</span><span class="tok-var">breaker</span><span class="tok-op">)</span> <span class="tok-fn">Do</span><span class="tok-op">(</span><span class="tok-var">fn</span> <span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-fn">error</span><span class="tok-op">)</span> <span class="tok-type">error</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">st</span> <span class="tok-op">==</span> <span class="tok-str">&quot;open&quot;</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Now</span><span class="tok-op">().</span><span class="tok-fn">Before</span><span class="tok-op">(</span><span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">until</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;熔断中&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">st</span> <span class="tok-op">==</span> <span class="tok-str">&quot;open&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">st</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">gen</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">fails</span> <span class="tok-op">=</span> <span class="tok-str">&quot;half-open&quot;</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">gen</span><span class="tok-op">+</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">0</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">gen</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">gen</span><span class="tok-op">,</span> <span class="tok-fn">fn</span><span class="tok-op">()</span>
+	<span class="tok-kw">if</span> <span class="tok-var">gen</span> <span class="tok-op">!=</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">gen</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-var">err</span> <span class="tok-com">// 状态已经换过代，上一代的结果作废</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">st</span> <span class="tok-op">==</span> <span class="tok-str">&quot;half-open&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">st</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">fails</span> <span class="tok-op">=</span> <span class="tok-str">&quot;closed&quot;</span><span class="tok-op">,</span> <span class="tok-num">0</span>
+	<span class="tok-op">}</span> <span class="tok-kw">else</span> <span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">fails</span> <span class="tok-op">=</span> <span class="tok-num">0</span>
+	<span class="tok-op">}</span> <span class="tok-kw">else</span> <span class="tok-kw">if</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">fails</span><span class="tok-op">++;</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">st</span> <span class="tok-op">==</span> <span class="tok-str">&quot;half-open&quot;</span> <span class="tok-op">||</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">fails</span> <span class="tok-op">&gt;=</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">limit</span> <span class="tok-op">{</span>
+		<span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">st</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">gen</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">until</span> <span class="tok-op">=</span> <span class="tok-str">&quot;open&quot;</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">gen</span><span class="tok-op">+</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Now</span><span class="tok-op">().</span><span class="tok-fn">Add</span><span class="tok-op">(</span><span class="tok-var">b</span><span class="tok-op">.</span><span class="tok-var">cooldown</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">err</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// 降级开关：档位就是同时挂掉的依赖数，三档封顶。</span>
+<span class="tok-kw">var</span> <span class="tok-var">levels</span> <span class="tok-op">=</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-str">&quot;normal&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;minor&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;moderate&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;severe&quot;</span><span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">degrade</span><span class="tok-op">(</span><span class="tok-var">failed</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-type">string</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-var">levels</span><span class="tok-op">[</span><span class="tok-fn">min</span><span class="tok-op">(</span><span class="tok-var">failed</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)]</span> <span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">answer</span> <span class="tok-op">:=</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-fn">make</span><span class="tok-op">(</span><span class="tok-kw">chan</span> <span class="tok-type">bool</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span>
+	<span class="tok-var">chain</span> <span class="tok-op">:=</span> <span class="tok-fn">gates</span><span class="tok-op">(</span><span class="tok-var">answer</span><span class="tok-op">)</span>
+	<span class="tok-kw">go</span> <span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-op">{</span> <span class="tok-fn">answer</span> <span class="tok-op">&lt;-</span> <span class="tok-kw">false</span> <span class="tok-op">}()</span>
+	<span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">u</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">cost</span> <span class="tok-type">int</span><span class="tok-op">,</span> <span class="tok-var">human</span> <span class="tok-type">bool</span><span class="tok-op">)</span> <span class="tok-type">bool</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-fn">run</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">chain</span><span class="tok-op">,</span> <span class="tok-op">&amp;</span><span class="tok-type">Request</span><span class="tok-op">{</span><span class="tok-type">UserID</span><span class="tok-op">:</span> <span class="tok-var">u</span><span class="tok-op">,</span> <span class="tok-type">Scope</span><span class="tok-op">:</span> <span class="tok-str">&quot;workflows:write&quot;</span><span class="tok-op">,</span> <span class="tok-type">Cost</span><span class="tok-op">:</span> <span class="tok-var">cost</span><span class="tok-op">,</span> <span class="tok-type">Human</span><span class="tok-op">:</span> <span class="tok-var">human</span><span class="tok-op">})</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-fn">ok</span><span class="tok-op">(</span><span class="tok-str">&quot;u1&quot;</span><span class="tok-op">,</span> <span class="tok-num">40</span><span class="tok-op">,</span> <span class="tok-kw">false</span><span class="tok-op">)</span> <span class="tok-op">||</span> <span class="tok-op">!</span><span class="tok-fn">ok</span><span class="tok-op">(</span><span class="tok-str">&quot;u1&quot;</span><span class="tok-op">,</span> <span class="tok-num">40</span><span class="tok-op">,</span> <span class="tok-kw">false</span><span class="tok-op">)</span> <span class="tok-op">||</span> <span class="tok-fn">ok</span><span class="tok-op">(</span><span class="tok-str">&quot;u1&quot;</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-kw">false</span><span class="tok-op">)</span> <span class="tok-op">||</span> <span class="tok-fn">ok</span><span class="tok-op">(</span><span class="tok-str">&quot;u2&quot;</span><span class="tok-op">,</span> <span class="tok-num">30</span><span class="tok-op">,</span> <span class="tok-kw">false</span><span class="tok-op">)</span> <span class="tok-op">||</span> <span class="tok-fn">ok</span><span class="tok-op">(</span><span class="tok-str">&quot;u3&quot;</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-kw">true</span><span class="tok-op">)</span> <span class="tok-op">||</span> <span class="tok-fn">ok</span><span class="tok-op">(</span><span class="tok-str">&quot;u4&quot;</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-kw">true</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;闸门判定错了&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">br</span> <span class="tok-op">:=</span> <span class="tok-op">&amp;</span><span class="tok-var">breaker</span><span class="tok-op">{</span><span class="tok-var">limit</span><span class="tok-op">:</span> <span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-var">cooldown</span><span class="tok-op">:</span> <span class="tok-num">30</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Millisecond</span><span class="tok-op">}</span>
+	<span class="tok-var">br</span><span class="tok-op">.</span><span class="tok-fn">Do</span><span class="tok-op">(</span><span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-fn">error</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;boom&quot;</span><span class="tok-op">)</span> <span class="tok-op">})</span>
+	<span class="tok-var">br</span><span class="tok-op">.</span><span class="tok-fn">Do</span><span class="tok-op">(</span><span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-fn">error</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;boom&quot;</span><span class="tok-op">)</span> <span class="tok-op">})</span>
+	<span class="tok-kw">if</span> <span class="tok-var">br</span><span class="tok-op">.</span><span class="tok-fn">Do</span><span class="tok-op">(</span><span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-fn">error</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-kw">nil</span> <span class="tok-op">})</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;连续失败到阈值应当跳闸&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Sleep</span><span class="tok-op">(</span><span class="tok-num">40</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Millisecond</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">br</span><span class="tok-op">.</span><span class="tok-fn">Do</span><span class="tok-op">(</span><span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-fn">error</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-kw">nil</span> <span class="tok-op">});</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;冷却结束应当放行一次探测&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-fn">degrade</span><span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">)</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;moderate&quot;</span> <span class="tok-op">||</span> <span class="tok-fn">degrade</span><span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">)</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;normal&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;降级分级不对&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+
+<p>骨架有三处刻意留白：计数放在内存里，多副本各算各的；熔断没有加锁，按单协程写；降级只看失败依赖的个数，不区分是哪一个。这三处正是 Shannon 用 Redis、Temporal 与包装器换来的部分。<code>main</code> 的断言覆盖六次过闸——两次放行，四次分别被限流、预算、人工拒绝、等待超时拦下——以及熔断的四个转折：跳闸、熔断中拒绝、冷却后放行探测、半开成功恢复。</p>
+
+<div class="tw"><table>
+<thead><tr><th>能力</th><th>最小骨架</th><th>Shannon 补齐了什么</th></tr></thead>
+<tbody>
+<tr><td>闸门顺序</td><td>切片顺序即过闸顺序，第一个 error 短路，后面的闸门不再执行</td><td>审批放在分解之后、任何 activity 之前；没通过直接返回失败结果，一次 agent 调用都不会发生，也就没有半截状态要清理</td></tr>
+<tr><td>审批等待</td><td>答复通道与定时器挂在同一个 select 上，谁先到谁说话</td><td>用 Temporal 的 Selector 挂信号与定时器，默认 60 分钟、可按任务覆盖；超时填 <code>Approved:false</code> 并附一句原因，函数本身不报错，人的沉默不会被记成 workflow 故障、也不触发重试</td></tr>
+<tr><td>审批单的落点</td><td>一个带缓冲的 channel，只在进程内有效</td><td>workflow 侧不落库，只发一条带 approval_id 的事件；守护进程那条通道把单子放 Redis，用一段读删合一的脚本保证先到先得</td></tr>
+<tr><td>限流窗口</td><td>一张 map，窗口起点拼进 key，过期自然换桶；先加一再判断</td><td>分 / 时 / 日三个窗口并列，Redis 原子加一加过期；超限回 429 并带 Retry-After 与限流响应头；越界即返回，被拒的请求不会再消耗后面的窗口</td></tr>
+<tr><td>熔断状态机</td><td>三个状态加一个代际号，状态推进在调用路径上顺手结算，没有后台定时器</td><td>半开期限制并发探测、要连续成功够次数才回 closed；Redis、Postgres、向量库、agent-core 各有一层包装器，降级模块从包装器读是否 open</td></tr>
+<tr><td>降级档位</td><td>失败依赖数直接当数组下标，三档封顶</td><td>四个依赖分别判健康，1 / 2 / 3+ 映射三档，兜底行为再按操作名分派；但真正在跑的只有 30 秒一次的指标刷新</td></tr>
+</tbody></table></div>
+
+<h2>④ 核心工程避坑亮点与防学歪提醒</h2>
+<p class="mod-lede">四条值得抄走的做法；再往后两条是照抄会踩的架构坑。</p>
+
+<div class="trap">
+<h3>连接断开就撤销待批单，不等过期时间兜底</h3>
+<p>待批单最常见的写法是只靠过期时间：连接断了，单子还挂在存储里；用户重连后点「同意」，批的是一个已经不存在的会话，换个渠道再点一次还会批第二遍。Shannon 在连接断开时按连接号扫描，把这个连接名下的待批单批量删掉，回调再进来只能拿到 not found。代价是断线期间发起的审批永远等不到答复，只能重新发起——这比让一个幽灵会话被批准便宜得多。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/approvals.go:161">在 Zed 打开 · approvals.go:161（CancelByConn / 断线即撤销）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/approvals.go:161</span>
+</div>
+
+<div class="trap">
+<h3>存储故障时放行，身份不明时拒绝</h3>
+<p>限流中间件里两种失败最容易被一视同仁：都返回 429，Redis 抖一下全站不可用；都放行，拿不到租户的请求静默落进免费档。Shannon 给它们相反的默认值——Redis 报错记一条日志后继续放行，因为限流是保护措施，不该在存储故障时把所有人挡在门外；拿不到用户上下文或租户为空直接 401，因为那不是故障，是身份不明，放行等于开了一条免费通道。判据只有一句：这次失败是否说明调用方不可信。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292">在 Zed 打开 · ratelimit.go:292（checkAllWindows / 故障开放）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go:292</span>
+</div>
+
+<div class="trap">
+<h3>兜底按操作名分派，不按等级一刀切</h3>
+<p>降级表最常见的写法是一档一种行为：等级一升，日志、agent 执行、模型调用一起被砍。Shannon 的兜底行为按操作名分派：agent 执行坏了降模式，模型调用坏了走缓存，非必要的日志只在严重档直接跳过。同样是「严重」，三种操作三种退法，可观测性不会被顺手砍掉。代价是这张表要跟着操作类型一起维护，新增一种操作就得补一行，漏了就会退回默认行为。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/degradation/strategy.go:189">在 Zed 打开 · strategy.go:189（GetFallbackBehavior / 按操作分派）</a>
+<span class="copy-path">go/orchestrator/internal/degradation/strategy.go:189</span>
+</div>
+
+<div class="trap">
+<h3>用代际号丢弃上一代的迟到结果</h3>
+<p>手写熔断器最容易漏的是「旧请求」：跳闸之前发出去的慢调用，在恢复探测阶段才回来报错，把刚回到半开的熔断器立刻打回 open，于是永远在跳闸和探测之间来回抖。Shannon 每次状态切换都把代际号加一、计数清零，结果回来时先比对代际，对不上就直接丢弃。代价是这些迟到的失败不再计入统计，排障时得另看上游日志才知道它们存在。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/circuitbreaker/circuit_breaker.go:290">在 Zed 打开 · circuit_breaker.go:290（toNewGeneration / 代际号）</a>
+<span class="copy-path">go/orchestrator/internal/circuitbreaker/circuit_breaker.go:290</span>
+</div>
+
+<h3>如果照抄会踩的架构坑</h3>
+<div class="trap">
+<h3>认证做完，不等于授权做完</h3>
+<p>中间件只做了一件事：验证凭证，把用户上下文放进 ctx。真正判断「这个用户能不能做这件事」的函数有完整实现，全仓却没有一个调用点；唯一的授权判断是危险 skill 门里手写的一段——admin/owner 角色或 skills:dangerous scope，否则 403。于是除危险 skill 外，任何通过认证的用户都能调用所有挂了中间件的路由，权限差异只剩下限流档位，而从代码上看不出这个缺口——中间件叫 auth，很容易让人以为授权也在里面。标准做法是每个路由显式声明所需 scope，由统一的授权中间件在认证之后校验，管理类端点再叠一层角色判断，而不是散落在 handler 里。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/auth/middleware.go:251">在 Zed 打开 · middleware.go:251（RequireScopes / 有实现无调用点）</a>
+<span class="copy-path">go/orchestrator/internal/auth/middleware.go:251</span>
+</div>
+
+<div class="trap">
+<h3>降级只算不执行，接进 workflow 还会破坏重放</h3>
+<p>降级模块被构造出来，30 秒循环只做一件事：把依赖健康写进指标。真正会改变执行模式的两个入口（GetRecommendedMode、CreateModeDecision）都没有调用点，workflow 侧也不引用这个包。更麻烦的是它被设计成「供 workflow 调用」：注释要求判定满足重放确定性，内部读的却是熔断器与外部上报的实时健康——同一份历史重放两次，可能得出两个模式。照抄的后果二选一：降级永远不生效，或者某天接进 workflow 后拿到不可重放的执行历史。标准做法是把决策放在 workflow 之外，网关或提交前的服务端算完，把结论作为输入字段固化进 workflow；确实要在执行期决策，就放进 activity，把结果写回变量。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/degradation/manager.go:225">在 Zed 打开 · manager.go:225（GetRecommendedMode / 只算不执行）</a>
+<span class="copy-path">go/orchestrator/internal/degradation/manager.go:225</span>
+</div>
+<nav class="bottomnav">
+<a href="ch23.html">← 第 23 章</a>
+<a href="index.html">目录</a>
+<a href="ch25.html">第 25 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 24 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

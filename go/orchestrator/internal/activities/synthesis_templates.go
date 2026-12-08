@@ -99,6 +99,9 @@ type SynthesisLogger interface {
 // （例如 SynthesizeResultsLLM），但绝不能直接在 WORKFLOW 代码中调用，
 // 因为文件系统访问会破坏 determinism 并导致 replay 失败。
 // cache 可减少重复的磁盘读取。
+/*
+[CH27][跳过] 从这里到选择函数之前是模板加载、缓存与函数注册表，属于基础设施，阅读时直接跳过。
+*/
 func LoadSynthesisTemplate(name string, logger *zap.Logger) *template.Template {
 	// Check cache first
 	// 先查 cache。
@@ -213,6 +216,13 @@ func RenderSynthesisTemplate(tmpl *template.Template, data SynthesisTemplateData
 // 6. context["synthesis_style"] == "concise" -> research_concise
 // 7. len(research_areas) > 0 -> research_comprehensive
 // 8. Default -> normal_default
+/*
+[CH27][导读] 这个文件决定报告长什么样：选哪套模板、模板从哪加载、缺模板时怎么退回硬编码提示词。
+ 1. 角色：按 context 里的一串标志挑模板名，研究类任务固定落到「综合版」模板。
+ 2. 必看：选择优先级——显式指定最高，其次是工作流类型，再是风格与研究领域的有无。
+ 3. 可跳过：模板加载与缓存、函数注册表，它们只影响模板从磁盘读几次。
+ 4. 上下游：上游是综合活动的调用参数，下游是提示词渲染——模板名最终变成一段带章节要求的系统提示。
+*/
 func SelectSynthesisTemplate(context map[string]any) (templateName string, explicit bool) {
 	if context == nil {
 		return "normal_default", false
@@ -226,6 +236,12 @@ func SelectSynthesisTemplate(context map[string]any) (templateName string, expli
 
 	// 2. Workflow type
 	// 2. 按 workflow type。
+	/*
+		[CH27][★核心] 模板选择是一条固定优先级的阶梯，研究任务在第二级就被拦下，直接拿到综合版模板。
+		 1. 阶梯顺序是：显式指定 > 工作流类型是研究 > 强制研究标志 > 强制群体标志 > 综合风格 > 存在研究领域 > 默认模板。
+		 2. 收益是调用方不必知道模板名：研究 workflow 只要把类型写进上下文，就自动得到多章节报告结构。
+		 3. 状态归属：选择结果只是一个字符串，不落库；模板文件缺失时综合活动会退回硬编码提示词，结构随之变成三段式。
+	*/
 	if wfType, ok := context["workflow_type"].(string); ok && wfType == "research" {
 		return "research_comprehensive", false
 	}
@@ -255,6 +271,12 @@ func SelectSynthesisTemplate(context map[string]any) (templateName string, expli
 
 	// 7. Research areas presence
 	// 7. 是否存在 research areas。
+	/*
+		[CH27][!避坑] 即使前面的标志都没命中，只要上下文里有研究领域，也会被判成综合版报告。
+		 1. 这一条是为「研究任务没打类型标」准备的兜底：领域列表本身就是研究模式的证据。
+		 2. 收益是结构不会因为少传一个标志就退化成简短回答；代价是普通任务只要带了领域列表也会被当成研究。
+		 3. 判定只读键是否存在且非空，不校验内容——这是有意为之，避免在这里引入第二套领域语义。
+	*/
 	if rawAreas, ok := context["research_areas"]; ok && rawAreas != nil {
 		switch t := rawAreas.(type) {
 		case []string:

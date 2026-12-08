@@ -1,3 +1,10 @@
+// ══════════════════════════════════════════════════════════════════
+// [CH20][导读] 这份 proto 是三层之间唯一的正式契约，但它只管一段：网关到编排层；再往里走就换成 agent-core 自己的那套 proto。
+//   1. 角色：定义二十一个 RPC，覆盖任务、会话、模板、审批、排期五条主线，外加一条反向记账；没有一处提到沙箱、工具执行或模型供应商。
+//   2. 必看：`SubmitTask` 的请求与响应两个消息、`SessionContext`（历史与持久上下文两条独立通道）、以及 `RecordTokenUsage` 这条反向记账 RPC。
+//   3. 可跳过：排期相关的那七个 RPC 与全部消息，它们只服务定时任务，不参与一次提交的主链。
+//   4. 上下游：上游是网关的 gRPC 客户端，下游是 orchestrator 的 `SubmitTask` 实现；Rust 与 Python 的接口不在这份文件里，别指望它解释执行层。
+// ══════════════════════════════════════════════════════════════════
 syntax = "proto3";
 
 package shannon.orchestrator;
@@ -8,6 +15,12 @@ import "google/protobuf/timestamp.proto";
 import "common/common.proto";
 
 service OrchestratorService {
+  // ══════════════════════════════════════════════════════════════════
+  // [CH20][→下一站] 这条 RPC 是 HTTP 与编排层的接缝：它定义了一次提交能被表达成什么，也定义了什么根本传不进去。
+  //   1. 请求里没有预算、没有模型档、没有执行超时——这些要么被折进无类型的 context，要么由下游按配置自己补。
+  //   2. 响应里没有结果正文，只有任务标识与状态，所以这个调用天然是异步的：想要答案得另走事件流或状态查询。
+  //   3. 下一站：go/orchestrator/cmd/gateway/internal/handlers/task.go :: SubmitTask | 跨边界字段变化：HTTP JSON 的 TaskRequest -> 七个字段的 SubmitTaskRequest，附件此前已被换成 Redis 引用，预算与档位被塞进 context 这个结构体。
+  // ══════════════════════════════════════════════════════════════════
   rpc SubmitTask(SubmitTaskRequest) returns (SubmitTaskResponse);
   rpc GetTaskStatus(GetTaskStatusRequest) returns (GetTaskStatusResponse);
   rpc CancelTask(CancelTaskRequest) returns (CancelTaskResponse);
@@ -67,6 +80,13 @@ message DAGStructure {
 message DAGNode { string id = 1; string agent_task_id = 2; int32 level = 3; }
 message DAGEdge { string from = 1; string to = 2; }
 
+// ══════════════════════════════════════════════════════════════════
+// [CH20][★核心] 七个字段就是跨层契约的全部：身份元数据、查询、上下文、两个分解开关、会话上下文、审批开关，一个都不多。
+//   1. 这里刻意不设 budget 与 model_tier：预算归编排层的策略决定，模型档归 Python 的 provider 路由决定，网关只负责把用户显式给的值塞进 context。
+//   2. 代价是 context 变成一口袋：任何新需求都往里加键，跨层字段从此没有 schema、没有校验，拼错也只是静默不生效。
+//   3. 收益是契约稳定：加一个能力不用改 proto、不用重新生成三份代码，网关与编排层可以各自发版。
+//   4. 状态：这个请求里没有任何执行状态，它只是一次意图描述；真正的状态在 Temporal 事件历史里，重启后由它重放。
+// ══════════════════════════════════════════════════════════════════
 message SubmitTaskRequest {
   shannon.common.TaskMetadata metadata = 1;
   string query = 2;
@@ -94,6 +114,12 @@ message ConversationMessage {
   int32 tokens_used = 4;
 }
 
+// ══════════════════════════════════════════════════════════════════
+// [CH20][★核心] 响应只回身份不回结果，这是整条链异步化的分界点：提交成功只意味着「已经记下来了」，不意味着「已经做完了」。
+//   1. 三个标识各有归属：workflow_id 是 Temporal 的检索键，task_id 是业务主键（当前实现里两者同值），status 只是入队那一刻的快照。
+//   2. 因为不返回结果，网关才能在毫秒级返回；长任务的时间成本全部转移到事件流与状态查询这两条读路径上。
+//   3. 后果：调用方必须自己处理「提交成功但执行失败」，这两件事在协议层是分开的，没有同步错误可以捕获。
+// ══════════════════════════════════════════════════════════════════
 message SubmitTaskResponse {
   string workflow_id = 1;
   string task_id = 2;
@@ -243,6 +269,11 @@ message GetControlStateResponse {
   string cancelled_by = 7;
 }
 
+// ══════════════════════════════════════════════════════════════════
+// [CH20][跳过] 从这里到文件末尾是排期管理与研究评审的消息定义，跟一次提交的主链没有关系，阅读时直接跳过。
+//   1. 唯一值得带走的是 `RecordTokenUsage`：它是一条反向 RPC，让 worker 把用量写回编排层，说明记账责任不在执行侧。
+//   2. 排期那组消息只是把同样的提交参数存成 cron 模板，理解主链之后再回来看，十分钟够用。
+// ══════════════════════════════════════════════════════════════════
 // Schedule management messages
 message CreateScheduleRequest {
   string name = 1;

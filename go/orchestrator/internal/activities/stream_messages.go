@@ -185,16 +185,39 @@ func MsgTokensUsed() string {
 
 // MsgHandoffTemplate announces handoff to a template workflow.
 // MsgHandoffTemplate 宣告交接给 template workflow。
+/*
+[CH16][导读] 这个文件是全书所有面向用户的状态文案的出处，交接那一组只有四个函数，加起来不到二十行。
+ 1. 角色：把内部事件翻译成一句人话。它不判断流程、不持有状态，纯函数，同样的输入永远同一句话。
+ 2. 必看：四个交接文案的差别——只有模板那条带目标名字，其余三条是通用词。
+ 3. 可跳过：预算、token、综合、压缩那些同构的单行函数，写法完全一样。
+ 4. 上下游：上游是 router 发事件时取文案；下游是事件流与前端，文案本身不回流到任何判定。
+*/
 func MsgHandoffTemplate(templateName string) string {
+	/*
+		[CH16][!避坑] 四个文案里只有这一条把目标名字带出来，因为模板是用户自己选的，说了才有意义；其余分支的目标是系统算的，说了反而添乱。
+		 1. 平时写多 agent 容易把「状态文案」和「控制权转移」写在一起，文案改了以为流程改了；这里把文案抽成纯函数，交接动作在 router 里，两者可以分别改。
+		 2. 避开的是文案与行为耦合：一旦文案里嵌了判断逻辑，改一句话就可能改变分支，而这行代码永远不会出现在任何流程图里。
+	*/
 	return fmt.Sprintf("Running workflow: %s", templateName)
 }
 
 // MsgHandoffSimple announces handoff to simple task workflow.
 // MsgHandoffSimple 宣告交接给简单任务 workflow。
+/*
+[CH16][★核心] 四个交接文案里只有 Simple 这一条返回「Processing」；Template 带模板名，TeamPlan 是另一句——交接目标对用户基本不可见。
+ 1. 设计意图是克制：用户不需要知道内部换了几层 workflow，只需要知道任务还在跑；把拓扑暴露到界面上，改一次路由就要改一次文案。
+ 2. 状态：这些字符串不落库、不进事件历史以外的任何地方，改文案对在途任务没有影响。
+*/
 func MsgHandoffSimple() string { return "Processing" }
 
 // MsgHandoffSupervisor announces handoff to supervisor workflow.
 // MsgHandoffSupervisor 宣告交接给 supervisor workflow。
+/*
+[CH16][!防学歪] 这四个函数只是给前端看的一句话，交接本身（起子 workflow、传整包载荷）在 router 里，两者之间没有任何结构上的关联。
+ 1. 这套 handoff 没有请求体、没有目标能力声明、没有回传通道，也没有任何地方校验「交接是否完成」。
+ 2. 照抄会把展示层当成控制面：回答不了「谁把控制权交给谁、为什么、交了什么、能不能退回」，事后只能翻事件流猜，测试也无从断言。
+ 3. 标准做法是把交接做成一条有类型的记录（来源、目标、原因、上下文摘要、回退点），文案只是它的渲染结果——可审计、可重放、可测试。
+*/
 func MsgHandoffSupervisor() string { return "Coordinating agents" }
 
 // MsgHandoffTeamPlan announces handoff to team plan workflow.

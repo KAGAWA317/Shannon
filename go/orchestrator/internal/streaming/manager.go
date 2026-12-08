@@ -174,6 +174,13 @@ func (m *Manager) seqKey(workflowID string) string {
 
 // Subscribe adds a subscriber channel for a workflowID; caller must drain and call Unsubscribe.
 // Subscribe 为某个 workflowID 添加订阅 channel；调用方必须读空并调用 Unsubscribe。
+/*
+[CH22][导读] 本章只看这个文件的一个切面：一条事件从产生到「进流还是进表」的那几个判定，别把它当事件管理器通读。
+ 1. 角色：发布侧写 Redis 流（有长度上限与过期时间），同时按白名单决定要不要再抄一份进数据库队列；订阅侧逐条读流推给前端。
+ 2. 必看：两个按类型判定的函数——一个决定落不落库，一个决定丢弃时的告警级别；其余都是搬运。
+ 3. 可跳过：XRead 循环的拓扑、清洗函数、blob 存储与 TTL 续期，前几章已经讲过，与可观测性无关。
+ 4. 上下游：上游是 activity 里的事件发射，下游是 SSE 订阅者与 Postgres 事件表；同一个事件在这里被复制成在线与离线两份。
+*/
 func (m *Manager) Subscribe(workflowID string, buffer int) chan Event {
 	return m.SubscribeFrom(workflowID, buffer, "0-0")
 }
@@ -396,6 +403,12 @@ func eventFromMessage(workflowID string, msg redis.XMessage) Event {
 
 // isCriticalEvent determines if an event type is critical and should not be dropped silently
 // isCriticalEvent 判断 event 类型是否关键、不应被静默丢弃
+/*
+[CH22][!避坑] 丢弃事件这件事本身也要分级，否则事故复盘时你分不清丢的是心跳还是失败原因。
+ 1. 白名单正好五类：WORKFLOW_FAILED、WORKFLOW_COMPLETED、AGENT_FAILED、ERROR_OCCURRED、TOOL_ERROR。注意 WORKFLOW_COMPLETED 也在里面——「关键」不等于「失败」，完成事件同样决定复盘时能不能还原结局。
+ 2. 判定结果只影响落库队列满时的日志级别：关键事件打 Error，其余打 Warn；不是重试、不是阻塞，只是让音量匹配后果。
+ 3. 避开的是告警噪音掩埋真事故：一律 Warn 会让失败原因混在心跳里，一律 Error 又会被高频增量刷爆，成本只是一个五行判定。
+*/
 func isCriticalEvent(eventType string) bool {
 	switch eventType {
 	case "WORKFLOW_FAILED",
@@ -601,6 +614,13 @@ func (e Event) Marshal() []byte {
 // We only persist important events, not streaming deltas, to reduce DB write load.
 // shouldPersistEvent 判断 event 类型是否应持久化到 PostgreSQL。
 // 只持久化重要 event 而非 streaming 增量，以降低 DB 写入压力。
+/*
+[CH22][★核心] 流与表的分工就写在这个白名单里：什么进表、什么只留在流上，是一次按事件类型的静态决策。
+ 1. 规则有三段：完成/失败/工具调用/委派这类「事后要能查」的进表；增量与心跳明确不进；未知类型默认进——最后这条是安全默认，新加事件类型时不会因为忘了登记而丢审计。
+ 2. 有一条刻意的例外：思考过程类的增量也进表，注释写明是为了让实时与历史两条时间线看起来一致；这等于用写放大换体验一致，属于有意识的选择。
+ 3. 收益是写压力可控：模型输出的逐字增量占了流量的绝大部分，如果全部落库，事件表会被它一个人撑爆，而它对审计几乎没有价值。
+ 4. 状态归属：决策无状态、纯函数，重放与重启都不影响；但「进表的副本可能有缺」这件事是永久的，因为流只有一天寿命。
+*/
 func shouldPersistEvent(eventType string) bool {
 	switch eventType {
 	// ✅ Persist: Important workflow events
@@ -1032,6 +1052,11 @@ func (m *Manager) HasEmittedCompletion(ctx context.Context, workflowID string) b
 
 // GetLastStreamID returns the ID of the last message in the stream
 // GetLastStreamID 返回 stream 中最后一条消息的 ID
+/*
+[CH22][→下一站] 事件在管理器里只是搬运与分流，它长什么样、写什么文案，要去发射侧看。
+ 1. 下一站：go/orchestrator/internal/activities/stream_messages.go :: EmitTaskUpdate ｜ 跨边界字段变化：事件类型 + agent_id + message + payload，seq 由流侧补上。
+ 2. 那里能看到同一套事件在四层之间怎么被反复改写：workflow 发一条，activity 补字段，管理器分流，最后前端只认类型与文案。
+*/
 func (m *Manager) GetLastStreamID(workflowID string) string {
 	if m.redis == nil {
 		return ""

@@ -66,6 +66,13 @@ type ReactLoopResult struct {
  2. 收益：进程崩溃后从最后一次 Activity 结果重放，不会重复调用模型——这是把循环放进 Temporal 换来的。
  3. 代价：Go 只看到两次调用的结果，内层 Python 真正跑了几轮工具、失败了几次，它一概不知。
 */
+/*
+[CH32][导读] 这是本仓的 harness 主循环，本章只看骨架：三阶段怎么转、观测怎么回灌、什么时候提前收。
+ 1. 必看主干：ReactLoop 的 for 循环、ACT 之后写观测的两处、以及文件末尾的 shouldStopReactLoop。
+ 2. 可直接跳过：token 记账与计费埋点（ch02 已标）、观测窗口裁剪细节、base64 图片清理工具函数。
+ 3. 上游是 strategies/react.go 装配好的六个参数，下游是 activities 里的 ExecuteAgent 与 Rust 侧的工具执行。
+ 4. 读的时候盯住三件事：轮次边界在哪、失败怎么变成观测、谁有权判「可以停了」。
+*/
 func ReactLoop(
 	ctx workflow.Context,
 	query string,
@@ -130,6 +137,13 @@ func ReactLoop(
 		 1. 细节：ACT 报错只是往 observations 塞一条 Error 文本，随后照常 iteration++，所以不会卡在同一轮死循环。
 		 2. 后果：轮次耗尽时不做任何告警，直接进 synthesis，用户拿到的是「基于残缺观测的完整答案」。
 		 3. 对照：书里的 TokenBudget 硬停止在代码里不存在——预算只作为单次调用的 max_tokens 传下去，totalTokens 只累加不比较。
+	*/
+	/*
+		[CH32][★核心] 三阶段循环的全部控制流就是这一行 for，没有任何基于预算、耗时或进展的动态收缩。
+		 1. 职责：每轮先跑 REASON（只给上下文、不给工具），再跑 ACT（给工具清单），然后把 ACT 的结果写成一条观测，下一轮拼进 prompt 再问一次。
+		 2. 收益：REASON 与 ACT 是两次独立 Activity，各自落一次事件历史，所以能分开看到「模型想了什么」和「它动手做了什么」，失败也能分开重试。
+		 3. 状态：轮次计数与三个字符串切片全在 workflow 内存里，靠事件历史重放恢复；Activity 那一侧不留任何跨轮状态。
+		 4. 重启后：重放到这里按历史里记录的轮次继续，不会从头再想一遍；但 workflow 被人工 reset 时计数归零，前面攒的观测全部作废。
 	*/
 	for iteration < config.MaxIterations {
 		logger.Info("ReAct iteration",
@@ -575,6 +589,13 @@ func ReactLoop(
 				 3. 业界做法：瞬时错误应让 Activity 失败并由 Temporal 按策略重试；只有业务性失败才降级成观测，两者必须分开。
 				 4. 规避：区分可重试错误（网络/超时）与不可重试错误（参数非法），前者 throw，后者记观测。
 			*/
+			/*
+				[CH32][★核心] 回灌的载体是字符串，不是结构化消息——这一行是整条链上最关键的形状决定。
+				 1. 职责：ACT 失败时把错误包成一条 Error 观测追加进切片，然后照常进入下一轮；成功时同样追加一条 Action result。
+				 2. 收益：模型下一轮看到的就是一段普通文本，工具输出、错误、它自己说过的话在它眼里没有区别，提示词不需要为每种来源写分支。
+				 3. 状态：观测切片在 workflow 内存里，随每轮增长，超过上限时最旧的一批被换成一行计数占位；重放安全，但占位计数会重新累一遍。
+				 4. 代价：观测没有结构，也就无法回答「这条证据是哪个工具在第几轮产出的」，除非回头翻事件历史。
+			*/
 			observations = append(observations, fmt.Sprintf("Error: %v", err))
 			// Continue to next iteration to try recovery
 			// 进入下一轮迭代尝试恢复
@@ -981,6 +1002,13 @@ func isTaskComplete(reasoning string) bool {
 
 // shouldStopReactLoop checks multiple criteria for early termination
 // 提前终止判据：① 找到高置信解法；② 最近两轮结果相似（收敛）；③ 最近两轮没有新增引用/信息。
+/*
+[CH32][★核心] 无进展刹车：三条判据、纯字符串比较、不额外调一次模型。
+ 1. 职责：每轮末尾问一次要不要提前收；判据是高置信解出现、最近两轮观测相似、最近两轮引用数零增长。
+ 2. 收益：判断「该不该停」不花钱，也不需要模型配合；第 2 轮之前一律不判，因为一轮没有可比对象。
+ 3. 状态：只用传进来的三个切片，不读任何外部状态，所以重放时结论完全一致。
+ 4. 代价：三条判据都是词面启发式，「换一种说法讲同一件事」判不出来，只能等轮次耗尽。
+*/
 func shouldStopReactLoop(observations []string, thoughts []string, agentResults []activities.AgentExecutionResult, iteration int) bool {
 	// Need at least 2 iterations to compare
 	// 至少需要 2 轮迭代才能比较
@@ -1028,6 +1056,13 @@ func shouldStopReactLoop(observations []string, thoughts []string, agentResults 
 	return false
 }
 
+/*
+[CH32][!避坑] 「找到解了」被拆成两层：模型自述加代码复核，而不是只信模型。
+ 1. 平时容易这么写：模型说「我完成了」就直接跳出循环，于是一个爱客套的模型第一轮就收工。
+ 2. 这里要求自述之外还有可核对的痕迹，研究模式下还有更硬的一道：没跑过工具不许停。
+ 3. 复核用的是英文子串表，中文任务命中不了——这条判据对中文用户基本失效，只剩轮次上限兜底。
+ 4. 避开的是「模型一句话就结束」，但没避开「换个语言就失效」。
+*/
 func hasHighConfidenceSolution(observations []string, thoughts []string) bool {
 	// Check if we have strong indicators of a solution
 	// 检查是否存在明确的解法迹象
@@ -1110,6 +1145,10 @@ func areSimilar(s1, s2 string) bool {
 
 // countCitations counts how many citations are in an agent result
 // countCitations 统计 agent 结果中包含多少个引用
+/*
+[CH32][→下一站] 刹车要靠「引用有没有增加」判断进展，而引用只可能来自工具结果。
+ 下一站：rust/agent-core/src/tools.rs :: execute_tool | 跨边界字段变化：Go 侧只传工具名与参数字符串，Rust 侧按名字分流到微虚拟机或本地实现，回来的只有 success/output/error 三个字段。
+*/
 func countCitations(result activities.AgentExecutionResult) int {
 	count := 0
 	for _, toolExec := range result.ToolExecutions {

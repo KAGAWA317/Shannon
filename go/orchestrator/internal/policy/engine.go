@@ -36,6 +36,13 @@ type Engine interface {
 
 // PolicyInput represents the input context for policy evaluation
 // PolicyInput 表示策略评估的输入上下文
+/*
+[CH32][★核心] 这份输入结构定义了这个引擎的能力边界：它能看见什么，就决定它能拦什么。
+ 1. 职责：求值前把 session、user、agent、query、mode、环境、复杂度、预算拼成一份输入交给策略；没有任何工具名、参数或调用序号的字段。
+ 2. 收益：输入小、可缓存，同一份输入算一次就够；求值是纯函数，重放与压测都稳定。
+ 3. 状态：引擎与策略文件在进程内加载，进程重启重新读；判定结果不落库，只在日志与指标里留痕。
+ 4. 边界：因为输入里没有工具，它只能回答「这个任务能不能开工」，回答不了「这一次调用能不能执行」。
+*/
 type PolicyInput struct {
 	// Core identifiers
 	// 核心标识
@@ -229,6 +236,13 @@ func (e *OPAEngine) LoadPolicies() error {
 
 // Evaluate evaluates the policy against the given input
 // Evaluate 针对给定输入评估策略
+/*
+[CH32][导读] 策略求值的入口，本章只需看清它在链路里的位置，不需要读 rego。
+ 1. 必看主干：Evaluate 的求值顺序（缓存、模式判定、结果改写、指标），以及失败时到底放不放行。
+ 2. 可直接跳过：灰度与模式那一整套（determineEffectiveMode 到文件末尾），属于策略发布机制，不是 harness 的一部分。
+ 3. 上游是 activities/agent.go 里的 evaluateAgentPolicy，下游是 rego 策略文件；它不执行任何工具。
+ 4. 一句话：这是任务开工前的最后一道判定，过了就再没人看。
+*/
 func (e *OPAEngine) Evaluate(ctx context.Context, input *PolicyInput) (*Decision, error) {
 	startTime := time.Now()
 
@@ -532,6 +546,11 @@ func (c *decisionCache) Stats() (hits, misses int64) {
 // determineEffectiveMode 为单个请求确定实际生效的执行模式
 // based on canary configuration, emergency controls, and rollout rules
 // 依据 canary 配置、紧急控制开关与灰度规则
+/*
+[CH32][跳过] 此处到文件末尾是灰度、模式改写、指标与版本号计算。
+ 1. 全部服务于「策略怎么发布、怎么按比例放量」，与循环、工具、审批都无关，阅读时直接跳过。
+ 2. 只需知道一件事：dry-run 会把已经算出来的拒绝改写成放行，只在理由前面加个前缀。
+*/
 func (e *OPAEngine) determineEffectiveMode(input *PolicyInput) Mode {
 	// Emergency kill switch overrides everything - forces dry-run
 	// 紧急开关优先级最高——强制走 dry-run

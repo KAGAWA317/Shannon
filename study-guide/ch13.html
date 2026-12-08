@@ -725,48 +725,48 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 2 · 模板门：全链唯一能反悔的一段</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:226">在 Zed 打开 · orchestrator_router.go:226（OrchestratorWorkflow）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:226</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:238">在 Zed 打开 · orchestrator_router.go:238（OrchestratorWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:238</span>
   <ul><li>盯紧：命中模板时一次模型规划都不做，直接起 TemplateWorkflow；模板失败且允许回落时，控制权交还给后面几道门——这是唯一会撤销自己的路由，别的门出去就不回头。</li><li>盯紧：DisableAI 打开时，模板没命中是硬失败而不是回落；同一个分支两种结局，只差一个配置开关，读的时候要把两条出口都看到。</li></ul>
   <p class="flow">跨层字段：context 里的模板解析结果 + 内容哈希 → 模板查找 → TemplateWorkflow / 回落继续往下</p>
   <p class="skip">本文件可略过：模板参数的拼装那一小段。</p>
 </div>
 <div class="step">
   <h3>Step 3 · 形状判据：只看分数一定误判</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1054">在 Zed 打开 · orchestrator_router.go:1054（OrchestratorWorkflow）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1054</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1122">在 Zed 打开 · orchestrator_router.go:1122（OrchestratorWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1122</span>
   <ul><li>盯紧：判「简单」要看四样：工具、依赖、produces/consumes、工具参数，任一样存在就算需要工具；带搜索的单步任务因此被推到 DAG 的 pattern 路径，工具白名单才生效。</li><li>盯紧：role 是唯一的豁免——role 自带白名单，所以有 role 时不看形状；改这里之前先想清楚谁在替白名单兜底，否则「有搜索工具却答不出现价」这类投诉会回来。</li></ul>
   <p class="flow">跨层字段：subtasks 里的 tools / depends_on / produces → needsTools、simpleByShape → isSimple</p>
   <p class="skip">本文件可略过：复杂度分数是怎么算的，那是 Python 侧的事，Go 只读一个数。</p>
 </div>
 <div class="step">
   <h3>Step 4 · 预算预检：数字是分派前现算的</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:936">在 Zed 打开 · orchestrator_router.go:936（OrchestratorWorkflow）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:936</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1004">在 Zed 打开 · orchestrator_router.go:1004（OrchestratorWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1004</span>
   <ul><li>盯紧：这一段唯一写回 context 的是 agentMax——剩余额度 ÷ 子任务数，再被环境变量、请求 context、剩余配额三道依次夹紧；它约束的是单次模型调用，不是这个 agent 的累计额度。</li><li>盯紧：预检排在审批与判据之前，因为它要给下游定预算；而它自己必须排在分解之后，除数（子任务数）只有计划出来才有。写进历史后这个数就固定，重放不重算。</li></ul>
   <p class="flow">跨层字段：剩余额度 → agentMax = 剩余 ÷ n → Context[budget_agent_max] → patterns 层单次调用上限</p>
   <p class="skip">本文件可略过：预检顺手发给前端的那条事件。</p>
 </div>
 <div class="step">
   <h3>Step 5 · 审批门：人卡在分派之前</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1021">在 Zed 打开 · orchestrator_router.go:1021（OrchestratorWorkflow）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1021</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1089">在 Zed 打开 · orchestrator_router.go:1089（OrchestratorWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1089</span>
   <ul><li>盯紧：审批粒度是整份计划，不是单次工具调用；没过审批，一个 activity 都跑不出去，所以前面的 token 不会白花。</li><li>盯紧：等待发生在 workflow 里：发请求、用选择器等信号或定时器，等到的结果进事件历史，重放不会第二次打扰人；超时按拒绝处理，不会一直挂着。</li></ul>
   <p class="flow">跨层字段：审批策略判定 → 请求并等待 → 信号 / 定时器 → 通过或拒绝（写进历史）</p>
   <p class="skip">本文件可略过：审批请求体的字段拼装。</p>
 </div>
 <div class="step">
   <h3>Step 6 · 两条分支：没有第三档</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1242">在 Zed 打开 · orchestrator_router.go:1242（OrchestratorWorkflow）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1242</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1347">在 Zed 打开 · orchestrator_router.go:1347（OrchestratorWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1347</span>
   <ul><li>盯紧：switch 只有两条：isSimple 且非点对点走 SimpleTaskWorkflow，其余全部走 DAG；书里「子任务多于五个就上团队模式」在本仓没有对应分支。</li><li>盯紧：团队模式只能由提交时的 mode 或 labels 显式点名，自动路由永远不会选中它——所以「六步以上自动升级」是错觉，默认结果是 DAG 扇出。</li></ul>
   <p class="flow">跨层字段：isSimple + forceP2P → SimpleTaskWorkflow（只传第一个子任务）/ DAGWorkflow（携带算好的计划）</p>
   <p class="skip">本文件可略过：分支里重复取上游 workflow ID 的那两行。</p>
 </div>
 <div class="step">
   <h3>Step 7 · 白名单：不认识就当这一层没接住</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1516">在 Zed 打开 · orchestrator_router.go:1516（routeStrategyWorkflow）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1516</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1627">在 Zed 打开 · orchestrator_router.go:1627（routeStrategyWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1627</span>
   <ul><li>盯紧：策略名到 workflow 的翻译全仓只此一处：没命中返回「没接住」而不是报错，调用方继续走默认路由，五个调用点因此只判一个布尔。</li><li>盯紧：白名单之外的名字会被丢弃，任务照常走默认路由——代价是没人知道模型提过什么；新增策略只改这里，但记得注册表也要跟着加。</li></ul>
   <p class="flow">跨层字段：cognitive_strategy（模型建议）→ 白名单 switch → 命中起子 workflow / 未命中继续默认</p>
   <p class="skip">本文件可略过：五个策略各自的构造参数。</p>
@@ -919,15 +919,15 @@ footer.foot {
 <div class="trap">
 <h3>亮点一：把「简单」判成形状干净，而不是分数低</h3>
 <p>平时自己写路由，最省事的判据就是一个复杂度分数：低于阈值就走单 agent 直接答。问题是分数衡量的是「这题要不要多想」，不衡量「这题要不要调工具」。带搜索的单步任务分数一样很低，一旦被丢进单 agent 路径，工具白名单不会被加载，模型手里没有可调的东西，只能凭记忆编一个现价。Shannon 在分数之外再查一遍计划形状：任一步带工具、带依赖、带 produces/consumes、或带工具参数，都算「需要工具」，于是这类任务落到 DAG 的 pattern 分支，工具才真正可用。role 是唯一豁免，因为 role 自带白名单。避开的是最难查的一类投诉——任务状态写着 success，答案却是编的。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1054">在 Zed 打开 · orchestrator_router.go:1054（needsTools）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1054</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1122">在 Zed 打开 · orchestrator_router.go:1122（needsTools）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1122</span>
 </div>
 
 <div class="trap">
 <h3>亮点二：审批卡在分派之前，等待发生在 workflow 里</h3>
 <p>审批最自然的写法是挂在工具调用之前，或者做成执行器里的一次轮询：任务先跑起来，跑到要花钱那一步再停下来等人。代价是一半 token 已经花掉，任务状态停在「运行中」，等人点完，前面那些活动的结果也未必还用得上；如果等待写在活动里，重放时还会再打扰人一次。Shannon 把审批放在分派之前：先算策略决定要不要审，发请求后用选择器等信号或定时器，超时按拒绝处理。等待在 workflow 内部，结果进事件历史，重放不会第二次问人。粒度也随之明确——审的是整份计划，不是某一次工具调用，所以一个 activity 都还没发出去。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1021">在 Zed 打开 · orchestrator_router.go:1021（审批门）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1021</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1089">在 Zed 打开 · orchestrator_router.go:1089（审批门）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1089</span>
 </div>
 
 <div class="trap">

@@ -24,6 +24,13 @@ except ImportError:
     _PROTO_AVAILABLE = False
 
 
+# ══════════════════════════════════════════════════════════════════
+# [CH29][导读] 这个文件是文件工具与 Rust 沙箱之间唯一的通道，也是「隔离到底开没开」这个问题的答案所在。
+#   1. 角色：把每个文件操作翻译成一次 gRPC 调用，再把四元组结果翻回 Python 的返回值。
+#   2. 必看：开关函数、编辑请求带了哪些字段、以及调用失败时它返回什么。
+#   3. 可跳过：连接建立与关闭、单例获取，属于接线细节。
+#   4. 上下游：上游是四个文件工具，下游是 agent-core 的沙箱服务。
+# ══════════════════════════════════════════════════════════════════
 class SandboxClient:
     """Client for agent-core SandboxService.
     agent-core SandboxService 的 client。"""
@@ -282,6 +289,13 @@ class SandboxClient:
             return (False, "", "Sandbox proto not available", {})
 
         try:
+            # ══════════════════════════════════════════════════════════════════
+            # [CH29][★核心] 编辑请求过边界时只带五个字段：会话、路径、锚点、替换文本、是否全替换。
+            #   1. 对比读与写两个请求都额外带了用户标识，编辑没有——同一个工具集里身份字段并不齐，归属在这条路上只能靠会话推。
+            #   2. 收益是协议极简：沙箱侧不需要理解用户、租户、任务，只要按会话找到工作区就能干活。
+            #   3. 代价是所有隔离语义都被压进一个会话字符串，谁伪造了它谁就换了一个工作区；而校验这件事在 Python 侧只发生在拼路径那一步。
+            #   4. 回程也只有片段与替换次数，沙箱不返回整个文件，所以调用方无法据此判断文件其它部分有没有被动过。
+            # ══════════════════════════════════════════════════════════════════
             request = sandbox_pb2.FileEditRequest(
                 session_id=session_id,
                 path=path,
@@ -289,6 +303,12 @@ class SandboxClient:
                 new_text=new_text,
                 replace_all=replace_all,
             )
+            # ══════════════════════════════════════════════════════════════════
+            # [CH29][!避坑] 跨进程调用失败是常态，这里每个方法都把网络异常收成返回值，而不是让它冒出去。
+            #   1. gRPC 报错被接住、转成「失败加错误详情」的四元组，调用方不用包异常处理，也不会因为一次抖动打断整个工具循环。
+            #   2. 避开的是错误类型泄漏：上层只认成功与失败两种结果，换成异常就会让每个工具各写一套错误处理。
+            #   3. 代价是堆栈没了，排障只能靠错误详情与那条结构化日志——所以每次调用都记了会话、操作名与成败三个字段。
+            # ══════════════════════════════════════════════════════════════════
             response = await self._stub.FileEdit(request, timeout=self.timeout)
             logger.info("Sandbox gRPC file_edit completed", extra={"session_id": session_id, "operation": "file_edit", "success": response.success})
             return (
@@ -343,6 +363,11 @@ class SandboxClient:
             logger.info("Sandbox gRPC file_delete completed", extra={"session_id": session_id, "operation": "file_delete", "success": False})
             return (False, 0, [], f"gRPC error: {e.details()}")
 
+    # ══════════════════════════════════════════════════════════════════
+    # [CH29][→下一站] 命令执行是这条路线上唯一不经过文件工具的能力，也是本文件最后一个方法。
+    #   1. 下一站：python/llm-service/llm_service/tools/text_formatter.py :: format_tool_text ｜ 跨边界字段变化：success / output / error 三个字段过去，回来的是拼进下一轮 user 消息的一段文本。
+    #   2. 观察点：文件类调用回来的是结构化三元组，文本化时每个值超五百字符就截且不打标记——模型分不清原文就这么短还是被截了。
+    # ══════════════════════════════════════════════════════════════════
     async def execute_command(
         self,
         session_id: str,
@@ -423,4 +448,11 @@ def get_sandbox_client() -> SandboxClient:
 def is_sandbox_enabled() -> bool:
     """Check if WASI sandbox is enabled.
     检查是否启用了 WASI sandbox。"""
+    # ══════════════════════════════════════════════════════════════════
+    # [CH29][★核心] 整个文件层的隔离强度由一个环境变量决定，而且两处的默认值不一样。
+    #   1. 代码里的兜底是关：读不到这个变量就按本地实现走，文件直接落在宿主机上，只剩路径白名单这一道。
+    #   2. 发布用的编排文件把它显式设成一，所以线上默认走沙箱；本地裸跑与线上行为因此不同，排查时不能互相引用。
+    #   3. 这个开关每次调用现读环境变量，进程内没有缓存，也没有中间态——不存在「一部分工具走沙箱」的情况。
+    #   4. 判断影响面要看部署方式：只跑 Python 服务不启 agent-core 时，沙箱分支会因为连不上而整体失败，而不是悄悄退回本地。
+    # ══════════════════════════════════════════════════════════════════
     return os.getenv("SHANNON_USE_WASI_SANDBOX", "0") in ("1", "true", "yes")

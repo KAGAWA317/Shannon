@@ -27,6 +27,20 @@ import (
 // This workflow generates competing hypotheses with Chain-of-Thought, tests them with Debate,
 // and refines understanding through Reflection
 // 用 Chain-of-Thought 生成竞争假设，用 Debate 检验，再用 Reflection 收敛认识。
+/*
+[CH17][导读] 这里的 ToT 不是主角，是四阶段流水线的第三段：先用思维链生成假设，用辩论淘汰，再用树探索胜出假设的影响，最后反思。
+ 1. 角色：展示同一个 pattern 在另一种语义下的用法——输入不是原始问题，而是被上一阶段改写过的「基于胜出假设，下一步意味着什么」。
+ 2. 必看：写死的树参数、探索前对上下文的追加（胜出假设、辩论立场、共识标记）、失败时的顶替逻辑。
+ 3. 可跳过：报告拼装、元数据聚合、流式事件，它们与本 pattern 无关。
+ 4. 上下游：上游 orchestrator_router 的 scientific 分支 → 本文件 → patterns.ChainOfThought / Debate / TreeOfThoughts / ReflectOnResult。
+*/
+/*
+[CH18][导读] 科学推理是辩论最完整的生产调用点：先让思维链生成若干假设，再让每个假设派一个辩护人上场，最后拿胜出的那个去做后续推演。
+ 1. 角色：三阶段流水线的第二段，辩论在这里的功能是淘汰假设，不是达成共识。
+ 2. 必看：辩手数量怎么来的、辩论配置里三个开关的组合、以及辩论结果被谁消费。
+ 3. 可跳过：记忆检索、暂停检查点、报告拼装，它们与辩论本身无关。
+ 4. 上下游：上游路由把任务交给本 workflow → 本文件 → 下游辩论函数，胜出立场再喂给树搜索。
+*/
 func ScientificWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 	logger := workflow.GetLogger(ctx)
 	logger.Info("Starting ScientificWorkflow with patterns",
@@ -228,11 +242,23 @@ Therefore: List exactly %d hypotheses, each starting with "Hypothesis N:"`,
 
 	// Create perspectives for each hypothesis
 	// 为每个假设创建 perspective。
+	/*
+		[CH18][!避坑] 辩手数量完全由上游的字符串解析结果决定：从思维链的答案里按行抠出几条假设，就有几个辩手。
+		 1. 解析不出假设时先退化成拿前 3 步推理当假设；连步骤都空，才会落到辩论内部的三个默认视角——两种兜底都不报错，场上辩的已经不是那批假设。
+		 2. 收益是流水线不会因为一次解析失配而中断；代价是「没有假设」与「三个假设」在下游看起来一样，都是三个人在说话。
+		 3. 这类「解析失败就兜底」的接法必须配一条可观测信号，否则质量下降永远查不出来。
+	*/
 	perspectives := make([]string, 0, len(hypotheses))
 	for i := range hypotheses {
 		perspectives = append(perspectives, fmt.Sprintf("hypothesis_%d_advocate", i+1))
 	}
 
+	/*
+		[CH18][★核心] 这里的配置决定了辩论的形态：辩手数等于上游解析出的假设条数，轮数取科学流程的最大迭代数，视角名是「第几个假设的辩护人」。
+		 1. 三个开关的组合是「不要求共识、开主持人、开投票」——由于主持人优先，投票被短路，实际生效的是字符串综合；而共识判定被关掉，所以永远跑满轮数。
+		 2. 辩手不是「不同立场的人」，而是「不同假设的代言人」：每个人被要求为自己的假设找证据、攻击别人的假设，这比通用辩论更接近同行评审。
+		 3. 收益是把假设筛选变成了一次可并行的对抗；代价是胜负由关键词密度决定，措辞更学术的假设会赢，而不是更可能正确的那个。
+	*/
 	debateConfig := patterns.DebateConfig{
 		NumDebaters:      len(hypotheses),
 		MaxRounds:        config.ScientificMaxIterations,
@@ -299,6 +325,12 @@ Therefore: List exactly %d hypotheses, each starting with "Hypothesis N:"`,
 	// Phase 3：用 Tree-of-Thoughts 综合结论并探索。
 	logger.Info("Phase 3: Exploring implications with Tree-of-Thoughts")
 
+	/*
+		[CH17][★核心] 这套参数是写死的：深度三、广度二、节点预算十、关掉回溯，只有剪枝阈值跟着配置走。
+		 1. 与 exploratory 的差别不是随手写的：这里的探索是流水线的第三段，前面已经花掉两次大调用，留给树的预算必须可预测，不能随配置膨胀。
+		 2. 广度二、深度三、预算十意味着最多五轮展开，树很小；它被当成「补几个角度」的工具，而不是主搜索。
+		 3. 关掉回溯也一致：回溯只在队列还有剩余节点时才有意义，而预算十在深度三的二叉树上刚好够铺满，剩不下什么可回看的。
+	*/
 	totConfig := patterns.TreeOfThoughtsConfig{
 		MaxDepth:          3,
 		BranchingFactor:   2,
@@ -396,6 +428,12 @@ Therefore: List exactly %d hypotheses, each starting with "Hypothesis N:"`,
 	)
 
 	if err != nil {
+		/*
+			[CH17][!避坑] 树探索失败时，这里用辩论的最终立场顶替，并把置信度写成 0.7，让流水线继续走到反思与报告。
+			 1. 思路是对的：第三段是增强项，不该因为它挂掉就让前两段的成果一起作废，尤其前面已经付过两次大调用的钱。
+			 2. 0.7 只影响报告里印出的置信度：科学流程的反思是无条件执行的，不看这个数，所以顶替本身不会再额外触发补救。
+			 3. 需要留意的是这个分支依赖 ToT 返回错误，而 ToT 实际从不返回错误；真正会发生的失败是「零分支但成功」，那条路不会走到这里。
+		*/
 		logger.Warn("Tree-of-Thoughts exploration failed, using debate result", "error", err)
 		// Fall back to debate result
 		// 回退到 debate 的结果。

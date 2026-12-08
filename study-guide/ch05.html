@@ -724,24 +724,24 @@ footer.foot {
 </div>
 <div class="step">
 <h3>Step 7 · Gateway 请求 → 技能选择：一次查表，两道闸门</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:248">在 Zed 打开 · task.go:248（applyTaskContextAndLabels）</a>
-<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:248</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:255">在 Zed 打开 · task.go:255（applyTaskContextAndLabels）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:255</span>
 <ul><li>盯紧：<code>req.Skill</code> 是顶层字符串，<code>name</code> 走 latest 别名、<code>name@version</code> 走事实键——同一个 map 两种查法，<code>@version</code> 能钉住旧版本，<code>name</code> 永远跟着 latest 走。</li><li>盯紧：Get 未命中 400 → enabled=false 400 → dangerous 403，判定全在创建 workflow 之前；dangerous 读的是 authMiddleware 放进 request context 的 role/scopes，不是技能文件的自述（与工具层同名的 dangerous 不同义：那个只是从候选池剔除，这个是 403）。</li></ul>
 <p class="flow">跨层字段：req.skill（string）→ <code>SkillEntry{Skill, Key, SourcePath}</code></p>
 <p class="skip">本文件可略过：TaskRequest 的 skill 字段声明本身（一行 json tag）。</p>
 </div>
 <div class="step">
 <h3>Step 8 · 注入：整段覆盖，不是追加</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:304">在 Zed 打开 · task.go:304（注入点）</a>
-<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:304</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:311">在 Zed 打开 · task.go:311（注入点）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:311</span>
 <ul><li>盯紧：一次赋值 <code>ctxMap["system_prompt"] = skill.Content</code>——role preset 的人格提示整段消失，但 role 仍决定工具白名单，「说话的人」与「能用的工具」从此出自两份声明。</li><li>盯紧：同块还写 role / skill / skill_version / budget_max 四个键；budget_max 全仓无读者，requires_tools 只在 JSON 回显，声明与执行是两套账。</li></ul>
 <p class="flow">跨层字段：skill.Content（markdown 全文）→ context["system_prompt"]（单个字符串）</p>
 <p class="skip">本文件可略过：model_tier / provider_override / research_strategy 的校验。</p>
 </div>
 <div class="step">
 <h3>Step 9 · Python 渲染：只认 system_prompt 这个通用键</h3>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1323">在 Zed 打开 · agent.py:1323（agent_query）</a>
-<span class="copy-path">python/llm-service/llm_service/api/agent.py:1323</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1336">在 Zed 打开 · agent.py:1336（agent_query）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:1336</span>
 <ul><li>盯紧：<code>context["system_prompt"]</code> 优先、preset 兜底——人格被顶掉，工具仍按 role 走；Python 侧没有任何 skill 加载器，它不知道这段文本来自技能。</li><li>盯紧：取到之后无差别跑 <code>${var}</code> 渲染（agent.py:1326），取不到就替换成空串；swarm 的 <code>/agent/loop</code> 从 role 重建 prompt，从不读这个键。</li></ul>
 <p class="flow">跨层字段：context["system_prompt"] → messages[0].role=system → provider 请求</p>
 <p class="skip">本文件可略过：鉴权与工具循环（system 消息早已定型，后面没有一处改写它）。</p>
@@ -927,14 +927,14 @@ footer.foot {
 <div class="trap">
 <h3>坑四：声明写完就死——requires_tools 与 budget_max</h3>
 <p><code>requires_tools</code> 解析进结构体、进 Summary 与 Detail 的 JSON，全仓没有一处拿它与 role 白名单求交；<code>budget_max</code> 写进 <code>context[&quot;budget_max&quot;]</code> 后无人读取，真正生效的是策略层的 <code>token_budget</code>。作者以为收窄了工具、封顶了成本，两件都没发生。更根本的是注入方式：<code>ctxMap[&quot;system_prompt&quot;] = skill.Content</code> 一次覆盖，role preset 的人格提示整段消失，只留下它的工具白名单——「说话的人」与「能用的工具」出自两份声明，冲突时没有任何一层报错。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:327">在 Zed 打开 · task.go:327（budget_max 写入）</a>
-<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:327</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/task.go:334">在 Zed 打开 · task.go:334（budget_max 写入）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/task.go:334</span>
 </div>
 <div class="trap">
 <h3>坑五：${var} 把技能正文吃空</h3>
 <p><code>render_system_prompt</code> 对 <code>system_prompt</code> 无差别跑 <code>re.sub(r&quot;\$\{(\w+)\}&quot;)</code>，取不到变量就替换成空串。技能正文里的 shell 变量、模板占位、代码示例首当其冲：模型收到的是被挖空的手册，Go 侧日志与 API 回显里的正文却完好，排障时两边对不上。业界做法是只渲染声明为可变的槽位，或者渲染失败即报错。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1354">在 Zed 打开 · agent.py:1354（render_system_prompt）</a>
-<span class="copy-path">python/llm-service/llm_service/api/agent.py:1354</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/agent.py:1367">在 Zed 打开 · agent.py:1367（render_system_prompt）</a>
+<span class="copy-path">python/llm-service/llm_service/api/agent.py:1367</span>
 </div>
 
 <details class="detail-box"><summary>细碎枚举：数字、默认值与投影损失</summary>

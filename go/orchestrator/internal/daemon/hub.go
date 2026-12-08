@@ -83,6 +83,13 @@ func stickyKey(channelType, threadID string) string {
 
 // Register adds a daemon connection to the hub.
 // Register 把 daemon 连接加入 hub。
+/*
+[CH30][导读] 网关进程里的连接登记处：谁在线、这条消息该发给谁、以及这条消息现在被谁占着。
+ 1. 必看主干：Register/Unregister 维护三张表，Dispatch 决定投递目标，HandleClaim 与 HandleProgress 把消息和某个连接绑起来。
+ 2. 可直接跳过：粘性路由的读写小函数（SetSticky/GetSticky/ClearStickyForConn）只是几行 map 操作，知道有这回事即可。
+ 3. 上游是 gateway 的 WebSocket 入口与 Redis Stream 订阅者，下游是 ClaimManager（Redis）与各条连接自己的写循环。
+ 4. 先看 Dispatch 的「先粘性、再广播」，再看 HandleClaim 的字段合并，其余都是围绕这两件事的簿记。
+*/
 func (h *Hub) Register(conn *DaemonConn) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -176,6 +183,10 @@ func (h *Hub) SetSticky(channelType, threadID, connID string) {
 
 // GetSticky returns the sticky connection for a channel:thread, if any.
 // GetSticky 返回 channel:thread 的粘性连接（若有）。
+/*
+[CH30][跳过] 此处到 ClearStickyForConn 为粘性路由的读写与清理，全是几行以内的 map 操作。
+ 1. 知道「同一渠道同一线程优先回到上次那台机器」即可，不影响主链理解，阅读时直接跳过。
+*/
 func (h *Hub) GetSticky(channelType, threadID string) (string, bool) {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
@@ -212,6 +223,13 @@ func (h *Hub) clearStickyForConnLocked(connID string) {
 // 普通渠道先尝试粘性路由，再广播。
 // meta 参数携带渠道路由 metadata，会被保存用于 claim 解析——当 daemon 占用该消息时，
 // 待处理 metadata 与 claim 合并，使回复能路由回原渠道。
+/*
+[CH30][★核心] 一次派发要回答两个问题：发给谁，以及发不到时算不算失败。
+ 1. 目标选择分两级：带线程的普通消息先查粘性表，命中就只发那一条连接；否则按租户加用户取出全部连接逐个发。
+ 2. 系统渠道不参与抢占，直接广播，因为这类消息不需要某台机器独占处理。
+ 3. 广播只要有一条连接发送成功就返回成功，部分失败只留日志——这是有意放宽的，否则一个坏连接会让整批派发失败。
+ 4. 连接表、粘性表、待合并元数据全在这个进程的内存里，网关重启就全空；daemon 会重连，但重连之前派发的消息直接判无人接收。
+*/
 func (h *Hub) Dispatch(ctx context.Context, tenantID, userID string, payload MessagePayload, meta ClaimMetadata) error {
 	messageID := uuid.New().String()
 
@@ -280,6 +298,13 @@ func (h *Hub) Dispatch(ctx context.Context, tenantID, userID string, payload Mes
 		h.storePendingMeta(messageID, meta)
 	}
 
+	/*
+		[CH30][!避坑] 持锁做网络写，是连接管理类代码最常见的自伤。
+		 1. 平时容易这么写：在遍历连接表的循环里直接写 WebSocket，觉得反正很快。
+		 2. 这里先在锁内把目标连接抄进切片，解锁之后才逐个发送，而单次发送本身还有十秒写超时。
+		 3. 一条卡住的连接最多拖慢它自己那一次写，不会让其他 daemon 的派发排队等锁。
+		 4. 避开的是雪崩：网络抖动时所有连接一起超时，Hub 变成全局瓶颈，重连风暴随之而来。
+	*/
 	targets := make([]*DaemonConn, 0, len(set))
 	for id := range set {
 		if conn, ok := h.conns[id]; ok {
@@ -346,6 +371,13 @@ func (h *Hub) consumePendingMeta(messageID string) (ClaimMetadata, bool) {
 	return meta, ok
 }
 
+/*
+[CH30][★核心] 抢占这一步把「云端知道该发给谁」变成「某台机器承诺我在跑」。
+ 1. 云端派发时把渠道路由信息暂存起来（谁发的、回到哪个线程），daemon 抢单时只报自己的连接 ID，两边在这里合并成完整元数据。
+ 2. 合并规则是缺什么补什么：daemon 已经填了的字段一律保留，云端模板只做兜底。
+ 3. 抢到之后顺手建立粘性路由，同一线程后续消息继续找这台机器，减少重复广播。
+ 4. 抢不到就回一个拒绝，daemon 应当放弃；云端不做二次分配，这条消息就此没有执行者。
+*/
 func (h *Hub) HandleClaim(ctx context.Context, connID, messageID string, meta ClaimMetadata) (bool, error) {
 	// Merge pending metadata from Dispatch (carries channel routing info).
 	// 合并 Dispatch 留下的待处理 metadata（携带渠道路由信息）。
@@ -395,6 +427,13 @@ func (h *Hub) HandleClaim(ctx context.Context, connID, messageID string, meta Cl
 // If payload carries a workflow_id, updates the claim and notifies via OnWorkflowStarted.
 // HandleProgress 延长正在处理的消息的 claim TTL。
 // 若 payload 携带 workflow_id，则更新 claim 并通过 OnWorkflowStarted 通知。
+/*
+[CH30][★核心] 心跳有两个作用：续租，以及把这条消息和云端那边的执行关联起来。
+ 1. 每收到一次进度就把 Redis 里那把锁的过期时间重置为完整租期，而不是在剩余时间上累加；daemon 卡住不再发心跳，锁会在租期到点时消失。
+ 2. 第一次带上执行 ID 时把它写进元数据并触发回调去建流式输出，之后再带就忽略，避免中途改指向。
+ 3. 于是「谁在跑」放在 Redis、「跑到哪了」放在流式管线，两边都不依赖网关进程内存。
+ 4. 代价是续租完全靠对方自觉：进程假死但连接没断时，锁会过期，另一台机器可以抢同一条消息。
+*/
 func (h *Hub) HandleProgress(ctx context.Context, messageID string, payload *ProgressPayload) error {
 	if err := h.claims.ExtendClaim(ctx, messageID, h.claims.claimTTL); err != nil {
 		return err
@@ -440,6 +479,10 @@ func (h *Hub) HandleReply(ctx context.Context, messageID string) (ClaimMetadata,
 
 // HandleDisconnect unregisters a connection and releases all its claims.
 // HandleDisconnect 注销连接并释放其全部 claim。
+/*
+[CH30][→下一站] 连接断开时 Hub 只做两件事：把自己从三张表里摘掉，然后让锁管理器清掉它持有的全部抢占。
+ 下一站：go/orchestrator/internal/daemon/claims.go :: ReleaseAllForConn | 跨边界字段变化：只传连接 ID，Redis 侧按元数据里的连接字段反查并逐个删除。
+*/
 func (h *Hub) HandleDisconnect(ctx context.Context, connID string) ([]string, error) {
 	h.Unregister(connID)
 	return h.claims.ReleaseAllForConn(ctx, connID)

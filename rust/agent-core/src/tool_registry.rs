@@ -61,6 +61,13 @@ pub struct ToolRegistry {
     tools: Arc<RwLock<HashMap<String, ToolCapability>>>,
 }
 
+/*
+[CH32][导读] 工具能力清单，三百多行里两百行是字面量定义，真正的逻辑只有「按条件筛出几个」。
+ 1. 必看主干：discover_tools 的过滤条件、register_tool 的写入、以及每个能力上声明的权限与危险标记。
+ 2. 可直接跳过：init_default_tools 里那几个工具的 schema 字面量，看一两个知道格式即可。
+ 3. 上游是 agent-core 启动时的初始化，下游是工具发现接口；它不执行任何工具，也不参与调用时的放行判断。
+ 4. 一句话定位：这是工具的名片盒，不是工具的门禁。
+*/
 impl ToolRegistry {
     pub fn new() -> Self {
         let mut registry = Self {
@@ -73,6 +80,11 @@ impl ToolRegistry {
         registry
     }
 
+    /*
+    	[CH32][跳过] 此处到 impl 结束前是几个工具的能力字面量：名字、描述、输入输出 schema、示例、限流。
+    	 1. 两百行左右全是常量，没有分支也没有副作用，看头两个知道字段含义就够。
+    	 2. 唯一值得记的是「危险」这个标记只挂在能执行代码或访问文件系统的工具上，其余一律为假。
+    */
     fn init_default_tools(&mut self) {
         // Calculator tool
         // calculator tool
@@ -266,6 +278,13 @@ impl ToolRegistry {
     /// Register a new tool capability
     /// 注册新的 tool 能力
     #[instrument(skip(self, capability), fields(tool_id = %capability.id))]
+    /*
+    	[CH32][!防学歪] 权限字段声明得很完整，但全仓没有一处读它。
+    	 1. 现状：每个工具能力上都填了 required_permissions（internet、wasi、filesystem、firecracker），注册时原样存进表里，之后没有代码取出来比对。
+    	 2. 后果：这份字段目前只是文档。谁照着它以为权限已经受控，就会在一个实际没有门禁的系统上做安全假设。
+    	 3. 标准做法：要么让执行入口拿这份声明去核对沙箱实际具备的能力，要么把字段删掉——留一份没人执行的权限表比没有更危险。
+    	 4. 本仓真正的控制点在别处：能不能开网络、能不能写盘由创建沙箱时的白名单决定，与这份声明无关。
+    */
     pub fn register_tool(&self, capability: ToolCapability) {
         let mut tools = self.tools.write().unwrap();
         info!(
@@ -292,6 +311,13 @@ impl ToolRegistry {
     /// Discover tools based on query and filters
     /// 按查询和过滤条件发现 tool
     #[instrument(skip(self, request))]
+    /*
+    	[CH32][★核心] 准入在这一层只有一个判据：要不要把危险工具剔掉。
+    	 1. 职责：按请求里的过滤条件从内存表筛出一批能力描述返回，唯一的硬条件是那个布尔开关，命中就把危险工具整条剔除。
+    	 2. 收益：候选池与执行彻底分开——被筛掉的工具模型根本看不到，也就不会去调，比「调的时候再拒绝」省一轮往返。
+    	 3. 状态：整张表在 agent-core 进程内存里，启动时由默认定义填好；进程重启就重建，运行期动态注册的条目全部丢失。
+    	 4. 代价：候选池只是建议，模型若从别处知道了工具名仍然能直接调——真正的边界在执行入口，不在这里。
+    */
     pub fn discover_tools(&self, request: ToolDiscoveryRequest) -> Vec<ToolCapability> {
         let tools = self.tools.read().unwrap();
         let mut matching_tools = Vec::new();

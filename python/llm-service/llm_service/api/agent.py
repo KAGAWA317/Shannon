@@ -1246,6 +1246,13 @@ mock_provider = MockProvider()
 #  4. 上下游：上游是 rust agent-core 的 HTTP 调用；下游是 providers.generate_completion 与工具注册表。
 # ══════════════════════════════════════════════════════════════════
 @router.post("/agent/query", response_model=AgentResponse)
+# ══════════════════════════════════════════════════════════════════
+# [CH17][导读] ToT 在 Python 侧没有专属端点：每个分支生成都是一次普通的 agent 查询，走的就是这个函数。
+#   1. 角色：单发问答。它不知道自己在参与树搜索，也不会保存任何跨请求状态。
+#   2. 必看：请求进来后如何按 role 选系统提示、工具白名单怎么解析、最终如何把一段文本塞回响应。
+#   3. 可跳过：内层工具循环、缓存断点搬移、附件处理，那些属于单 agent 执行的话题。
+#   4. 上下游：上游是 agent-core 的 HTTP 调用（Go 的 ExecuteAgent 经 gRPC 到 Rust 再到这里），下游是 provider 与工具注册表。
+# ══════════════════════════════════════════════════════════════════
 async def agent_query(request: Request, query: AgentQuery):
     """
     Process a query from an agent.
@@ -1258,6 +1265,12 @@ async def agent_query(request: Request, query: AgentQuery):
     该端点提供基于 HTTP 的 Agent-Core 通信, 作为开发期间 gRPC 的替代方案.
     """
     try:
+        # ══════════════════════════════════════════════════════════════════
+        # [CH17][★核心] 这个函数每次只处理一个问题、返回一段文本，请求之间不共享任何东西——树的父子关系、分数、预算全都不在这里。
+        #   1. 这正是 ToT 必须写在 Go 侧的原因：递归如果放在这里，整棵树就活在一次 HTTP 请求里，请求超时或进程重启，已经探索过的分支全部作废，而且重试会把已经付过钱的调用再付一遍。
+        #   2. 放在 workflow 侧则相反：每次分支生成都是一个独立 activity，结果进事件历史，重放时直接读回，不需要重新请求模型；树的结构由可重放的本地代码维护。
+        #   3. 状态归属因此很干净：Python 只拥有「这一次回答」，Go 拥有「这棵树」，Postgres 拥有「花了多少钱」。
+        # ══════════════════════════════════════════════════════════════════
         logger.info(f"Received agent query: {query.query[:100]}...")
         # Ensure allowed_tools metadata is always defined for responses
         # 确保 response 中的 allowed_tools metadata 始终已定义

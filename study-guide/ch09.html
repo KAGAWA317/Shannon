@@ -742,8 +742,8 @@ footer.foot {
 
 <div class="step">
   <h3>Step 3 · convertToStrategiesInput：换包类型，metadata 全掉</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1434">在 Zed 打开 · orchestrator_router.go:1434（convertToStrategiesInput）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1434</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/orchestrator_router.go:1545">在 Zed 打开 · orchestrator_router.go:1545（convertToStrategiesInput）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/orchestrator_router.go:1545</span>
   <ul>
     <li>盯紧：<code>[]workflows.Message</code> → <code>[]strategies.Message</code> 只搬 role / content / timestamp；tokens_used、cost_usd、附件引用全留在上一跳。两个包各定义一份一样的结构，编译器不会提醒漏字段。</li>
     <li>盯紧：从这一刻起 History 是 Temporal workflow input 里的快照，重放用它、不再回读 Redis——之后 Redis 被谁改都影响不到这一轮。</li>

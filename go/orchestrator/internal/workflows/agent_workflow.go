@@ -46,6 +46,13 @@ type AgentWorkflowOutput struct {
 // AgentWorkflow 以确定性方式执行单个 agent，
 // It wraps a tool call in a Temporal workflow for consistency and observability
 // 把 tool 调用包在 Temporal workflow 中，以获得一致性与可观测性。
+/*
+[CH32][导读] 这个文件是「一个 agent 的一次执行」的完整外壳，五百多行里真正干活的只有一次 Activity 调用。
+ 1. 必看主干：AgentWorkflow 本体（发事件、调 Activity、收口）、ConvertAgentInputFromTask（入参白名单）、AgentWorkflowOutputToTaskResult（转回 TaskResult）。
+ 2. 可直接跳过：从 getSchemaProperties 到文件末尾的类型校验与 URL 规范化，纯工具函数；以及 ConvertAgentInputFromTask 里按 agent 名写的那一大段 query 映射分支。
+ 3. 上游是 orchestrator 的路由层，下游是 activities/agent.go 的 ExecuteAgent；本文件不循环、不选工具、不碰模型。
+ 4. 先建立边界感：循环在 react.go 或 Rust 侧，这一层只负责把一次执行变成一个可重放的步骤。
+*/
 func AgentWorkflow(ctx workflow.Context, input AgentWorkflowInput) (*AgentWorkflowOutput, error) {
 	logger := workflow.GetLogger(ctx)
 
@@ -53,6 +60,13 @@ func AgentWorkflow(ctx workflow.Context, input AgentWorkflowInput) (*AgentWorkfl
 	// 作为 child workflow 时，事件流使用父 workflow ID，
 	// otherwise use own workflow ID. This ensures events appear in parent's SSE stream.
 	// 否则使用自己的 workflow ID。这样事件才会出现在父级的 SSE stream 中。
+	/*
+		[CH32][★核心] 事件流的归属由这里决定：有父 workflow 就用父的 ID，没有才用自己的。
+		 1. 职责：agent 作为子 workflow 被拉起时，它产生的每一条 started / error / completed 事件都发往父任务那条流，用户在一个连接里就能看完整棵执行树。
+		 2. 收益：流式输出跟着「用户在看哪个任务」走，而不是跟着「谁在执行」走，嵌套多深都不会出现几十条互不相干的流。
+		 3. 状态：这个 ID 只是个局部变量，不落任何存储；重放时按输入重新算一遍，结果稳定。
+		 4. 代价：父 ID 一旦传错，事件会安静地写进别人的流里，调用方从返回值看不出异常。
+	*/
 	workflowID := input.ParentWorkflowID
 	if workflowID == "" {
 		workflowID = workflow.GetInfo(ctx).WorkflowExecution.ID
@@ -68,6 +82,13 @@ func AgentWorkflow(ctx workflow.Context, input AgentWorkflowInput) (*AgentWorkfl
 	// 设置 activity 选项及合适的 timeout。
 	// LP analyze agents need longer timeouts for full-page captures with OCR
 	// LP analyze agent 需要更长的 timeout，以便做带 OCR 的整页截图。
+	/*
+		[CH32][!避坑] 超时按 agent 类型分档，而不是全仓一个值。
+		 1. 平时容易这么写：所有 agent 共用一个五分钟，反正「大部分都够」。
+		 2. 这里按 agent 名前缀判断，视觉分析类拿十分钟超时与五分钟心跳，其余保持五分钟。
+		 3. 心跳单独设，是因为长任务只要还在报进度就不该被判死；只有连心跳都停了才会重试。
+		 4. 避开的是「慢任务被误杀后重试三次、每次都在同一个地方被杀」这种最贵的失败。
+	*/
 	timeout := 5 * time.Minute
 	heartbeat := 3 * time.Minute
 	if strings.HasPrefix(input.AgentID, "lp-") {
@@ -112,6 +133,10 @@ func AgentWorkflow(ctx workflow.Context, input AgentWorkflowInput) (*AgentWorkfl
 
 	// Execute the agent activity
 	// 执行 agent activity。
+	/*
+		[CH32][→下一站] 到这里入参已经齐了，剩下的全部工作交给一次 Activity。
+		 下一站：go/orchestrator/internal/activities/agent.go :: ExecuteAgent | 跨边界字段变化：AgentWorkflowInput.Input（map，已过 schema 白名单）→ AgentExecutionInput.Query/Context，agent 名字退化成字符串，从此 Go 侧不再认识任何具体参数的含义。
+	*/
 	execInput := activities.ExecuteAgentInput{
 		AgentID:    input.AgentID,
 		Input:      input.Input,
@@ -121,6 +146,13 @@ func AgentWorkflow(ctx workflow.Context, input AgentWorkflowInput) (*AgentWorkfl
 	}
 
 	var execOutput activities.ExecuteAgentOutput
+	/*
+		[CH32][★核心] 这一行是整个文件的分界线：左边是确定性的编排，右边是不确定的执行。
+		 1. 职责：把「一个 agent 跑一次」压成一次 Activity 调用，重试策略是退避系数二、最多三次、单次最长五分钟。
+		 2. 收益：workflow 里没有一行会碰网络、模型或文件，事件历史因此可以完整重放；真正的循环与工具调用全在 Activity 里面，崩了由 Temporal 重试。
+		 3. 状态：循环的中间状态（第几轮、看过什么）不在这里，它在 Activity 那一侧，workflow 只拿到一个最终结果。
+		 4. 重启后：Activity 若已成功，重放直接读历史里的结果；若在途中崩溃，按策略从头再跑一次，之前的轮次白费。
+	*/
 	err := workflow.ExecuteActivity(ctx, "ExecuteAgentActivity", execInput).Get(ctx, &execOutput)
 	if err != nil {
 		logger.Error("Agent execution activity failed", "error", err)
@@ -233,6 +265,13 @@ func ConvertAgentInputFromTask(input TaskInput) (*AgentWorkflowInput, error) {
 		for k, v := range ai {
 			// Only copy fields that are defined in the agent's schema
 			// 只拷贝 agent schema 中定义的字段。
+			/*
+				[CH32][!避坑] 入参用白名单，只认 agent 自己 schema 里声明过的字段。
+				 1. 平时容易这么写：把上游 context 整包拷给 agent，图省事，结果任何能写 context 的调用方都能塞进 schema 里没有的参数。
+				 2. 这里先取 agent 定义的 properties，逐个键判断「声明过没有」，再校验类型，两道都过才拷贝。
+				 3. 类型不符的字段是静默丢弃的，不报错——调用方传错类型时看到的是「参数没生效」，而不是一条明确的错误。
+				 4. 避开的是参数面被上游悄悄放大：agent 的契约只有 schema 那一份。
+			*/
 			propSchema, allowed := schemaProperties[k]
 			if !allowed {
 				continue
@@ -266,6 +305,11 @@ func ConvertAgentInputFromTask(input TaskInput) (*AgentWorkflowInput, error) {
 	// 提供了 query 时，把它映射到 agent 期望的 primary input。
 	// Always map query to primary input field if that field is not already set.
 	// 只要该字段尚未设置，就总是把 query 映射到 primary input 字段。
+	/*
+		[CH32][跳过] 此处到 normalizeAgentInput 调用之前，是按 agent 名把 query 映射到主参数的一大段分支。
+		 1. 十几个 case，每个只做「字段没填就把 query 塞进去」，没有跨层语义，读一眼知道有这回事即可。
+		 2. 真正值得注意的是它的存在本身：agent 的主参数名不统一才需要这张表，这是契约不统一的补丁。
+	*/
 	if input.Query != "" {
 		switch agentID {
 		case "serp-ads":

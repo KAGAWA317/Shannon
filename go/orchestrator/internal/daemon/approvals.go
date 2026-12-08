@@ -1,3 +1,10 @@
+/*
+[CH24][导读] 这是任务审批之外的第二套审批：守护进程发起工具调用前先建一张确认单，寄存在 Redis 里等外部渠道裁决。
+ 1. 角色：只负责存、取、删一张待批单，不做通知也不做等待——等的人在别的进程里。
+ 2. 必看：5 分钟 TTL 与先到先得的删除脚本，这两件事决定了「过期」和「重复点击」的语义。
+ 3. 可跳过：渠道消息 ID 的回填与按连接批量撤销，都是接入层细节。
+ 4. 上下游：上游是 gateway 的 daemon handler，下游是 Slack/LINE/网页回调；与 Temporal 的任务审批没有共享状态。
+*/
 package daemon
 
 import (
@@ -61,6 +68,11 @@ func (am *ApprovalManager) Store(ctx context.Context, approval PendingApproval) 
 
 // Get retrieves a pending approval without removing it.
 // Get 读取待处理审批但不删除。
+/*
+[CH24][→下一站] 存进去的单子由网关的另一侧读出并裁决，这里只看它如何被取走。
+ 1. 下一站：go/orchestrator/cmd/gateway/internal/handlers/daemon.go :: handleApprovalResolved ｜ 跨边界字段变化：request_id 进来，换出一份 PendingApproval（含用户、工具、参数），裁决结果再回给守护进程。
+ 2. 对照任务审批：那条路的单号由活动现场生成、不落库，答复靠 Temporal 信号；这条路的单号由请求方给、落在 Redis，答复靠 HTTP 回调。两者别混着讲。
+*/
 func (am *ApprovalManager) Get(ctx context.Context, requestID string) (PendingApproval, error) {
 	data, err := am.rc.Get(ctx, approvalKey(requestID)).Bytes()
 	if err != nil {
@@ -80,6 +92,12 @@ func (am *ApprovalManager) Get(ctx context.Context, requestID string) (PendingAp
 // Returns ErrApprovalNotFound if already resolved or expired (first-response-wins).
 // Resolve 原子地取出并删除待处理审批。
 // 若已处理或已过期则返回 ErrApprovalNotFound（先到先得）。
+/*
+[CH24][★核心] 一次审批只允许生效一次，靠的不是锁，而是一段把「读」和「删」合成一步的 Redis 脚本。
+ 1. 流程：脚本 GET 到值就立刻 DEL，把内容返回给第一个调用方；后续调用拿到空值，被翻译成 not found。
+ 2. 收益：批准、拒绝、过期清理三条路可以并发到达，Redis 单线程执行脚本保证只有一条路拿到单子；多副本部署也不需要额外的分布式锁。
+ 3. 状态归属：单子只在 Redis 活 5 分钟，进程重启不影响；代价是等待方必须自己能处理「单子已消失」，不能假设答复一定会来。
+*/
 func (am *ApprovalManager) Resolve(ctx context.Context, requestID string) (PendingApproval, error) {
 	// Lua script: atomic GET + DEL (first caller wins, subsequent get nil)
 	// Lua 脚本：原子 GET + DEL（第一个调用方胜出，后续得到 nil）
@@ -134,6 +152,12 @@ func (am *ApprovalManager) UpdateChannelMsg(ctx context.Context, requestID, chan
 
 // CancelByConn removes all pending approvals for a specific connection (daemon disconnect cleanup).
 // CancelByConn 移除某个连接的全部待处理审批（daemon 断连清理）。
+/*
+[CH24][!避坑] 连接断开时主动撤销这个连接名下的所有待批单，而不是等 TTL 自然过期。
+ 1. 平时容易漏：审批单只设过期时间，客户端断线后卡片还挂在聊天窗口里，用户点「同意」时任务早就不在了，或者批到了一个已经换人的会话。
+ 2. 这里按前缀扫描、逐条比对连接 ID、命中就删，并把撤销的单号返回给调用方去更新界面。
+ 3. 避开的是**幽灵审批**：批准动作落在一个已经不存在的前端会话上，日志里只剩一条 not found，没人能解释。
+*/
 func (am *ApprovalManager) CancelByConn(ctx context.Context, connID string) ([]string, error) {
 	var cancelled []string
 	iter := am.rc.Scan(ctx, 0, approvalKeyPrefix+"*", 100).Iterator()

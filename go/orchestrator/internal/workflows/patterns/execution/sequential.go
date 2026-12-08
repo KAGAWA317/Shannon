@@ -259,13 +259,38 @@ func ExecuteSequential(
 					ModelTier: modelTier,
 				}).Get(ctx, &result)
 		} else {
+			/*
+				[CH31][!避坑] 这条站在非预算分支里：预算分支把档位放进了有名字段，轮到这边只剩上下文键可用。
+				 1. 上面那条走预算的分支把档位写进 BudgetedAgentInput 的 ModelTier 字段；这里没有那个字段，只能写 taskContext 里的同名键。
+				 2. 图省事把参数全塞进映射的代价是：序列化之后类型全丢，数字变字符串、枚举变任意串；键拼错也不报错，下游永远拿默认值。
+				 3. 所以两条分支里结构化字段那份更稳；这里继续用映射，是因为普通执行活动的入参签名已经定了，改不动。
+				 4. 读的时候把上面那个带预算的调用和下面这段赋值对起来看，就明白同一个档位为什么要两种携带方式。
+			*/
 			// Execute without budget
 			// 不带 budget 执行
 			// Inject model_tier to taskContext to ensure consistent tier selection
+			/*
+				[CH31][导读] 串行执行器里与本章相关的一共四行：档位怎么被塞进活动入参。
+				 1. 必看主干：两条执行分支各自怎么携带档位，以及预算分支为什么不用上下文。
+				 2. 可直接跳过：前序结果传递、工具参数清理与 token 记账，那些在别的章节已讲。
+				 3. 上游是工作流算出来的档位字符串，下游是普通执行活动与带预算的执行活动。
+				 4. 这一层只搬运，不改写也不校验。
+			*/
 			// 向 taskContext 注入 model_tier，以保证 tier 选择一致
 			// (budget path injects via BudgetedAgentInput.ModelTier -> budget.go:298)
 			// （budget 路径通过 BudgetedAgentInput.ModelTier 注入 -> budget.go:298）
+			/*
+				[CH31][★核心] 同一个档位在两条分支上用了两种载体：一条塞进上下文映射，一条走结构化字段。
+				 1. 非预算分支把它写成上下文里的一个键，预算分支把它放进活动的顶层字段，再由活动自己写回上下文。
+				 2. 两种写法的差别在于可校验性：结构化字段有类型，映射里的值要等到 Python 侧才被当成字符串读。
+				 3. 状态最终汇合到同一个地方，于是下游只需要认识一个键，不必知道它从哪条分支来。
+				 4. 代价是两条分支的注入条件不一样：非预算分支先判空，预算分支无条件写，空值也会被带下去。
+			*/
 			if modelTier != "" {
+				/*
+					[CH31][→下一站] 档位在这里进入活动的上下文，下一步是跨进程的 JSON 序列化。
+					 下一站：go/orchestrator/internal/activities/budget.go :: ExecuteAgentWithBudget | 跨边界字段变化：结构化档位字段在活动内部被写回上下文的同名键，与另一条分支殊途同归。
+				*/
 				taskContext["model_tier"] = modelTier
 			}
 

@@ -1,3 +1,10 @@
+/*
+[CH21][导读] 定时任务的外壳：把一次计划执行包成独立子 workflow，并在派发之前决定走云端还是走已连接的 daemon。
+ 1. 角色：自己不做业务，只做三件事——给这次执行一个可推导的 ID、选执行路径、把开始与结束写进任务表。
+ 2. 必看：子 workflow ID 怎么来、版本闸门为什么在分支之前、daemon 路径怎么等回复、失败为什么先落库再返回。
+ 3. 可跳过：从子 workflow 结果里提取成本与 token 的那一大段兼容代码。
+ 4. 上下游：上游是调度器到点触发；下游是路由 workflow 或已连接的 daemon。
+*/
 package scheduled
 
 import (
@@ -48,6 +55,12 @@ func ScheduledTaskWorkflow(ctx workflow.Context, input schedules.ScheduledTaskIn
 	// Generate unique child workflow ID - this is the task_id for unified tracking
 	// 生成唯一的子 workflow ID —— 这也是用于统一追踪的 task_id
 	parentWorkflowID := workflow.GetInfo(ctx).WorkflowExecution.ID
+	/*
+		[CH21][★核心] 子 workflow ID 由父 ID 加后缀推导，不随机也不带时间戳——这是把「重复触发」变成「同一次执行」的关键。
+		 1. 重放不会再发一次启动——历史里已有子流程启动的记录，重放直接命中；Temporal 又保证同一个 ID 在同一时刻只有一个在跑的执行，所以重复派发落不成两个子流程。
+		 2. 这个 ID 同时被写进任务表当任务号，于是「Temporal 里的执行」与「数据库里的任务」共用一个键，排查时不需要再做映射。
+		 3. 如果换成随机 ID：父执行换个 run 重跑时会摇出第二个子 ID，表里就多一条任务记录、账单多一份，而且只在重试路径上复现。
+	*/
 	childWorkflowID := fmt.Sprintf("%s-exec", parentWorkflowID)
 
 	// 1. Record execution start with task_executions persistence
@@ -72,6 +85,12 @@ func ScheduledTaskWorkflow(ctx workflow.Context, input schedules.ScheduledTaskIn
 	// Version-gated for Temporal replay compatibility.
 	// 当 execution_target 为 "daemon" 时，把 task 派发给已连接的 daemon，而不是走云端 OrchestratorWorkflow；
 	// 加版本闸门以保证 Temporal 重放兼容。
+	/*
+		[CH21][★核心] 新分支必须包在版本号里，而且要包在「读配置、进分支」之前，这是重放兼容的入场券。
+		 1. 机制：老执行的历史里没有这个标记，SDK 返回默认版本，条件不成立，直接落到原来的云端路径；只有新执行才可能进 daemon 分支。
+		 2. 如果只在分支内部加判断：老执行重放到这里会走一条历史上从未出现过的路径，worker 报非确定性错误，任务卡住且无法自愈。
+		 3. 代价：这个开关永远不能删——只要还有一个老执行可能被重放，闸门就得留着，这是长期的维护成本。
+	*/
 	vDaemon := workflow.GetVersion(ctx, "scheduled_daemon_dispatch_v1", workflow.DefaultVersion, 1)
 	if vDaemon == 1 {
 		execTarget, _ := input.TaskContext["execution_target"].(string)
@@ -98,6 +117,11 @@ func ScheduledTaskWorkflow(ctx workflow.Context, input schedules.ScheduledTaskIn
 	// Mark as scheduled execution so downstream workflows know this is an
 	// automated run — not a user asking to "set up" a schedule.
 	// 标记为定时执行，让下游 workflow 知道这是自动运行，而非用户主动"设置"一个 schedule。
+	/*
+		[CH21][→下一站] 交接前往上下文里塞两个标记：这次是定时触发、属于哪张计划表；下游据此区分「自动跑」与「用户让我建个计划」。
+		 1. 带过去的是原始查询、上下文、用户与租户；回来的是一份标准任务结果，外加成本与 token 元数据。
+		 2. 下一站：go/orchestrator/internal/workflows/orchestrator_router.go :: OrchestratorWorkflow | 跨边界字段变化：TaskInput{Query, Context[trigger_type=schedule, schedule_id, max_budget_usd]} → 路由到具体策略 workflow。
+	*/
 	taskInput.Context["trigger_type"] = "schedule"
 	taskInput.Context["schedule_id"] = input.ScheduleID
 
@@ -125,6 +149,14 @@ func ScheduledTaskWorkflow(ctx workflow.Context, input schedules.ScheduledTaskIn
 	childCtx := workflow.WithChildOptions(ctx, childWorkflowOptions)
 
 	var result workflows.TaskResult
+	/*
+		[CH21][★核心] 为什么是子 workflow 而不是一个 activity：一次任务可能跑几十分钟，activity 的超时与心跳模型不适合承载这么长的业务过程。
+		 1. 子 workflow 有自己的事件历史与超时，父只等结果；父进程重启不影响子，子失败也不污染父的历史。
+		 2. 收益是可观测与可重试分离：子内部怎么重试是子的事，父只看到成功或失败这一个结论。
+		 3. 代价是多一层执行记录与一次跨 workflow 调度，纯短任务用 activity 更划算。
+		 4. 状态：父在这里阻塞，期间不占线程；子结束后结果作为事件写回父的历史。
+		 5. 生命周期：这里的子流程没有显式设 ParentClosePolicy，走默认的 TERMINATE——父一旦关闭（被终止或收尾超时），子会被一并终止；路由里起 agent 子流程时显式设成 REQUEST_CANCEL，让子自己收尾，两种语义别混。
+	*/
 	err = workflow.ExecuteChildWorkflow(childCtx, workflows.OrchestratorWorkflow, taskInput).Get(ctx, &result)
 
 	// 4. Record execution result with task_executions persistence
@@ -237,6 +269,12 @@ func ScheduledTaskWorkflow(ctx workflow.Context, input schedules.ScheduledTaskIn
 
 	// 5. Return error if task failed (for Temporal's built-in retry/failure handling)
 	// 5. 任务失败时返回 error（交给 Temporal 内置的重试/失败处理）
+	/*
+		[CH21][!避坑] 失败时先把结果写进任务表，再返回错误——顺序反了就会出现「Temporal 说失败过，表里查不到」。
+		 1. 平时容易直接 return err，指望上层记录；但 Temporal 只记执行状态，业务表得靠这段代码自己写。
+		 2. 这里先把状态、错误文本、成本与 token 落库，再返回 error 让 Temporal 记失败，两边都留痕。
+		 3. 避开的是排障时两套系统对不上账，尤其是失败任务已经消耗了 token 的情况。
+	*/
 	if status == "FAILED" {
 		return fmt.Errorf("scheduled task failed: %s", errorMsg)
 	}
@@ -293,6 +331,12 @@ func executeDaemonPath(
 	signalCh := workflow.GetSignalChannel(ctx, SignalDaemonReply)
 
 	timerCtx, timerCancel := workflow.WithCancel(ctx)
+	/*
+		[CH21][★核心] daemon 路径把「派发」和「等待」拆成两层：派发是活动，快且可重试；等待是定时器加信号，长但不占资源。
+		 1. 派发活动只负责把任务推给已连接的 daemon 并立刻返回是否送达；真正的工作在对方机器上跑，云端不再持有执行。
+		 2. 回复走信号、超时走定时器，两者交给 Selector 赛跑；超时即记失败，不回退云端——这是有意的，执行环境已经切走了。
+		 3. 代价：没有 daemon 在线时任务直接失败，而不是降级到云端跑；使用者看到的是「定时任务偶发失败」，只能靠错误文本判断原因。
+	*/
 	timer := workflow.NewTimer(timerCtx, DaemonReplyTimeout)
 
 	var reply daemon.ReplyPayload

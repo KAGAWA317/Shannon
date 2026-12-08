@@ -38,6 +38,11 @@ import (
 // to avoid sending the same URLs/citations twice (once in agent output, once in Available Citations)
 // sanitizeAgentOutput 去掉 agent 输出里重复的引用，
 // 避免同一个 URL/citation 出现两次（agent 输出一次、Available Citations 再一次）。
+/*
+[CH19][跳过] 此处到 `func preprocessAgentResults` 之前是文本清洗小工具（去代码围栏、抽 JSON、语言归一、低质行判断），阅读时直接跳过——它们只影响进模型前的文本干净程度。
+ 1. 值得带走一句：低质过滤会把没有信息量的套话行整行删掉，这是报告不出现大量废话的原因之一。
+ 2. 跳过不影响主链：这些函数没有分支会影响流程走向。
+*/
 func sanitizeAgentOutput(text string) string {
 	// Filter out XML tool tags that may have leaked into agent responses
 	// Include all known tool-calling tag patterns: search, query, search_query, web_fetch, web_search, tool
@@ -702,6 +707,13 @@ func formatWorkspaceMaterials(materials []WorkspaceMaterial) string {
 
 // SynthesizeResultsLLM synthesizes results using the LLM service, with fallback to simple synthesis
 // SynthesizeResultsLLM 调用 LLM service 做综合，失败时回退到简单拼接。
+/*
+[CH19][导读] 这个文件是终稿的生产车间：去重、降噪、选模板、拼提示、调模型，必要时退回本地拼装。
+ 1. 角色：所有研究结果的唯一出口，首稿与重写共用同一条路径。
+ 2. 必看：进入模型前的去重与低质过滤、模板选择失败时的回退、以及模型调用失败时的本地兜底。
+ 3. 可跳过：模板选择与字数指令那一段（前面章节已标注）、以及各类文本清洗小函数。
+ 4. 上下游：上游是研究 workflow 的结果集合与引用清单；下游是 LLM 服务的查询端点，以及格式化模块（把引用清单拼成来源段）。
+*/
 func SynthesizeResultsLLM(ctx context.Context, input SynthesisInput) (SynthesisResult, error) {
 	// Use activity logger for Temporal correlation
 	// 使用 activity logger，便于和 Temporal 关联
@@ -1622,6 +1634,13 @@ Section requirements:
 
 	// fallback 统一回退：跑轻量 synthesis 并发出标准事件序列。
 	// recovery 为 true 时先发 ErrorRecovery；withCitations 为 true 时在 payload 里带上 citations。
+	/*
+		[CH19][!避坑] 综合是一份报告的最后一公里，这里的原则是宁可给一份粗糙的，也不要给一个错误。
+		 1. 模型调用超时、返回非成功状态、解析失败，全部走同一个本地兜底：把各 agent 的回答按标题拼起来，附上引用清单，仍然返回成功。
+		 2. 意图很清楚：前面已经花掉几十次检索与模型调用，不能因为最后一次写作失败让整份研究归零。
+		 3. 兜底会发一条恢复事件，前端能看到这是降级结果，而不是把拼装稿伪装成模型写的报告。
+		 4. 避开的是全链最贵的一次失败：研究做完，报告没有。
+	*/
 	fallback := func(recovery bool, summaryMsg string, withCitations bool) (SynthesisResult, error) {
 		if recovery && wfID != "" {
 			// Emit fallback warning to SSE stream

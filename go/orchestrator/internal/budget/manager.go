@@ -1,3 +1,10 @@
+/*
+[CH23][导读] 这个文件是整章唯一的账本实现：两个内存 map 加一套记账规则，别指望在这里看到任何跨进程协调。
+ 1. 角色：对外只做三件事——查额度（只读）、记用量（写内存加落库）、按压力给出延迟建议；硬限、软限、背压、熔断、限流全挤在这一个类型上。
+ 2. 必看：两级检查的分叉、默认软限那个创建分支、记用量时的口径与溢出判断、以及阈值事件的旁路写法。
+ 3. 可跳过：用量报表查询、跨会话再分配、熔断与限流三块，它们形态完整但生产上没有配置入口，读它们不影响主线。
+ 4. 上下游：上游是 activities 层的预算活动（预检与记账都从那里进来），下游只有 Postgres 的用量流水与 Redis 的告警事件，没有任何反向读取。
+*/
 package budget
 
 import (
@@ -89,6 +96,12 @@ type BudgetTokenUsage struct {
 // Never acquire a lower-numbered lock while holding a higher-numbered lock.
 // Each mutex protects independent data structures, minimizing lock contention.
 // 加锁顺序（重要，用于避免死锁）：获取多个锁时始终按 mu → rateLimitsmu → cbMu → priorityMu → allocationMu → idempotencyMu 的顺序；绝不在持有更高编号锁时获取更低编号锁；每个 mutex 保护独立的数据结构，以最小化锁竞争。
+/*
+[CH23][!防学歪] 这个类型把「已用多少」存在自己的字段里，而它被 activity 实例持有——也就是说额度账本活在编排进程的内存中，不是共享存储。
+ 1. 后果分三层：进程重启后已用归零，等于额度被重置；多副本各算各的，副本越多总量越松；预检只读不预留，同一会话的并发子任务会同时读到同一份剩余额度并全部放行。
+ 2. 照抄会得到「扩容即放开限额」的系统：流量越大副本越多，实际允许的消耗越多，而监控上的配额使用率永远健康。
+ 3. 标准做法是把额度放在共享存储里用原子操作扣减，预检与扣减合成一次比较并交换；进程内这份只能当缓存，且必须留一条从共享存储回填的路径。
+*/
 type BudgetManager struct {
 	db     *sql.DB
 	logger *zap.Logger
@@ -218,6 +231,12 @@ func NewBudgetManagerWithOptions(db *sql.DB, logger *zap.Logger, opts Options) *
 
 // CheckBudget verifies if an operation can proceed within budget constraints
 // CheckBudget 校验操作是否可在 budget 约束内继续
+/*
+[CH23][★核心] 预检的全部逻辑就是一次只读投影：把已用量与本次估算相加，分别和任务上限、会话上限比一遍，然后决定放行、告警还是拒绝。
+ 1. 数据怎么流：入参只有四个标识与一个估算值，回来的是能否继续、剩余额度、告警文案与预估成本；账本一个字节都没改，所以这次调用重试多少次都不会多扣。
+ 2. 两级检查有先后但没有优先级：任务级超了看硬限，会话级超了再看一次硬限，任一命中都会把结论改成不可继续，理由取最后命中的那一条。
+ 3. 状态归属：读的是内存里那份账本，读的时候只把几个计数值拷到局部变量再比较，避免长时间持锁；进程重启后这些数从零开始，预检也就从零开始放行。
+*/
 func (bm *BudgetManager) CheckBudget(ctx context.Context, userID, sessionID, taskID string, estimatedTokens int) (*BudgetCheckResult, error) {
 	// Phase 1: Try read lock first for existing budgets (optimization for common case)
 	// 阶段 1：先尝试读锁读取已有 budget（常见路径的优化）
@@ -247,6 +266,12 @@ func (bm *BudgetManager) CheckBudget(ctx context.Context, userID, sessionID, tas
 			if sb, exists := bm.sessionBudgets[sessionID]; exists {
 				sessionBudget = sb
 			} else {
+				/*
+					[CH23][★核心] 会话账本第一次被访问时才创建，创建时写死的是「软限」：硬限关闭、阈值八成、无需审批——这套默认值决定了整章的拦截行为。
+					 1. 关键点在于没有人改它：全仓没有一处调用设置会话额度的方法，所以生产上跑的就是这份默认值，预检永远不会返回不可继续，只会往结果里塞一条告警。
+					 2. 对比用户级账本：那个 map 建的时候硬限是打开的，但它的两个额度字段从来没被赋值，比较时用的也始终是会话那份，于是它只是个占位，不参与任何判断。
+					 3. 设计意图可以理解成「先埋点、后收紧」：默认只观测不拦截，等运营确认口径之后再逐会话打开硬限；代价是「预算控制」这四个字在默认部署里名不副实。
+				*/
 				sessionBudget = &TokenBudget{
 					TaskBudget:       bm.defaultTaskBudget,
 					SessionBudget:    bm.defaultSessionBudget,
@@ -284,6 +309,12 @@ func (bm *BudgetManager) CheckBudget(ctx context.Context, userID, sessionID, tas
 
 	// Check task-level budget
 	// 校验 task 级 budget
+	/*
+		[CH23][★核心] 硬限与软限的区别只在这一个分支里：同一个超额条件，硬限打开就把结论改成不可继续，关掉就只追加一条告警。
+		 1. 硬限的后果是任务在路由层被直接判负，用户拿到一个失败结果而不是降级结果；软限的后果是任务照跑，只多一条告警和一次阈值事件。
+		 2. 判断用的是「已用 + 本次估算」，估算值来自子任务数与复杂度，不是模型自评，所以它偏保守但方向稳定——任务越多估得越高，越容易触发告警。
+		 3. 注意这里没有预留：比较完不写回，两个并发子任务会各自读到同一份已用量并各自通过，真正把它们加在一起的是执行完之后的记账。
+	*/
 	if taskTokensUsed+estimatedTokens > taskBudget {
 		if hardLimit {
 			result.CanProceed = false
@@ -347,6 +378,12 @@ func (bm *BudgetManager) CheckBudget(ctx context.Context, userID, sessionID, tas
 
 // RecordUsage records actual token usage after an operation
 // RecordUsage 在操作结束后记录实际 token 用量
+/*
+[CH23][★核心] 这是全章唯一的写入口，两个活动都落到它：一次调用同时完成幂等判定、口径换算、成本定价、内存累加与落库，五件事绑在一起是为了让账本和流水永远对得上。
+ 1. 顺序有讲究：先查幂等键再动任何计数器，命中就直接返回；然后算总量与成本，最后才在锁内累加。任何一步失败都不会留下半条记录。
+ 2. 成本优先用上游报价：调用方带了成本覆盖值就用它，否则按定价表按模型、供应商、四类 token 分别计价；这样 Python 侧算好的价格不会被 Go 侧重算歪。
+ 3. 状态归属：累加只发生在内存账本，落库是另一条独立路径且失败会向上抛；两者不是事务，所以存在「内存记了、库里没记」的窗口，重启后这段差异无从对账。
+*/
 func (bm *BudgetManager) RecordUsage(ctx context.Context, usage *BudgetTokenUsage) error {
 	// Generate ID if not provided
 	// 未提供 ID 时生成
@@ -379,6 +416,12 @@ func (bm *BudgetManager) RecordUsage(ctx context.Context, usage *BudgetTokenUsag
 
 	usage.Timestamp = time.Now()
 	usage.TotalTokens = usage.InputTokens + usage.OutputTokens
+	/*
+		[CH23][★核心] 这里刻意算了两个总量：一个与 OpenAI 口径一致（输入加输出），另一个把缓存读取与缓存写入也加进去，配额只用后者。
+		 1. 谁消费这个数：后续的预检、背压与压力分级全部读含缓存的这个总量，所以缓存成本会立刻反映到压力等级上；对外报表仍然可以给兼容口径。
+		 2. 谁消费这个数：后续的预检、背压、熔断全部读含缓存的这个总量，所以缓存成本会立刻反映到压力等级上；对外报表仍然可以给兼容口径。
+		 3. 取舍是两套数字并存，读代码的人必须先弄清自己在看哪一个；代价换来的是配额不会被缓存打折，账单与配额能对得上。
+	*/
 	usage.CacheAwareTotalTokens = usage.InputTokens + usage.OutputTokens +
 		usage.CacheReadTokens + usage.CacheCreationTokens
 
@@ -451,6 +494,12 @@ func (bm *BudgetManager) RecordUsage(ctx context.Context, usage *BudgetTokenUsag
 
 // GetUsageReport generates a usage report for a user/session/task
 // GetUsageReport 生成 user/session/task 的用量报告
+/*
+[CH23][跳过] 此处往下到报表结构体是纯查询：按时间窗与用户聚合用量流水，给管理端出报表，阅读时直接跳过。
+ 1. 它与预算判断没有任何关系：预检读的是内存账本，这里读的是数据库，两条路互不回填，所以报表上的数字和拦截时的数字本来就可能不一致。
+ 2. 同段还有跨会话再分配与优先级分配，都是完整实现但没有调用入口，读了也用不上。
+ 3. 跳过它们不影响理解扣账与拦截；只有要做成本分析或对账时才需要回来。
+*/
 func (bm *BudgetManager) GetUsageReport(ctx context.Context, filters UsageFilters) (*UsageReport, error) {
 	report := &UsageReport{
 		StartTime: filters.StartTime,
@@ -562,6 +611,11 @@ func (bm *BudgetManager) estimateCost(tokens int, model string) float64 {
 	return pricing.CostForTokens(model, tokens)
 }
 
+/*
+[CH23][→下一站] 内存账本到这里结束，往下是落库：同一笔用量要在数据库里留一行，供报表与审计查询。
+ 1. 下一站：go/orchestrator/internal/activities/budget.go :: RecordTokenUsage ｜ 跨边界字段变化：BudgetTokenUsage（四类 token、成本、模型、供应商、幂等键）由活动层填好后传进来，落库时再翻译成数据库列。
+ 2. 值得注意的翻译：用户与任务标识可能不是数据库主键，这里会先按外部标识查或建，再把查不到的任务标识退化成空——流水宁可少一个外键，也不能因为对不上而不记。
+*/
 func (bm *BudgetManager) storeUsage(ctx context.Context, usage *BudgetTokenUsage) error {
 	// Skip database operations if no database is configured (e.g., in tests)
 	// 未配置数据库时跳过数据库操作（例如测试中）
@@ -867,6 +921,12 @@ func (bm *BudgetManager) CheckBudgetWithBackpressure(
 
 	// Apply backpressure if threshold exceeded
 	// 超过阈值时施加背压
+	/*
+		[CH23][!避坑] 背压只算延迟、不扣额度、也不在这里睡——这三件事分开，是这段代码最值得抄的地方。
+		 1. 平时写限流最容易在检查函数里顺手 sleep 或扣额度：sleep 会把 activity 的并发槽位占满，扣额度则让一次重试多扣一份。
+		 2. 这里只根据会话使用率算一个毫秒数（分五档，越接近上限越长），真正的等待交给 workflow 的定时器，活动立刻返回、槽位立刻释放。
+		 3. 避开的是「限流把自己限死」：并发一高，睡在活动里的实现会让整个队列吞吐掉到零，监控上看起来像服务挂了。
+	*/
 	if usagePercent >= bm.backpressureThreshold {
 		result.BackpressureActive = true
 		result.BackpressureDelay = bm.calculateBackpressureDelay(usagePercent)
@@ -1208,6 +1268,12 @@ func NewEnhancedBudgetManager(db *sql.DB, logger *zap.Logger) *BudgetManager {
 
 // emitBudgetThresholdEvent emits a streaming event when budget thresholds are crossed
 // emitBudgetThresholdEvent 在跨越 budget 阈值时发出 streaming 事件
+/*
+[CH23][★核心] 阈值告警走的是旁路：写进 Redis 流给前端推，不写库、不阻塞、失败也不上抛。
+ 1. 触发点在预检里，条件是任务使用率超过阈值；事件带使用率、阈值、已用与上限四个字段，前端据此画进度条或提示。
+ 2. 为什么必须尽力而为：告警是观测，观测组件不该有让任务失败的能力；流不可用是常态，让它拖垮任务，爆炸半径远大于它要观测的东西。
+ 3. 状态归属：事件只活在流里（有保留上限与过期时间），没有 workflow ID 就直接丢弃——所以这不是审计，审计要看数据库里的用量流水。
+*/
 func (bm *BudgetManager) emitBudgetThresholdEvent(taskID, sessionID, message string, payload map[string]any) {
 	// This is best-effort, non-blocking - we don't want budget monitoring to fail the task
 	// 这是尽力而为、非阻塞的操作——budget 监控不应导致 task 失败

@@ -50,6 +50,13 @@ import (
 
 // ErrWorkspaceQuotaExceeded is returned when tenant workspace quota is exceeded
 // ErrWorkspaceQuotaExceeded 表示 tenant 的 workspace 配额已超限。
+/*
+[CH23][导读] 网关这一层没有 token 预算，只有 workspace 的存储配额；这个错误值是它唯一与「配额」有关的声明。
+ 1. 角色：网关做鉴权、会话补全、附件外置，然后把请求转发；token 额度它既不算也不拦。
+ 2. 必看：这个错误值声明之后有没有真正用于准入，以及配额检查在提交路径上的位置。
+ 3. 可跳过：workspace 配额的具体算法（按活跃会话数估算存储），它和 token 用量无关。
+ 4. 上下游：上游是 HTTP 请求，下游是 gRPC 提交；预算拦截发生在更下游的 workflow 里，网关只把下游错误码翻译成 HTTP 状态。
+*/
 var ErrWorkspaceQuotaExceeded = errors.New("workspace quota exceeded")
 
 // TaskHandler handles task-related HTTP requests
@@ -499,6 +506,13 @@ func (h *TaskHandler) applyTaskContextAndLabels(req *TaskRequest, grpcReq *orchp
 
 // NewTaskHandler creates a new task handler
 // NewTaskHandler 创建一个新的 task handler。
+/*
+[CH20][导读] 构造函数最能说明这一层的定位：它拿到的是四个客户端加一个会话管理器，没有任何执行器、沙箱或模型凭据。
+ 1. 角色：HTTP 边缘层——鉴权、参数补全、附件外置、把请求翻成 gRPC，然后把控制权交出去。
+ 2. 必看：`SubmitTask`（唯一写路径）、`SubmitTaskAndGetStreamURL`（只回地址不回结果）、`GetTaskEvents`（读路径直连缓存）、`checkWorkspaceQuota`（本层唯一自己做的业务判断）。
+ 3. 可跳过：状态查询、取消、暂停这些转发型 handler，形状完全一样，看一个就够。
+ 4. 上下游：上游是浏览器与 SDK 的 HTTP；下游只有 orchestrator 的 gRPC 客户端与 Redis，它不直连任何执行面。
+*/
 func NewTaskHandler(
 	orchClient orchpb.OrchestratorServiceClient,
 	db *sqlx.DB,
@@ -614,6 +628,13 @@ type TaskSummary struct {
 
 // SubmitTask handles POST /api/v1/tasks
 // SubmitTask 处理 POST /api/v1/tasks。
+/*
+[CH16][导读] 这个函数是整条链的入口：一次 HTTP 提交在这里被补全、瘦身，然后交给 orchestrator。
+ 1. 角色：门卫加打包工。鉴权、限制体积、补会话 ID、把内联附件换成引用，然后只发七个字段过去。
+ 2. 必看：会话 ID 的补全、附件外置、gRPC 请求的字段清单、提交失败的错误映射。
+ 3. 可跳过：请求体校验与响应头拼装，纯样板。
+ 4. 上下游：上游是 HTTP 客户端；下游是 orchestrator 服务的 SubmitTask，之后才是 Temporal。
+*/
 func (h *TaskHandler) SubmitTask(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -658,12 +679,24 @@ func (h *TaskHandler) SubmitTask(w http.ResponseWriter, r *http.Request) {
 	// Generate session ID if not provided
 	// 未提供 session ID 时生成一个。
 	if req.SessionID == "" {
+		/*
+			[CH16][★核心] 没带会话 ID 不是错误，而是当场生成一个：这样单次调用也能走完整条链，不必先建会话。
+			 1. 代价是下游分不清「新会话」与「没传」——两种情况在这里变成同一个值，想做「续接失败要提示」的产品逻辑就失去依据。
+			 2. 生成的值随响应头返回，客户端下一轮带上它就能续接；不带就永远是新的，服务端不会替你记住。
+			 3. 状态：这个 ID 同时是 Redis 会话键、Postgres 会话主键、Temporal workflow ID 的来源，一处生成、三处使用。
+		*/
 		req.SessionID = uuid.New().String()
 	}
 
 	// Extract and store inline base64 attachments from context.attachments.
 	// Replace raw data with lightweight Redis references before forwarding.
 	// 从 context.attachments 中取出内联 base64 附件并存储，转发前把原始数据替换为轻量的 Redis 引用。
+	/*
+		[CH16][★核心] 附件在转发前必须离开请求体：内联的 base64 会被抽出来落进 Redis，原地换成一个轻量引用。
+		 1. 原因是下游那一跳有硬上限，一张图就能把整个请求顶爆；换成引用之后，上下文里只留一个键，真正的内容按需再取。
+		 2. 这一步是静默的：下游看到的是引用而不是数据，任何直接读附件字段的代码都会拿到一个字符串而不是内容。
+		 3. 状态：内容在 Redis 有过期时间，引用进会话历史；过期之后历史里那条引用就指向空，不会报错。
+	*/
 	if err := h.extractAndStoreContextAttachments(ctx, req.SessionID, req.Context); err != nil {
 		h.sendError(w, err.Error(), http.StatusBadRequest)
 		return
@@ -675,6 +708,12 @@ func (h *TaskHandler) SubmitTask(w http.ResponseWriter, r *http.Request) {
 
 	// Build gRPC request
 	// 构造 gRPC request。
+	/*
+		[CH16][!避坑] 这一层只装七个字段：身份元数据、查询、上下文、自动与手动分解、会话上下文、审批开关。预算与模型档都不在这里。
+		 1. 平时写网关容易顺手把业务参数加进 proto，结果是每加一个参数就要改三个服务；这里的口径是网关不解析业务语义，只做鉴权与转发。
+		 2. 预算和模型档被塞进 context 这个自由映射里，所以它们没有 schema、没有校验，拼错键名不会报错，只会静默失效。
+		 3. 代价：想加一个强类型参数，要么改 proto（跨语言契约），要么接受映射的隐式约定，没有中间选项。
+	*/
 	grpcReq := &orchpb.SubmitTaskRequest{
 		Metadata: &commonpb.TaskMetadata{
 			UserId:    userCtx.UserID.String(),
@@ -697,12 +736,30 @@ func (h *TaskHandler) SubmitTask(w http.ResponseWriter, r *http.Request) {
 
 	// Submit task to orchestrator
 	// 把 task 提交给 orchestrator。
+	/*
+		[CH16][★核心] 真正的交接点是这一行：HTTP 请求在这里结束，控制权交给 orchestrator 的 Temporal workflow，返回的只是任务标识而不是结果。
+		 1. 所以网关是无状态的：提交成功后它不再持有任何东西，后续进度靠事件流与状态查询，进程重启不影响在跑的任务。
+		 2. 失败语义在这一层被翻译一次：参数错、限流、内部错分成三种 HTTP 状态，调用方据此决定改请求还是重试。
+		 3. 状态：任务一旦提交，归属就转移到 Temporal，网关只剩下一个 ID。
+	*/
+	/*
+		[CH20][→下一站] 这一行是边缘层的终点：本地变量组装完毕，后面全部是网络与错误翻译，没有任何业务分支。
+		 1. 传出去的东西已经被瘦身过——附件变引用、会话补齐、上下文压成一个结构体，网关不再持有原始请求。
+		 2. 从这里开始失败只有三种归宿：参数错、配额耗尽、其余；三种对应三种 HTTP 状态，客户端据此决定改请求还是退避。
+		 3. 下一站：go/orchestrator/internal/server/service.go :: SubmitTask | 跨边界字段变化：SubmitTaskRequest（七个字段 + 一个 context 结构体）-> TaskInput（补上历史、持久上下文、策略与队列），再变成 Temporal 的 workflow 输入。
+	*/
 	resp, err := h.orchClient.SubmitTask(ctx, grpcReq)
 	if err != nil {
 		if st, ok := status.FromError(err); ok {
 			switch st.Code() {
 			case codes.InvalidArgument:
 				h.sendError(w, st.Message(), http.StatusBadRequest)
+			/*
+				[CH16][!避坑] 交接失败必须让调用方看出「该改请求」还是「该重试」：参数错误映射成四百，配额耗尽映射成四百二十九，其余一律五百。
+				 1. 平时写网关容易把所有下游错误都包成五百，客户端只能盲目重试，于是限流期间流量越重试越大。
+				 2. 这段把配额耗尽单独拎出来，客户端看到四百二十九就知道要退避；参数错误看到四百就知道重试没用。
+				 3. 代价是映射表是手写的，下游新增一个错误码不会自动出现在这里，默认落进五百。
+			*/
 			case codes.ResourceExhausted:
 				h.sendError(w, "Rate limit exceeded", http.StatusTooManyRequests)
 			default:
@@ -733,6 +790,11 @@ func (h *TaskHandler) SubmitTask(w http.ResponseWriter, r *http.Request) {
 
 	// Add workflow ID header for tracing
 	// 添加 workflow ID header，便于链路追踪。
+	/*
+		[CH16][→下一站] 交接完成后网关只回两个标识：任务与 workflow 是同一个 ID，会话 ID 也回传，客户端靠它们续接与订阅。
+		 1. 把 workflow ID 放进响应头而不是响应体，是为了让代理与前端不必解析正文就能拿到追踪标识。
+		 2. 下一站：go/orchestrator/internal/server/service.go :: OrchestratorService.SubmitTask | 跨边界字段变化：七个字段的 gRPC 请求 → 会话取回与输入组装，返回任务标识、状态与 workflow ID。
+	*/
 	w.Header().Set("X-Workflow-ID", resp.WorkflowId)
 	w.Header().Set("X-Session-ID", req.SessionID)
 
@@ -746,6 +808,12 @@ func (h *TaskHandler) SubmitTask(w http.ResponseWriter, r *http.Request) {
 // SubmitTaskAndGetStreamURL handles POST /api/v1/tasks/stream
 // Submits a task and returns a stream URL for SSE consumption.
 // SubmitTaskAndGetStreamURL 处理 POST /api/v1/tasks/stream：提交 task 并返回供 SSE 消费的 stream URL。
+/*
+[CH20][!避坑] 流式接口最容易写成「先提交再在这里等结果」，连接一挂任务就白跑；这段是提交完立刻返回一个地址，把长连接交给独立的订阅端点。
+ 1. 好处是提交与消费解耦：客户端断线重连只是重新订阅事件流，不会重新触发一次任务。
+ 2. 也意味着这一层必须能回答「事件从哪读」——地址里带的是任务标识，数据在缓存流里，网关只做搬运。
+ 3. 反过来如果在这里等，网关就成了长连接服务器，实例数要按并发连接而不是按请求量规划。
+*/
 func (h *TaskHandler) SubmitTaskAndGetStreamURL(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -1161,6 +1229,12 @@ func (h *TaskHandler) ListTasks(w http.ResponseWriter, r *http.Request) {
 
 // GetTaskEvents handles GET /api/v1/tasks/{id}/events
 // GetTaskEvents 处理 GET /api/v1/tasks/{id}/events。
+/*
+[CH20][★核心] 读路径不经过编排层：事件从缓存的流里直接读，编排层只负责写，两边靠键名约定对齐。
+ 1. 这是有意的：查询历史事件是高频、低价值、可重复的操作，让它穿过 Temporal 会把读压力加到唯一的状态记录上。
+ 2. 状态归属因此很清楚——Temporal 是执行的权威记录，缓存里是给人看的投影，两者不一致时以 Temporal 为准。
+ 3. 后果：缓存里的流有存活期，过期就查不到；想要长期回放只能读数据库的事件表，而那是另一个接口。
+*/
 func (h *TaskHandler) GetTaskEvents(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -1806,11 +1880,22 @@ func sanitizeAttachmentThumbnail(raw any) (string, bool) {
 	return thumb, true
 }
 
+/*
+[CH23][跳过] 此处往下是 workspace 配额检查：按租户的活跃会话数估算存储占用，超了就返回一个专门的错误。
+ 1. 它与 token 预算没有关系，单位是存储不是用量；两处提交路径上的调用点还写着推迟到下一阶段。
+ 2. 跳过它不影响本章主线，只需要记住结论：网关不拦 token 超额。
+*/
 // checkWorkspaceQuota checks if the tenant has exceeded their workspace quota.
 // Uses count-based approach: count active sessions for tenant, compare to workspace_max_size_gb.
 // This is a simple proxy since each workspace uses approximately 1GB of storage.
 // checkWorkspaceQuota 检查 tenant 是否超出 workspace 配额：按活跃 session 数估算
 // （假设每个 workspace 约占 1GB），与 workspace_max_size_gb 比较。
+/*
+[CH20][!避坑] 配额判断放在边缘层而不是编排层，因为它要用数据库里的租户事实，而编排层只该看到已授权的任务。
+ 1. 估算方式很土：数活跃会话，按每个约一吉字节折算，再和租户上限比——注释里写明了这是近似值。
+ 2. 好处是拒绝发生在创建 workflow 之前：超额的租户连任务记录都不会产生，不会在事件历史里留一堆必然失败的执行。
+ 3. 代价是这条规则只有网关知道，绕过网关直接调 gRPC 的路径不受它约束；这是分层留下的缝隙，不是偶然的 bug。
+*/
 func (h *TaskHandler) checkWorkspaceQuota(ctx context.Context, tenantID uuid.UUID) error {
 	// Skip quota check if db is not configured (e.g., in tests)
 	// 未配置 db 时跳过配额检查（如测试环境）。

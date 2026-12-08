@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 32 章：OpenClaw 时代：本地 Agent Harness 的三件事 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 32 章</span></nav>
+<h1>第 32 章：OpenClaw 时代</h1>
+<p class="lede">这一章讲一个 agent harness 的三件事：一个不断转的循环、一道准入闸门、一个判断「别再转了」的刹车。Shannon 的循环在编排层的 ReAct 里，刹车是同层的一个纯函数，闸门拆成任务级的两道加执行层的一道白名单——三件事在本仓都能逐行读到。读不到的是桌面那一半：屏幕怎么读成结构、点击怎么落成坐标、截图怎么回灌，都在客户端，本章不替它编代码，只把这条边界画清楚。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch32-fig1">
+<figcaption>图 1 一次响应里的三阶段：准入先串行查完，执行才谈并行，收尾按原顺序拼回</figcaption>
+<svg class="dg" viewBox="0 0 900 364" role="img" aria-label="图 1 一次响应里的三阶段：准入先串行查完，执行才谈并行，收尾按原顺序拼回" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch32-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="104"/><text x="10" y="14.0">① 串行准入：整批先查完，任何一条越界整批拒绝</text></g>
+<g class="dg-lane"><rect x="0" y="124" width="900" height="104"/><text x="10" y="138.0">② 并行执行：信号量限流，每个工具一个 task</text></g>
+<g class="dg-lane"><rect x="0" y="248" width="900" height="104"/><text x="10" y="262.0">③ 串行收尾：按下标回收，顺序与请求一致</text></g>
+<path class="dg-edge" d="M420,60 L460,60" marker-end="url(#arw-ch32-fig1)"/>
+<path class="dg-edge" d="M670,90 L670,154" marker-end="url(#arw-ch32-fig1)"/>
+<path class="dg-edge" d="M460,184 L420,184" marker-end="url(#arw-ch32-fig1)"/>
+<path class="dg-edge" d="M220,214 L220,278" marker-end="url(#arw-ch32-fig1)"/>
+<path class="dg-edge" d="M420,308 L460,308" marker-end="url(#arw-ch32-fig1)"/>
+<g class="dg-node" data-group="rust">
+<rect x="20" y="30" width="400" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="54">收下一批 tool_calls</text>
+<text class="dg-node-text" x="32" y="72">逐条解包出工具名与参数</text>
+</g>
+<g class="dg-node" data-group="rust">
+<rect x="460" y="30" width="420" height="60" rx="6"/>
+<text class="dg-node-text" x="472" y="54">白名单比对：请求级 + 上下文二级名单</text>
+<text class="dg-node-text" x="472" y="72">越界直接拒绝，一个都不执行</text>
+</g>
+<g class="dg-node" data-group="rust">
+<rect x="460" y="154" width="420" height="60" rx="6"/>
+<text class="dg-node-text" x="472" y="178">整批放行之后才 spawn</text>
+<text class="dg-node-text" x="472" y="196">并行度 1 到 32，默认 1</text>
+</g>
+<g class="dg-node" data-group="rust">
+<rect x="20" y="154" width="400" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="178">每个工具一个 task</text>
+<text class="dg-node-text" x="32" y="196">微虚拟机或进程内，按名分流</text>
+</g>
+<g class="dg-node" data-group="rust">
+<rect x="20" y="278" width="400" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="302">按下标回收：槽位预先分配</text>
+<text class="dg-node-text" x="32" y="320">完成顺序不决定返回顺序</text>
+</g>
+<g class="dg-node" data-group="rust">
+<rect x="460" y="278" width="420" height="60" rx="6"/>
+<text class="dg-node-text" x="472" y="302">整批写回一条响应</text>
+<text class="dg-node-text" x="472" y="320">一条失败只记一条，不中断其余</text>
+</g>
+</svg></figure>
+
+<p>三段的顺序不是风格问题，是语义问题：并行分支先把整批 <code>tool_calls</code> 解包、全部比对完白名单，才允许把任务发出去：拒绝发生在任何一条开跑之前，是原子的。串行分支是「查一条、跑一条」：第一条越界就整批返回错误，但排在它前面的那几条已经跑完、副作用已经落地。两种写法都叫准入，并行那份的拒绝是原子的，串行那份不是。这条防线只有一个口子：<code>available_tools</code> 为空时整段校验被跳过——配置缺失会变成默认放行。</p>
+
+<p>并行度默认是 1：三段式平时退化成一条直线，并发要靠环境变量打开。</p>
+
+<p>图 1 的三段在本仓都能读到。再往下一层——桌面端怎么把屏幕读成一棵可点的树、怎么把点击落成坐标、怎么把截图塞回观测——不在这个仓库里：那部分在客户端，本章不写它的实现，也不拿别的项目来凑。本仓留给它的接口只有一处，就是第三段的出口：观测是一段字符串；谁产出它、产出的是文本还是页面结构，循环不知道，也不需要知道。边界清楚，才不会把「循环能跑」误当成「屏幕能控」。</p>
+
+<figure class="dg-fig" id="ch32-fig2">
+<figcaption>图 2 四个出口与各自的判者：审批在循环之外，三个在循环里</figcaption>
+<svg class="dg" viewBox="0 0 900 434" role="img" aria-label="图 2 四个出口与各自的判者：审批在循环之外，三个在循环里" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch32-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="104"/><text x="10" y="14.0">① 进循环之前：出口④审批拒绝——它拦的是「要不要开工」</text></g>
+<g class="dg-lane"><rect x="0" y="124" width="900" height="150"/><text x="10" y="138.0">② 循环里：三条出口，三个判者，判据全在 Go 的 workflow 里</text></g>
+<g class="dg-lane"><rect x="0" y="294" width="900" height="128"/><text x="10" y="308.0">③ 汇合：三条出口都 break 出同一个 for，走同一次收尾</text></g>
+<path class="dg-edge" d="M460,270 L460,297 L450,297 L450,324" marker-end="url(#arw-ch32-fig2)"/>
+<g class="dg-node" data-group="ext">
+<rect x="20" y="30" width="860" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="34" width="37.3077" height="16" rx="8"/><text x="50.6538" y="45.5">出口④</text></g>
+<text class="dg-node-text" x="32" y="72">审批未通过：任务在这里结束，循环从未开始</text>
+<text class="dg-node-text" x="32" y="90">判者：审批人；超时由定时器按拒绝，它管不到「第 7 轮想删文件」</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="174" width="280" height="96" rx="6"/>
+<g class="nbadge"><rect x="32" y="178" width="37.3077" height="16" rx="8"/><text x="50.6538" y="189.5">出口①</text></g>
+<text class="dg-node-text" x="32" y="216">完成</text>
+<text class="dg-node-text" x="32" y="234">模型自述 + 代码复核</text>
+<text class="dg-node-text" x="32" y="252">判者：REASON 文本</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="320" y="174" width="280" height="96" rx="6"/>
+<g class="nbadge"><rect x="332" y="178" width="37.3077" height="16" rx="8"/><text x="350.654" y="189.5">出口②</text></g>
+<text class="dg-node-text" x="332" y="216">无进展</text>
+<text class="dg-node-text" x="332" y="234">三条判据任一成立</text>
+<text class="dg-node-text" x="332" y="252">判者：刹车函数</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="620" y="174" width="260" height="96" rx="6"/>
+<g class="nbadge"><rect x="632" y="178" width="37.3077" height="16" rx="8"/><text x="650.654" y="189.5">出口③</text></g>
+<text class="dg-node-text" x="632" y="216">轮次上限</text>
+<text class="dg-node-text" x="632" y="234">for 条件不成立</text>
+<text class="dg-node-text" x="632" y="252">判者：配置</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="324" width="860" height="78" rx="6"/>
+<text class="dg-node-text" x="32" y="348">收尾是一次不带工具的模型调用，把全部过程塞进一个 prompt</text>
+<text class="dg-node-text" x="32" y="366">轮次用尽与提前收工在下游一样：用户拿到「基于残缺观测的完整答案」</text>
+<text class="dg-node-text" x="32" y="384">区别只在日志一句话，没有告警</text>
+</g>
+</svg></figure>
+
+<p>四个出口里只有三个真的在循环里被判，而且三个判者都在同一层：完成看 REASON 的文本，无进展看最近两轮的观测，轮次上限看计数器。判完都只是 break 出同一个 for，然后走同一次收尾——所以「轮次用尽」和「提前收工」在下游一样，区别只在日志里有没有一行 early termination。第四个出口在循环之前：审批拒绝由人判，超时按拒绝处理，它拦的是「要不要开工」，拦不住「第 7 轮想删文件」。</p>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="steps">
+<div class="step">
+  <h3>Step 1 · 外壳：一个 agent 一次 Activity</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/agent_workflow.go:56">在 Zed 打开 · agent_workflow.go:56（外壳导读）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/agent_workflow.go:56</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/agent_workflow.go:156">在 Zed 打开 · agent_workflow.go:156（确定与不确定的分界）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/agent_workflow.go:156</span>
+  <ul>
+    <li>盯紧：这一层没有 for。摊平入参、发开始事件、调一次 Activity、收口成 TaskResult；重试与超时全交给 Temporal。</li>
+    <li>盯紧：workflowID 先取父的、为空才用自己的——事件流跟着「用户在看哪个任务」走，不跟着「谁在执行」走。</li>
+  </ul>
+  <p class="flow">跨层字段：Input（已过白名单）→ ExecuteAgentInput.Query/Context → 文本 + ToolExecutions</p>
+  <p class="skip">本文件可略过：按 agent 名映射 query 的分支与类型校验。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · 进循环：唯一的硬边界是一行 for</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:76">在 Zed 打开 · react.go:76（循环导读）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:76</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:148">在 Zed 打开 · react.go:148（唯一的硬边界）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:148</span>
+  <ul>
+    <li>盯紧：控制流只有 for iteration &lt; MaxIterations 一处，没有按预算、耗时或进展的收缩；iteration 每轮末尾无条件加一，ACT 失败也算一轮。</li>
+    <li>盯紧：三个切片加一个计数器就是全部家当，不落外部存储；重放靠事件历史重建，所以每一步都必须是确定性的。</li>
+    <li>盯紧：每轮重建 context，跨轮只带最近几条观测与全部思考、动作；窗口外的证据不是被摘要，是被直接丢掉。</li>
+  </ul>
+  <p class="flow">跨层字段：baseContext → reasonContext / actionContext → ExecuteAgent ×2 → observations</p>
+  <p class="skip">本文件可略过：base64 截断与观测窗口的切片。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · 取响应：判有没有工具调用，判的其实是文本</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/agent_workflow.go:140">在 Zed 打开 · agent_workflow.go:140（交出去之后就不认识参数）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/agent_workflow.go:140</span>
+  <ul>
+    <li>盯紧：Go 侧没有「有没有调用工具」这个分支：REASON 的返回先过文本匹配，命中「完成」的措辞就准备收工，没命中就去跑 ACT。</li>
+    <li>盯紧：收工还要过三道否决——最小轮次、研究模式必须真跑过工具、任何流程不许零观测就停。</li>
+    <li>盯紧：工具选择整个交给 ACT 那侧的模型，注释直说「不做 pattern matching」；有没有调用只能事后从 ToolExecutions 看。</li>
+  </ul>
+  <p class="flow">跨层字段：Response → 文本匹配 → 三道否决 → canComplete → break 或 ACT</p>
+  <p class="skip">本文件可略过：REASON 提示词的措辞，改它只改变判定时机。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · 准入：清单在 Go，声明在 Rust，执行点不在这两层</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tool_registry.rs:71">在 Zed 打开 · tool_registry.rs:71（工具清单导读）</a>
+<span class="copy-path">rust/agent-core/src/tool_registry.rs:71</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tool_registry.rs:321">在 Zed 打开 · tool_registry.rs:321（发现时唯一的硬条件）</a>
+<span class="copy-path">rust/agent-core/src/tool_registry.rs:321</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tool_registry.rs:288">在 Zed 打开 · tool_registry.rs:288（没人读的权限表）</a>
+<span class="copy-path">rust/agent-core/src/tool_registry.rs:288</span>
+  <ul>
+    <li>盯紧：清单是 Go 里写死的两个分支：研究模式给 web_search、web_fetch、python_executor，其余只给 python_executor。</li>
+    <li>盯紧：discover_tools 只按一个布尔剔除危险工具；被剔掉的模型看不见，没被剔掉的也不代表调用时会被拦。</li>
+    <li>盯紧：required_permissions 每个工具都填了，注册时原样存表，全仓没有一处读它；被读的只有 is_dangerous。</li>
+  </ul>
+  <p class="flow">跨层字段：baseContext → suggestedTools → available_tools；required_permissions 无人读取</p>
+  <p class="skip">本文件可略过：能力字面量里的描述、示例与限流。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · 执行：先路由沙箱，再按名分流</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tools.rs:151">在 Zed 打开 · tools.rs:151（所有调用都从这里进）</a>
+<span class="copy-path">rust/agent-core/src/tools.rs:151</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tools.rs:168">在 Zed 打开 · tools.rs:168（先问要不要隔离）</a>
+<span class="copy-path">rust/agent-core/src/tools.rs:168</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tools.rs:181">在 Zed 打开 · tools.rs:181（一串 if，不是一张表）</a>
+<span class="copy-path">rust/agent-core/src/tools.rs:181</span>
+  <ul>
+    <li>盯紧：执行入口先做路由：该进微虚拟机，还是在进程内直接算；隔离成本只花在真正需要隔离的工具上。</li>
+    <li>盯紧：工具名到实现的映射是一串 if，不是一张表；加一个工具要改函数、重新编译，而不是注册一下。</li>
+    <li>盯紧：名字写错一个字符就落到末尾的失败分支，而没有清单能和这里对齐——白名单在 Go、实现在这里。</li>
+  </ul>
+  <p class="flow">跨层字段：tool_name + parameters → should_route_to_firecracker → 微虚拟机 / 本地 → ToolResult</p>
+  <p class="skip">本文件可略过：文件顶部的测试模块与返回结构组装。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · 回灌：观测是一段字符串</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:599">在 Zed 打开 · react.go:599（最关键的形状决定）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:599</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:1152">在 Zed 打开 · react.go:1152（引用只可能来自工具）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:1152</span>
+  <ul>
+    <li>盯紧：成功写一条「Action result: …」，失败写一条「Error: …」，两者在下一轮 prompt 里没有区别。</li>
+    <li>盯紧：失败也变成观测而不是 return，一次超时不会毁掉前几轮攒的证据；代价是轮次耗尽时没有任何告警。</li>
+  </ul>
+  <p class="flow">跨层字段：Response → 截断 base64 → Action result 观测 → observations → 下一轮 reasonContext</p>
+  <p class="skip">本文件可略过：观测上限的裁剪与计费埋点。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · 判停：三条判据，外加一次代码复核</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:1012">在 Zed 打开 · react.go:1012（无进展刹车）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:1012</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:1066">在 Zed 打开 · react.go:1066（自述之外还要有痕迹）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:1066</span>
+  <ul>
+    <li>盯紧：刹车一进来先判轮次，不到第 2 轮直接返回 false——没有两轮就没有可比对象。</li>
+    <li>盯紧：三条判据：高置信措辞、两轮观测词重叠超过七成、引用数相同且长度比在 0.8 到 1.2；全是字符串比较。</li>
+    <li>盯紧：复核用的是英文子串表，中文任务命中不了，最后只剩轮次上限兜底——本章最该记住的一处失效。</li>
+  </ul>
+  <p class="flow">跨层字段：observations / thoughts / agentResults → 三条判据 → break 或继续</p>
+  <p class="skip">本文件可略过：areSimilar 的分词与 countCitations 的统计。</p>
+</div>
+
+<div class="step">
+  <h3>Step 8 · 出口之外：任务级的两道闸门</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/middleware_approval.go:30">在 Zed 打开 · middleware_approval.go:30（审批的前半段）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/middleware_approval.go:30</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/middleware_approval.go:43">在 Zed 打开 · middleware_approval.go:43（写死的两个判据）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/middleware_approval.go:43</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/policy/engine.go:46">在 Zed 打开 · engine.go:46（引擎的能力边界）</a>
+<span class="copy-path">go/orchestrator/internal/policy/engine.go:46</span>
+  <ul>
+    <li>盯紧：审批在提交前判一次：复杂度超过零点八，或分解阶段建议的工具里出现两个高危名字，就叫人；等人时信号与定时器赛跑，超时按拒绝。</li>
+    <li>盯紧：策略引擎在同一阶段再判一次，输入是 session、user、agent、query、mode、预算这些字段，没有工具名与参数。</li>
+    <li>盯紧：两道闸门都在循环之外，所以「第 7 轮突然想删文件」没有一处会拦——不是漏写，是授权粒度只到任务。</li>
+  </ul>
+  <p class="flow">跨层字段：TaskInput + DecompositionResult → CheckApprovalPolicy → 审批单 / 信号 → PolicyInput → Decision</p>
+  <p class="skip">本文件可略过：策略结构体字段与信号名拼接，等待已在人工介入一章拆过。</p>
+</div>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH32][★核心]</code> 串起循环骨架、观测回灌、刹车判据三段；搜 <code>[CH32][!避坑]</code> 看超时分档、入参白名单与「自述 + 复核」；搜 <code>[CH32][→下一站]</code> 从循环跟到工具执行入口。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">把 harness 剥到只剩骨架，三件事各占一段：谁能进循环、几个调用怎么并行、结果以什么顺序回到上下文。下面这一百三十行把三阶段压进一个 for，用假工具把并发和两个刹车各跑一遍：准入串行去重、执行并发等齐、收尾按原顺序回灌。Shannon 在同一副骨架上补的是边界之外的工程——工具清单、观测截断、失败吸收、语义刹车。</p>
+
+<details class="code-box"><summary><span class="code-lang">Go</span><span class="code-title">三阶段 Harness 骨架 · main.go</span><span class="code-meta">130 行 · 准入去重 / 并发执行 / 串行回灌 / 轮次上限 / 无进展刹车 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span><span data-line="112">112</span><span data-line="113">113</span><span data-line="114">114</span><span data-line="115">115</span><span data-line="116">116</span><span data-line="117">117</span><span data-line="118">118</span><span data-line="119">119</span><span data-line="120">120</span><span data-line="121">121</span><span data-line="122">122</span><span data-line="123">123</span><span data-line="124">124</span><span data-line="125">125</span><span data-line="126">126</span><span data-line="127">127</span><span data-line="128">128</span><span data-line="129">129</span><span data-line="130">130</span><span data-line="131">131</span></div><pre><code class="lang-go"><span class="tok-com">// 三阶段 Harness 骨架：准入串行去重 → 执行并发 → 收尾串行回灌，外加轮次上限与无进展刹车。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;sync&quot;</span>
+	<span class="tok-str">&quot;sync/atomic&quot;</span>
+	<span class="tok-str">&quot;time&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-com">// ToolCall 是模型一轮吐出的一个动作；Name + Args 就是去重键。</span>
+<span class="tok-kw">type</span> <span class="tok-type">ToolCall</span> <span class="tok-kw">struct</span><span class="tok-op">{</span> <span class="tok-type">Name</span><span class="tok-op">,</span> <span class="tok-type">Args</span> <span class="tok-type">string</span> <span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">c</span> <span class="tok-type">ToolCall</span><span class="tok-op">)</span> <span class="tok-fn">key</span><span class="tok-op">()</span> <span class="tok-type">string</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">Name</span> <span class="tok-op">+</span> <span class="tok-str">&quot;|&quot;</span> <span class="tok-op">+</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">Args</span> <span class="tok-op">}</span>
+
+<span class="tok-com">// Harness 的状态全在这里，循环本身没有隐藏状态。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Harness</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">tools</span>     <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">args</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span>
+	<span class="tok-var">maxRounds</span> <span class="tok-type">int</span>
+	<span class="tok-var">obs</span><span class="tok-op">,</span> <span class="tok-var">prev</span> <span class="tok-op">[]</span><span class="tok-type">string</span>
+	<span class="tok-var">flat</span>      <span class="tok-type">int</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Loop 是骨架本体：一个 for，加两个刹车条件。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">h</span> <span class="tok-op">*</span><span class="tok-type">Harness</span><span class="tok-op">)</span> <span class="tok-fn">Loop</span><span class="tok-op">(</span><span class="tok-var">plan</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">round</span> <span class="tok-type">int</span><span class="tok-op">,</span> <span class="tok-var">obs</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">[]</span><span class="tok-type">ToolCall</span><span class="tok-op">)</span> <span class="tok-type">int</span> <span class="tok-op">{</span>
+	<span class="tok-kw">for</span> <span class="tok-var">round</span> <span class="tok-op">:=</span> <span class="tok-num">1</span><span class="tok-op">;</span> <span class="tok-var">round</span> <span class="tok-op">&lt;=</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">maxRounds</span><span class="tok-op">;</span> <span class="tok-var">round</span><span class="tok-op">++</span> <span class="tok-op">{</span>
+		<span class="tok-var">calls</span> <span class="tok-op">:=</span> <span class="tok-fn">plan</span><span class="tok-op">(</span><span class="tok-var">round</span><span class="tok-op">,</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">obs</span><span class="tok-op">)</span>
+		<span class="tok-kw">if</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">calls</span><span class="tok-op">)</span> <span class="tok-op">==</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-var">round</span> <span class="tok-com">// 模型不再要工具，自然收尾</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">got</span> <span class="tok-op">:=</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-fn">execute</span><span class="tok-op">(</span><span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-fn">admit</span><span class="tok-op">(</span><span class="tok-var">calls</span><span class="tok-op">))</span> <span class="tok-com">// 准入串行，执行并发</span>
+		<span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">obs</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">obs</span><span class="tok-op">,</span> <span class="tok-var">got</span><span class="tok-op">...)</span>    <span class="tok-com">// 收尾串行回灌，顺序永远是模型给的顺序</span>
+		<span class="tok-kw">if</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-fn">stalled</span><span class="tok-op">(</span><span class="tok-var">got</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-var">round</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">maxRounds</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// 准入串行：未知工具与同一次响应里的重复调用都挡在循环外，判断在一个 goroutine 里做完。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">h</span> <span class="tok-op">*</span><span class="tok-type">Harness</span><span class="tok-op">)</span> <span class="tok-fn">admit</span><span class="tok-op">(</span><span class="tok-var">calls</span> <span class="tok-op">[]</span><span class="tok-type">ToolCall</span><span class="tok-op">)</span> <span class="tok-op">[]</span><span class="tok-type">ToolCall</span> <span class="tok-op">{</span>
+	<span class="tok-var">claimed</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">(</span><span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">bool</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">calls</span><span class="tok-op">))</span>
+	<span class="tok-var">fresh</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">([]</span><span class="tok-type">ToolCall</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">calls</span><span class="tok-op">))</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">c</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">calls</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">tools</span><span class="tok-op">[</span><span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">Name</span><span class="tok-op">]</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-var">claimed</span><span class="tok-op">[</span><span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-fn">key</span><span class="tok-op">()]</span> <span class="tok-op">{</span>
+			<span class="tok-kw">continue</span> <span class="tok-com">// 未知工具、同一次响应里的重复调用，都不进循环</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">claimed</span><span class="tok-op">[</span><span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-fn">key</span><span class="tok-op">()]</span> <span class="tok-op">=</span> <span class="tok-kw">true</span>
+		<span class="tok-var">fresh</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">fresh</span><span class="tok-op">,</span> <span class="tok-var">c</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">fresh</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// 执行并发：一个调用一个 goroutine，结果按原下标写回，WaitGroup 等齐再返回。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">h</span> <span class="tok-op">*</span><span class="tok-type">Harness</span><span class="tok-op">)</span> <span class="tok-fn">execute</span><span class="tok-op">(</span><span class="tok-var">fresh</span> <span class="tok-op">[]</span><span class="tok-type">ToolCall</span><span class="tok-op">)</span> <span class="tok-op">[]</span><span class="tok-type">string</span> <span class="tok-op">{</span>
+	<span class="tok-var">got</span> <span class="tok-op">:=</span> <span class="tok-fn">make</span><span class="tok-op">([]</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">fresh</span><span class="tok-op">))</span>
+	<span class="tok-kw">var</span> <span class="tok-var">wg</span> <span class="tok-var">sync</span><span class="tok-op">.</span><span class="tok-type">WaitGroup</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span><span class="tok-op">,</span> <span class="tok-var">c</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">fresh</span> <span class="tok-op">{</span>
+		<span class="tok-var">wg</span><span class="tok-op">.</span><span class="tok-fn">Add</span><span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">)</span>
+		<span class="tok-kw">go</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">i</span> <span class="tok-type">int</span><span class="tok-op">,</span> <span class="tok-var">c</span> <span class="tok-type">ToolCall</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+			<span class="tok-kw">defer</span> <span class="tok-var">wg</span><span class="tok-op">.</span><span class="tok-fn">Done</span><span class="tok-op">()</span>
+			<span class="tok-var">text</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">tools</span><span class="tok-op">[</span><span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">Name</span><span class="tok-op">](</span><span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">Args</span><span class="tok-op">)</span>
+			<span class="tok-var">got</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-type">Name</span> <span class="tok-op">+</span> <span class="tok-str">&quot;: &quot;</span> <span class="tok-op">+</span> <span class="tok-var">text</span>
+			<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+				<span class="tok-var">got</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-str">&quot;Error: &quot;</span> <span class="tok-op">+</span> <span class="tok-var">err</span><span class="tok-op">.</span><span class="tok-fn">Error</span><span class="tok-op">()</span> <span class="tok-com">// 失败也变成一条观测，不中断本轮</span>
+			<span class="tok-op">}</span>
+		<span class="tok-op">}(</span><span class="tok-var">i</span><span class="tok-op">,</span> <span class="tok-var">c</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">wg</span><span class="tok-op">.</span><span class="tok-fn">Wait</span><span class="tok-op">()</span>
+	<span class="tok-kw">return</span> <span class="tok-var">got</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// 无进展刹车：本轮与上轮逐条相同记一次，连续两轮就停。纯字符串比较，不额外调模型。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">h</span> <span class="tok-op">*</span><span class="tok-type">Harness</span><span class="tok-op">)</span> <span class="tok-fn">stalled</span><span class="tok-op">(</span><span class="tok-var">got</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-type">bool</span> <span class="tok-op">{</span>
+	<span class="tok-var">same</span> <span class="tok-op">:=</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">got</span><span class="tok-op">)</span> <span class="tok-op">==</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">prev</span><span class="tok-op">)</span>
+	<span class="tok-kw">for</span> <span class="tok-var">i</span> <span class="tok-op">:=</span> <span class="tok-num">0</span><span class="tok-op">;</span> <span class="tok-var">same</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">i</span> <span class="tok-op">&lt;</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">got</span><span class="tok-op">);</span> <span class="tok-var">i</span><span class="tok-op">++</span> <span class="tok-op">{</span>
+		<span class="tok-var">same</span> <span class="tok-op">=</span> <span class="tok-var">got</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">]</span> <span class="tok-op">==</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">prev</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">]</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">prev</span><span class="tok-op">,</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">flat</span> <span class="tok-op">=</span> <span class="tok-var">got</span><span class="tok-op">,</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">flat</span><span class="tok-op">+</span><span class="tok-num">1</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">same</span> <span class="tok-op">{</span>
+		<span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">flat</span> <span class="tok-op">=</span> <span class="tok-num">0</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">flat</span> <span class="tok-op">&gt;=</span> <span class="tok-num">2</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-com">// 假工具：计执行次数，睡 20 毫秒把并发放大到肉眼可见。</span>
+	<span class="tok-kw">var</span> <span class="tok-var">readHits</span><span class="tok-op">,</span> <span class="tok-var">grepHits</span><span class="tok-op">,</span> <span class="tok-var">fails</span><span class="tok-op">,</span> <span class="tok-var">live</span><span class="tok-op">,</span> <span class="tok-var">peak</span> <span class="tok-type">int32</span>
+	<span class="tok-var">slow</span> <span class="tok-op">:=</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">out</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">hits</span> <span class="tok-op">*</span><span class="tok-type">int32</span><span class="tok-op">)</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">args</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+			<span class="tok-var">atomic</span><span class="tok-op">.</span><span class="tok-fn">AddInt32</span><span class="tok-op">(</span><span class="tok-var">hits</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span>
+			<span class="tok-kw">if</span> <span class="tok-var">cur</span> <span class="tok-op">:=</span> <span class="tok-var">atomic</span><span class="tok-op">.</span><span class="tok-fn">AddInt32</span><span class="tok-op">(&amp;</span><span class="tok-var">live</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">);</span> <span class="tok-var">cur</span> <span class="tok-op">&gt;</span> <span class="tok-var">atomic</span><span class="tok-op">.</span><span class="tok-fn">LoadInt32</span><span class="tok-op">(&amp;</span><span class="tok-var">peak</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+				<span class="tok-var">atomic</span><span class="tok-op">.</span><span class="tok-fn">StoreInt32</span><span class="tok-op">(&amp;</span><span class="tok-var">peak</span><span class="tok-op">,</span> <span class="tok-var">cur</span><span class="tok-op">)</span>
+			<span class="tok-op">}</span>
+			<span class="tok-kw">defer</span> <span class="tok-var">atomic</span><span class="tok-op">.</span><span class="tok-fn">AddInt32</span><span class="tok-op">(&amp;</span><span class="tok-var">live</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">)</span>
+			<span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Sleep</span><span class="tok-op">(</span><span class="tok-num">20</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Millisecond</span><span class="tok-op">)</span>
+			<span class="tok-kw">return</span> <span class="tok-var">out</span> <span class="tok-op">+</span> <span class="tok-var">args</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">reg</span> <span class="tok-op">:=</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">){</span>
+		<span class="tok-str">&quot;read&quot;</span><span class="tok-op">:</span> <span class="tok-fn">slow</span><span class="tok-op">(</span><span class="tok-str">&quot;a:&quot;</span><span class="tok-op">,</span> <span class="tok-op">&amp;</span><span class="tok-var">readHits</span><span class="tok-op">),</span> <span class="tok-str">&quot;grep&quot;</span><span class="tok-op">:</span> <span class="tok-fn">slow</span><span class="tok-op">(</span><span class="tok-str">&quot;a:&quot;</span><span class="tok-op">,</span> <span class="tok-op">&amp;</span><span class="tok-var">grepHits</span><span class="tok-op">),</span>
+		<span class="tok-str">&quot;boom&quot;</span><span class="tok-op">:</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span> <span class="tok-var">atomic</span><span class="tok-op">.</span><span class="tok-fn">AddInt32</span><span class="tok-op">(&amp;</span><span class="tok-var">fails</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">);</span> <span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;sandbox down&quot;</span><span class="tok-op">)</span> <span class="tok-op">},</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 1. 同轮重复只跑一次；不同调用真并发。</span>
+	<span class="tok-var">rounds</span> <span class="tok-op">:=</span> <span class="tok-op">(&amp;</span><span class="tok-type">Harness</span><span class="tok-op">{</span><span class="tok-var">maxRounds</span><span class="tok-op">:</span> <span class="tok-num">6</span><span class="tok-op">,</span> <span class="tok-var">tools</span><span class="tok-op">:</span> <span class="tok-var">reg</span><span class="tok-op">}).</span><span class="tok-fn">Loop</span><span class="tok-op">(</span><span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">round</span> <span class="tok-type">int</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">[]</span><span class="tok-type">ToolCall</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">round</span> <span class="tok-op">&gt;</span> <span class="tok-num">1</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-kw">nil</span>
+		<span class="tok-op">}</span>
+		<span class="tok-kw">return</span> <span class="tok-op">[]</span><span class="tok-type">ToolCall</span><span class="tok-op">{{</span><span class="tok-str">&quot;read&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;/a&quot;</span><span class="tok-op">},</span> <span class="tok-op">{</span><span class="tok-str">&quot;read&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;/a&quot;</span><span class="tok-op">},</span> <span class="tok-op">{</span><span class="tok-str">&quot;grep&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;/x&quot;</span><span class="tok-op">},</span> <span class="tok-op">{</span><span class="tok-str">&quot;boom&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;-&quot;</span><span class="tok-op">}}</span>
+	<span class="tok-op">})</span>
+	<span class="tok-kw">if</span> <span class="tok-var">readHits</span> <span class="tok-op">!=</span> <span class="tok-num">1</span> <span class="tok-op">||</span> <span class="tok-var">rounds</span> <span class="tok-op">!=</span> <span class="tok-num">2</span> <span class="tok-op">||</span> <span class="tok-var">peak</span> <span class="tok-op">&lt;</span> <span class="tok-num">2</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;去重/并发/收尾不符：read=%d rounds=%d peak=%d&quot;</span><span class="tok-op">,</span> <span class="tok-var">readHits</span><span class="tok-op">,</span> <span class="tok-var">rounds</span><span class="tok-op">,</span> <span class="tok-var">peak</span><span class="tok-op">))</span>
+	<span class="tok-op">}</span>
+
+	<span class="tok-com">// 2. 每轮都有新东西时，只有轮次上限能兜住。</span>
+	<span class="tok-kw">if</span> <span class="tok-var">r</span> <span class="tok-op">:=</span> <span class="tok-op">(&amp;</span><span class="tok-type">Harness</span><span class="tok-op">{</span><span class="tok-var">maxRounds</span><span class="tok-op">:</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-var">tools</span><span class="tok-op">:</span> <span class="tok-var">reg</span><span class="tok-op">}).</span><span class="tok-fn">Loop</span><span class="tok-op">(</span><span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">round</span> <span class="tok-type">int</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">[]</span><span class="tok-type">ToolCall</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-op">[]</span><span class="tok-type">ToolCall</span><span class="tok-op">{{</span><span class="tok-str">&quot;read&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;/p%d&quot;</span><span class="tok-op">,</span> <span class="tok-var">round</span><span class="tok-op">)}}</span>
+	<span class="tok-op">});</span> <span class="tok-var">r</span> <span class="tok-op">!=</span> <span class="tok-num">3</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;轮次上限应当兜住，实际停在 %d&quot;</span><span class="tok-op">,</span> <span class="tok-var">r</span><span class="tok-op">))</span>
+	<span class="tok-op">}</span>
+
+	<span class="tok-com">// 3. 反复拿到同一个结果就提前刹车；失败不进缓存，所以每轮都真的重试。</span>
+	<span class="tok-var">fails</span> <span class="tok-op">=</span> <span class="tok-num">0</span>
+	<span class="tok-kw">if</span> <span class="tok-var">r</span> <span class="tok-op">:=</span> <span class="tok-op">(&amp;</span><span class="tok-type">Harness</span><span class="tok-op">{</span><span class="tok-var">maxRounds</span><span class="tok-op">:</span> <span class="tok-num">9</span><span class="tok-op">,</span> <span class="tok-var">tools</span><span class="tok-op">:</span> <span class="tok-var">reg</span><span class="tok-op">}).</span><span class="tok-fn">Loop</span><span class="tok-op">(</span><span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">int</span><span class="tok-op">,</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">[]</span><span class="tok-type">ToolCall</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-op">[]</span><span class="tok-type">ToolCall</span><span class="tok-op">{{</span><span class="tok-str">&quot;boom&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;-&quot;</span><span class="tok-op">}}</span>
+	<span class="tok-op">});</span> <span class="tok-var">r</span> <span class="tok-op">!=</span> <span class="tok-num">3</span> <span class="tok-op">||</span> <span class="tok-var">fails</span> <span class="tok-op">!=</span> <span class="tok-num">3</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;失败应每轮重试并由刹车收敛：%d 轮 / %d 次&quot;</span><span class="tok-op">,</span> <span class="tok-var">r</span><span class="tok-op">,</span> <span class="tok-var">fails</span><span class="tok-op">))</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-str">&quot;ok: 准入去重 / 执行并发 / 串行回灌 / 轮次上限 / 无进展刹车&quot;</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+</code></pre></div></div></details>
+
+<p>骨架刻意留了四处空白：没有预算与耗时的动态收缩，只有轮次上限；准入只做去重，不做授权；回灌是纯字符串，没有「这条证据依赖哪个文件」的索引；刹车只认「逐条相同」这一种失败形状。这四处正是下表逐行对照的地方。</p>
+
+<div class="tw"><table>
+<thead><tr><th>能力</th><th>最小骨架</th><th>Shannon 补齐了什么</th></tr></thead>
+<tbody>
+<tr><td>轮次边界</td><td><code>for round &lt;= maxRounds</code> 是唯一出口；plan 返回空动作也算一次自然收尾</td><td>唯一的硬边界就是 <code>iteration &lt; MaxIterations</code>；ACT 失败也照样自增，所以「轮次耗尽」是一条正常退出路径，不做告警</td></tr>
+<tr><td>准入</td><td>串行的 <code>admit</code>：未知工具与同轮重复调用直接丢，判断全在一个 goroutine 里做完</td><td>工具清单按「是否研究模式」二选一，写死在循环体内、每轮重算；循环里没有逐次调用的授权点</td></tr>
+<tr><td>并发执行</td><td>一个调用一个 goroutine，<code>WaitGroup</code> 等齐；结果按原下标写回，互不覆盖</td><td>一轮拆成 REASON 与 ACT 两次独立 Activity，真正并行的是 Activity 层，重试与超时由 Temporal 承担</td></tr>
+<tr><td>收尾回灌</td><td>循环外串行 append，顺序等于模型给出的顺序，并发不改变上下文次序</td><td>观测以 <code>Action result: &lt;文本&gt;</code> 追加进切片，同一份证据还会被格式化进下一轮查询串，一轮里出现两次</td></tr>
+<tr><td>失败处理</td><td>错误变成一条 <code>Error: ...</code> 观测，本轮照常收尾，不中断循环</td><td>同样把 ACT 错误包成观测继续下一轮，代价是轮次耗尽时没有任何告警</td></tr>
+<tr><td>无进展刹车</td><td>本轮与上轮逐条相同就记一次，连续两轮即停</td><td>三条判据：高置信解、两轮观测相似、引用数零增长；第 2 轮之前一律不判，全是字符串比较，不额外调模型</td></tr>
+<tr><td>观测上限</td><td>无，切片无限增长</td><td>超过 <code>MaxObservations</code> 时把最旧一批换成一行计数占位，避免早期噪声长期占住上下文</td></tr>
+<tr><td>单步包装</td><td>无，骨架只认一个循环</td><td>一个 agent 包成一次 Activity，重试、超时、事件历史全部交给 Temporal；循环不在这一层</td></tr>
+</tbody></table></div>
+
+<h2>④ 核心工程避坑亮点与防学歪提醒</h2>
+<p class="mod-lede">四条值得抄走；后面单独一条，是照抄会踩的架构坑。</p>
+
+<div class="trap">
+<h3>入参只认自己 schema 里声明过的键</h3>
+<p>写 agent 网关最顺手的是把上游上下文整包摊进下游入参：谁往上下文里塞一个键，下游就多一个参数，而下游的 schema 里根本没有它。Shannon 反过来——先取 agent 定义里的 properties，只拷贝声明过的键，类型不符的直接丢，注释写明是防注入。避开的是参数面被上游悄悄放大：agent 的契约只剩 schema 一份，多出来的键进不来。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/agent_workflow.go:275">在 Zed 打开 · agent_workflow.go:275（入参白名单 / 只认声明过的字段）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/agent_workflow.go:275</span>
+</div>
+
+<div class="trap">
+<h3>「找到解了」要过两道，不信模型自述</h3>
+<p>让模型自己说「已完成」最省事，也最容易被它顺着上下文编出来。Shannon 把这件事拆成两层：模型自述一个置信判断，代码再拿引用与观测复核一遍，两层都过才算解。避开的是把「模型说做完了」直接写进终止条件——那种终止条件在日志里，和真的做完长得一模一样。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/react.go:1066">在 Zed 打开 · react.go:1066（置信判断 / 模型自述加代码复核）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/react.go:1066</span>
+</div>
+
+<div class="trap">
+<h3>超时按 agent 类型分档，而不是全仓一个值</h3>
+<p>一个全局超时最好写，代价是慢的 agent 被砍、快的 agent 白等。Shannon 在装配入参时就按 agent 类型取不同档位，把「这个 agent 大概要跑多久」的知识放在定义里，而不是散落在调用点。避开的是所有 agent 被同一个数字绑住：一个跑批 agent 和一个查表 agent 本来就不该共用一个上限。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/agent_workflow.go:92">在 Zed 打开 · agent_workflow.go:92（超时 / 按 agent 类型分档）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/agent_workflow.go:92</span>
+</div>
+
+<div class="trap">
+<h3>所有工具调用收在同一个入口</h3>
+<p>工具一多，最自然的写法是每个调用点自己判一次权限、自己包一次错误。Shannon 把全部工具调用收进一个函数，按名字分流到具体实现，连「要不要进微虚拟机」的判断也在这一处。代价是加工具要改这个函数并重新编译；换来的是任何要加的闸门、审计、超时，只需要改一个地方，不存在「漏了某个调用点」这种事故。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tools.rs:181">在 Zed 打开 · tools.rs:181（工具分流 / 单一执行入口）</a>
+<span class="copy-path">rust/agent-core/src/tools.rs:181</span>
+</div>
+
+<h3>如果照抄会踩的架构坑</h3>
+<div class="trap">
+<h3>声明了权限字段，却没有一个执行点读它</h3>
+<p>工具能力表里每个工具都填了 <code>required_permissions</code>，读起来像一套权限系统；全仓只有赋值、没有读取。真正被读的只有 <code>is_dangerous</code> 一个布尔，而且它只影响工具要不要出现在候选列表里，不影响被调用时会不会被拦——也就是说「危险」管的是可见性，不是执行。照抄这份元数据却不接执行点，会得到一个看起来很安全的工具表：审计时能列出每个工具需要什么权限，运行时没有任何一处据此拒绝。标准做法是让声明与执行点成对出现——要么在工具执行入口按声明求值，要么就别在元数据里写它，免得下一个人以为这道闸已经有人守。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/rust/agent-core/src/tool_registry.rs:288">在 Zed 打开 · tool_registry.rs:288（权限声明 / 声明与执行点成对）</a>
+<span class="copy-path">rust/agent-core/src/tool_registry.rs:288</span>
+</div>
+
+<nav class="bottomnav">
+<a href="ch31.html">← 第 31 章</a>
+<a href="index.html">目录</a>
+<a href="ch33.html">第 33 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 32 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

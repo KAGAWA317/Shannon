@@ -15,6 +15,20 @@ use crate::metrics::{TOOL_DURATION, TOOL_EXECUTIONS};
 /// WASI-enabled sandbox with proper isolation
 /// 具备完整隔离能力的 WASI sandbox
 #[derive(Clone)]
+/*
+[CH20][导读] 这个结构体就是「隔离」二字的全部内容：一组路径、一组环境变量、一组资源上限、一个超时。
+ 1. 角色：把安全策略表达成配置——允许读哪些目录、允不允许读环境变量、内存与表各多少、跑多久算超时。
+ 2. 必看：`with_config`（默认值从哪来）、`execute_wasm_with_args`（校验、挂载、执行、回收的全流程）、`validate_permissions`（启动时的兜底检查）。
+ 3. 可跳过：`#[cfg(test)]` 那一整个模块，以及一串只改单个字段的构造方法。
+ 4. 上下游：上游是 grpc_server 克隆出来的每请求实例；下游是 wasmtime 的引擎与存储，它自己不碰网络、不碰数据库。
+*/
+/*
+[CH25][导读] 这个文件是「不可信代码在哪跑」的最终答案：把一段字节装进 wasmtime，再给它一个被裁剪过的世界。
+ 1. 角色：建沙箱、配能力、挂目录、设上限、跑模块，全章四条防线里最内层的那条。
+ 2. 必看：执行入口里从校验到挂载的顺序，以及三个挂载分支各自的权限差别——只读白名单、会话工作区读写、用户记忆目录读写。
+ 3. 可跳过：文件末尾的单元测试，只证明这套配置能跑起来，不解释隔离为什么这样设计。
+ 4. 上下游：上游是 tools.rs 的 code_executor 分支（模块字节与 argv 都从工具调用参数里来），下游是 wasmtime 引擎与宿主机文件系统。
+*/
 pub struct WasiSandbox {
     engine: Arc<Engine>,
     allowed_paths: Vec<PathBuf>,
@@ -54,6 +68,12 @@ impl WasiSandbox {
 
         // Security settings - enable epoch interruption for timeouts
         // 安全设置：启用 epoch 中断以实现 timeout 控制
+        /*
+        	[CH20][★核心] 纪元中断是「能杀死一个死循环」的唯一手段：引擎每隔一段时间递增计数，运行中的 wasm 在下一个检查点被强制退出。
+        	 1. 普通超时只能让等待方放弃，代码还在跑；一个无限循环就能把一个核占满，而且越积越多。
+        	 2. 这也是执行隔离必须在 Rust 的原因之一：Go 能抢占纯 Go 循环（1.14+ 异步抢占），但叫不停一次阻塞的系统调用或 cgo，更叫不停另一个进程里的代码。
+        	 3. 状态：中断只影响本次执行，引擎与沙箱模板不受影响，下一次请求照常。
+        */
         wasm_config.epoch_interruption(true);
         wasm_config.memory_guard_size(64 * 1024 * 1024); // 64MB guard
         wasm_config.parallel_compilation(false); // Reduce resource usage
@@ -162,6 +182,13 @@ impl WasiSandbox {
         self.execute_wasm_with_args(wasm_bytes, input, None).await
     }
 
+    /*
+    	[CH25][★核心] 这是沙箱唯一的执行入口，它把「校验—挂载—限额—运行—收尾」串成一条不能跳步的顺序。
+    	 1. 数据怎么跨层：模块字节、argv、stdin 三样都从工具调用参数进来；进来先过权限校验、五十兆大小、wasm 魔数、模块声明的内存上限，四道都过才编译。
+    	 2. 收益：最便宜的检查排在最前，编译这种不可逆的消耗排在最后——一个超大或伪造的模块在付出编译代价之前就被拒掉。
+    	 3. 状态归属：沙箱对象本身无状态，配置在构造时就定型；每次执行新建 store 与 WASI 上下文，请求结束即丢，重启后不残留任何执行痕迹。
+    	 4. 收尾：计时器靠一次性通知停表，不等下一个心跳，所以一次执行不会因为超时机制多挂最多一百毫秒。
+    */
     pub async fn execute_wasm_with_args(
         &self,
         wasm_bytes: &[u8],
@@ -178,6 +205,12 @@ impl WasiSandbox {
 
         // Validate WASM module
         // 校验 WASM 模块
+        /*
+        	[CH20][!避坑] 编译之前先卡大小：超过五十兆的模块直接拒绝，连编译都不做。
+        	 1. 编译是不可逆的资源消耗，一个超大模块能把编译线程占住很久；先看长度是最便宜的拒绝方式。
+        	 2. 紧接着还校验魔数，防止把任意二进制当模块送进来触发解析器的边缘路径。
+        	 3. 顺序值得抄：先看大小、再看格式、最后才编译，越便宜的检查越靠前。
+        */
         if wasm_bytes.len() > 50 * 1024 * 1024 {
             return Err(anyhow::anyhow!(
                 "WASM module too large: {} bytes",
@@ -239,6 +272,12 @@ impl WasiSandbox {
 
         // Start epoch ticker for timeout enforcement with cancellation support
         // 启动 epoch 计时器以执行 timeout 控制，并支持取消
+        /*
+        	[CH20][★核心] 计时器拿的是引擎的弱引用，不是强引用：请求结束、引擎被回收时，定时器自己退出，不会拖住生命周期。
+        	 1. 这是常被忽略的一处：定时器如果持强引用，沙箱对象就永远不释放，跑得越久内存越高。
+        	 2. 停表用的是一次性通知，执行结束立刻发，不用等下一个周期——否则每次请求都要多等最多一个心跳。
+        	 3. 一百毫秒的粒度意味着超时精度在这个量级，配置成秒级的超时足够用。
+        */
         let engine_weak = Arc::downgrade(&self.engine);
         let (stop_tx, mut stop_rx) = tokio::sync::oneshot::channel::<()>();
         let ticker_handle = tokio::spawn(async move {
@@ -264,6 +303,12 @@ impl WasiSandbox {
         let result = tokio::task::spawn_blocking(move || -> Result<String> {
             // Create WASI context with security-focused configuration
             // 创建面向安全的 WASI context
+            /*
+            	[CH20][★核心] 能力是「默认全关、逐项打开」：不继承环境变量、不继承标准输入输出、不预开任何目录。
+            	 1. 这与常见的「先全开再关掉危险项」相反，安全性来自默认值而不是黑名单——漏掉一项的后果是少一个能力，不是多一个后门。
+            	 2. 网络能力压根没有对应开关：这套接口不提供套接字，调用会返回「功能未实现」，这层隔离是靠「没有」实现的。
+            	 3. 后果：任何需要网络的操作都必须回到宿主侧做，不能塞进沙箱里的脚本。
+            */
             let mut wasi_builder = WasiCtxBuilder::new();
 
             // Configure argv if provided (needed for Python WASM and other interpreters)
@@ -348,6 +393,12 @@ impl WasiSandbox {
                 }
 
                 if canonical_path.exists() && canonical_path.is_dir() {
+                    /*
+                    	[CH20][★核心] 目录先规范化再比较，比较通过才挂载；挂载权限是只读，读写只留给两个固定的访客路径。
+                    	 1. 规范化挡住的是符号链接逃逸：不做这一步，白名单里写一个普通目录，攻击者把软链指到根目录就能读全盘。
+                    	 2. 只读白名单与读写工作区是两套权限：工具需要读依赖、写自己的产物，但绝不该改到系统目录。
+                    	 3. 路径不存在时是跳过而不是报错，保证配置里多写一项不会让整个服务起不来。
+                    */
                     wasi_builder.preopened_dir(
                         canonical_path.clone(),
                         canonical_path.to_string_lossy(),
@@ -363,6 +414,13 @@ impl WasiSandbox {
 
             // Mount session workspace with read-write permissions
             // 以读写权限挂载 session 工作区
+            /*
+            	[CH25][★核心] 会话工作区是整份配置里唯一按会话划分的读写挂载点，而且同一个目录挂了两次：一次叫 /workspace，一次叫点号。
+            	 1. 为什么两次：WASI 没有 chdir，进程的当前目录由预打开的那个点号决定；解释器里的相对路径只有挂到点号上才解析得到。
+            	 2. 权限边界：白名单目录一律只读，读写只给这个会话目录和用户记忆目录——工具要写产物，但绝不该改到系统目录。
+            	 3. 状态归属：目录在宿主机上，跨请求存活；沙箱只是每次执行时把同一路径重新挂进去，所以「会话内文件持久」是文件系统的性质，不是沙箱的记忆。
+            	 4. 隔离粒度是会话：两个会话是两个目录，靠 workspace.rs 的校验保证不会互相指到对方。
+            */
             if let Some(workspace) = &session_workspace {
                 if workspace.exists() && workspace.is_dir() {
                     // Canonicalize to prevent symlink escapes
@@ -430,6 +488,12 @@ impl WasiSandbox {
             // Configure stdin/stdout/stderr using in-memory pipes for isolation and capture
             // 用内存管道配置 stdin/stdout/stderr，实现隔离并捕获输出
             let stdin_pipe = MemoryInputPipe::new(input.as_bytes().to_vec());
+            /*
+            	[CH20][!避坑] 标准输出走内存管道，而且有固定上限：一个打印死循环最多把这一兆填满，不会把进程内存吃光。
+            	 1. 这是沙箱里最容易被忽略的放大器：代码受内存限制，但输出是写到宿主缓冲区的，不受 wasm 内存上限约束。
+            	 2. 输入也是内存管道，意味着没有交互式标准输入，脚本只能一次性读完——这限制了能跑的程序类型，也挡住了卡住等输入的死锁。
+            	 3. 上限到了之后写入会失败，脚本看到的是普通输入输出错误，不会意识到自己被截断。
+            */
             let stdout_pipe = MemoryOutputPipe::new(1024 * 1024); // 1MB buffer
             let stderr_pipe = MemoryOutputPipe::new(1024 * 1024);
 
@@ -449,6 +513,12 @@ impl WasiSandbox {
 
             // Build store limits to enforce memory/table/instance caps
             // 构建 store 限制，强制执行内存/表/实例上限
+            /*
+            	[CH20][★核心] 上限是在存储对象上强制的：内存、表元素、实例数、内存段数、表数，各自独立，且增长失败不触发陷阱。
+            	 1. 内存上限还有一道前置检查：模块自己声明的最大值如果超过配置，编译完就拒绝，不必等到运行。
+            	 2. 增长失败不触发陷阱的选择意味着脚本里的分配会拿到失败返回值，可以优雅报错而不是整个实例崩掉。
+            	 3. 这些上限加起来才是「一个请求最多能占多少资源」，单看内存一项会低估。
+            */
             let store_limits = wasmtime::StoreLimitsBuilder::new()
                 .memory_size(memory_limit)
                 .table_elements(table_elements_limit)
@@ -572,6 +642,12 @@ impl WasiSandbox {
 
         // Stop epoch ticker
         // 停止 epoch 计时器
+        /*
+        	[CH25][→下一站] 执行结束、计时器停掉之后，这个函数只剩把结果往上抛；沙箱内部的失败到这儿已经被压成一段字符串。
+        	 1. 下一站：rust/agent-core/src/grpc_server.rs :: execute_direct_tool | 跨边界字段变化：ToolResult 的成败与错误文本被翻成 gRPC Status。
+        	 2. 值得注意：超时、越权、编译失败在这一层已经分不清，上层只看到一个字符串；要区分得回来查日志。
+        	 3. 这也解释了为什么限流与熔断必须包在更外层：这一层只知道自己失败了，不知道失败该算谁的账。
+        */
         let _ = stop_tx.send(());
 
         // Wait for ticker to stop
@@ -581,6 +657,12 @@ impl WasiSandbox {
         result
     }
 
+    /*
+    	[CH25][!避坑] 校验不是启动期一次性的：每次 ExecuteTask 请求进来时 grpc_server 先非致命 warn 一次，执行入口再校验一次，配置错误分两档——目录不存在只警告，存在但不是目录直接报错。
+    	 1. 平时容易犯的错是全忽略或全抛错：全忽略会让挂载静默失效，沙箱里少一个目录，脚本报「文件不存在」，排查方向全跑偏。
+    	 2. 分档的道理：目录暂时不存在可能是部署顺序问题（卷还没挂上），值得容忍；路径写成了文件则是配置错误，越早炸越好。
+    	 3. 避开的是「安全配置静默降级」——隔离少了一层，服务却照常启动，线上没有人知道。
+    */
     pub fn validate_permissions(&self) -> Result<()> {
         for path in &self.allowed_paths {
             if !path.exists() {
@@ -597,6 +679,11 @@ impl WasiSandbox {
 }
 
 #[cfg(test)]
+/*
+[CH20][跳过] 从这里到文件末尾是沙箱的单元测试：构造最小模块、验证创建与配置、验证工作区挂载。
+ 1. 它们证明的是「这套配置能跑起来」，不解释隔离为什么这样设计，读主链时可以直接跳过。
+ 2. 真要改沙箱参数时再回来，这里的用例是最快的回归入口。
+*/
 mod tests {
     use super::*;
 

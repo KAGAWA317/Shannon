@@ -669,8 +669,8 @@ footer.foot {
 <p class="mod-lede">11 步按一次真实调用的顺序排：配置 → 装载 → 造类 → 白名单 → schema → 注册 → 执行 → POST → 熔断 → 回显。第 11 步是另一条入口（运行期注册），不在主链上。</p>
 <div class="step">
   <h3>Step 1 · 配置即清单：一个 key 就是一个工具</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/config/shannon.yaml:80">在 Zed 打开 · shannon.yaml:80（mcp_tools）</a>
-<span class="copy-path">config/shannon.yaml:80</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/config/shannon.yaml:100">在 Zed 打开 · shannon.yaml:100（mcp_tools）</a>
+<span class="copy-path">config/shannon.yaml:100</span>
   <ul>
     <li>盯紧：默认只有 <code>test_config_tool</code>（<code>enabled: true</code>，指向本机 mock），它和正式工具一起进 <code>/tools/list</code>；<code>url</code>/<code>headers</code> 本是 server 级概念，这里被摊平到每个工具，同一 server 的两个函数要写两遍地址和凭据。</li>
     <li>盯紧：<code>cost_per_use: 0.002</code> 在工厂入参里没有位置——写了不报错，也不生效，实际按 <code>MCP_COST_&lt;NAME&gt;</code> 的 0.001 记账；<code>timeout</code> 同理只认环境变量。</li>

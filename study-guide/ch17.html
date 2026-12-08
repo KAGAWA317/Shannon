@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 17 章：Tree-of-Thoughts 树式搜索推理 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 17 章</span></nav>
+<h1>第 17 章：Tree-of-Thoughts</h1>
+<p class="lede">这一章讲的不是「让模型多想几步」，而是把「想哪几步」从模型手里收回到 Go：树怎么长、先展开谁、哪条分支该丢、最后用哪条路径收尾，全是 workflow 里一次排序加几次比较算出来的。模型只在一个地方出现——<code>generateBranches</code> 要它一次给出 N 个不同方向；分高不高、要不要剪、预算还剩多少，都由本地关键词打分和几个计数器决定。代价是判断力也被一起收走了：分数只数关键词，深度惩罚越深越扣，零分支时这条链还会交出一份置信度最高的空答案。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch17-fig1">
+<figcaption>图 1 跨服务链路：树的形状、分数、预算全在 Go，模型只回一段候选</figcaption>
+<svg class="dg" viewBox="0 0 900 546" role="img" aria-label="图 1 跨服务链路：树的形状、分数、预算全在 Go，模型只回一段候选" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch17-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="130"/><text x="10" y="14.0">① 入口 · Go workflow 进程内：业务参数先翻成树的四个参数</text></g>
+<g class="dg-lane"><rect x="0" y="142" width="900" height="230"/><text x="10" y="156.0">② pattern 内部 · 队列与全部节点只是局部变量，重启靠事件历史重放</text></g>
+<g class="dg-lane"><rect x="0" y="384" width="900" height="150"/><text x="10" y="398.0">③ 出进程 · 每个节点展开一次 activity、一次 gRPC、一次单发请求</text></g>
+<path class="dg-edge" d="M250,63 L275,63 L275,68 L300,68" marker-end="url(#arw-ch17-fig1)"/>
+<text class="dg-edge-label" x="275" y="59.5" text-anchor="middle">case</text>
+<path class="dg-edge" d="M300,68 L285,68 L285,222 L270,222" marker-end="url(#arw-ch17-fig1)"/>
+<text class="dg-edge-label" x="285" y="139" text-anchor="middle">进 pattern</text>
+<path class="dg-edge" d="M270,222 L320,222" marker-end="url(#arw-ch17-fig1)"/>
+<text class="dg-edge-label" x="295" y="216" text-anchor="middle">取队首</text>
+<path class="dg-edge" d="M570,222 L595,222 L595,213 L620,213" marker-end="url(#arw-ch17-fig1)"/>
+<text class="dg-edge-label" x="595" y="211.5" text-anchor="middle">N 条文本</text>
+<path class="dg-edge" d="M620,213 L595,213 L595,321 L570,321" marker-end="url(#arw-ch17-fig1)"/>
+<text class="dg-edge-label" x="595" y="261" text-anchor="middle">过阈值</text>
+<path class="dg-edge" d="M145,270 L145,282" marker-end="url(#arw-ch17-fig1)"/>
+<text class="dg-edge-label" x="151" y="276" text-anchor="middle">队列空 / 预算尽</text>
+<path class="dg-edge" d="M320,222 L295,222 L295,464 L270,464" marker-end="url(#arw-ch17-fig1)"/>
+<text class="dg-edge-label" x="295" y="337" text-anchor="middle">一次调用</text>
+<path class="dg-edge" d="M270,464 L295,464 L295,455 L320,455" marker-end="url(#arw-ch17-fig1)"/>
+<text class="dg-edge-label" x="295" y="453.5" text-anchor="middle">activity 返回</text>
+<path class="dg-edge" d="M560,455 L580,455 L580,464 L600,464" marker-end="url(#arw-ch17-fig1)"/>
+<text class="dg-edge-label" x="580" y="453.5" text-anchor="middle">gRPC</text>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="24" width="230" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="28" width="22.6154" height="16" rx="8"/><text x="43.3077" y="39.5">Go</text></g>
+<text class="dg-node-text" x="32" y="66">orchestrator 路由</text>
+<text class="dg-node-text" x="32" y="84">case 命中才进树</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="300" y="20" width="340" height="96" rx="6"/>
+<g class="nbadge"><rect x="312" y="24" width="22.6154" height="16" rx="8"/><text x="323.308" y="35.5">Go</text></g>
+<text class="dg-node-text" x="312" y="62">两个 strategy 各译一套参数</text>
+<text class="dg-node-text" x="312" y="80">Exploratory 5 / 3 / 15</text>
+<text class="dg-node-text" x="312" y="98">Scientific 3 / 2 / 10</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="174" width="250" height="96" rx="6"/>
+<g class="nbadge"><rect x="32" y="178" width="22.6154" height="16" rx="8"/><text x="43.3077" y="189.5">Go</text></g>
+<text class="dg-node-text" x="32" y="216">TreeOfThoughts</text>
+<text class="dg-node-text" x="32" y="234">主循环：排序取队首</text>
+<text class="dg-node-text" x="32" y="252">两个退出条件</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="320" y="174" width="250" height="96" rx="6"/>
+<g class="nbadge"><rect x="332" y="178" width="52.6154" height="16" rx="8"/><text x="358.308" y="189.5">1 次调用</text></g>
+<text class="dg-node-text" x="332" y="216">generateBranches</text>
+<text class="dg-node-text" x="332" y="234">→ parse</text>
+<text class="dg-node-text" x="332" y="252">一次调用切 N 个节点</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="620" y="174" width="260" height="78" rx="6"/>
+<g class="nbadge"><rect x="632" y="178" width="32" height="16" rx="8"/><text x="648" y="189.5">本地</text></g>
+<text class="dg-node-text" x="632" y="216">evaluateThought</text>
+<text class="dg-node-text" x="632" y="234">纯 Go 关键词打分</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="320" y="282" width="250" height="78" rx="6"/>
+<g class="nbadge"><rect x="332" y="286" width="32" height="16" rx="8"/><text x="348" y="297.5">本地</text></g>
+<text class="dg-node-text" x="332" y="324">剪枝 / 预算记账</text>
+<text class="dg-node-text" x="332" y="342">丢弃低分 · 按生成数扣</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="282" width="250" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="286" width="32" height="16" rx="8"/><text x="48" y="297.5">收尾</text></g>
+<text class="dg-node-text" x="32" y="324">选路 + 合成</text>
+<text class="dg-node-text" x="32" y="342">平均分最高的一条</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="416" width="250" height="96" rx="6"/>
+<g class="nbadge"><rect x="32" y="420" width="54.4615" height="16" rx="8"/><text x="59.2308" y="431.5">activity</text></g>
+<text class="dg-node-text" x="32" y="458">ExecuteAgentWithBudget</text>
+<text class="dg-node-text" x="32" y="476">Context 里带</text>
+<text class="dg-node-text" x="32" y="494">max_tokens</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="320" y="416" width="240" height="78" rx="6"/>
+<g class="nbadge"><rect x="332" y="420" width="27.9231" height="16" rx="8"/><text x="345.962" y="431.5">RPC</text></g>
+<text class="dg-node-text" x="332" y="458">agent-core gRPC</text>
+<text class="dg-node-text" x="332" y="476">executeAgentCore</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="600" y="416" width="280" height="96" rx="6"/>
+<g class="nbadge"><rect x="612" y="420" width="43.8462" height="16" rx="8"/><text x="633.923" y="431.5">Python</text></g>
+<text class="dg-node-text" x="612" y="458">llm-service</text>
+<text class="dg-node-text" x="612" y="476">/agent/query</text>
+<text class="dg-node-text" x="612" y="494">单发、无状态、只回文本</text>
+</g>
+</svg></figure>
+
+<p>图 1 的重点是「谁决定」：两个 strategy 入口只把业务参数翻成深度、广度、节点预算、剪枝阈值四个数，进了 pattern 之后排队、打分、剪枝、记账全是本地代码。真正出进程的只有分支生成那一次调用，问的还是一句普通问题——「下一步有哪几个方向」。树长什么样与模型无关，只跟配置和预算有关。</p>
+
+<figure class="dg-fig" id="ch17-fig2">
+<figcaption>图 2 一轮展开里的状态流转：预算按生成数扣，剪枝只决定入不入队</figcaption>
+<svg class="dg" viewBox="0 0 900 564" role="img" aria-label="图 2 一轮展开里的状态流转：预算按生成数扣，剪枝只决定入不入队" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch17-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="140"/><text x="10" y="14.0">① 起点 · 根节点 Score 写死 1.0，Thought 就是原问题；此时预算一个都没扣</text></g>
+<g class="dg-lane"><rect x="0" y="150" width="900" height="250"/><text x="10" y="164.0">② 每轮 · 排序 → 取队首 → 一次调用生成 N 条 → 打分 → 过阈值才入队；预算按生成数扣</text></g>
+<g class="dg-lane"><rect x="0" y="412" width="900" height="140"/><text x="10" y="426.0">③ 收尾 · 队列空或预算尽：比平均分选一条路径，再拼文本，不再调模型</text></g>
+<path class="dg-edge" d="M170,128 L170,155 L140,155 L140,182" marker-end="url(#arw-ch17-fig2)"/>
+<text class="dg-edge-label" x="155" y="149" text-anchor="middle">入队</text>
+<path class="dg-edge" d="M260,221 L320,221" marker-end="url(#arw-ch17-fig2)"/>
+<text class="dg-edge-label" x="290" y="215" text-anchor="middle">取队首</text>
+<path class="dg-edge" d="M560,221 L620,221" marker-end="url(#arw-ch17-fig2)"/>
+<text class="dg-edge-label" x="590" y="215" text-anchor="middle">N 条候选</text>
+<path class="dg-edge" d="M440,260 L440,300" marker-end="url(#arw-ch17-fig2)"/>
+<text class="dg-edge-label" x="446" y="280" text-anchor="middle">预算 -N</text>
+<path class="dg-edge" d="M750,260 L750,300" marker-end="url(#arw-ch17-fig2)"/>
+<text class="dg-edge-label" x="756" y="280" text-anchor="middle">够分</text>
+<path class="dg-edge dashed" d="M320,339 L290,339 L290,221 L260,221" marker-end="url(#arw-ch17-fig2)"/>
+<text class="dg-edge-label" x="290" y="274" text-anchor="middle">回到队列</text>
+<path class="dg-edge" d="M140,260 L140,352 L190,352 L190,444" marker-end="url(#arw-ch17-fig2)"/>
+<text class="dg-edge-label" x="165" y="346" text-anchor="middle">队列空 / 预算尽</text>
+<path class="dg-edge" d="M360,483 L420,483" marker-end="url(#arw-ch17-fig2)"/>
+<text class="dg-edge-label" x="390" y="477" text-anchor="middle">最优路径</text>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="32" width="300" height="96" rx="6"/>
+<g class="nbadge"><rect x="32" y="36" width="52.6154" height="16" rx="8"/><text x="58.3077" y="47.5">1 个节点</text></g>
+<text class="dg-node-text" x="32" y="74">root</text>
+<text class="dg-node-text" x="32" y="92">Thought = query ·</text>
+<text class="dg-node-text" x="32" y="110">Score = 1.0</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="182" width="240" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="186" width="32" height="16" rx="8"/><text x="48" y="197.5">每轮</text></g>
+<text class="dg-node-text" x="32" y="224">队列按分降序</text>
+<text class="dg-node-text" x="32" y="242">取队首展开</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="320" y="182" width="240" height="78" rx="6"/>
+<g class="nbadge"><rect x="332" y="186" width="52.6154" height="16" rx="8"/><text x="358.308" y="197.5">1 次调用</text></g>
+<text class="dg-node-text" x="332" y="224">一次调用生成 N 条</text>
+<text class="dg-node-text" x="332" y="242">再切成 N 个候选</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="620" y="182" width="260" height="78" rx="6"/>
+<g class="nbadge"><rect x="632" y="186" width="32" height="16" rx="8"/><text x="648" y="197.5">本地</text></g>
+<text class="dg-node-text" x="632" y="224">evaluateThought</text>
+<text class="dg-node-text" x="632" y="242">基础 0.5 ± 关键词 ± 深度</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="320" y="300" width="240" height="78" rx="6"/>
+<g class="nbadge"><rect x="332" y="304" width="32" height="16" rx="8"/><text x="348" y="315.5">记账</text></g>
+<text class="dg-node-text" x="332" y="342">预算 -= N</text>
+<text class="dg-node-text" x="332" y="360">剪掉的也算生成数</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="620" y="300" width="260" height="78" rx="6"/>
+<g class="nbadge"><rect x="632" y="304" width="32" height="16" rx="8"/><text x="648" y="315.5">剪枝</text></g>
+<text class="dg-node-text" x="632" y="342">低于阈值：丢弃</text>
+<text class="dg-node-text" x="632" y="360">不进树、不进 token 账</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="20" y="444" width="340" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="448" width="27.9231" height="16" rx="8"/><text x="45.9615" y="459.5">DFS</text></g>
+<text class="dg-node-text" x="32" y="486">findBestPath → 回溯重算</text>
+<text class="dg-node-text" x="32" y="504">叶子 / 终态比平均分，取最高</text>
+</g>
+<g class="dg-node" data-group="misc">
+<rect x="420" y="444" width="300" height="78" rx="6"/>
+<g class="nbadge"><rect x="432" y="448" width="32" height="16" rx="8"/><text x="448" y="459.5">出口</text></g>
+<text class="dg-node-text" x="432" y="486">synthesizeSolution</text>
+<text class="dg-node-text" x="432" y="504">拼文本，不再调模型</text>
+</g>
+</svg></figure>
+
+<p>图 2 把一次展开拆成记账动作：节点预算在「生成」这一步就扣，扣的是生成出来的条数；剪枝排在打分之后，只决定这条分支进不进队列，不会把预算退回去。于是调低剪枝阈值不会让搜索更省，只会让队列更长——能刹住规模的是节点预算，剪枝只顺手删掉明显不行的分支。</p>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="steps">
+<div class="step">
+  <h3>Step 1 · 树的形状从哪来：四个数兜底，一个硬上限</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:97">在 Zed 打开 · tree_of_thoughts.go:97（TreeOfThoughts）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:97</span>
+  <ul>
+    <li>盯紧：深度、广度、剪枝阈值、节点预算四项在 pattern 入口一次性兜底，调用方传零值就等于签下这套默认值；业务侧的「最大迭代」不是深度，翻译发生在调用方（见 Step 9）。</li>
+    <li>盯紧：广度有硬上限，配置写得再大也会被压回去；深度没有上限，只被节点预算间接约束——所以决定树能长多大的是预算，不是深度。</li>
+    <li>盯紧：到深度上限的节点被标成终态、不再入队，但它的分数仍然参与最后的路径平均：终态是「不再展开」，不是「不算数」。</li>
+  </ul>
+  <p class="flow">跨层字段：TreeOfThoughtsConfig{Depth, BranchingFactor, PruningThreshold, ExplorationBudget} → root + queue + 两个计数器</p>
+  <p class="skip">本文件可略过：文件头的结构体定义与字段注释、节点编号的生成方式。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · 预算摊分：除数是计划节点数</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:143">在 Zed 打开 · tree_of_thoughts.go:143（单次调用预算）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:143</span>
+  <ul>
+    <li>盯紧：整个任务允许花的 token 除以节点预算，得到「每个 thought 的额度」，再往下传到 activity；一次生成超了就截断，本地只看到一段变短的文本。</li>
+    <li>盯紧：分母是计划值不是实际节点数——树长得比计划浅，额度就白留；长得比计划深也不会重摊，只会更早撞上预算闸门。</li>
+    <li>盯紧：这个额度最终以 <code>max_tokens</code> 塞进 activity 的 Context，跨进程后才变成一次请求的上限；截断发生在模型侧，扣分却发生在本地打分器身上。</li>
+  </ul>
+  <p class="flow">跨层字段：BudgetAgentMax ÷ ExplorationBudget → tokenBudgetPerThought → Context["max_tokens"] → 请求上限</p>
+  <p class="skip">本文件可略过：非预算路径上手工补记 token 的那几行。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · 主循环：两个出口，队列每轮重排</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:160">在 Zed 打开 · tree_of_thoughts.go:160（TreeOfThoughts 主循环）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:160</span> · <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:169">在 Zed 打开 · tree_of_thoughts.go:169（sort.Slice）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:169</span>
+  <ul>
+    <li>盯紧：退出条件只有两个——队列空、已生成节点数到预算；没有「答案够好就提前收工」，也没有按置信度提前退出。想让它早点停，只能调小预算。</li>
+    <li>盯紧：每轮开头按 Score 降序整队重排再取队首，所以是 best-first；注释里「类 BFS」的说法与排序逻辑对不上，以代码为准。</li>
+    <li>盯紧：高分浅枝会反复被优先展开，低分深枝永远排在队尾——能救它的只有剪枝把它删掉，或者预算先耗尽。</li>
+  </ul>
+  <p class="flow">跨层字段：queue []*node → 按 Score 降序排序 → 队首当作 parent 进下一步</p>
+  <p class="skip">本文件可略过：循环里的流式上报与日志，它们不改变树的形状。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · 分支生成：一次调用换 N 个候选</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:331">在 Zed 打开 · tree_of_thoughts.go:331（generateBranches）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:331</span>
+  <ul>
+    <li>盯紧：prompt 里只放父节点那一句 Thought，根到父的整条路径不进 prompt——分支看不见自己走过的路，方向重复与自相矛盾都从这里来。</li>
+    <li>盯紧：一次调用要模型在一段回复里给 N 条「下一步」，再按编号行切开；解析失败退化成按句子切分，再按长度截断，节点数可能少于 N，但预算照样按 N 扣。</li>
+    <li>盯紧：成本乘数是深度不是宽度——3 叉树一层只花 1 次调用；代价是分支质量取决于模型一次能吐出几条互不重复的方向。</li>
+  </ul>
+  <p class="flow">跨层字段：parent.Thought → prompt（要求 Generate N next steps）→ 一段编号文本 → N 个 node</p>
+  <p class="skip">本文件可略过：句子兜底切分的判据与截断长度的具体数值。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · 跨进程：两条 activity，终点是 Python 的单发接口</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:372">在 Zed 打开 · tree_of_thoughts.go:372（跨 RPC 调用）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:372</span>
+  <ul>
+    <li>盯紧：有预算走带预算的 activity（Context 里带 <code>max_tokens</code>），没预算走普通 activity，两条路最终都到 agent-core，再转 llm-service 的一次请求。</li>
+    <li>盯紧：Python 侧没有 ToT 的专属路由，每个分支就是一次普通的 agent 查询：单发、无状态、只回一段文本；父子关系、分数、预算全都不在那边。</li>
+    <li>盯紧：activity 的返回值会进 Temporal 事件历史，重放时直接读回、不重调模型——树能「算出来」而不是「存下来」，靠的就是这一步。</li>
+  </ul>
+  <p class="flow">跨层字段：ExecuteAgentWithBudget → gRPC executeAgentCore → POST /agent/query → 文本 + 用量</p>
+  <p class="skip">本文件可略过：activity 的重试策略与超时设置，与树的形状无关。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · 打分：判断压成纯 Go</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:490">在 Zed 打开 · tree_of_thoughts.go:490（evaluateThought）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:490</span>
+  <ul>
+    <li>盯紧：基础 0.5，命中解题词加 0.2，因果词、步骤词各加 0.1，含糊词减 0.1，再按深度每层减 0.05，最后夹到 0 到 1——全程不调模型，也不读 <code>EvaluationMethod</code>。</li>
+    <li>盯紧：好处是重放不需要额外事件、不多花一分钱、同一棵树排两次序结果一致；这三件事在 workflow 里比「分数准不准」更值钱。</li>
+    <li>盯紧：代价是信号可伪造——堆关键词就能拿高分；而深度惩罚会系统性把深层解排在浅层高置信解后面，深搜本来要找的东西被这条惩罚提前压了下去。</li>
+  </ul>
+  <p class="flow">跨层字段：branch.Text + node.Depth → score → 队列排序键 + 路径平均分</p>
+  <p class="skip">本文件可略过：关键词表的具体词条，看清加分顺序即可。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · 剪枝与记账：两本账，两个口径</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:228">在 Zed 打开 · tree_of_thoughts.go:228（剪枝）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:228</span> · <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:210">在 Zed 打开 · tree_of_thoughts.go:210（thoughtsExplored）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:210</span>
+  <ul>
+    <li>盯紧：剪枝阈值由「1 减可接受置信度」算出，而评分从 0.5 起算、每层减 0.05——两个数来自完全不同的量表，默认参数下这条判断几乎不成立，真正限规模的只有节点预算。</li>
+    <li>盯紧：预算扣的是「生成出来的节点数」不是「发出去的调用数」，两者差一个分支因子；被剪掉的分支照样扣预算，一步都不少。</li>
+    <li>盯紧：token 只在分支活下来时才累加，所以预算和 token 是两本账：一本按生成数，一本按存活数，对不上账是常态。</li>
+  </ul>
+  <p class="flow">跨层字段：score &lt; PruningThreshold → 不入队；thoughtsExplored += len(branches)；TotalTokens 只加活下来的</p>
+  <p class="skip">本文件可略过：结果对象里除 token 之外的用量字段。</p>
+</div>
+
+<div class="step">
+  <h3>Step 8 · 选路与出口：平均分，根节点也算一份</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:268">在 Zed 打开 · tree_of_thoughts.go:268（findBestPath）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:268</span> · <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:282">在 Zed 打开 · tree_of_thoughts.go:282（零分支出口）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:282</span>
+  <ul>
+    <li>盯紧：选路是一次全树深度优先遍历，走到叶子或终态节点就结算这条路径的平均分，取最高的一条；根节点写死的 1.0 也进平均，路径越短被抬得越高。</li>
+    <li>盯紧：回溯不是重跑——置信度低于阈值时取队列前 3 个节点，顺着父指针拼路径重算平均分，比当前高就换；零次模型调用，因为候选文本早就在内存里。</li>
+    <li>盯紧：零分支时选路仍然返回只含根的一条路径，「找不到可行路径」那条兜底永远走不到，置信度反而算出 0.909；这一步的后果展开在 ④。</li>
+  </ul>
+  <p class="flow">跨层字段：root → BestPath + Confidence（平均分再按路径长度打折）→ 拼文本返回，不再调模型</p>
+  <p class="skip">本文件可略过：拼接模板的措辞、路径格式化的细节与解析工具区（文件尾整段）。</p>
+</div>
+
+<div class="step">
+  <h3>Step 9 · 两个调用点：同一套结构，两套参数</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/exploratory.go:88">在 Zed 打开 · exploratory.go:88（ExploratoryWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/exploratory.go:88</span> · <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/scientific.go:334">在 Zed 打开 · scientific.go:334（ScientificWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/scientific.go:334</span>
+  <ul>
+    <li>盯紧：exploratory 做的是单位翻译而不是赋值——最大迭代当深度、迭代乘分支当节点预算、可接受置信度取补数当剪枝阈值；pattern 只认这四个数，永远不读业务配置。</li>
+    <li>盯紧：scientific 复用同一个 pattern，但参数写死：深度三、广度二、预算十、关回溯，只在第三阶段探「胜出假设的影响」，树在这里是配角。</li>
+    <li>盯紧：失败处理两边相反——exploratory 拿不到树就整条失败；scientific 打算用辩论立场顶替并写死 0.7，可 pattern 本身只有一个成功出口，所以那段顶替几乎不会触发。</li>
+  </ul>
+  <p class="flow">跨层字段：WorkflowConfig → 四个数的 ToT 配置 → 同一个 TreeOfThoughts → 调用方自己的置信度门槛</p>
+  <p class="skip">本文件可略过：exploratory 里记忆注入与上下文压缩（近三分之一文件）、scientific 四阶段的其余三段。</p>
+</div>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH17][★核心]</code> 串主干，搜 <code>[CH17][!避坑]</code> 看预算口径、回溯与两处门槛做对的地方，搜 <code>[CH17][→下一站]</code> 跟到 agent-core 与 Python 的单发接口。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">树搜索的骨架只有五件事：带父指针的节点、按分数取最高的队列、注入进来的「给我 N 个下一步」、不花模型钱的打分、从叶子往回结算的选路。下面这份单进程版本约一百行，<code>main</code> 里带自检；Shannon 把每一件都搬进了 workflow，差异见后表。</p>
+
+<details class="code-box"><summary><span class="code-lang">Go</span><span class="code-title">最小可运行骨架 · best-first 树搜索</span><span class="code-meta">约 100 行 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span></div><pre><code class="lang-go"><span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;errors&quot;</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;sort&quot;</span>
+	<span class="tok-str">&quot;strings&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-com">// Node 是树上的候选状态：Thought 是这一步产出，Score 是本地打分，Parent 指回上一步。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Node</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-type">Parent</span>   <span class="tok-op">*</span><span class="tok-type">Node</span>
+	<span class="tok-type">Depth</span>    <span class="tok-type">int</span>
+	<span class="tok-type">Thought</span>  <span class="tok-type">string</span>
+	<span class="tok-type">Score</span>    <span class="tok-type">float64</span>
+	<span class="tok-type">Children</span> <span class="tok-op">[]*</span><span class="tok-type">Node</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">type</span> <span class="tok-type">Generate</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">parent</span> <span class="tok-op">*</span><span class="tok-type">Node</span><span class="tok-op">,</span> <span class="tok-var">n</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">([]</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-com">// 唯一碰模型的地方：一次换回 N 个候选</span>
+<span class="tok-kw">type</span> <span class="tok-type">Score</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">thought</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">depth</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-type">float64</span>        <span class="tok-com">// 纯函数，只看文本与深度，重放不需要额外事件</span>
+
+<span class="tok-com">// Queue 是待展开节点，每轮取分数最高的一个，所以是 best-first 而不是逐层。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Queue</span> <span class="tok-op">[]*</span><span class="tok-type">Node</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">q</span> <span class="tok-op">*</span><span class="tok-type">Queue</span><span class="tok-op">)</span> <span class="tok-fn">PopBest</span><span class="tok-op">()</span> <span class="tok-op">*</span><span class="tok-type">Node</span> <span class="tok-op">{</span>
+	<span class="tok-var">sort</span><span class="tok-op">.</span><span class="tok-fn">Slice</span><span class="tok-op">(*</span><span class="tok-var">q</span><span class="tok-op">,</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">i</span><span class="tok-op">,</span> <span class="tok-var">j</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-type">bool</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-op">(*</span><span class="tok-var">q</span><span class="tok-op">)[</span><span class="tok-var">i</span><span class="tok-op">].</span><span class="tok-type">Score</span> <span class="tok-op">&gt;</span> <span class="tok-op">(*</span><span class="tok-var">q</span><span class="tok-op">)[</span><span class="tok-var">j</span><span class="tok-op">].</span><span class="tok-type">Score</span> <span class="tok-op">})</span>
+	<span class="tok-var">n</span> <span class="tok-op">:=</span> <span class="tok-op">(*</span><span class="tok-var">q</span><span class="tok-op">)[</span><span class="tok-num">0</span><span class="tok-op">]</span>
+	<span class="tok-op">*</span><span class="tok-var">q</span> <span class="tok-op">=</span> <span class="tok-op">(*</span><span class="tok-var">q</span><span class="tok-op">)[</span><span class="tok-num">1</span><span class="tok-op">:]</span>
+	<span class="tok-kw">return</span> <span class="tok-var">n</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Prune 在入队前丢掉低分候选：它们不进树，也不进最后的合成。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">Prune</span><span class="tok-op">(</span><span class="tok-var">parent</span> <span class="tok-op">*</span><span class="tok-type">Node</span><span class="tok-op">,</span> <span class="tok-var">thoughts</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">score</span> <span class="tok-type">Score</span><span class="tok-op">,</span> <span class="tok-var">threshold</span> <span class="tok-type">float64</span><span class="tok-op">)</span> <span class="tok-op">[]*</span><span class="tok-type">Node</span> <span class="tok-op">{</span>
+	<span class="tok-kw">var</span> <span class="tok-var">kept</span> <span class="tok-op">[]*</span><span class="tok-type">Node</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">t</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">thoughts</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">s</span> <span class="tok-op">:=</span> <span class="tok-fn">score</span><span class="tok-op">(</span><span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-var">parent</span><span class="tok-op">.</span><span class="tok-type">Depth</span><span class="tok-op">+</span><span class="tok-num">1</span><span class="tok-op">);</span> <span class="tok-var">s</span> <span class="tok-op">&gt;=</span> <span class="tok-var">threshold</span> <span class="tok-op">{</span>
+			<span class="tok-var">kept</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">kept</span><span class="tok-op">,</span> <span class="tok-op">&amp;</span><span class="tok-type">Node</span><span class="tok-op">{</span><span class="tok-type">Parent</span><span class="tok-op">:</span> <span class="tok-var">parent</span><span class="tok-op">,</span> <span class="tok-type">Depth</span><span class="tok-op">:</span> <span class="tok-var">parent</span><span class="tok-op">.</span><span class="tok-type">Depth</span> <span class="tok-op">+</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-type">Thought</span><span class="tok-op">:</span> <span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-type">Score</span><span class="tok-op">:</span> <span class="tok-var">s</span><span class="tok-op">})</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">kept</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Search 是 best-first 主循环：队列非空且预算未耗尽就继续，没有提前收工。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">Search</span><span class="tok-op">(</span><span class="tok-var">root</span> <span class="tok-op">*</span><span class="tok-type">Node</span><span class="tok-op">,</span> <span class="tok-var">gen</span> <span class="tok-type">Generate</span><span class="tok-op">,</span> <span class="tok-var">score</span> <span class="tok-type">Score</span><span class="tok-op">,</span> <span class="tok-var">maxDepth</span><span class="tok-op">,</span> <span class="tok-var">branching</span> <span class="tok-type">int</span><span class="tok-op">,</span> <span class="tok-var">minScore</span> <span class="tok-type">float64</span><span class="tok-op">,</span> <span class="tok-var">budget</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">([]*</span><span class="tok-type">Node</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">q</span><span class="tok-op">,</span> <span class="tok-var">explored</span> <span class="tok-op">:=</span> <span class="tok-type">Queue</span><span class="tok-op">{</span><span class="tok-var">root</span><span class="tok-op">},</span> <span class="tok-num">0</span>
+	<span class="tok-kw">for</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">q</span><span class="tok-op">)</span> <span class="tok-op">&gt;</span> <span class="tok-num">0</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">explored</span> <span class="tok-op">&lt;</span> <span class="tok-var">budget</span> <span class="tok-op">{</span>
+		<span class="tok-var">cur</span> <span class="tok-op">:=</span> <span class="tok-var">q</span><span class="tok-op">.</span><span class="tok-fn">PopBest</span><span class="tok-op">()</span>
+		<span class="tok-kw">if</span> <span class="tok-var">cur</span><span class="tok-op">.</span><span class="tok-type">Depth</span> <span class="tok-op">&gt;=</span> <span class="tok-var">maxDepth</span> <span class="tok-op">{</span>
+			<span class="tok-kw">continue</span> <span class="tok-com">// 到深度上限就是叶子，不再展开</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">thoughts</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">gen</span><span class="tok-op">(</span><span class="tok-var">cur</span><span class="tok-op">,</span> <span class="tok-var">branching</span><span class="tok-op">)</span>
+		<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-kw">continue</span> <span class="tok-com">// 单点失败不毁整棵树，但调用方要能从别处看出来</span>
+		<span class="tok-op">}</span>
+		<span class="tok-var">explored</span> <span class="tok-op">+=</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">thoughts</span><span class="tok-op">)</span> <span class="tok-com">// 按生成数扣预算：剪掉的也算</span>
+		<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">c</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-fn">Prune</span><span class="tok-op">(</span><span class="tok-var">cur</span><span class="tok-op">,</span> <span class="tok-var">thoughts</span><span class="tok-op">,</span> <span class="tok-var">score</span><span class="tok-op">,</span> <span class="tok-var">minScore</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+			<span class="tok-var">cur</span><span class="tok-op">.</span><span class="tok-type">Children</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">cur</span><span class="tok-op">.</span><span class="tok-type">Children</span><span class="tok-op">,</span> <span class="tok-var">c</span><span class="tok-op">)</span>
+			<span class="tok-var">q</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">q</span><span class="tok-op">,</span> <span class="tok-var">c</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">.</span><span class="tok-type">Children</span><span class="tok-op">)</span> <span class="tok-op">==</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;没有生成任何分支&quot;</span><span class="tok-op">)</span> <span class="tok-com">// 零分支是失败，不是一条答案</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-fn">BestPath</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">),</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// BestPath 全树深度优先，只在叶子处结算路径平均分，取最高的一条。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">BestPath</span><span class="tok-op">(</span><span class="tok-var">root</span> <span class="tok-op">*</span><span class="tok-type">Node</span><span class="tok-op">)</span> <span class="tok-op">[]*</span><span class="tok-type">Node</span> <span class="tok-op">{</span>
+	<span class="tok-var">best</span><span class="tok-op">,</span> <span class="tok-var">bestAvg</span> <span class="tok-op">:=</span> <span class="tok-op">[]*</span><span class="tok-fn">Node</span><span class="tok-op">(</span><span class="tok-kw">nil</span><span class="tok-op">),</span> <span class="tok-op">-</span><span class="tok-num">1.0</span>
+	<span class="tok-kw">var</span> <span class="tok-var">walk</span> <span class="tok-kw">func</span><span class="tok-op">(*</span><span class="tok-fn">Node</span><span class="tok-op">,</span> <span class="tok-op">[]*</span><span class="tok-type">Node</span><span class="tok-op">,</span> <span class="tok-type">float64</span><span class="tok-op">)</span>
+	<span class="tok-var">walk</span> <span class="tok-op">=</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">n</span> <span class="tok-op">*</span><span class="tok-type">Node</span><span class="tok-op">,</span> <span class="tok-var">path</span> <span class="tok-op">[]*</span><span class="tok-type">Node</span><span class="tok-op">,</span> <span class="tok-var">sum</span> <span class="tok-type">float64</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-var">path</span><span class="tok-op">,</span> <span class="tok-var">sum</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">path</span><span class="tok-op">,</span> <span class="tok-var">n</span><span class="tok-op">),</span> <span class="tok-var">sum</span><span class="tok-op">+</span><span class="tok-var">n</span><span class="tok-op">.</span><span class="tok-type">Score</span>
+		<span class="tok-kw">if</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">n</span><span class="tok-op">.</span><span class="tok-type">Children</span><span class="tok-op">)</span> <span class="tok-op">==</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+			<span class="tok-kw">if</span> <span class="tok-var">avg</span> <span class="tok-op">:=</span> <span class="tok-var">sum</span> <span class="tok-op">/</span> <span class="tok-fn">float64</span><span class="tok-op">(</span><span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">path</span><span class="tok-op">));</span> <span class="tok-var">avg</span> <span class="tok-op">&gt;</span> <span class="tok-var">bestAvg</span> <span class="tok-op">{</span>
+				<span class="tok-var">best</span><span class="tok-op">,</span> <span class="tok-var">bestAvg</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">([]*</span><span class="tok-fn">Node</span><span class="tok-op">(</span><span class="tok-kw">nil</span><span class="tok-op">),</span> <span class="tok-var">path</span><span class="tok-op">...),</span> <span class="tok-var">avg</span>
+			<span class="tok-op">}</span>
+			<span class="tok-kw">return</span>
+		<span class="tok-op">}</span>
+		<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">c</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">n</span><span class="tok-op">.</span><span class="tok-type">Children</span> <span class="tok-op">{</span>
+			<span class="tok-fn">walk</span><span class="tok-op">(</span><span class="tok-var">c</span><span class="tok-op">,</span> <span class="tok-var">path</span><span class="tok-op">,</span> <span class="tok-var">sum</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-fn">walk</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">,</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">)</span>
+	<span class="tok-kw">return</span> <span class="tok-var">best</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-com">// 假模型：每层给三个方向；打分只给含糊词扣分，所以「大概」那条会被剪掉。</span>
+	<span class="tok-var">gen</span> <span class="tok-op">:=</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">n</span> <span class="tok-op">*</span><span class="tok-type">Node</span><span class="tok-op">,</span> <span class="tok-var">k</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">([]</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">n</span><span class="tok-op">.</span><span class="tok-type">Depth</span> <span class="tok-op">&gt;=</span> <span class="tok-num">2</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;没有更多方向&quot;</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+		<span class="tok-kw">return</span> <span class="tok-op">[]</span><span class="tok-type">string</span><span class="tok-op">{</span><span class="tok-str">&quot;因此先算 A&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;大概是另一种方案&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;于是枚举全部情况&quot;</span><span class="tok-op">}[:</span><span class="tok-var">k</span><span class="tok-op">],</span> <span class="tok-kw">nil</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">score</span> <span class="tok-op">:=</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">t</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">d</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-type">float64</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">Contains</span><span class="tok-op">(</span><span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-str">&quot;大概&quot;</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-num">0.35</span>
+		<span class="tok-op">}</span>
+		<span class="tok-kw">return</span> <span class="tok-num">0.6</span> <span class="tok-op">-</span> <span class="tok-num">0.05</span><span class="tok-op">*</span><span class="tok-fn">float64</span><span class="tok-op">(</span><span class="tok-var">d</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">root</span> <span class="tok-op">:=</span> <span class="tok-op">&amp;</span><span class="tok-type">Node</span><span class="tok-op">{</span><span class="tok-type">Thought</span><span class="tok-op">:</span> <span class="tok-str">&quot;q&quot;</span><span class="tok-op">,</span> <span class="tok-type">Score</span><span class="tok-op">:</span> <span class="tok-num">1</span><span class="tok-op">}</span>
+	<span class="tok-var">path</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">Search</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">,</span> <span class="tok-var">gen</span><span class="tok-op">,</span> <span class="tok-var">score</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">0.4</span><span class="tok-op">,</span> <span class="tok-num">15</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">path</span><span class="tok-op">)</span> <span class="tok-op">&lt;</span> <span class="tok-num">3</span> <span class="tok-op">||</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">.</span><span class="tok-type">Children</span><span class="tok-op">)</span> <span class="tok-op">!=</span> <span class="tok-num">2</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprint</span><span class="tok-op">(</span><span class="tok-str">&quot;展开或剪枝不符预期：&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">path</span><span class="tok-op">),</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">.</span><span class="tok-type">Children</span><span class="tok-op">)))</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">empty</span> <span class="tok-op">:=</span> <span class="tok-kw">func</span><span class="tok-op">(*</span><span class="tok-fn">Node</span><span class="tok-op">,</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">([]</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-kw">nil</span><span class="tok-op">,</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;超时&quot;</span><span class="tok-op">)</span> <span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">Search</span><span class="tok-op">(&amp;</span><span class="tok-type">Node</span><span class="tok-op">{</span><span class="tok-type">Thought</span><span class="tok-op">:</span> <span class="tok-str">&quot;q&quot;</span><span class="tok-op">,</span> <span class="tok-type">Score</span><span class="tok-op">:</span> <span class="tok-num">1</span><span class="tok-op">},</span> <span class="tok-var">empty</span><span class="tok-op">,</span> <span class="tok-var">score</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">0.4</span><span class="tok-op">,</span> <span class="tok-num">15</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;零分支必须报错&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Printf</span><span class="tok-op">(</span><span class="tok-str">&quot;最优路径 %d 层\n&quot;</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">path</span><span class="tok-op">))</span>
+<span class="tok-op">}</span></code></pre></div></div></details>
+
+<p><code>Search</code> 每轮取队首而不是队尾，高分浅枝先展开，低分深枝留在队里等预算；<code>explored</code> 按生成出来的候选数累加，剪掉的也计入，因为它们已经花过 token；<code>gen</code> 报错只跳过这一个节点，已经长出来的分支照样参与选路。<code>Prune</code> 在入队前挡掉低分候选，<code>BestPath</code> 一次全树深度优先、只在叶子处结算平均分——根节点的 1.0 也计入平均，这正是后面那个 0.909 的来源。<code>main</code> 两条断言：正常探索要走到第三层且「大概」那条被剪掉；一次候选都拿不到时必须返回错误，而不是一条只有根的路径。</p>
+
+<div class="tw"><table>
+<thead><tr><th>能力</th><th>最小骨架的做法</th><th>Shannon 补齐了什么</th></tr></thead>
+<tbody>
+<tr><td>树状态放哪</td><td>进程内的指针，函数返回就没人再拿得到</td><td>全是 workflow 局部变量，重启靠 Temporal 事件历史重放重建；树不落任何外部存储，也不能跨 workflow 查询</td></tr>
+<tr><td>分支从哪来</td><td>注入的 <code>Generate</code> 回调，一次换回 N 个候选</td><td>一次 activity 跨进程到 agent-core，再落到 Python 的单发接口；prompt 只带父节点一句话，根到父的路径不进上下文</td></tr>
+<tr><td>谁来打分</td><td>注入的纯函数，不碰模型</td><td>关键词启发式：基础 0.5，解题词 +0.2，因果词与步骤词各 +0.1，含糊词 −0.1，每深一层再 −0.05</td></tr>
+<tr><td>怎么剪枝</td><td>入队前按阈值过滤，剪掉的也占预算</td><td>阈值是「1 − 可接受置信度」，与评分不同源；默认参数下这条判断几乎不成立，真正卡住规模的是节点预算</td></tr>
+<tr><td>预算怎么花</td><td>一个节点计数，外加每个节点的 token 上限</td><td>节点预算定树的大小，总 token 预算除以节点预算定单次配额；上游还有一张阈值表，低于八千 token 就不尝试树</td></tr>
+<tr><td>并发与隔离</td><td>单协程顺序展开，没有调度</td><td>每个分支是一次 activity，可被 Temporal 调度与重试；多个 workflow 之间靠任务队列隔离</td></tr>
+<tr><td>失败怎么办</td><td>生成报错就跳过这个节点，零分支返回错误</td><td>分支级吞掉：记一条 Warn、返回空切片，函数只有一个成功出口；代价是调用方分不清「探索得浅」和「一次都没成」</td></tr>
+<tr><td>选哪条路</td><td>叶子路径的平均分，取最高</td><td>全树深度优先，根节点的 1.0 也计入平均，再按路径长度折价成置信度；低于 0.5 且队列还有节点时换一条</td></tr>
+</tbody></table></div>
+
+<h2>④ 核心工程避坑亮点与防学歪提醒</h2>
+<p class="mod-lede">这四条约束都不加功能，只保证搜索在没人盯着的时候花对钱、走对路。</p>
+
+<div class="trap">
+<h3>预算扣的是生成出来的节点数，不是发出去的请求数</h3>
+<p>自己写，最顺手的记法是每展开一个节点扣一次预算——宽 3 的一层只扣 1，实际却长出 3 个候选，于是「预算 15」在宽树上能跑出四十多个节点。这段把候选数累加进已探索数，剪掉的照扣，因为 token 已经花出去了；预算因此是硬上限：分支 3、深度 3 的最坏情况是 27 个节点，预算 15 装不下。它和单次配额配套：每个 thought 的 token 上限是总预算除以节点预算，两个数同一个分母，成本才可预测。避开的是预算与真实花费脱钩——按调用数记账，宽度每加一成本就翻倍，账面却看不出来。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:210">在 Zed 打开 · tree_of_thoughts.go:210（TreeOfThoughts）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:210</span>
+</div>
+
+<div class="trap">
+<h3>回溯只重算路径，不重跑模型</h3>
+<p>置信度不够时，直觉是换个方向再探一次，代价是预算与延迟翻倍，而且第二次的结果和第一次不可比，等于把一次搜索变成两次独立搜索。这段不重新生成：取队列里剩下的前三个节点，顺着父指针把路径拼回来、重算平均分，谁高用谁，全程零次模型调用。它也有明确的能力边界——只能在已经付过钱的分支里重挑，补救不了从根上就选错的展开顺序。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:294">在 Zed 打开 · tree_of_thoughts.go:294（TreeOfThoughts）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:294</span>
+</div>
+
+<div class="trap">
+<h3>只有置信度不够才启动下一段</h3>
+<p>三段流水线最容易写成每单跑满：树探索、辩论、反思全上，用最贵的模式去修一个只需要重写一遍的答案。这段在每段之间放一道门槛：树的置信度够高就直接收工；不够才把树的结论改写成「基于这些发现，最好的答案是什么」，连同探索路径一起交给辩论；辩论后仍不够才进反思。避开的是成本错配——方向错了才值得多花一个数量级，质量不够只该重写一遍。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/strategies/exploratory.go:268">在 Zed 打开 · exploratory.go:268（ExploratoryWorkflow）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/strategies/exploratory.go:268</span>
+</div>
+
+<div class="trap">
+<h3>预算不够时沿链降级，不是降一档</h3>
+<p>常见写法是一个 if：预算低于某个数就换便宜模式，于是预算再低一档时没有分支接住，直接失败。这段把阈值表和降级链分开：每档策略有自己的最低预算，当前这档装不下就换下一档，直到某档的阈值低于预算，或者链走完。避开的是中间档被跳过——预算落在两档之间时，不会因为只判断了最高那一档而掉到最便宜的模式上。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/degrade.go:80">在 Zed 打开 · degrade.go:80（DegradeByBudget）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/degrade.go:80</span>
+</div>
+
+<h3>如果照抄会踩的架构坑</h3>
+
+<div class="trap">
+<h3>评分器只数关键词，剪枝阈值又和它不同源</h3>
+<p>平时会把「可接受置信度 0.85」和「剪枝阈值 0.15」当成同一个旋钮的两端，其实两个数来自不同量表：阈值是置信度的补数，评分却从 0.5 起算、每深一层减 0.05，深度上限 5 时的最低分恰好也在 0.15 附近，于是这条判断在默认参数下几乎不成立，真正限制规模的只有节点预算。评分本身也只数关键词：解题词 +0.2、因果词与步骤词各 +0.1、含糊词 −0.1——同一句话换成同义表达分数就掉，模型学会堆连接词分数就涨。照抄的后果不是少剪几个分支，是误判可调性：把阈值往上抬，行为会从「几乎不剪」直接跳到「整层全剪」，中间没有过渡区，于是把「效果没变化」归因为模型不行。标准做法是让阈值和评分在同一处定义、用同一套刻度，评估信号换成难以伪造的那种——相对父节点的新增信息、可执行验证、外部工具核对——旋钮要么真接上，要么从参数表里删掉。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:228">在 Zed 打开 · tree_of_thoughts.go:228（TreeOfThoughts）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:228</span>
+</div>
+
+<div class="trap">
+<h3>零分支会伪装成一个 0.909 的高置信答案</h3>
+<p>所有分支生成都失败时，队列很快耗尽，选路把根节点当成叶子：它没有子节点，于是返回一条只含根的路径。根节点分数恒为 1.0，置信度按「平均分 ÷ (1 + 0.1 × 路径长度)」算成 1.0 ÷ 1.1 ≈ 0.909。这个数字随后决定下游：0.85 的门槛被越过，辩论不跑；0.9 的门槛也被越过，反思不跑；最终答案是拼出来的「Solution to: 原问题」加一行空的推理路径。另一条「失败就用辩论结果顶替」的兜底永远不会执行，因为函数根本不返回错误。照抄得到的是最坏的故障形态：没有报错、置信度最高、还跳过了所有补救环节。标准做法是让「有效分支数为 0」成为显式失败——返回错误，或把置信度置 0——并且让置信度只由真实产出推导，不由根节点的常量推导。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:282">在 Zed 打开 · tree_of_thoughts.go:282（TreeOfThoughts）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go:282</span>
+</div>
+
+<nav class="bottomnav">
+<a href="ch16.html">← 第 16 章</a>
+<a href="index.html">目录</a>
+<a href="ch18.html">第 18 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 17 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 31 章：分层模型策略：按任务复杂度选不同规模的模型 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 31 章</span></nav>
+<h1>第 31 章：分层模型策略</h1>
+<p class="lede">分层模型策略把「按难度选模型」压成一个字符串：调用方写 small、medium 或 large，编排层原样透传，到 Python 服务才短暂变成枚举。档位到型号的映射在配置文件里，换模型不用改代码，代价是「这次用了哪个型号」只能从响应和日志反查。每层还各自兜默认值，同一请求走不同入口会落到不同档位，为漂移准备的指标一个都没接线。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch31-fig1">
+<figcaption>图 1 档位从调用方到具体型号的完整链路：跨四次进程边界，每层都能改写它</figcaption>
+<svg class="dg" viewBox="0 0 900 574" role="img" aria-label="图 1 档位从调用方到具体型号的完整链路：跨四次进程边界，每层都能改写它" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch31-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="112"/><text x="10" y="14.0">① 调用方与网关（Go）：档位在这里落地，也是唯一会当场拒绝的地方</text></g>
+<g class="dg-lane"><rect x="0" y="132" width="900" height="130"/><text x="10" y="146.0">② 编排层：没有档位就当场定一个</text></g>
+<g class="dg-lane"><rect x="0" y="282" width="900" height="130"/><text x="10" y="296.0">③ LLM 服务（Python）：字符串到这里才变成枚举</text></g>
+<g class="dg-lane"><rect x="0" y="432" width="900" height="130"/><text x="10" y="446.0">④ 结果与观测：用了哪个型号，只有响应知道</text></g>
+<path class="dg-edge" d="M290,60 L340,60" marker-end="url(#arw-ch31-fig1)"/>
+<text class="dg-edge-label" x="315" y="54" text-anchor="middle">带档位</text>
+<path class="dg-edge" d="M470,90 L470,162" marker-end="url(#arw-ch31-fig1)"/>
+<path class="dg-edge" d="M600,192 L650,192" marker-end="url(#arw-ch31-fig1)"/>
+<path class="dg-edge" d="M775,222 L775,312" marker-end="url(#arw-ch31-fig1)"/>
+<path class="dg-edge" d="M650,342 L600,342" marker-end="url(#arw-ch31-fig1)"/>
+<path class="dg-edge" d="M340,342 L290,342" marker-end="url(#arw-ch31-fig1)"/>
+<path class="dg-edge" d="M290,342 L315,342 L315,483 L340,483" marker-end="url(#arw-ch31-fig1)"/>
+<path class="dg-edge" d="M340,483 L325,483 L325,492 L310,492" marker-end="url(#arw-ch31-fig1)"/>
+<g class="dg-node" data-group="go">
+<rect x="20" y="30" width="270" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="54">调用方：带档位</text>
+<text class="dg-node-text" x="32" y="72">或干脆不带</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="340" y="30" width="260" height="60" rx="6"/>
+<text class="dg-node-text" x="352" y="54">网关：转小写</text>
+<text class="dg-node-text" x="352" y="72">非法值当场 400</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="340" y="162" width="260" height="60" rx="6"/>
+<text class="dg-node-text" x="352" y="186">编排层定默认</text>
+<text class="dg-node-text" x="352" y="204">显式 &gt; 预算 &gt; medium</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="650" y="162" width="250" height="60" rx="6"/>
+<text class="dg-node-text" x="662" y="186">写进活动入参</text>
+<text class="dg-node-text" x="662" y="204">随 JSON 落进事件历史</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="650" y="312" width="250" height="60" rx="6"/>
+<text class="dg-node-text" x="662" y="336">字符串转枚举</text>
+<text class="dg-node-text" x="662" y="354">非法值两套反应</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="340" y="312" width="260" height="60" rx="6"/>
+<text class="dg-node-text" x="352" y="336">查档位偏好</text>
+<text class="dg-node-text" x="352" y="354">命中即锁型号</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="20" y="312" width="270" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="336">同档位取第一个</text>
+<text class="dg-node-text" x="32" y="354">再按窗口过滤</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="340" y="462" width="260" height="42" rx="6"/>
+<text class="dg-node-text" x="352" y="486">响应体回传真正用的型号</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="20" y="462" width="290" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="486">指标：请求档与选中档分开记</text>
+<text class="dg-node-text" x="32" y="504">漂移计数没人自增</text>
+</g>
+</svg></figure>
+
+<p>图 1 是一条折线：带档位就在网关校验一次，不带就由编排层当场定；定完变成裸字符串，随活动入参进事件历史，跨进程交给 Python。决定型号的偏好表不在代码里——「谁改的档位」在事件历史里，「落到哪个型号」只在响应里。</p>
+
+<figure class="dg-fig" id="ch31-fig2">
+<figcaption>图 2 选择优先级与兜底：四层依次生效，每层失败都往下一层退</figcaption>
+<svg class="dg" viewBox="0 0 900 544" role="img" aria-label="图 2 选择优先级与兜底：四层依次生效，每层失败都往下一层退" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch31-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="384"/><text x="10" y="14.0">① 优先级从高到低：前一层不成立，才轮到下一层</text></g>
+<g class="dg-lane"><rect x="0" y="402" width="900" height="130"/><text x="10" y="416.0">② 落到最低层之后，还有几条不写在优先级里的硬规则</text></g>
+<path class="dg-edge" d="M410,69 L470,69" marker-end="url(#arw-ch31-fig2)"/>
+<path class="dg-edge" d="M410,157 L470,157" marker-end="url(#arw-ch31-fig2)"/>
+<path class="dg-edge" d="M410,245 L470,245" marker-end="url(#arw-ch31-fig2)"/>
+<path class="dg-edge" d="M410,333 L470,333" marker-end="url(#arw-ch31-fig2)"/>
+<path class="dg-edge dashed" d="M215,372 L215,402 L230,402 L230,432" marker-end="url(#arw-ch31-fig2)"/>
+<text class="dg-edge-label" x="222.5" y="396" text-anchor="middle">落到底</text>
+<path class="dg-edge" d="M440,462 L470,462" marker-end="url(#arw-ch31-fig2)"/>
+<g class="dg-node" data-group="ext">
+<rect x="20" y="30" width="390" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="34" width="42" height="16" rx="8"/><text x="53" y="45.5">最优先</text></g>
+<text class="dg-node-text" x="32" y="72">① 显式模型名</text>
+<text class="dg-node-text" x="32" y="90">调用方点名 provider 与型号</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="20" y="118" width="390" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="122" width="32" height="16" rx="8"/><text x="48" y="133.5">空壳</text></g>
+<text class="dg-node-text" x="32" y="160">② 环境变量默认档位</text>
+<text class="dg-node-text" x="32" y="178">部署时配一次，本意全局统一</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="206" width="390" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="210" width="32" height="16" rx="8"/><text x="48" y="221.5">常用</text></g>
+<text class="dg-node-text" x="32" y="248">③ 档位映射表</text>
+<text class="dg-node-text" x="32" y="266">tier 到 provider:model 的偏好</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="294" width="390" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="298" width="32" height="16" rx="8"/><text x="48" y="309.5">兜底</text></g>
+<text class="dg-node-text" x="32" y="336">④ 默认 small</text>
+<text class="dg-node-text" x="32" y="354">前三层都没说话时用它</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="470" y="30" width="410" height="78" rx="6"/>
+<text class="dg-node-text" x="482" y="54">型号不在目录里</text>
+<text class="dg-node-text" x="482" y="72">清一条告警、清空型号</text>
+<text class="dg-node-text" x="482" y="90">退回第 ③ 层继续选</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="470" y="118" width="410" height="78" rx="6"/>
+<text class="dg-node-text" x="482" y="142">声明了，全仓没有读取方</text>
+<text class="dg-node-text" x="482" y="160">配了也不生效</text>
+<text class="dg-node-text" x="482" y="178">实际直接跳到第 ③ 层</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="470" y="206" width="410" height="78" rx="6"/>
+<text class="dg-node-text" x="482" y="230">映射没配或没命中</text>
+<text class="dg-node-text" x="482" y="248">同档取第一个可用 provider</text>
+<text class="dg-node-text" x="482" y="266">不跨档借</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="470" y="294" width="410" height="78" rx="6"/>
+<text class="dg-node-text" x="482" y="318">同档没有就退默认 provider</text>
+<text class="dg-node-text" x="482" y="336">没有默认才报错</text>
+<text class="dg-node-text" x="482" y="354">不会换档重试</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="20" y="432" width="420" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="456">provider 覆盖排最前</text>
+<text class="dg-node-text" x="32" y="474">点名谁就只试谁，失败不换</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="470" y="432" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="482" y="456">同档位没有够窗口的型号才真的报错</text>
+<text class="dg-node-text" x="482" y="474">预算换算会造出第四档，枚举里没有</text>
+</g>
+</svg></figure>
+
+<p>图 2 把优先级摊开：显式模型名、环境变量默认档、档位映射表、写死的 small，依次生效。每层失败都往下退，退法不同——型号失效是清空型号退回映射，环境变量那层则根本没有读取方。落到最低层不再退：同档没有 provider 就退默认 provider，连默认都没有才报错。</p>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="steps">
+<div class="step">
+  <h3>Step 1 · 请求模型：档位一进服务就带着默认值</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:32">在 Zed 打开 · completions.py:32（请求模型）</a>
+<span class="copy-path">python/llm-service/llm_service/api/completions.py:32</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/config.py:63">在 Zed 打开 · config.py:63（默认档位配置）</a>
+<span class="copy-path">python/llm-service/llm_service/config.py:63</span>
+  <ul>
+    <li>盯紧：顶层档位覆盖 context 里的同名键；两个入口并存，是后面「同一份 context 复用却档位不同」的起点。</li>
+    <li>盯紧：配置里的默认档位读一个环境变量，全仓无人读它；真正的默认值散在四个函数里各兜各的。</li>
+  </ul>
+  <p class="flow">跨层字段：请求体 model_tier / context.model_tier → 请求模型 → 选择函数入参</p>
+  <p class="skip">可略过：采样参数与工具定义。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · 参数校验：字符串变枚举只发生一次</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:121">在 Zed 打开 · completions.py:121（转枚举）</a>
+<span class="copy-path">python/llm-service/llm_service/api/completions.py:121</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:129">在 Zed 打开 · completions.py:129（两套反应）</a>
+<span class="copy-path">python/llm-service/llm_service/api/completions.py:129</span>
+  <ul>
+    <li>盯紧：枚举只有三档，上游预算换算却能产出第四档，这里没有对应值，只能各入口手写映射兜住。</li>
+    <li>盯紧：同一个非法值，这个入口返回 400，另一个入口映射成大档继续跑；差别在入口写法，不在枚举定义。</li>
+  </ul>
+  <p class="flow">跨层字段：JSON 字符串 → 档位枚举 → 选择函数入参</p>
+  <p class="skip">可略过：字段级校验器。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · 门面与借档：清单扫出来，选不到就借</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/providers/__init__.py:145">在 Zed 打开 · __init__.py:145（档位索引）</a>
+<span class="copy-path">python/llm-service/llm_service/providers/__init__.py:145</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/providers/__init__.py:201">在 Zed 打开 · __init__.py:201（取第一个与借档）</a>
+<span class="copy-path">python/llm-service/llm_service/providers/__init__.py:201</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/providers/__init__.py:225">在 Zed 打开 · __init__.py:225（空值当最小档）</a>
+<span class="copy-path">python/llm-service/llm_service/providers/__init__.py:225</span>
+  <ul>
+    <li>盯紧：档位下挂哪些型号，是启动时遍历各 provider 模型表按声明归类得到的；加 provider 不用改代码，但清单是快照。</li>
+    <li>盯紧：取该档第一个型号，取不到就按小中大的顺序向相邻档位借——但这个函数全仓没有调用方；真实链路里同档没有 provider 就退默认 provider，没有默认直接报错，不会换档。</li>
+  </ul>
+  <p class="flow">跨层字段：模型配置 → 档位索引 → 该档型号列表 → 借档结果</p>
+  <p class="skip">可略过：别名排序规则与流式分支。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · 显式型号优先：失效就退回去</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/providers/__init__.py:328">在 Zed 打开 · __init__.py:328（显式型号）</a>
+<span class="copy-path">python/llm-service/llm_service/providers/__init__.py:328</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/config.py:77">在 Zed 打开 · config.py:77（阶段专用型号）</a>
+<span class="copy-path">python/llm-service/llm_service/config.py:77</span>
+  <ul>
+    <li>盯紧：显式型号绕过映射；型号不在目录里就告警、清空、退回档位继续跑——写死的型号迟早下线，硬失败会拖垮整条业务线。</li>
+    <li>盯紧：顺序是 provider 覆盖 &gt; 显式型号 &gt; 档位偏好；provider 覆盖非法直接抛错不兜底，点名要看的就是这家的失败。</li>
+  </ul>
+  <p class="flow">跨层字段：provider 覆盖 / 显式型号 → 锁定 → 失效清空 → 回到档位</p>
+  <p class="skip">可略过：阶段名枚举。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · 编排层透传：两条分支两种载体</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/sequential.go:289">在 Zed 打开 · sequential.go:289（两种载体）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/sequential.go:289</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/sequential.go:289">在 Zed 打开 · sequential.go:289（结构化字段）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/sequential.go:289</span>
+  <ul>
+    <li>盯紧：非预算路径塞上下文字典，预算路径走结构化字段再由活动入口写回字典；两条路汇到同一个键，中途改名就静默丢档。</li>
+    <li>盯紧：结构化字段缺失在反序列化时就能发现，字典键缺失只表现为下游按默认值跑——这是同一信息用两种载体的全部理由。</li>
+  </ul>
+  <p class="flow">跨层字段：workflow 变量 → 活动入参 → JSON → 事件历史</p>
+  <p class="skip">可略过：重试与超时设置。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · 谁来定档：主控在提示词里决定</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/roles/swarm/lead_protocol.py:546">在 Zed 打开 · lead_protocol.py:546（三档分工）</a>
+<span class="copy-path">python/llm-service/llm_service/roles/swarm/lead_protocol.py:546</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/roles/swarm/lead_protocol.py:556">在 Zed 打开 · lead_protocol.py:556（默认用小的）</a>
+<span class="copy-path">python/llm-service/llm_service/roles/swarm/lead_protocol.py:556</span>
+  <ul>
+    <li>盯紧：三档分工写死在提示词的任务动词上——研究、分析、抽取、格式化、总结归最小档；改策略等于改提示词，不是改代码。</li>
+    <li>盯紧：「默认用小的、必要时才升」是在对抗模型给自己挑大模型；不写这句，主控会把大半子任务标成大档，省钱反而推高账单。</li>
+  </ul>
+  <p class="flow">跨层字段：任务描述 → 主控提示词 → 子任务档位 → agent 入参</p>
+  <p class="skip">可略过：工具说明与输出格式。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · 实际调用与回流：指标记的是请求档位</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:225">在 Zed 打开 · completions.py:225（指标维度）</a>
+<span class="copy-path">python/llm-service/llm_service/api/completions.py:225</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/metrics/metrics.go:565">在 Zed 打开 · metrics.go:565（三组计数器）</a>
+<span class="copy-path">go/orchestrator/internal/metrics/metrics.go:565</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/metrics/metrics.go:588">在 Zed 打开 · metrics.go:588（漂移计数器）</a>
+<span class="copy-path">go/orchestrator/internal/metrics/metrics.go:588</span>
+  <ul>
+    <li>盯紧：请求指标记的是调用方给的档位，选中型号只在响应体和一条日志里；拿它统计「大模型用了多少」，只能得到意图。</li>
+    <li>盯紧：三组计数器拆成请求档、选中档、是否漂移；只有拆开才能区分「上游要错了」和「映射配错了」。</li>
+    <li>盯紧：漂移计数器的自增函数全仓零调用，且要求两个档位都非空——「上游没传、下游自己挑」这种漂移永远不会被计数。</li>
+  </ul>
+  <p class="flow">跨层字段：选择结果 → 请求档 / 选中档 / provider / 型号四维上报 → 漂移比率</p>
+  <p class="skip">可略过：计时、用量归集与指标注册样板。</p>
+</div>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH31][★核心]</code> 串起默认值、枚举、借档与漂移四段，搜 <code>[CH31][!避坑]</code> 看显式型号失效后的退回，搜 <code>[CH31][→下一站]</code> 跟着档位离开门面往下走。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">分层选型的工程量不在「挑哪个模型」，而在三件事：谁来定档、档里没有货怎么办、事后怎么证明选对了。下面这一百来行把它们压进一个 <code>Select</code>：显式型号优先、档内取第一个候选、候选全空退回最小可用档，每次选择留一行审计。Shannon 在同一副骨架上补的是配置化映射、跨进程传参和观测面。</p>
+
+<details class="code-box"><summary><span class="code-lang">Go</span><span class="code-title">档位路由器骨架 · main.go</span><span class="code-meta">128 行 · 三档枚举 / 候选表 / 显式覆盖 / 空档回退 / 逐次审计 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span><span data-line="112">112</span><span data-line="113">113</span><span data-line="114">114</span><span data-line="115">115</span><span data-line="116">116</span><span data-line="117">117</span><span data-line="118">118</span><span data-line="119">119</span><span data-line="120">120</span><span data-line="121">121</span><span data-line="122">122</span><span data-line="123">123</span><span data-line="124">124</span><span data-line="125">125</span><span data-line="126">126</span><span data-line="127">127</span><span data-line="128">128</span><span data-line="129">129</span></div><pre><code class="lang-go"><span class="tok-com">// 档位路由器：显式型号优先 → 按档取候选 → 候选全空退回最小可用档，每次选择留一行审计。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;errors&quot;</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;strings&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-com">// Tier 只有三档。第四档不要偷偷加：上游多一个值，下游每个入口都要多一条映射。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Tier</span> <span class="tok-type">string</span>
+
+<span class="tok-kw">const</span> <span class="tok-op">(</span>
+	<span class="tok-type">Small</span>  <span class="tok-type">Tier</span> <span class="tok-op">=</span> <span class="tok-str">&quot;small&quot;</span>
+	<span class="tok-type">Medium</span> <span class="tok-type">Tier</span> <span class="tok-op">=</span> <span class="tok-str">&quot;medium&quot;</span>
+	<span class="tok-type">Large</span>  <span class="tok-type">Tier</span> <span class="tok-op">=</span> <span class="tok-str">&quot;large&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-com">// ladder 既是档位的全序，也是「退回最小档」时的查找顺序。</span>
+<span class="tok-kw">var</span> <span class="tok-var">ladder</span> <span class="tok-op">=</span> <span class="tok-op">[]</span><span class="tok-type">Tier</span><span class="tok-op">{</span><span class="tok-type">Small</span><span class="tok-op">,</span> <span class="tok-type">Medium</span><span class="tok-op">,</span> <span class="tok-type">Large</span><span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">t</span> <span class="tok-type">Tier</span><span class="tok-op">)</span> <span class="tok-fn">Valid</span><span class="tok-op">()</span> <span class="tok-type">bool</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-var">t</span> <span class="tok-op">==</span> <span class="tok-type">Small</span> <span class="tok-op">||</span> <span class="tok-var">t</span> <span class="tok-op">==</span> <span class="tok-type">Medium</span> <span class="tok-op">||</span> <span class="tok-var">t</span> <span class="tok-op">==</span> <span class="tok-type">Large</span> <span class="tok-op">}</span>
+
+<span class="tok-com">// ParseTier 是唯一的归一化入口：小写、去空白、未知值一律报错，不替调用方猜。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">ParseTier</span><span class="tok-op">(</span><span class="tok-var">s</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">Tier</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">t</span> <span class="tok-op">:=</span> <span class="tok-fn">Tier</span><span class="tok-op">(</span><span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">ToLower</span><span class="tok-op">(</span><span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">TrimSpace</span><span class="tok-op">(</span><span class="tok-var">s</span><span class="tok-op">)))</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">t</span><span class="tok-op">.</span><span class="tok-fn">Valid</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;未知档位 %q&quot;</span><span class="tok-op">,</span> <span class="tok-var">s</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// Catalog 是「档位 → 候选型号」的有序表，由配置装载；代码里不出现任何型号名。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Catalog</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">Tier</span><span class="tok-op">][]</span><span class="tok-type">string</span>
+
+<span class="tok-com">// Router 只持有目录与审计缓冲；选中结果全部走返回值，不藏在字段里。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Router</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">models</span> <span class="tok-type">Catalog</span>
+	<span class="tok-var">audit</span>  <span class="tok-op">[]</span><span class="tok-type">string</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">NewRouter</span><span class="tok-op">(</span><span class="tok-var">models</span> <span class="tok-type">Catalog</span><span class="tok-op">)</span> <span class="tok-op">*</span><span class="tok-type">Router</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-op">&amp;</span><span class="tok-type">Router</span><span class="tok-op">{</span><span class="tok-var">models</span><span class="tok-op">:</span> <span class="tok-var">models</span><span class="tok-op">}</span> <span class="tok-op">}</span>
+
+<span class="tok-com">// Select 的优先级由参数顺序表达：显式型号 &gt; 档位候选 &gt; 最小档兜底。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">r</span> <span class="tok-op">*</span><span class="tok-type">Router</span><span class="tok-op">)</span> <span class="tok-fn">Select</span><span class="tok-op">(</span><span class="tok-var">want</span> <span class="tok-type">Tier</span><span class="tok-op">,</span> <span class="tok-var">explicit</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">Tier</span><span class="tok-op">,</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">want</span><span class="tok-op">.</span><span class="tok-fn">Valid</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;未知档位 %q&quot;</span><span class="tok-op">,</span> <span class="tok-var">want</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">m</span> <span class="tok-op">:=</span> <span class="tok-var">strings</span><span class="tok-op">.</span><span class="tok-fn">TrimSpace</span><span class="tok-op">(</span><span class="tok-var">explicit</span><span class="tok-op">);</span> <span class="tok-var">m</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-fn">note</span><span class="tok-op">(</span><span class="tok-str">&quot;explicit&quot;</span><span class="tok-op">,</span> <span class="tok-var">want</span><span class="tok-op">,</span> <span class="tok-var">want</span><span class="tok-op">,</span> <span class="tok-var">m</span><span class="tok-op">)</span>
+		<span class="tok-kw">return</span> <span class="tok-var">want</span><span class="tok-op">,</span> <span class="tok-var">m</span><span class="tok-op">,</span> <span class="tok-kw">nil</span> <span class="tok-com">// 点名要的型号不查档表：它可能属于别的档</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">m</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-fn">first</span><span class="tok-op">(</span><span class="tok-var">want</span><span class="tok-op">);</span> <span class="tok-var">ok</span> <span class="tok-op">{</span>
+		<span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-fn">note</span><span class="tok-op">(</span><span class="tok-str">&quot;tier&quot;</span><span class="tok-op">,</span> <span class="tok-var">want</span><span class="tok-op">,</span> <span class="tok-var">want</span><span class="tok-op">,</span> <span class="tok-var">m</span><span class="tok-op">)</span>
+		<span class="tok-kw">return</span> <span class="tok-var">want</span><span class="tok-op">,</span> <span class="tok-var">m</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 本档一个候选都没有：从最小档往上找第一个非空的，绝不静默升到更贵的档。</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">t</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">ladder</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">m</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-fn">first</span><span class="tok-op">(</span><span class="tok-var">t</span><span class="tok-op">);</span> <span class="tok-var">ok</span> <span class="tok-op">{</span>
+			<span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-fn">note</span><span class="tok-op">(</span><span class="tok-str">&quot;fallback&quot;</span><span class="tok-op">,</span> <span class="tok-var">want</span><span class="tok-op">,</span> <span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-var">m</span><span class="tok-op">)</span>
+			<span class="tok-kw">return</span> <span class="tok-var">t</span><span class="tok-op">,</span> <span class="tok-var">m</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;模型目录为空：没有任何可用型号&quot;</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// first 取该档第一个候选。真实实现会在这里按上下文窗口与模态过滤，而不是盲取。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">r</span> <span class="tok-op">*</span><span class="tok-type">Router</span><span class="tok-op">)</span> <span class="tok-fn">first</span><span class="tok-op">(</span><span class="tok-var">t</span> <span class="tok-type">Tier</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">bool</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">list</span> <span class="tok-op">:=</span> <span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">models</span><span class="tok-op">[</span><span class="tok-var">t</span><span class="tok-op">]</span>
+	<span class="tok-kw">if</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">list</span><span class="tok-op">)</span> <span class="tok-op">==</span> <span class="tok-num">0</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-kw">false</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">list</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">],</span> <span class="tok-kw">true</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// note 每次选择只写一行：要了什么档、给了什么档、落到哪个型号、为什么。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">r</span> <span class="tok-op">*</span><span class="tok-type">Router</span><span class="tok-op">)</span> <span class="tok-fn">note</span><span class="tok-op">(</span><span class="tok-var">reason</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">want</span><span class="tok-op">,</span> <span class="tok-var">got</span> <span class="tok-type">Tier</span><span class="tok-op">,</span> <span class="tok-var">model</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">audit</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">audit</span><span class="tok-op">,</span>
+		<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;requested=%s selected=%s model=%s reason=%s&quot;</span><span class="tok-op">,</span> <span class="tok-var">want</span><span class="tok-op">,</span> <span class="tok-var">got</span><span class="tok-op">,</span> <span class="tok-var">model</span><span class="tok-op">,</span> <span class="tok-var">reason</span><span class="tok-op">))</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">r</span> <span class="tok-op">*</span><span class="tok-type">Router</span><span class="tok-op">)</span> <span class="tok-fn">Audit</span><span class="tok-op">()</span> <span class="tok-op">[]</span><span class="tok-type">string</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-var">r</span><span class="tok-op">.</span><span class="tok-var">audit</span> <span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">full</span> <span class="tok-op">:=</span> <span class="tok-type">Catalog</span><span class="tok-op">{</span><span class="tok-type">Small</span><span class="tok-op">:</span> <span class="tok-op">{</span><span class="tok-str">&quot;fast-mini&quot;</span><span class="tok-op">},</span> <span class="tok-type">Medium</span><span class="tok-op">:</span> <span class="tok-op">{</span><span class="tok-str">&quot;mid-4o&quot;</span><span class="tok-op">},</span> <span class="tok-type">Large</span><span class="tok-op">:</span> <span class="tok-op">{</span><span class="tok-str">&quot;big-pro&quot;</span><span class="tok-op">}}</span>
+
+	<span class="tok-com">// 1. 显式型号压过档位：要小档也照用点名的大模型。</span>
+	<span class="tok-kw">if</span> <span class="tok-var">tier</span><span class="tok-op">,</span> <span class="tok-var">model</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">NewRouter</span><span class="tok-op">(</span><span class="tok-var">full</span><span class="tok-op">).</span><span class="tok-fn">Select</span><span class="tok-op">(</span><span class="tok-type">Small</span><span class="tok-op">,</span> <span class="tok-str">&quot;big-pro&quot;</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-var">tier</span> <span class="tok-op">!=</span> <span class="tok-type">Small</span> <span class="tok-op">||</span> <span class="tok-var">model</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;big-pro&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;显式覆盖失效：%v %v %v&quot;</span><span class="tok-op">,</span> <span class="tok-var">tier</span><span class="tok-op">,</span> <span class="tok-var">model</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">))</span>
+	<span class="tok-op">}</span>
+
+	<span class="tok-com">// 2. 要的档没有候选：退回最小可用档，而不是升到更贵的那档。</span>
+	<span class="tok-var">gap</span> <span class="tok-op">:=</span> <span class="tok-type">Catalog</span><span class="tok-op">{</span><span class="tok-type">Small</span><span class="tok-op">:</span> <span class="tok-op">{</span><span class="tok-str">&quot;fast-mini&quot;</span><span class="tok-op">},</span> <span class="tok-type">Large</span><span class="tok-op">:</span> <span class="tok-op">{</span><span class="tok-str">&quot;big-pro&quot;</span><span class="tok-op">}}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">tier</span><span class="tok-op">,</span> <span class="tok-var">model</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">NewRouter</span><span class="tok-op">(</span><span class="tok-var">gap</span><span class="tok-op">).</span><span class="tok-fn">Select</span><span class="tok-op">(</span><span class="tok-type">Medium</span><span class="tok-op">,</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-var">tier</span> <span class="tok-op">!=</span> <span class="tok-type">Small</span> <span class="tok-op">||</span> <span class="tok-var">model</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;fast-mini&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;空档回退失效：%v %v %v&quot;</span><span class="tok-op">,</span> <span class="tok-var">tier</span><span class="tok-op">,</span> <span class="tok-var">model</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">))</span>
+	<span class="tok-op">}</span>
+
+	<span class="tok-com">// 3. 未知档直接报错，不猜一个默认值替调用方做主。</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">NewRouter</span><span class="tok-op">(</span><span class="tok-var">full</span><span class="tok-op">).</span><span class="tok-fn">Select</span><span class="tok-op">(</span><span class="tok-fn">Tier</span><span class="tok-op">(</span><span class="tok-str">&quot;huge&quot;</span><span class="tok-op">),</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;未知档位应当报错&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">ParseTier</span><span class="tok-op">(</span><span class="tok-str">&quot; XLARGE &quot;</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;ParseTier 应当拒绝未知值&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+
+	<span class="tok-com">// 4. 目录全空只能失败：路由层没有能力凭空造一个型号。</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">NewRouter</span><span class="tok-op">(</span><span class="tok-kw">nil</span><span class="tok-op">).</span><span class="tok-fn">Select</span><span class="tok-op">(</span><span class="tok-type">Small</span><span class="tok-op">,</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;空目录应当失败&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+
+	<span class="tok-com">// 5. 审计：三次选择三行，一行不合并。</span>
+	<span class="tok-var">audited</span> <span class="tok-op">:=</span> <span class="tok-fn">NewRouter</span><span class="tok-op">(</span><span class="tok-type">Catalog</span><span class="tok-op">{</span><span class="tok-type">Small</span><span class="tok-op">:</span> <span class="tok-op">{</span><span class="tok-str">&quot;fast-mini&quot;</span><span class="tok-op">}})</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">c</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-op">[]</span><span class="tok-kw">struct</span> <span class="tok-op">{</span>
+		<span class="tok-var">want</span>     <span class="tok-type">Tier</span>
+		<span class="tok-var">explicit</span> <span class="tok-type">string</span>
+	<span class="tok-op">}{{</span><span class="tok-type">Large</span><span class="tok-op">,</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">},</span> <span class="tok-op">{</span><span class="tok-type">Small</span><span class="tok-op">,</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">},</span> <span class="tok-op">{</span><span class="tok-type">Small</span><span class="tok-op">,</span> <span class="tok-str">&quot;big-pro&quot;</span><span class="tok-op">}}</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">audited</span><span class="tok-op">.</span><span class="tok-fn">Select</span><span class="tok-op">(</span><span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-var">want</span><span class="tok-op">,</span> <span class="tok-var">c</span><span class="tok-op">.</span><span class="tok-var">explicit</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">err</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">lines</span> <span class="tok-op">:=</span> <span class="tok-var">audited</span><span class="tok-op">.</span><span class="tok-fn">Audit</span><span class="tok-op">();</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">lines</span><span class="tok-op">)</span> <span class="tok-op">!=</span> <span class="tok-num">3</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;审计行数应为 3，实际 %d&quot;</span><span class="tok-op">,</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">lines</span><span class="tok-op">)))</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">for</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">line</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">audited</span><span class="tok-op">.</span><span class="tok-fn">Audit</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+		<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-str">&quot;audit:&quot;</span><span class="tok-op">,</span> <span class="tok-var">line</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-str">&quot;ok: 显式覆盖 / 档位命中 / 空档回退 / 未知档报错 / 空目录失败 / 逐次审计&quot;</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+</code></pre></div></div></details>
+
+<p>骨架刻意留了五处空白：档位词表没有强制归一化、型号来源只靠一个 map、按复杂度定档完全交给调用方、跨进程怎么传不管、选完之后没有任何观测。这五处正是下表逐行对照的地方。</p>
+
+<div class="tw"><table>
+<thead><tr><th>能力</th><th>最小骨架</th><th>Shannon 补齐了什么</th></tr></thead>
+<tbody>
+<tr><td>档位定义与校验</td><td><code>Tier</code> 三个常量加一个 <code>ParseTier</code>，未知值一律报错，不做静默降级</td><td>枚举只在模型服务进程内成立，跨进程一段是裸字符串；网关与补全入口做校验，agent 入口却静默容忍，同一个值两种命</td></tr>
+<tr><td>档位到型号</td><td><code>Catalog</code> 由构造器注入，代码里不出现型号名，换模型只改配置</td><td>映射写在配置文件里，命中后把请求的型号字段锁死成具体型号，再按上下文窗口过滤；代价是「这次用了什么」无法从代码推断</td></tr>
+<tr><td>显式型号覆盖</td><td>非空显式型号直接返回，连档表都不查</td><td>显式型号优先于档位推导；型号已下线时打一条告警、清空它、退回档位选择，而不是硬失败</td></tr>
+<tr><td>缺档兜底</td><td>本档无候选就从最小档往上找第一个非空档；全空返回错误</td><td>兜底散在四处且不一致：网关不写键、工作流兜中档、模型服务兜中档、门面再兜小档，同一个请求换个入口就换个档</td></tr>
+<tr><td>按复杂度定档</td><td>不给，<code>want</code> 由调用方传入，路由器不猜</td><td>swarm 由主控在提示词里按任务动词定档；DAG 由 token 预算反推，最大一档还会产出枚举里不存在的第四档值</td></tr>
+<tr><td>选择审计</td><td>每次选择一行 requested / selected / model / reason</td><td>响应体带型号名、另有一条日志；三组计数器声明齐全却无人自增，漂移只能靠翻日志发现</td></tr>
+</tbody></table></div>
+
+<h2>④ 核心工程避坑亮点与防学歪提醒</h2>
+<p class="mod-lede">四条值得抄走；最后单独一条，是照抄会踩的架构坑。</p>
+
+<div class="trap">
+<h3>显式型号压过档位，型号下线时降级而不是硬失败</h3>
+<p>「一切由路由器决定」最省事，代价是调用方点名要的型号被档位推导吃掉。Shannon 的次序写得很直白：显式型号先锁住请求，锁不住（型号已下线）就打一条告警清空它，继续走档位选择。避开的是配置里写了一个下线的型号导致整条业务线不可用——降级至少还能出结果，而且留下了一条可搜索的日志。自己写时把这条次序当成硬约束：越具体的输入越优先，具体输入失效才回退到宽泛规则。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/providers/__init__.py:328">在 Zed 打开 · __init__.py:328（显式型号优先 / 失效则降级）</a>
+<span class="copy-path">python/llm-service/llm_service/providers/__init__.py:328</span>
+</div>
+
+<div class="trap">
+<h3>把「某些阶段钉死型号」做成配置里的合法逃生口</h3>
+<p>总有几段路不该跟着档位走：结构化抽取、格式转换这类活小模型就够，规划阶段却必须给大模型。写在调用点的 if 分支里最顺手，换模型就得改代码。Shannon 在配置里给阶段留了专用型号字段，注释直接把它的优先级写在字段旁边。避开的是把例外藏进代码——例外写在配置里，运维看得见、能改；代码里只剩一条规则，不用记「哪里还有特例」。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/config.py:77">在 Zed 打开 · config.py:77（阶段专用型号 / 配置里的逃生口）</a>
+<span class="copy-path">python/llm-service/llm_service/config.py:77</span>
+</div>
+
+<div class="trap">
+<h3>请求的档位与选中的档位分开记，才查得出是谁选错</h3>
+<p>最容易做的观测是「这个请求用了哪个档」，但那记的是请求方写的值。Shannon 把要了什么、给了什么、两者是否漂移拆成三条独立序列，并给漂移计数加了前置条件：两边都非空且不相等才计数。方向是对的——只有拆开，才能区分「上游要错了」和「映射配错了」。避开的是账单涨了只能翻响应体猜原因；自己写时至少保留 requested 与 selected 两个维度，否则只能证明有人用了大模型，证明不了该用小模型的用了大模型。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:225">在 Zed 打开 · completions.py:225（请求档位与选中档位分开记）</a>
+<span class="copy-path">python/llm-service/llm_service/api/completions.py:225</span>
+</div>
+
+<div class="trap">
+<h3>会影响花钱的入参做成结构体字段，不要塞进上下文映射</h3>
+<p>上下文映射是一张谁都能写的表，同一个键在三个层各写一次，最后谁生效取决于写入顺序。Shannon 在预算这条分支上改用显式的结构体字段传档位，到下一层再写回上下文；另一条分支仍是塞键，两种载体并存。避开的是隐式覆盖：键是隐式的，覆盖是静默的，排查时只能靠猜。自己写时把凡是影响计费、权限、超时的入参都做成字段，类型系统会替你挡住一半的误传。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/execution/sequential.go:289">在 Zed 打开 · sequential.go:289（档位用结构化字段传递）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/execution/sequential.go:289</span>
+</div>
+
+<h3>如果照抄会踩的架构坑</h3>
+<div class="trap">
+<h3>档位的词汇表没有单一出处，第四档在上游合法、在枚举里非法</h3>
+<p>这段怎么妥协的：档位从网关到工作流再到模型服务全程是字符串，三处各维护一份词表——网关只放行三档，预算换算却能产出第四档，模型服务的枚举只有三档。于是其中一个入口手写了一条宽容映射，另一个入口没有，同样的值在那里直接 400。照抄会得到一个边界行为取决于走哪个入口的系统：同一个内部调用换个 API 进来就报错，错误信息还只写「非法档位」，排查的人不会想到是预算换算写出来的值。标准做法是词表只有一个定义处，跨进程传字符串时在唯一的入口适配器里做一次解析、校验、归一化；未知值要么统一降级并记一条带原值的日志，要么统一拒绝，不要在两个入口各写一份映射。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/python/llm-service/llm_service/api/completions.py:129">在 Zed 打开 · completions.py:129（词汇表单一出处 / 入口只做一次归一化）</a>
+<span class="copy-path">python/llm-service/llm_service/api/completions.py:129</span>
+</div>
+
+<nav class="bottomnav">
+<a href="ch30.html">← 第 30 章</a>
+<a href="index.html">目录</a>
+<a href="ch32.html">第 32 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 31 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

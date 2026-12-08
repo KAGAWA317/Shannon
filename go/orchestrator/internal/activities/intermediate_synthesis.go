@@ -43,6 +43,13 @@ type IntermediateSynthesisResult struct {
 
 // IntermediateSynthesis combines partial results between research iterations
 // IntermediateSynthesis 在 research iteration 之间合并阶段性结果。
+/*
+[CH19][导读] 这个文件是迭代之间的中间综合：把多轮检索的结果压成一份可读的阶段性理解，并自评还缺什么。
+ 1. 角色：它不是终稿，作用是给覆盖评估一个可评估的对象，并给下一轮补查提供方向。
+ 2. 必看：结构化解析失败时的兜底，以及「是否需要再查」这个字段怎么被填。
+ 3. 可跳过：提示词模板与结果拼接函数，它们只影响文本组织方式。
+ 4. 上下游：上游是研究 workflow 的迭代循环（第 2 轮起）；下游是覆盖评估活动，读它的综合文本、关键发现与已覆盖领域。
+*/
 func (a *Activities) IntermediateSynthesis(ctx context.Context, input IntermediateSynthesisInput) (*IntermediateSynthesisResult, error) {
 	logger := activity.GetLogger(ctx)
 	logger.Info("IntermediateSynthesis: starting",
@@ -133,6 +140,13 @@ func (a *Activities) IntermediateSynthesis(ctx context.Context, input Intermedia
 
 	// Try to parse structured response
 	// 尝试解析结构化响应。
+	/*
+		[CH19][★核心] 中间综合的关键不是合并，而是失败时的兜底：模型没按 JSON 回答，也要给出一份能继续用的综合。
+		 1. 解析成功时，综合文本、关键发现、覆盖领域、置信度、是否继续、建议聚焦一起回填；解析失败时，原文直接当综合，置信度固定中等，是否继续按轮次推。
+		 2. 这样做的意图：迭代循环的判断不能被一次格式错误打断——研究已经花掉的钱不能因为少一个大括号就作废。
+		 3. 状态：这个活动完全无状态，输入是上一版综合与本次全部结果，输出是一份新综合；不读库不写库，重启后由重放重建。
+		 4. 代价：兜底的置信度是拍的，所以循环的提前退出判据不能只信它，还要看覆盖评估。
+	*/
 	if err := parseIntermediateSynthesisResponse(llmResp.Response, result); err != nil {
 		logger.Warn("IntermediateSynthesis: failed to parse structured response, using raw",
 			"error", err,
@@ -154,6 +168,11 @@ func (a *Activities) IntermediateSynthesis(ctx context.Context, input Intermedia
 
 // buildIntermediateSynthesisPrompt creates the system prompt for intermediate synthesis
 // buildIntermediateSynthesisPrompt 创建 intermediate synthesis 的 system prompt。
+/*
+[CH19][跳过] 此处到文件末尾是中间综合的提示词与结果拼接，阅读时直接跳过——它们只决定模型输出什么格式、每个 agent 的回答截多长。
+ 1. 值得带走一句：每个 agent 的回答截到一万字符，超出部分丢弃，所以超长回答在中间综合里会被腰斩。
+ 2. 跳过不影响理解流程：格式对不对只影响解析成功率，不影响循环结构。
+*/
 func buildIntermediateSynthesisPrompt(input IntermediateSynthesisInput) string {
 	var sb strings.Builder
 

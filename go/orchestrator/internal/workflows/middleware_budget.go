@@ -124,6 +124,13 @@ func BudgetPreflight(ctx workflow.Context, input TaskInput, estimatedTokens int)
 // Strategies can pass this context to budgeted activities.
 // WithAgentBudget 返回带每 agent 预算注解的子 context。
 // 各 strategy 可将该 context 传给带预算的 activity。
+/*
+[CH23][导读] 这个文件是预检层，真正剩下的只有三块：一个把额度写进上下文的辅助函数、一个估算函数、一个空操作的配额夹紧钩子。
+ 1. 角色：把「这次任务大概要花多少」折成一个整数，交给预检活动去问账本；它自己不做任何判断。
+ 2. 必看：估算的口径（为什么用子任务数而不是模型自评）、以及那个在开源版里原样返回的配额钩子。
+ 3. 可跳过：预检函数本体与限流段上一章已标注过，读这一章只需知道它把结果原样带回路由层。
+ 4. 上下游：上游是路由层的预算块，下游是 budget 包与限流器；这里产出的估算值只作为一次活动入参，不落任何存储。
+*/
 func WithAgentBudget(ctx workflow.Context, maxTokens int) workflow.Context {
 	return workflow.WithValue(ctx, "agent_budget", maxTokens)
 }
@@ -132,6 +139,11 @@ func WithAgentBudget(ctx workflow.Context, maxTokens int) workflow.Context {
 // It mirrors the logic used by the previous budgeted workflow and keeps it central.
 // EstimateTokens 粗略估算执行该计划所需的 token 数。
 // 它与此前带预算的 workflow 逻辑一致，并集中到此处。
+/*
+[CH23][→下一站] 估算只服务预检：它把计划折成一个数，好让预检去问账本「按这个量还够不够」。
+ 1. 下一站：go/orchestrator/internal/workflows/middleware_budget.go :: EstimateTokensWithConfig ｜ 跨边界字段变化：计划里的子任务数与复杂度分数变成单个整数，再作为估算值进预检活动。
+ 2. 口径值得记：底数乘子任务数，复杂度每上一档再乘一个系数；用子任务数是因为它是编排层自己算出的事实，模型自评再离谱也带不偏它。
+*/
 func EstimateTokens(decomp activities.DecompositionResult) int {
 	return EstimateTokensWithConfig(decomp, nil)
 }
@@ -197,6 +209,12 @@ func resolveProviderFromContext(ctx map[string]any) string {
 // 企业版会按免费用户剩余配额限制 agentMax。
 // 原样返回 agentMax。
 // 开源版为空操作：企业版会按免费用户剩余配额限制 agentMax，此处原样返回。
+/*
+[CH23][★核心] 这个函数是留给多租户配额的钩子，开源版直接原样返回——它恰好指出了这套账本缺的那一维在哪。
+ 1. 设计意图：企业版会按租户剩余配额把单 agent 的上限再压一次，也就是在「剩余额度除以子任务数」之后再夹一道租户级闸门。
+ 2. 现状：账本的键只有用户与会话，租户标识不进预算入参，所以租户之间天然不隔离；同一租户下不同用户的会话各记各的，谁也看不到谁。
+ 3. 照抄的后果：多租户部署时无法回答「这个租户这个月还能花多少」，只能事后按用户汇总流水倒推，而流水和实时账本本来就不是一套数。
+*/
 func CapBudgetAtQuotaRemaining(ctx workflow.Context, tenantID string, agentMax int) int {
 	return agentMax
 }

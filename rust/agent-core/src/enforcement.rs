@@ -12,6 +12,13 @@ use redis::aio::ConnectionManager as RedisConnectionManager;
 use redis::Script;
 
 #[derive(Clone)]
+/*
+[CH25][导读] 这个文件是「资源治理」的全部：一个请求在执行前要过的四道闸，以及三份内存里的状态。
+ 1. 角色：估算上限、每用户令牌桶、滚动窗口熔断、整体超时，四件事按固定顺序串在一个入口里。
+ 2. 必看：四道闸的顺序与失败记账方式，以及三份状态各存在哪里（进程内还是 Redis）。
+ 3. 可跳过：令牌桶补充、滚动窗口裁剪的具体实现，都是标准算法，看签名就够。
+ 4. 上下游：上游是 gRPC 服务端的两个执行入口（工具调用列表、直接指定工具），下游是真实的工具执行与模型调用。
+*/
 pub struct RequestEnforcer {
     cfg: EnforcementConfig,
     // Simple per-key token bucket for rate limiting
@@ -64,6 +71,12 @@ impl RequestEnforcer {
         }
     }
 
+    /*
+    	[CH25][★核心] 熔断的判据是「样本够了才看错误率」：请求数不到下限就直接放行，够了才拿滚动窗口里的失败比例比阈值。
+    	 1. 为什么要下限：冷启动或低流量时一次失败就是百分之百，直接熔断会把正常请求挡在门外；样本不足时放行是刻意的保守。
+    	 2. 状态归属：窗口是每键一个按时间裁剪的队列，存在进程内存里，重启归零，多副本之间不共享——所以熔断在这个系统里是单副本行为。
+    	 3. 收益与代价：一个用户的坏请求不会拖垮整个进程，但也不会因为另一个副本健康就被整体放行；代价是同一用户在负载均衡下体验不一致。
+    */
     fn cb_allow(&self, key: &str) -> bool {
         let mut guard = self.breakers.lock().unwrap();
         let win = guard.entry(key.to_string()).or_insert_with(|| {
@@ -83,6 +96,13 @@ impl RequestEnforcer {
         win.push(ok);
     }
 
+    /*
+    	[CH25][★核心] 四道闸的顺序是有讲究的：先做最便宜的估算比较，再碰可能要走网络的限流，最后才把整个执行包进超时。
+    	 1. 数据怎么跨层：限流键是用户 ID，估算值是输入字符串长度除以四；两个都来自 gRPC 元数据与请求文本，不来自真实用量。
+    	 2. 收益：包在「执行」外面而不是包在「某一次工具调用」里，所以工具序列、单工具、直接执行三种形态被同一条超时与同一份熔断统计覆盖。
+    	 3. 状态归属：令牌桶与熔断窗口都在进程内存的哈希表里，重启清零，多副本各算各的；配了 Redis 才变成跨副本共享的令牌桶。
+    	 4. 失败语义：超时和下游错误都记一次失败，所以熔断看的是「用户视角的失败率」，不是下游返回码。
+    */
     pub async fn enforce<F, Fut, T>(&self, key: &str, est_tokens: usize, f: F) -> Result<T>
     where
         F: FnOnce() -> Fut,
@@ -90,6 +110,12 @@ impl RequestEnforcer {
     {
         // token ceiling (estimation only)
         // token 上限（仅按估算）
+        /*
+        	[CH25][!防学歪] 这里的 token 上限比的是「输入字符串长度除以四」，不是真实 token 用量，也不是累计消耗。
+        	 1. 也就是说：它只能拦住「一条特别长的输入」，拦不住「短输入触发很多轮工具调用」；轮次由 Go 侧的上限管，两边不是一套账。
+        	 2. 照抄到新项目会出的事：把这个上限当成本护栏，上线后发现账单和它完全对不上——真正的花费发生在下游多轮调用里，这一层根本看不见。
+        	 3. 标准做法是把「估算闸」和「计量闸」分开：入口按估算快速拒绝明显过大的请求，真实用量由拿到响应的那一层累加回写，两者不要共用一个字段名。
+        */
         if est_tokens > self.cfg.per_request_max_tokens {
             if let Some(c) = ENFORCEMENT_DROPS.get() {
                 c.with_label_values(&["token_limit"]).inc();
@@ -213,6 +239,12 @@ return allowed
 }
 
 #[derive(Clone, Debug)]
+/*
+[CH25][跳过] 从这里到文件末尾是三个数据结构的实现：Redis 的 Lua 令牌桶、进程内令牌桶、滚动窗口，都是标准算法。
+ 1. 只有一处值得带走：Redis 版本把「取令牌」写成一段 Lua，读改写在一个原子操作里完成，避免多副本并发下的超发。
+ 2. 其余部分看签名即可，不影响理解限流在哪一层、状态存在哪。
+ 3. 跳过它们不影响判断「越权路径有几层在拦」。
+*/
 struct TokenBucket {
     capacity: f64,
     tokens: f64,

@@ -1084,6 +1084,13 @@ impl AgentServiceImpl {
  3. 可跳过：metrics 与 TokenUsage 拼装、prost_to_json_recursive 这类结构转换辅助、沙箱预热逻辑。
  4. 上下游：上游是 Go 的 ExecuteTask gRPC；下游是 llm_client 的 HTTP /agent/query。
 */
+/*
+[CH20][导读] 这个 impl 块是 Rust 对外的全部：一个 `execute_task`、一个流式变体，外加能力、健康、工具发现三个只读方法；Python 的文件工具在 `SHANNON_USE_WASI_SANDBOX=1` 时走另一个 SandboxService。
+ 1. 角色：执行边界——反序列化、挂载沙箱、过限流熔断、调 Python、把结果翻回 proto；它只覆盖经 agent-core 的那条执行路径，Python 自带的 `python_executor` 不经这里。
+ 2. 必看：沙箱克隆与工作区挂载那一段、配置覆盖只认两个字段的那段、以及 enforcer 包住执行的那段。
+ 3. 可跳过：指标打点、token 用量拼装、proto 与 JSON 的递归转换，它们只改形状不改走向。
+ 4. 上下游：上游是 Go 的 `ExecuteTask` gRPC；下游是模型客户端的 HTTP 与工具执行器的 WASM 沙箱。
+*/
 impl AgentService for AgentServiceImpl {
     async fn execute_task(
         &self,
@@ -1184,6 +1191,12 @@ impl AgentService for AgentServiceImpl {
         // Configure sandbox from request config (timeouts, memory, workspace)
         // 根据 request 配置设置 sandbox（timeout、内存、工作区）
         #[cfg(feature = "wasi")]
+        /*
+        	[CH20][★核心] 沙箱是按请求克隆的，不是进程级单例：模板只存配置，工作区与记忆目录在每次请求里按会话标识与用户标识现算。
+        	 1. 直接后果是隔离粒度等于请求：两个租户并发时各拿各的读写目录，谁也看不到谁的文件。
+        	 2. 状态全部落在磁盘目录上，不落在 Rust 进程内存里；进程重启后唯一还在的是那些目录，沙箱本身没有任何跨请求残留。
+        	 3. 代价是每请求都要做目录规范化与预打开；反过来把模板改成全局单例，第一个请求的挂载就会泄漏给所有人。
+        */
         let mut _sandbox = self.sandbox.clone();
         #[cfg(not(feature = "wasi"))]
         let mut _sandbox = ();
@@ -1202,6 +1215,12 @@ impl AgentService for AgentServiceImpl {
             // Apply config overrides
             // 应用配置覆盖项
             if let Some(cfg) = &req.config {
+                /*
+                	[CH20][★核心] 请求里带的配置只有两个字段被真正采纳：超时与内存上限；其余字段传过来也只是躺在结构里。
+                	 1. 这说明跨层契约是「按需收窄」的：Go 能表达更多，Rust 只认它敢执行的那部分，剩下的静默忽略。
+                	 2. 收窄的方向是对的——让调用方能调大超时是必要的，让调用方能改挂载路径则是把沙箱钥匙交出去。
+                	 3. 读代码时别假设「传了就生效」，这一层只对白名单里的字段负责。
+                */
                 if cfg.timeout_seconds > 0 {
                     _sandbox = _sandbox.set_execution_timeout(std::time::Duration::from_secs(
                         cfg.timeout_seconds as u64,
@@ -1241,6 +1260,12 @@ impl AgentService for AgentServiceImpl {
                                 "Workspace quota exceeded before tool execution: session={} {}MB >= {}MB",
                                 sid, size_mb, max_mb
                             );
+                            /*
+                            	[CH20][→下一站] 工作区超限在这里被拒绝，而且是在工具执行之前——先量目录大小，再决定要不要跑。
+                            	 1. 顺序很重要：跑完再检查等于让一次写入把磁盘塞满，拒绝已经没有意义。
+                            	 2. 错误码选资源耗尽而不是参数错误，是为了让它一路翻成 429，客户端退避而不是改请求。
+                            	 3. 下一站：go/orchestrator/cmd/gateway/internal/handlers/task.go :: sendError | 跨边界字段变化：gRPC 资源耗尽状态 -> activity 错误 -> workflow 失败 -> HTTP 429，消息体只剩一句配额超限。
+                            */
                             return Err(Status::resource_exhausted(format!(
                                 "Session workspace quota exceeded: {}MB >= {}MB limit",
                                 size_mb, max_mb
@@ -1266,6 +1291,12 @@ impl AgentService for AgentServiceImpl {
                     #[cfg(not(feature = "wasi"))]
                     let sandbox_for_calls: Option<SandboxOverride> = None;
 
+                    /*
+                    	[CH20][★核心] 限流、熔断、单请求超时都包在执行外面，而且是在 Rust 侧包——因为它要覆盖所有执行形态：单个工具、工具序列、模型调用。
+                    	 1. 放在 Go 侧就只能管到 activity 这一层，绕过 activity 的调用会漏；放在执行入口前面，任何路径都逃不掉。
+                    	 2. 三种失败在这里被压成同一类资源耗尽，再往上翻成 429；这是刻意的：调用方对这三种的反应都是退避。
+                    	 3. 代价是错误信息丢掉细节，排查时要知道原始原因得看这一层的日志。
+                    */
                     let result = enforcer
                         .enforce(&key, est, || async {
                             self.execute_tool_calls(&list, &req, sandbox_for_calls)

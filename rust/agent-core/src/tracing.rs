@@ -1,3 +1,10 @@
+/*
+[CH22][导读] 这个文件是 Rust 侧的观测装配：日志订阅器怎么建、要不要挂 OTel 层、上下文怎么进怎么出。
+ 1. 角色：启动时决定日志去哪（stdout 还是 collector），并提供一对函数把 traceparent 从头里取出、写回头里。
+ 2. 必看：可选层的挂法、没有 collector 时的降级分支，以及那两个导出函数在本仓有没有人调用。
+ 3. 可跳过：文件末尾的单元测试与关机函数，前者只验证初始化不 panic，后者是进程退出时的清理。
+ 4. 上下游：上游是 main 启动时的一次调用，下游是 HTTP 中间件与 LLM 客户端——但下游那两处目前都没接上。
+*/
 use opentelemetry::{global, trace::TracerProvider};
 use opentelemetry_otlp::{SpanExporter, WithExportConfig};
 use opentelemetry_sdk::{trace, Resource};
@@ -10,6 +17,12 @@ use crate::error::{AgentError, AgentResult};
 
 /// Initialize OpenTelemetry tracing with OTLP exporter
 /// 初始化 OpenTelemetry 追踪并配置 OTLP 导出器
+/*
+[CH22][★核心] 初始化做的是一个可选项拼装：日志层永远在，OTel 层取决于有没有配 endpoint，失败就整体降级而不是让进程起不来。
+ 1. 顺序：先建 exporter 与 provider，再把它包成订阅器的一层，最后一次性安装；这样日志与 trace 共用同一条管道，span 与日志行天然对齐。
+ 2. 过滤级别来自环境变量，默认只放本服务与 HTTP 框架的 info——这是控制日志体量的第一道闸，也是唯一一道。
+ 3. 状态归属：订阅器是进程级全局，装一次管一辈子；provider 关机时显式关掉，否则 batch exporter 里没发出去的 span 会随进程消失。
+*/
 pub fn init_tracing() -> AgentResult<()> {
     // Get configuration from environment
     // 从环境变量读取配置
@@ -80,6 +93,12 @@ pub fn init_tracing() -> AgentResult<()> {
 
 /// Initialize basic tracing without OpenTelemetry
 /// 初始化不接入 OpenTelemetry 的基础 tracing
+/*
+[CH22][!避坑] 观测后端缺失不应该影响服务启动，这段就是那条退路：没有 collector 时只装一个纯日志订阅器，照常干活。
+ 1. 它在降级分支里才读日志格式环境变量，决定输出 JSON 还是文本——也就是说，接上 OTel 之后日志格式反而没人管了，两边行为不一致。
+ 2. 收益很实在：本地开发、CI、没配 collector 的部署都能起来，不需要为了跑测试去架一个 Jaeger。
+ 3. 代价要认：两条路径的日志形态不同，采集规则得写两套；更好的做法是把格式选择提到公共路径，让 trace 只是「多一层」而不是「换一套」。
+*/
 fn init_basic_tracing() -> AgentResult<()> {
     let subscriber = tracing_subscriber::registry().with(
         tracing_subscriber::EnvFilter::try_from_default_env()
@@ -105,6 +124,12 @@ pub fn shutdown_tracing() {
 
 /// Extract trace context from HTTP headers for cross-service tracing
 /// 从 HTTP 头提取 trace context，实现跨服务追踪
+/*
+[CH22][★核心] 这是「把上游链路接过来」的那一半，写法完全标准：用 W3C 传播器从头里取出上下文，之后新建的 span 就会挂到同一条链上。
+ 1. 关键在于它需要有人调用才算数：本仓只有测试调过它，HTTP 中间件与 gRPC 入口都没有接，所以即便上游老老实实传了 traceparent，这里也不会认。
+ 2. 后果是四层链路在第三层断掉：Go 侧的 span 是独立的根，Rust 侧另起一套，两边永远拼不到一张图里——这不是配置问题，是接线问题。
+ 3. 收益是这段代码本身可复用：接上中间件只需要一次调用加一次 context 传递，这也是本章建议动手补的第一处。
+*/
 pub fn extract_trace_context(headers: &http::HeaderMap) -> opentelemetry::Context {
     use opentelemetry::propagation::{Extractor, TextMapPropagator};
     use opentelemetry_sdk::propagation::TraceContextPropagator;
@@ -153,6 +178,11 @@ pub fn inject_trace_context(context: &opentelemetry::Context, headers: &mut http
 /// 将当前活跃 span 的 trace context 注入 HTTP 头
 /// This is the preferred method as it automatically uses the active span
 /// 这是首选方式，因为它会自动使用活跃 span
+/*
+[CH22][→下一站] 注入这一半写好了却没人用，正好是本章要看的断点：链路在最后一跳消失。
+ 1. 下一站：rust/agent-core/src/llm_client.rs :: 调用 LLM 前的请求组装 ｜ 跨边界字段变化：traceparent 头——那一行注入被注释掉并标了 TODO。
+ 2. 对照 Go 侧的同名能力：那边注入是真的在跑，这边是注释；所以从网关到 LLM 服务，完整的一条链从来没有存在过。
+*/
 pub fn inject_current_trace_context(headers: &mut http::HeaderMap) {
     use opentelemetry::propagation::{Injector, TextMapPropagator};
     use opentelemetry_sdk::propagation::TraceContextPropagator;

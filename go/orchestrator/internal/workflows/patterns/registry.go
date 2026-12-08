@@ -31,6 +31,13 @@ const (
 	PatternReact          PatternType = "react"
 	PatternChainOfThought PatternType = "chain_of_thought"
 	PatternDebate         PatternType = "debate"
+	/*
+		[CH17][导读] 对本章而言这个文件只有两件事：给 ToT 一个名字常量，并在启动时把包装器注册进去。
+		 1. 角色：名字到实现的查表。策略路径不查表（直接调用函数），只有模板节点按 strategy 字符串查。
+		 2. 必看：常量值必须与模板 YAML 里写的 strategy 完全一致、注册发生在全局单例初始化时、查不到就报错而不是退回默认。
+		 3. 可跳过：读写锁、List 的 map 遍历、选择器的启发式，那些是别的章节的话题。
+		 4. 上下游：上游模板引擎按节点 strategy 取实现 → 本文件 → 下游 wrappers.go 的 treeOfThoughtsPattern.Execute。
+	*/
 	PatternTreeOfThoughts PatternType = "tree_of_thoughts"
 	PatternEnsemble       PatternType = "ensemble"
 )
@@ -269,5 +276,10 @@ func registerDefaultPatterns() {
 	_ = globalRegistry.Register(reactPattern{})
 	_ = globalRegistry.Register(chainOfThoughtPattern{})
 	_ = globalRegistry.Register(debatePattern{})
+	/*
+		[CH17][→下一站] 这是五个内置 pattern 里最后一个被注册的，注册顺序不影响取用，只决定 List 的候选集合。
+		 1. 注册进来的是包装器而不是 TreeOfThoughts 本身：包装器负责把模板节点给的通用输入翻译成树配置，再翻译回通用结果。
+		 2. 下一站：go/orchestrator/internal/workflows/patterns/wrappers.go :: treeOfThoughtsPattern.Execute | 跨边界字段变化：PatternInput{Query,Config any,BudgetMax} -> TreeOfThoughtsConfig（断言失败就静默用默认 3/3）-> PatternResult{BestSolution,TokensUsed,Confidence}。
+	*/
 	_ = globalRegistry.Register(treeOfThoughtsPattern{})
 }

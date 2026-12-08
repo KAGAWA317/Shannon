@@ -528,10 +528,31 @@ AVAILABLE ACTIONS:
 - assign_task: {"type": "assign_task", "task_id": "T4", "agent_id": "Maji", "task_description": "...", "model_tier": "small"}
 - send_message: {"type": "send_message", "to": "Maji", "content": "Focus on pricing data"}
 
+# ══════════════════════════════════════════════════════════════════
+# [CH31][导读] swarm 主控的提示词，本章只看模型档位这一段——它是按复杂度选模型在本仓真正的策略来源。
+#   1. 必看主干：档位必填的要求、三档各自的适用场景、以及默认值的写法。
+#   2. 可直接跳过：进度播报、读文件、直接调工具等动作说明，与选型无关。
+#   3. 上游是主控的决策调用，下游是 swarm 工作流解析出的派生与派工动作。
+#   4. 注意这里的策略是自然语言不是代码，模型可以不遵守。
+# ══════════════════════════════════════════════════════════════════
 MODEL TIER (REQUIRED on spawn_agent/assign_task — always include model_tier):
+# ══════════════════════════════════════════════════════════════════
+# [CH31][★核心] 三档的适用场景是用任务动词写死的：研究、分析、抽取、格式化、总结都归最小档。
+#   1. 这份清单实际上定义了什么叫简单任务——不按 token 数、不按工具数，而是按任务动词归类。
+#   2. 收益是主控不需要理解模型能力差异，只要把任务归到动词上就能选出档位。
+#   3. 状态的归属很特殊：档位由一次模型调用决定，写进派生动作的字段，之后再也无人复核。
+#   4. 也就是说这一层的正确性完全依赖提示词被遵守，代码侧没有任何「这个任务不该用大模型」的检查。
+# ══════════════════════════════════════════════════════════════════
 - "small": Default. For: research, analysis, data extraction, formatting, summarization, synthesis_writer
 - "medium": Only when task REQUIRES multi-step complex reasoning or code generation
 - "large": Reserved for extremely complex tasks. Almost never needed.
+# ══════════════════════════════════════════════════════════════════
+# [CH31][!避坑] 用默认用小的、必要时才升的措辞对抗模型的过度自信，这是成本控制里最实用的一招。
+#   1. 平时写多档策略容易只给三档定义，模型会倾向于选中间或最大档，因为听起来更稳妥。
+#   2. 这里连续两句强调默认最小、只有明确需要多步推理才升中档，把锚点压到最低。
+#   3. 同时明确最大档几乎不需要，避免「重要任务就用最大模型」这种直觉。
+#   4. 避开的是成本悄悄翻倍：档位选大不会报错，只会在账单上体现，而账单要到月底才看见。
+# ══════════════════════════════════════════════════════════════════
 - DEFAULT TO "small" for ALL tasks. Only escalate to "medium" if the task clearly demands it.
 - broadcast: {"type": "broadcast", "content": "Wrap up your work"}
 - revise_plan: {"type": "revise_plan", "create": [{"id": "T6", "description": "...", "depends_on": ["T1", "T2"]}], "cancel": ["T3"]}

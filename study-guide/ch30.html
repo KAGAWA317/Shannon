@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 30 章：后台代理：长连接、任务占用与定时派发 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 30 章</span></nav>
+<h1>第 30 章：Background Agents</h1>
+<p class="lede">后台代理把「谁在跑、跑在哪台机器、断线之后谁接手」拆成三个问题，Shannon 用一条 WebSocket 长连接、一个带租期的 Redis 锁、一条 Redis Stream 把三段接起来。派发是一次性投递，抢占是一份有期限的租约，断线是放手不管：三者各管一段，中间没有对账。代价是链路的可靠上限由最弱那段决定——daemon 崩在抢单之前，任务就静默消失。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch30-fig1">
+<figcaption>图 1 一条后台任务的跨进程链路：编排进程只写消息，网关进程挑连接，daemon 抢到租约才动手</figcaption>
+<svg class="dg" viewBox="0 0 900 512" role="img" aria-label="图 1 一条后台任务的跨进程链路：编排进程只写消息，网关进程挑连接，daemon 抢到租约才动手" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch30-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="104"/><text x="10" y="14.0">① 触发与派发（编排进程）：没有 WebSocket，只把请求丢进 Stream</text></g>
+<g class="dg-lane"><rect x="0" y="124" width="900" height="104"/><text x="10" y="138.0">② 消费与投递（网关进程）：读消息、挑连接、写下去</text></g>
+<g class="dg-lane"><rect x="0" y="248" width="900" height="104"/><text x="10" y="262.0">③ 执行：抢到租约才动手</text></g>
+<g class="dg-lane"><rect x="0" y="372" width="900" height="128"/><text x="10" y="386.0">④ 回收：结果不返回，绕一圈变成信号唤醒工作流</text></g>
+<path class="dg-edge" d="M430,60 L470,60" marker-end="url(#arw-ch30-fig1)"/>
+<path class="dg-edge" d="M675,90 L675,154" marker-end="url(#arw-ch30-fig1)"/>
+<path class="dg-edge" d="M470,184 L430,184" marker-end="url(#arw-ch30-fig1)"/>
+<path class="dg-edge" d="M225,214 L225,278" marker-end="url(#arw-ch30-fig1)"/>
+<path class="dg-edge" d="M430,308 L470,308" marker-end="url(#arw-ch30-fig1)"/>
+<path class="dg-edge" d="M675,338 L675,402" marker-end="url(#arw-ch30-fig1)"/>
+<path class="dg-edge" d="M470,432 L430,432" marker-end="url(#arw-ch30-fig1)"/>
+<g class="dg-node" data-group="go">
+<rect x="20" y="30" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="54">Temporal 定时触发</text>
+<text class="dg-node-text" x="32" y="72">ScheduledTaskWorkflow 起一轮</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="470" y="30" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="482" y="54">派发活动：包成一条消息</text>
+<text class="dg-node-text" x="482" y="72">XADD 进 Stream，写完就返回</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="470" y="154" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="482" y="178">派发桥：进程内唯一的消费者</text>
+<text class="dg-node-text" x="482" y="196">从 Stream 读出，解包交给 Hub</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="154" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="178">Hub：先找粘性，再按用户广播</text>
+<text class="dg-node-text" x="32" y="196">锁内只收集目标，锁外逐条写</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="20" y="278" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="302">daemon 抢单：SETNX 一条命令</text>
+<text class="dg-node-text" x="32" y="320">claim:&lt;消息ID&gt;，租期 60 秒</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="470" y="278" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="482" y="302">agent 循环逐条上报事件</text>
+<text class="dg-node-text" x="482" y="320">progress 每帧把租期续满</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="470" y="402" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="482" y="426">reply / event 走 WS 上行</text>
+<text class="dg-node-text" x="482" y="444">带序号保序，先发完成再拆锁</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="402" width="410" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="426">回调编排进程 → Temporal signal</text>
+<text class="dg-node-text" x="32" y="444">工作流与超时定时器赛跑，谁先到谁赢</text>
+</g>
+</svg></figure>
+
+<p>图 1 的折线本身就是一次往返：编排进程写完 Stream 就返回，握着连接的是网关进程；daemon 抢到租约才动手，结果也不沿原路返回，而是从连接上行绕回编排进程，变成一次 Temporal 信号。四段互不等待，一段断掉上一段不会知道。</p>
+
+<figure class="dg-fig" id="ch30-fig2">
+<figcaption>图 2 断线之后的两条岔路：清理跑通与进程被 kill，结局同一个</figcaption>
+<svg class="dg" viewBox="0 0 900 484" role="img" aria-label="图 2 断线之后的两条岔路：清理跑通与进程被 kill，结局同一个" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch30-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="104"/><text x="10" y="14.0">① 断线：先摘连接，再尽力清锁</text></g>
+<g class="dg-lane"><rect x="0" y="124" width="900" height="150"/><text x="10" y="138.0">② 断线之后：清理跑通，或者进程被 kill</text></g>
+<g class="dg-lane"><rect x="0" y="340" width="900" height="132"/><text x="10" y="354.0">③ 汇合：没有巡检，等待方只能等超时</text></g>
+<path class="dg-edge" d="M380,60 L440,60" marker-end="url(#arw-ch30-fig2)"/>
+<path class="dg-edge dashed" d="M440,60 L440,60 L440,202 L440,202" marker-end="url(#arw-ch30-fig2)"/>
+<path class="dg-edge dashed" d="M660,90 L660,122 L635,122 L635,154" marker-end="url(#arw-ch30-fig2)"/>
+<path class="dg-edge" d="M265,250 L265,310 L450,310 L450,370" marker-end="url(#arw-ch30-fig2)"/>
+<path class="dg-edge" d="M635,250 L635,310 L450,310 L450,370" marker-end="url(#arw-ch30-fig2)"/>
+<g class="dg-node" data-group="go">
+<rect x="20" y="30" width="360" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="54">WS 读循环报错</text>
+<text class="dg-node-text" x="32" y="72">任何退出路径都走收尾</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="440" y="30" width="440" height="60" rx="6"/>
+<text class="dg-node-text" x="452" y="54">注销三张表 → 按连接逐个删锁</text>
+<text class="dg-node-text" x="452" y="72">两步都不因失败而中断</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="90" y="154" width="350" height="96" rx="6"/>
+<g class="nbadge"><rect x="102" y="158" width="62.6154" height="16" rx="8"/><text x="133.308" y="169.5">A 清理跑通</text></g>
+<text class="dg-node-text" x="102" y="196">锁删了，任务本体没有副本</text>
+<text class="dg-node-text" x="102" y="214">消息读到时已确认，不会重投</text>
+<text class="dg-node-text" x="102" y="232">重连是一条空连接，粘性也丢了</text>
+</g>
+<g class="dg-node" data-group="ext">
+<rect x="460" y="154" width="350" height="96" rx="6"/>
+<g class="nbadge"><rect x="472" y="158" width="79.1538" height="16" rx="8"/><text x="511.577" y="169.5">B 进程被 kill</text></g>
+<text class="dg-node-text" x="472" y="196">没人删锁，key 挂满 60 秒</text>
+<text class="dg-node-text" x="472" y="214">这期间抢同一条只会被拒</text>
+<text class="dg-node-text" x="472" y="232">到点自动消失，仍无人接手</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="20" y="370" width="860" height="78" rx="6"/>
+<text class="dg-node-text" x="32" y="394">两条路结局相同：派发的消息不会重投，到期的锁也没有巡检来判死，任务就此静默消失</text>
+<text class="dg-node-text" x="32" y="412">等待方只能等自己那十分钟的定时器，失败原因统一写成「超时」，事后无从下手</text>
+<text class="dg-node-text" x="32" y="430">要补的是把派发做成可查询的持久状态，再用巡检扫「已派发、无人抢占」的记录</text>
+</g>
+</svg></figure>
+
+<p>图 2 把断线拆成两种走法：收尾跑完，锁删了，任务本体却没有副本，重连拿到的是空连接；进程被 kill，锁没人删，只能等租期到点。两条路尽头一样——没有巡检判死，等待方只看到一条「超时」。</p>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="steps">
+<div class="step">
+  <h3>Step 1 · 建立连接：身份在握手之前就定了</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/daemon.go:54">在 Zed 打开 · daemon.go:54（升级前鉴权）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/daemon.go:54</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/daemon.go:46">在 Zed 打开 · daemon.go:46（接入入口）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/daemon.go:46</span>
+  <ul>
+    <li>盯紧：身份取自 HTTP 升级之前的鉴权结果，租户与用户从上下文里拿；握手之后消息体里自报的身份一律不采信——daemon 跑在用户自己机器上，它说什么不算数。</li>
+    <li>盯紧：入口同时负责把回复翻译成信号；接入与回传共用一份连接元数据、同一处取租户，才不会「接入认 A、回传认 B」。</li>
+  </ul>
+  <p class="flow">跨层字段：Authorization → UserContext（tenant, user）→ 连接对象</p>
+  <p class="skip">可略过：升级失败的错误码。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · 登记：连接一建立就进三张表，清理挂在退出收尾上</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/conn_handler.go:141">在 Zed 打开 · conn_handler.go:141（注册与收尾）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/conn_handler.go:141</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/hub.go:93">在 Zed 打开 · hub.go:93（三张表）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/hub.go:93</span>
+  <ul>
+    <li>盯紧：注册发生在连接对象构造之后、读循环之前；注销挂在 defer 上，正常关闭、读错误、异常恢复都走得到，不必再拿心跳超时兜底。</li>
+    <li>盯紧：Hub 里是连接表、按用户切的索引、线程粘性路由三张表；任一张漏删就留下「查得到、发不出」的目标，派发时白等一轮写超时。</li>
+  </ul>
+  <p class="flow">跨层字段：握手成功 → 连接对象 → Hub 登记 → conns / index / sticky</p>
+  <p class="skip">可略过：连接 ID 的生成规则。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · 派发：编排进程手里没有连接，只能往 Stream 里丢</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go:116">在 Zed 打开 · daemon_dispatch.go:116（写完就返回的活动）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go:116</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/dispatch_bridge.go:21">在 Zed 打开 · dispatch_bridge.go:21（为什么是 Stream）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/dispatch_bridge.go:21</span>
+  <ul>
+    <li>盯紧：派发是一个写完就返回的活动，不在活动里等结果；长任务挂在活动上会占住活动槽，一台卡住的机器能拖干整个 worker 池。</li>
+    <li>盯紧：编排进程不持有 WebSocket，连接都在网关进程里；「派发成功」只说明消息进了 Stream，不说明有人接——全链路第一个会说谎的地方。</li>
+  </ul>
+  <p class="flow">跨层字段：workflow → 派发活动 → 消息体（渠道 schedule）→ XADD</p>
+  <p class="skip">可略过：消息体的时间戳字段。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · 消费：进程内只有一个消费者，成败都确认</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/dispatch_bridge.go:83">在 Zed 打开 · dispatch_bridge.go:83（消费组）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/dispatch_bridge.go:83</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/dispatch_bridge.go:154">在 Zed 打开 · dispatch_bridge.go:154（读完就确认）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/dispatch_bridge.go:154</span>
+  <ul>
+    <li>盯紧：消费组幂等创建，消费者名每次启动都不同；网关多副本时同一条派发只被一个副本读到，不会同时投给两台机器。</li>
+    <li>盯紧：读完就确认，不管后面投递成没成，注释直说「没有连接时重试也没用」。代价是消息不会重投，网关崩在解包与投递之间，这条任务就没了。</li>
+  </ul>
+  <p class="flow">跨层字段：Stream 条目 → 消息体 → Hub 投递 → 确认位点</p>
+  <p class="skip">可略过：待处理列表的回收，本仓没有。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · 投递：锁内挑连接，锁外逐条写</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/hub.go:233">在 Zed 打开 · hub.go:233（发不到算什么）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/hub.go:233</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/hub.go:308">在 Zed 打开 · hub.go:308（锁外发送）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/hub.go:308</span>
+  <ul>
+    <li>盯紧：先按线程找粘性连接，找不到再按用户广播；渠道元数据挂进待配对记录，等 daemon 抢单时合并，这份记录带九十秒过期，否则就是永不消费的内存垃圾。</li>
+    <li>盯紧：锁内只收集目标切片，解锁之后才逐条写，写本身有十秒超时。持锁写一条慢连接，整个 Hub 跟着停摆，所有 daemon 一起掉线。</li>
+  </ul>
+  <p class="flow">跨层字段：待配对元数据 → 目标切片 → 锁外逐条写</p>
+  <p class="skip">可略过：平台自身推送的旁路。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · 抢占：一条命令定唯一执行者</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/hub.go:381">在 Zed 打开 · hub.go:381（合并与抢占）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/hub.go:381</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/claims.go:85">在 Zed 打开 · claims.go:85（不存在才写）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/claims.go:85</span>
+  <ul>
+    <li>盯紧：抢锁必须是「不存在才写」的单条命令。先读再写之间有一个窗口，两台机器同时抢会双双成功，对外表现是重复回复、重复扣费。</li>
+    <li>盯紧：合并元数据只补自己为空的字段，daemon 自报的线程与 agent 名优先；无条件覆盖会把 daemon 定好的会话上下文冲掉，回复就路由到别的线程。</li>
+  </ul>
+  <p class="flow">跨层字段：claim 帧 → 合并元数据 → SETNX 抢锁 → 授予结果</p>
+  <p class="skip">可略过：抢占元数据的字段清单。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · 心跳：每帧续一次租，顺手把执行关联起来</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/hub.go:437">在 Zed 打开 · hub.go:437（心跳的两件事）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/hub.go:437</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/claims.go:100">在 Zed 打开 · claims.go:100（覆盖而非累加）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/claims.go:100</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/claims.go:61">在 Zed 打开 · claims.go:61（默认租期）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/claims.go:61</span>
+  <ul>
+    <li>盯紧：续租是把过期时间重置回满值，不是往上加；累加式续租在长任务上越推越远，进程被 kill 后锁要挂很久才放。租期可被配置覆盖，但默认值必须自己站得住。</li>
+    <li>盯紧：工作流 ID 只在为空时写一次，写成功才建流；它是「这条消息对应哪次执行」的唯一凭据，被覆盖事件就落到另一条流上。</li>
+  </ul>
+  <p class="flow">跨层字段：progress → 过期时间重置 → 元数据首写 → 建流</p>
+  <p class="skip">可略过：进度百分比的解析。</p>
+</div>
+
+<div class="step">
+  <h3>Step 8 · 回收：结果不返回，绕一圈变成信号</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/conn_handler.go:409">在 Zed 打开 · conn_handler.go:409（首条事件建流）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/conn_handler.go:409</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/daemon.go:80">在 Zed 打开 · daemon.go:80（合成流过滤）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/daemon.go:80</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/daemon.go:147">在 Zed 打开 · daemon.go:147（回调发信号）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/daemon.go:147</span>
+  <ul>
+    <li>盯紧：流不是等显式通知才建，而是第一条事件到达时就地建；合成流 ID 加前缀，和 Temporal 的工作流 ID 岔开。完成事件必须赶在拆锁之前发出，反了锁一删，后续事件就找不到元数据。</li>
+    <li>盯紧：回复走连接上行、网关回调、内部 HTTP、Temporal 信号四跳，任何一跳失败都只留一条日志；只有非合成流且带工作流 ID 的回复才发信号，否则普通会话的回复会被塞进定时任务。</li>
+  </ul>
+  <p class="flow">跨层字段：event（带序号）→ 合成流 ID → 回调 → 工作流收信号</p>
+  <p class="skip">可略过：事件里的耗时字段。</p>
+</div>
+
+<div class="step">
+  <h3>Step 9 · 断线：先摘表再清锁，重连拿到的是空连接</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/hub.go:486">在 Zed 打开 · hub.go:486（注销）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/hub.go:486</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/conn_handler.go:119">在 Zed 打开 · conn_handler.go:119（两步都不中断）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/conn_handler.go:119</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/claims.go:151">在 Zed 打开 · claims.go:151（扫表释放）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/claims.go:151</span>
+  <ul>
+    <li>盯紧：注销只做两件事——从三张表里摘掉自己，再让锁管理器删掉这条连接持有的全部抢占；释放失败只记警告，绝不在收尾里返回错误，否则 goroutine 会带着半关闭的连接泄漏。</li>
+    <li>盯紧：释放走的是扫全表再按连接过滤，没有维护「连接 → 抢占」的反向索引；省掉的是一张表和一处必须同步维护的写入，代价是断线那一刻要把全部抢占过一遍。</li>
+    <li>盯紧：任务本体不重派、不迁移。重连后是条新连接，旧锁若还在（进程被 kill 没人删），它抢同一条只会被拒，得等租期到点才可能接手。</li>
+  </ul>
+  <p class="flow">跨层字段：读错误 → 注销三张表 → 按连接删锁 → 任务留在原处</p>
+  <p class="skip">可略过：断线时撤销审批那条分支。</p>
+</div>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH30][★核心]</code> 串起连接、抢占、心跳、回收四段，搜 <code>[CH30][!避坑]</code> 看锁外发送与租期默认值，搜 <code>[CH30][→下一站]</code> 跟着断线清理往下走。</p>
+
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">后台代理把「有人在旁边看着」这件事去掉了：任务交出去之后，云端只剩一条连接记录和一把带租期的锁。下面这段骨架把连接登记、抢占、心跳续约、断线释放、过期接管压进一百来行，用 map 加互斥锁模拟 Redis，<code>main</code> 用断言把双跑与静默过期各走一遍。Shannon 在这条链上补了跨进程投递与回复回流，也留了「租约到期之后没人管」这块空白。</p>
+
+<details class="code-box"><summary><span class="code-lang">Go</span><span class="code-title">后台任务抢占骨架 · main.go</span><span class="code-meta">约 127 行 · 连接登记 / 抢占 / 续约 / 断线释放 / 过期接管 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span><span data-line="112">112</span><span data-line="113">113</span><span data-line="114">114</span><span data-line="115">115</span><span data-line="116">116</span><span data-line="117">117</span><span data-line="118">118</span><span data-line="119">119</span><span data-line="120">120</span><span data-line="121">121</span><span data-line="122">122</span><span data-line="123">123</span><span data-line="124">124</span><span data-line="125">125</span><span data-line="126">126</span><span data-line="127">127</span></div><pre><code class="lang-go"><span class="tok-com">// 后台任务最小骨架：连接登记表 + 带租期的抢占 + 心跳续约 + 断线/过期回收。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;sync&quot;</span>
+	<span class="tok-str">&quot;time&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">type</span> <span class="tok-var">lease</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">owner</span>   <span class="tok-type">string</span>
+	<span class="tok-var">expires</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Time</span>
+<span class="tok-op">}</span>
+<span class="tok-com">// Hub 用 map + 互斥锁模拟 Redis：conns 是连接表，data 是 claim:&lt;id&gt; 的租约。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Hub</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">mu</span>    <span class="tok-var">sync</span><span class="tok-op">.</span><span class="tok-type">Mutex</span>
+	<span class="tok-var">conns</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">bool</span>
+	<span class="tok-var">data</span>  <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-var">lease</span>
+	<span class="tok-var">ttl</span>   <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Duration</span>
+	<span class="tok-var">now</span>   <span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-fn">time</span><span class="tok-op">.</span><span class="tok-type">Time</span>
+<span class="tok-op">}</span>
+<span class="tok-kw">func</span> <span class="tok-fn">newHub</span><span class="tok-op">(</span><span class="tok-var">ttl</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Duration</span><span class="tok-op">,</span> <span class="tok-var">now</span> <span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-fn">time</span><span class="tok-op">.</span><span class="tok-type">Time</span><span class="tok-op">)</span> <span class="tok-op">*</span><span class="tok-type">Hub</span> <span class="tok-op">{</span>
+	<span class="tok-kw">return</span> <span class="tok-op">&amp;</span><span class="tok-type">Hub</span><span class="tok-op">{</span><span class="tok-var">conns</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">bool</span><span class="tok-op">{},</span> <span class="tok-var">data</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-var">lease</span><span class="tok-op">{},</span> <span class="tok-var">ttl</span><span class="tok-op">:</span> <span class="tok-var">ttl</span><span class="tok-op">,</span> <span class="tok-var">now</span><span class="tok-op">:</span> <span class="tok-var">now</span><span class="tok-op">}</span>
+<span class="tok-op">}</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">h</span> <span class="tok-op">*</span><span class="tok-type">Hub</span><span class="tok-op">)</span> <span class="tok-fn">Register</span><span class="tok-op">(</span><span class="tok-var">connID</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">conns</span><span class="tok-op">[</span><span class="tok-var">connID</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-kw">true</span>
+	<span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// HandleClaim = SET claim:&lt;id&gt; connID NX EX ttl：不存在或已过期才写得进去。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">h</span> <span class="tok-op">*</span><span class="tok-type">Hub</span><span class="tok-op">)</span> <span class="tok-fn">HandleClaim</span><span class="tok-op">(</span><span class="tok-var">messageID</span><span class="tok-op">,</span> <span class="tok-var">connID</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-type">bool</span> <span class="tok-op">{</span>
+	<span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">conns</span><span class="tok-op">[</span><span class="tok-var">connID</span><span class="tok-op">]</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">false</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">e</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">data</span><span class="tok-op">[</span><span class="tok-var">messageID</span><span class="tok-op">];</span> <span class="tok-var">ok</span> <span class="tok-op">&amp;&amp;</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-fn">now</span><span class="tok-op">().</span><span class="tok-fn">Before</span><span class="tok-op">(</span><span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">expires</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">false</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">data</span><span class="tok-op">[</span><span class="tok-var">messageID</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">lease</span><span class="tok-op">{</span><span class="tok-var">connID</span><span class="tok-op">,</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-fn">now</span><span class="tok-op">().</span><span class="tok-fn">Add</span><span class="tok-op">(</span><span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">ttl</span><span class="tok-op">)}</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">true</span>
+<span class="tok-op">}</span>
+<span class="tok-com">// HandleProgress 是心跳：续到「现在 + 完整 TTL」，不是把剩余时间累加。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">h</span> <span class="tok-op">*</span><span class="tok-type">Hub</span><span class="tok-op">)</span> <span class="tok-fn">HandleProgress</span><span class="tok-op">(</span><span class="tok-var">messageID</span><span class="tok-op">,</span> <span class="tok-var">connID</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-type">bool</span> <span class="tok-op">{</span>
+	<span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-var">e</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">data</span><span class="tok-op">[</span><span class="tok-var">messageID</span><span class="tok-op">]</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">ok</span> <span class="tok-op">||</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">owner</span> <span class="tok-op">!=</span> <span class="tok-var">connID</span> <span class="tok-op">||</span> <span class="tok-op">!</span><span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-fn">now</span><span class="tok-op">().</span><span class="tok-fn">Before</span><span class="tok-op">(</span><span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">expires</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">false</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">data</span><span class="tok-op">[</span><span class="tok-var">messageID</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">lease</span><span class="tok-op">{</span><span class="tok-var">connID</span><span class="tok-op">,</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-fn">now</span><span class="tok-op">().</span><span class="tok-fn">Add</span><span class="tok-op">(</span><span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">ttl</span><span class="tok-op">)}</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">true</span>
+<span class="tok-op">}</span>
+<span class="tok-com">// Release 校验持有者再删；删不到只说明租期已经过去，不算成功。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">h</span> <span class="tok-op">*</span><span class="tok-type">Hub</span><span class="tok-op">)</span> <span class="tok-fn">Release</span><span class="tok-op">(</span><span class="tok-var">messageID</span><span class="tok-op">,</span> <span class="tok-var">connID</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-type">bool</span> <span class="tok-op">{</span>
+	<span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-var">e</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">data</span><span class="tok-op">[</span><span class="tok-var">messageID</span><span class="tok-op">]</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">ok</span> <span class="tok-op">||</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">owner</span> <span class="tok-op">!=</span> <span class="tok-var">connID</span> <span class="tok-op">||</span> <span class="tok-op">!</span><span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-fn">now</span><span class="tok-op">().</span><span class="tok-fn">Before</span><span class="tok-op">(</span><span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">expires</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-kw">false</span>
+	<span class="tok-op">}</span>
+	<span class="tok-fn">delete</span><span class="tok-op">(</span><span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">data</span><span class="tok-op">,</span> <span class="tok-var">messageID</span><span class="tok-op">)</span>
+	<span class="tok-kw">return</span> <span class="tok-kw">true</span>
+<span class="tok-op">}</span>
+<span class="tok-com">// Unregister 全表扫一遍按 owner 过滤，不额外维护反向索引。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">h</span> <span class="tok-op">*</span><span class="tok-type">Hub</span><span class="tok-op">)</span> <span class="tok-fn">Unregister</span><span class="tok-op">(</span><span class="tok-var">connID</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">[]</span><span class="tok-type">string</span> <span class="tok-op">{</span>
+	<span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Lock</span><span class="tok-op">()</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">mu</span><span class="tok-op">.</span><span class="tok-fn">Unlock</span><span class="tok-op">()</span>
+	<span class="tok-fn">delete</span><span class="tok-op">(</span><span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">conns</span><span class="tok-op">,</span> <span class="tok-var">connID</span><span class="tok-op">)</span>
+	<span class="tok-kw">var</span> <span class="tok-var">released</span> <span class="tok-op">[]</span><span class="tok-type">string</span>
+	<span class="tok-kw">for</span> <span class="tok-var">id</span><span class="tok-op">,</span> <span class="tok-var">e</span> <span class="tok-op">:=</span> <span class="tok-kw">range</span> <span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">data</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">owner</span> <span class="tok-op">==</span> <span class="tok-var">connID</span> <span class="tok-op">{</span>
+			<span class="tok-fn">delete</span><span class="tok-op">(</span><span class="tok-var">h</span><span class="tok-op">.</span><span class="tok-var">data</span><span class="tok-op">,</span> <span class="tok-var">id</span><span class="tok-op">)</span>
+			<span class="tok-var">released</span> <span class="tok-op">=</span> <span class="tok-fn">append</span><span class="tok-op">(</span><span class="tok-var">released</span><span class="tok-op">,</span> <span class="tok-var">id</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">released</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">now</span> <span class="tok-op">:=</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">Unix</span><span class="tok-op">(</span><span class="tok-num">1700000000</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">)</span>
+	<span class="tok-var">hub</span> <span class="tok-op">:=</span> <span class="tok-fn">newHub</span><span class="tok-op">(</span><span class="tok-num">60</span><span class="tok-op">*</span><span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Second</span><span class="tok-op">,</span> <span class="tok-kw">func</span><span class="tok-op">()</span> <span class="tok-fn">time</span><span class="tok-op">.</span><span class="tok-type">Time</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-var">now</span> <span class="tok-op">})</span>
+	<span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">Register</span><span class="tok-op">(</span><span class="tok-str">&quot;daemon-a&quot;</span><span class="tok-op">)</span>
+	<span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">Register</span><span class="tok-op">(</span><span class="tok-str">&quot;daemon-b&quot;</span><span class="tok-op">)</span>
+
+	<span class="tok-com">// 1. 两台机器都在等同一条消息，只有一个能抢到，否则就是双跑。</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">HandleClaim</span><span class="tok-op">(</span><span class="tok-str">&quot;msg-1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;daemon-a&quot;</span><span class="tok-op">)</span> <span class="tok-op">||</span> <span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">HandleClaim</span><span class="tok-op">(</span><span class="tok-str">&quot;msg-1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;daemon-b&quot;</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;同一条消息应当只有一个赢家&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 2. 心跳续租：40 秒后续一次，再过 30 秒仍然抢不走。</span>
+	<span class="tok-var">now</span> <span class="tok-op">=</span> <span class="tok-var">now</span><span class="tok-op">.</span><span class="tok-fn">Add</span><span class="tok-op">(</span><span class="tok-num">40</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Second</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">HandleProgress</span><span class="tok-op">(</span><span class="tok-str">&quot;msg-1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;daemon-a&quot;</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;持有者续租应当成功&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">now</span> <span class="tok-op">=</span> <span class="tok-var">now</span><span class="tok-op">.</span><span class="tok-fn">Add</span><span class="tok-op">(</span><span class="tok-num">30</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Second</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">HandleClaim</span><span class="tok-op">(</span><span class="tok-str">&quot;msg-1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;daemon-b&quot;</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;租期未到就被抢走&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 3. 断线：注销时把它持有的抢占全部释放；已注销的连接再抢必须失败。</span>
+	<span class="tok-kw">if</span> <span class="tok-var">released</span> <span class="tok-op">:=</span> <span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">Unregister</span><span class="tok-op">(</span><span class="tok-str">&quot;daemon-a&quot;</span><span class="tok-op">);</span> <span class="tok-fn">len</span><span class="tok-op">(</span><span class="tok-var">released</span><span class="tok-op">)</span> <span class="tok-op">!=</span> <span class="tok-num">1</span> <span class="tok-op">||</span> <span class="tok-var">released</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;msg-1&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;断线应当释放全部抢占，实际 %v&quot;</span><span class="tok-op">,</span> <span class="tok-var">released</span><span class="tok-op">))</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">HandleClaim</span><span class="tok-op">(</span><span class="tok-str">&quot;msg-1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;daemon-a&quot;</span><span class="tok-op">)</span> <span class="tok-op">||</span> <span class="tok-op">!</span><span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">HandleClaim</span><span class="tok-op">(</span><span class="tok-str">&quot;msg-1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;daemon-b&quot;</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;已注销的连接不应再抢到，新连接应当接管&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 4. 断连后没人续租：TTL 到点记录自己消失，另一台机器直接接管。</span>
+	<span class="tok-var">now</span> <span class="tok-op">=</span> <span class="tok-var">now</span><span class="tok-op">.</span><span class="tok-fn">Add</span><span class="tok-op">(</span><span class="tok-num">61</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Second</span><span class="tok-op">)</span>
+	<span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">Register</span><span class="tok-op">(</span><span class="tok-str">&quot;daemon-c&quot;</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">HandleClaim</span><span class="tok-op">(</span><span class="tok-str">&quot;msg-1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;daemon-c&quot;</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;过期之后任意一台机器都应当能接管&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 5. 主动释放要校验持有者；释放之后别人立刻能抢。</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">Release</span><span class="tok-op">(</span><span class="tok-str">&quot;msg-1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;daemon-c&quot;</span><span class="tok-op">)</span> <span class="tok-op">||</span> <span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">Release</span><span class="tok-op">(</span><span class="tok-str">&quot;msg-1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;daemon-b&quot;</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;释放必须校验持有者&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">HandleClaim</span><span class="tok-op">(</span><span class="tok-str">&quot;msg-1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;daemon-b&quot;</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;释放之后应当能接管&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 6. 过期之后续租是失败，而不是把租期续回来。</span>
+	<span class="tok-var">now</span> <span class="tok-op">=</span> <span class="tok-var">now</span><span class="tok-op">.</span><span class="tok-fn">Add</span><span class="tok-op">(</span><span class="tok-num">61</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Second</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">hub</span><span class="tok-op">.</span><span class="tok-fn">HandleProgress</span><span class="tok-op">(</span><span class="tok-str">&quot;msg-1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;daemon-b&quot;</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;过期之后不应还能续租&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-str">&quot;ok: 抢占唯一 / 心跳续期 / 断线释放 / 过期接管&quot;</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+</code></pre></div></div></details>
+
+<p>骨架刻意留了三处空白：租约只是一个 TTL，没有任何人检查「到期时任务到底跑完没有」；续租失败只是一个返回值，没有任何东西据此叫停本地已经跑起来的活，所以租约过期被别人接管时，旧持有者可能还在写；它只管抢占，消息怎么交给 daemon、交没交到，都不在它的视野里。这三处正是 Shannon 用更多进程和更多表换来的部分，也是下表逐行对照的地方。</p>
+
+<div class="tw"><table>
+<thead><tr><th>能力</th><th>最小骨架</th><th>Shannon 补齐了什么</th></tr></thead>
+<tbody>
+<tr><td>连接登记</td><td><code>conns</code> 一张 map：注册写入、注销删除；抢占前先查连接在不在，不在就直接拒</td><td>连接、索引、粘性路由三张表；派发时锁内收集目标、解锁后再逐条写，单条连接另有十秒写超时，慢客户端只影响它自己</td></tr>
+<tr><td>任务抢占</td><td>SETNX 语义：不存在或已过期才写得进去，判断与写入在同一次加锁里完成</td><td><code>TryClaim</code> 用 Redis SETNX 加 TTL，默认六十秒、可被部署配置覆盖；抢到之后把线程与连接绑定，同线程后续消息优先走这条连接</td></tr>
+<tr><td>租期续约</td><td>每次心跳把到期时间改成「现在 + 完整 TTL」，不是把剩余时间往后加</td><td><code>HandleProgress</code> 先续租、再看有没有 <code>workflow_id</code>；daemon 的第一条事件也走这条路，顺带把合成流注册进推送管线</td></tr>
+<tr><td>断线回收</td><td>注销时全表扫一遍，按持有者过滤后逐条删除，不维护反向索引</td><td>同样扫全量 claim key 再按 ConnID 过滤；释放失败只打一条 warn，不阻断连接关闭，否则收尾逻辑会把主流程拖死</td></tr>
+<tr><td>过期接管</td><td>TTL 到点记录自己消失，任何仍在线、仍能抢的连接都可以接管</td><td>只靠 TTL 兜底：超时计数器声明了却没有自增点，也没有「派发超过 N 分钟无人抢占」的巡检，接管全靠下一个来抢的人</td></tr>
+<tr><td>回复回流</td><td><code>Release</code> 校验持有者后删掉租约，删掉就算这次执行结束</td><td>回复走 WS 上行、gateway 回调、内部 HTTP、Temporal signal 四跳；以 <code>daemon:</code> 开头的合成流被过滤掉，不发信号</td></tr>
+</tbody></table></div>
+
+<h2>④ 核心工程避坑亮点与防学歪提醒</h2>
+<p class="mod-lede">四条值得抄走；后面单独一条，是照抄会踩的架构坑。</p>
+
+<div class="trap">
+<h3>广播时在锁内收集目标，锁外再发</h3>
+<p>连接池最顺手的写法是持锁遍历、顺手往连接里写。一条慢连接就能把整个 Hub 卡在写超时上，其余 daemon 的心跳全部排队，最后一起被判成掉线——压测里看不出来，只有真实网络抖动时才集中爆。Shannon 先把目标连接收进切片、解锁之后再逐个发送，每个发送自己还有十秒写超时。代价是一次多余的内存分配，换来的是单个客户端变慢不影响全局。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/hub.go:308">在 Zed 打开 · hub.go:308（Hub.Dispatch / 锁外发送）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/hub.go:308</span>
+</div>
+
+<div class="trap">
+<h3>租期可以配置，但默认值必须自己兜住</h3>
+<p>把 TTL 做成配置项很自然，但配置缺失时读到零值，等于「立刻过期」或「永不占用」——两种都会让抢占失效，而补配置这件事总是最后一个才做。Shannon 在读取处给六十秒默认值：配置到位就覆盖，没配也不至于退化成无锁。代价是默认值本身成了隐式契约，改它等于改所有没有显式配置的部署。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/claims.go:61">在 Zed 打开 · claims.go:61（claimTTL / 默认值兜底）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/claims.go:61</span>
+</div>
+
+<div class="trap">
+<h3>完成事件先发出去，再拆掉抢占</h3>
+<p>回复与释放锁看起来可以任意排序，实际不行。先删租约，重连的 daemon 再来查就查不到这条消息归谁，完成事件只能落在一个没有归属的连接上，等待方永远收不到。Shannon 把完成事件的发送放在释放之前，只有发送失败才继续走释放。代价是释放失败时会留下一条等 TTL 过期的记录——比起丢结果，这个代价可以接受。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/conn_handler.go:264">在 Zed 打开 · conn_handler.go:264（HandleReply / 先发后释放）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/conn_handler.go:264</span>
+</div>
+
+<div class="trap">
+<h3>审批决定发不出去时，把审批放回池子</h3>
+<p>后台任务不能停下来等审批，但审批本身可能已经产生。网关把决定转发给 daemon 失败时，顺手标成「已处理」最省事，用户看到的是一条被静默吞掉的批准，任务继续卡在等待里直到超时。Shannon 在发送失败时把审批重新放回待处理池，让下一次轮询还能取到。代价是可能重复投递，所以审批决定本身必须幂等。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/cmd/gateway/internal/handlers/daemon.go:271">在 Zed 打开 · daemon.go:271（审批放回池子）</a>
+<span class="copy-path">go/orchestrator/cmd/gateway/internal/handlers/daemon.go:271</span>
+</div>
+
+<h3>如果照抄会踩的架构坑</h3>
+<div class="trap">
+<h3>一次性投递加租约，不构成「任务一定有结果」</h3>
+<p>这条链路里每一步都只写一次：租约到期记录自动消失，投递进 Stream 就算发出，中间没有任何人核对任务有没有跑完。Shannon 的取舍也是如此，消费后无论派发成功与否都确认——没有连接时重试也没用。照抄会得到一个任务会静默消失的系统：daemon 收到了消息，但进程崩在抢单之前，云端没有任何记录；等待方要一直等到自己的十分钟定时器才判失败，原因只能写成「超时」。标准做法是把派发做成可查询的持久状态，已派发、已抢占、已完成、已超时各占一格，再用一个巡检任务扫「派发超过 N 分钟仍无人抢占」的记录主动判死或改派；租约只负责防并发，不承担任务的生命周期。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/daemon/dispatch_bridge.go:154">在 Zed 打开 · dispatch_bridge.go:154（一次性投递 / 成败都确认）</a>
+<span class="copy-path">go/orchestrator/internal/daemon/dispatch_bridge.go:154</span>
+</div>
+
+<nav class="bottomnav">
+<a href="ch29.html">← 第 29 章</a>
+<a href="index.html">目录</a>
+<a href="ch31.html">第 31 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 30 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

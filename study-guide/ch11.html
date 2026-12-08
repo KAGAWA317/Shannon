@@ -923,8 +923,8 @@ footer.foot {
 </div>
 <div class="step">
   <h3>Step 10 · 请求体：只写不查</h3>
-  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/synthesis.go:1548">在 Zed 打开 · synthesis.go:1548（reqBody）</a>
-<span class="copy-path">go/orchestrator/internal/activities/synthesis.go:1548</span>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/synthesis.go:1560">在 Zed 打开 · synthesis.go:1560（reqBody）</a>
+<span class="copy-path">go/orchestrator/internal/activities/synthesis.go:1560</span>
   <ul>
     <li>盯紧：<code>allowed_tools</code> 是空切片、<code>agent_id</code> 固定 <code>"synthesis"</code>、<code>max_tokens = 10240 + 2048×agent 数</code>（comprehensive 风格保底 50000）；工具被显式关掉，重写期间不会触发任何检索。</li>
     <li>盯紧：prompt 首段是 IMPORTANT 行加「Previous response (needs improvement):」加全文，批评排在证据前面 —— 模型先看到上一版哪里不行，再看到材料。</li>
@@ -1155,8 +1155,8 @@ footer.foot {
 <div class="trap">
 <h3>坑三：模板路径的 type assert 永远失败，节点上配的重试和阈值全被默认值顶掉</h3>
 <p>模板工作流把 <code>node.Metadata</code> 原样拷成 <code>map[string]any</code> 塞进 <code>PatternInput.Config</code>，而适配层写的是 <code>input.Config.(ReflectionConfig)</code>——一个 <code>map</code> 断言成结构体，永远不会成立。结果不是报错，是静默走 <code>else</code> 那一支的默认值：<code>MaxRetries=1</code>、阈值 0.7、超时 30s。模板作者在节点上配 3 次重试、0.9 阈值，读代码的人以为生效了，跑起来一次都没有；这类失效最难查：两份代码各自都「对」，错在中间那次转换。正常做法是边界解析一次成结构体、函数签名收结构体，断言失败就返回 error 而不是悄悄换默认值——默认值是给「调用方没配」用的，不是给「配了但解析不了」用的。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/wrappers.go:322">在 Zed 打开 · wrappers.go:322（reflectionPattern.Execute / rcfg）</a>
-<span class="copy-path">go/orchestrator/internal/workflows/patterns/wrappers.go:322</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/patterns/wrappers.go:345">在 Zed 打开 · wrappers.go:345（reflectionPattern.Execute / rcfg）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/patterns/wrappers.go:345</span>
 </div>
 
 <div class="trap">
@@ -1169,8 +1169,8 @@ footer.foot {
 <div class="trap">
 <h3>坑五：重写复用的就是综合那条链路，工具被显式关掉，只能把旧证据重排一遍</h3>
 <p>重写没有自己的 activity，调的是 <code>SynthesizeResultsLLM</code>：输入还是那批 <code>agentResults</code>，请求体里 <code>allowed_tools</code> 被置空、<code>agent_id</code> 固定成 <code>synthesis</code>、<code>context.mode</code> 固定成 <code>synthesis</code>，三处一起决定了这次调用「只写不查」。于是反思能修表述、结构和漏掉的风险提示，修不了「一开始就检索错了」——恰恰是最需要重来的那类错误。代价却是全仓最贵的单调用：输出额度 <code>10240 + 2048×agent 数</code>，comprehensive 风格抬到 50000 下限，记账时还注明这条路径不纳入预算，<code>BudgetAgentMax</code> 管不到。正常做法是把反思分两档：「同一证据内改写」和「带着扣分项重新检索」，后者才允许开工具，两档都进预算。</p>
-<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/synthesis.go:1548">在 Zed 打开 · synthesis.go:1548（SynthesizeResultsLLM / reqBody）</a>
-<span class="copy-path">go/orchestrator/internal/activities/synthesis.go:1548</span>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/activities/synthesis.go:1560">在 Zed 打开 · synthesis.go:1560（SynthesizeResultsLLM / reqBody）</a>
+<span class="copy-path">go/orchestrator/internal/activities/synthesis.go:1560</span>
 </div>
 
 <details class="detail-box"><summary>细碎枚举：一处一个数，谁也不认识谁</summary>

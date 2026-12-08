@@ -13,6 +13,13 @@ use tracing::debug;
 /// Safe commands that can be executed in the sandbox.
 /// 可在 sandbox 中执行的安全命令。
 #[derive(Debug, Clone)]
+/*
+[CH25][导读] 这是「命令白名单」在 Rust 侧的全部实现：十四个命令，一个枚举，零次 fork。
+ 1. 角色：把「执行一条命令」变成「解析成一个枚举值，再调用对应的 Rust 函数」，从根上取消 shell 这个解释器。
+ 2. 必看：首 token 的匹配方式与各命令的小参数解析器，以及路径解析函数——所有路径都要从它过。
+ 3. 可跳过：每个命令的具体读写实现（列目录的排序、查找的 glob 匹配），形态一致；文件末尾的测试也只覆盖解析。
+ 4. 上下游：上游是 sandbox_service 的命令执行入口（gRPC 命令通道），下游是宿主机文件系统。
+*/
 pub enum SafeCommand {
     /// List directory contents
     /// 列出目录内容
@@ -69,11 +76,24 @@ pub enum SafeCommand {
 impl SafeCommand {
     /// Shell metacharacters that indicate command injection attempts
     /// 可能表示命令注入尝试的 shell 元字符
+    /*
+    	[CH25][!避坑] 元字符先拒、再切词，顺序反了就给注入留了窗口。
+    	 1. 常见写法是先按空格切、再逐段检查，于是带管道的命令会被切成多段，检查逻辑只看到其中一段，很容易漏。
+    	 2. 这里在切词之前对整串做子串拒绝：管道、分号、重定向、命令替换、反引号、换行，任何位置出现都直接报错，不给后续解析器解释的机会。
+    	 3. 避开的是「参数里藏一个换行，第二行是另一条命令」——所有基于字符串的命令执行最经典的一刀。
+    */
     const DANGEROUS_PATTERNS: &'static [&'static str] =
         &["|", ";", "&&", "||", ">", "<", ">>", "$(", "`", "\n", "\r"];
 
     /// Parse a command string into a SafeCommand.
     /// 将命令字符串解析为 SafeCommand。
+    /*
+    	[CH25][★核心] 白名单的匹配方式是「精确等于」：按空格切开，第一个词必须在十四个字面量里，其余参数交给各自的小解析器。
+    	 1. 为什么这样够：没有通配、没有前缀匹配、没有 PATH 查找，所以 /bin/rm、./ls、命令串这些变体连表达都表达不出来——它根本不认「一条命令串」这个概念。
+    	 2. 元字符检查只是纵深防御：真正的保证来自「解析不出枚举值就没有命令可执行」，而不是那张黑名单；黑名单挡不住所有变形，不能当边界用。
+    	 3. 代价与收益：加一条命令要写一个解析器加一个执行器，命令集永远长不大；换来的是不存在注入这个类别，因为没有任何解释器在解析字符串。
+    	 4. 状态归属：解析是纯函数，不碰文件系统，同一串输入永远得到同一个枚举值，可以放心在测试里断言。
+    */
     pub fn parse(input: &str) -> Result<SafeCommand> {
         // First, reject any dangerous shell metacharacters
         // 先拒绝任何危险的 shell 元字符
@@ -328,6 +348,12 @@ impl SafeCommand {
 
     /// Execute the command within a workspace directory.
     /// 在工作区目录内执行命令。
+    /*
+    	[CH25][→下一站] 命令对象有了，接下来看谁在什么上下文里调用它、工作区从哪来。
+    	 1. 下一站：rust/agent-core/src/sandbox_service.rs :: execute_command | 跨边界字段变化：CommandRequest 的会话、用户、命令、超时四个字段进，CommandResponse 的成败、输出、退出码出。
+    	 2. 注意失败语义：解析失败不抛 gRPC 错误，而是返回 success=false 加一句错误文本——调用方看到的是「命令没成功」，不是「请求非法」。
+    	 3. 这条通道和 python_executor 那条是两套：一个执行命令字符串，一个执行代码，共用的只有工作区。
+    */
     pub fn execute(&self, workspace: &Path) -> Result<CommandOutput> {
         self.execute_with_memory(workspace, None)
     }
@@ -402,6 +428,13 @@ impl SafeCommand {
         path == "/memory" || path.starts_with("/memory/")
     }
 
+    /*
+    	[CH25][★核心] 所有路径都必须经过这个函数，它做三件事：剥掉客人视角的前缀、拒绝绝对路径、规范化之后比前缀。
+    	 1. 顺序是关键：先规范化工作区拿到可信基准，再拼用户给的相对路径；目标存在就把目标也规范化后比前缀，目标不存在就退一步校验父目录。
+    	 2. 为什么不能先比字符串：带上一串上跳的相对路径在字符串层面确实以工作区开头，规范化后才露出真面目；工作区里放一个指向根目录的软链同理。
+    	 3. 收益：读、写、列目录、查找全部共用这一道关卡，任何命令想越界都在同一处被拦，不用每个执行函数各写一遍。
+    	 4. 边界：它只管「路径落在哪」，不管「这个路径该不该给这个用户」——那层在会话目录划分里。
+    */
     fn resolve_path(
         &self,
         workspace: &Path,
@@ -422,6 +455,12 @@ impl SafeCommand {
         // Support memory mount when explicitly requested.
         // 显式 request 时支持记忆挂载点。
         if Self::is_memory_path(normalized) {
+            /*
+            	[CH25][!避坑] 访问用户记忆目录必须有 user_id，没有就明确拒绝，而不是退回工作区或静默读空。
+            	 1. 平时容易写成「拿不到用户就按匿名处理，给个默认目录」——结果是所有匿名调用共享同一个记忆目录，一个人写的另一个人能读到。
+            	 2. 这里的判定放在两处：命令层判断有没有引用记忆路径，服务层在没有 user_id 时直接返回失败，两边都要求显式身份。
+            	 3. 避开的是「默认值即权限」：默认目录一旦存在，就变成一条不需要认证的读写通道。
+            */
             if memory_workspace.is_none() {
                 return Err(anyhow!("Cannot resolve /memory path without user_id"));
             }
@@ -503,6 +542,12 @@ impl SafeCommand {
         Ok(target)
     }
 
+    /*
+    	[CH25][跳过] 从这里到文件末尾是十四个命令的具体实现和解析测试，形态完全一致，阅读时直接跳过。
+    	 1. 它们只回答「怎么读一个目录、怎么按名字找文件」，不回答「谁能读、读到哪」；安全边界全在解析与路径解析两个函数里。
+    	 2. 唯一值得回来看的是删除与复制移动的实现，如果要确认「删目录是否递归」「跨目录复制是否也过路径校验」。
+    	 3. 跳过它们不影响理解白名单怎么匹配、越权在哪被拦。
+    */
     fn exec_ls(
         &self,
         workspace: &Path,

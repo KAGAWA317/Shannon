@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 21 章：Temporal 工作流 · Shannon 源码研读</title>
+<style>
+/* common.css — study-guide 全站样式（内联进每章 HTML）
+   明暗自适应 · 驾驶舱排版 · 无外链字体 · 无 >360px 固定宽度 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --panel-2: #eef2f7;
+  --text: #171c22;
+  --muted: #5b6674;
+  --line: #d7dee7;
+  --line-strong: #b9c4d2;
+  --accent: #1a63f4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --debt: #a3224b;
+  --debt-soft: #ffe9ef;
+  --ok: #0b7a3f;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  --radius: 10px;
+
+  --code-bg: #fbfcfe;
+  --code-gutter-bg: #eef2f7;
+  --code-gutter-ink: #8a97a6;
+  --code-line: #dde4ec;
+
+  --tok-kw: #7b2fbe;
+  --tok-type: #0b6e7f;
+  --tok-fn: #1b4fd8;
+  --tok-var: #22272e;
+  --tok-str: #0a7a3d;
+  --tok-num: #a8550a;
+  --tok-com: #6b7683;
+  --tok-op: #101418;
+
+  --dg-node: #ffffff;
+  --dg-node-line: #7d8b9c;
+  --dg-lane: #f0f4f9;
+  --dg-lane-line: #dde4ec;
+  --dg-edge: #7a8797;
+  --dg-text: #171c22;
+  --dg-muted: #5b6674;
+  --dg-badge-bg: #e6efff;
+  --dg-badge-ink: #1a4fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel-2: #1b232d;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #28313c;
+    --line-strong: #3a4653;
+    --accent: #6ea8ff;
+    --accent-ink: #08111f;
+    --accent-soft: #16263f;
+    --warn: #f0b45a;
+    --warn-soft: #2a2113;
+    --debt: #ff8fae;
+    --debt-soft: #2b1620;
+    --ok: #5fd08a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+
+    --code-bg: #10161e;
+    --code-gutter-bg: #0b1118;
+    --code-gutter-ink: #5f6c7a;
+    --code-line: #222b36;
+
+    --tok-kw: #c792ea;
+    --tok-type: #7dd3fc;
+    --tok-fn: #82aaff;
+    --tok-var: #e6edf3;
+    --tok-str: #a5e075;
+    --tok-num: #f0a45d;
+    --tok-com: #7f8b95;
+    --tok-op: #d7dee6;
+
+    --dg-node: #171f29;
+    --dg-node-line: #46545f;
+    --dg-lane: #111820;
+    --dg-lane-line: #232d38;
+    --dg-edge: #8fa1b3;
+    --dg-text: #e6edf3;
+    --dg-muted: #97a5b3;
+    --dg-badge-bg: #1c2f4d;
+    --dg-badge-ink: #9cc4ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: break-word;
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+.topbar .sep { opacity: .5; }
+
+h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 8px 0 6px;
+  letter-spacing: -.01em;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 38px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+h3 { font-size: 17px; margin: 24px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { color: var(--text); }
+em { color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { filter: brightness(1.1); }
+
+.muted { color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* ---------- ① 模块面包屑 / step 章节头 ---------- */
+.mod { margin-top: 6px; }
+.mod-lede { color: var(--muted); margin-top: 0; }
+
+/* ---------- Zed 跳转 ---------- */
+.zed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.zed-link::before { content: "⌖"; font-weight: 400; opacity: .9; }
+.zed-link::after { content: "↗"; }
+.zed-link:hover { filter: brightness(1.08); }
+.zed-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.copy-path {
+  display: block;
+  margin: 0 0 18px;
+  padding: 4px 8px;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---------- 代码盒 ---------- */
+.code-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.code-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.code-box > summary::-webkit-details-marker { display: none; }
+.code-box > summary::before { content: "▸ "; color: var(--accent); }
+.code-box[open] > summary::before { content: "▾ "; }
+.code-box > summary:hover { color: var(--accent); }
+
+.code-wrap {
+  background: var(--code-bg);
+  border-top: 0;
+}
+.langbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+  background: var(--code-gutter-bg);
+  border-bottom: 1px solid var(--code-line);
+}
+.lang-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.code-body { display: flex; align-items: flex-start; }
+
+.ln {
+  flex: 0 0 auto;
+  min-width: 3em;
+  margin: 0;
+  padding: 10px 8px 12px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  color: var(--code-gutter-ink);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-line);
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.ln span { display: block; }
+
+.code-wrap pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+.code-wrap code {
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--tok-var);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* 行内 code */
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* 8 类 token（明暗双套见变量） */
+.tok-kw   { color: var(--tok-kw); font-weight: 600; }
+.tok-type { color: var(--tok-type); }
+.tok-fn   { color: var(--tok-fn); }
+.tok-var  { color: var(--tok-var); }
+.tok-str  { color: var(--tok-str); }
+.tok-num  { color: var(--tok-num); }
+.tok-com  { color: var(--tok-com); font-style: italic; }
+.tok-op   { color: var(--tok-op); }
+
+/* ---------- 图表 ---------- */
+.dg-fig {
+  margin: 20px 0;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dg-fig figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 2px;
+}
+.dg-fig svg { display: block; width: 100%; height: auto; }
+.dg text {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  fill: var(--dg-text);
+}
+.dg .dg-lane rect { fill: var(--dg-lane); stroke: var(--dg-lane-line); }
+.dg .dg-lane text { fill: var(--dg-muted); font-size: 11px; }
+.dg .dg-node rect { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1.2; }
+.dg .dg-node[data-group="go"] rect { stroke: #3b82f6; }
+.dg .dg-node[data-group="py"] rect { stroke: #d99a2b; }
+.dg .dg-node[data-group="rust"] rect { stroke: #c26a3d; }
+.dg .dg-node[data-group="db"] rect { stroke: #34a07a; }
+.dg .dg-node[data-group="ext"] rect { stroke: #8b7bd8; stroke-dasharray: 4 3; }
+.dg .dg-node-text { font-size: 13px; }
+.dg .nbadge rect { fill: var(--dg-badge-bg); stroke: none; }
+.dg .nbadge text { fill: var(--dg-badge-ink); font-size: 10px; text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.6; }
+.dg .dg-edge.dashed { stroke-dasharray: 6 4; }
+.dg .dg-arrow { fill: var(--dg-edge); }
+.dg .dg-edge-label {
+  font-size: 11px;
+  fill: var(--dg-muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---------- 抽屉 ---------- */
+.detail-box, .debt-box {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-box { border-left-color: var(--accent); }
+.debt-box { border-left-color: var(--debt); background: var(--debt-soft); }
+.detail-box > summary, .debt-box > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.detail-box > summary::-webkit-details-marker,
+.debt-box > summary::-webkit-details-marker { display: none; }
+.detail-box > summary::before { content: "＋ "; color: var(--accent); }
+.detail-box[open] > summary::before { content: "－ "; }
+.debt-box > summary::before { content: "！ "; color: var(--debt); }
+.detail-box > summary:hover, .debt-box > summary:hover { filter: brightness(1.05); }
+.detail-box > :not(summary), .debt-box > :not(summary) { padding: 0 14px 10px; }
+.debt-box > :not(summary) { color: var(--text); }
+
+/* ---------- 表格 ---------- */
+.tw {
+  margin: 16px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+}
+.tw > table { margin: 0; border: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+/* ---------- 引用 / 提示条 ---------- */
+blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.note {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  border: 1px solid var(--line);
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* ---------- 路线图步骤 ---------- */
+.steps { list-style: none; padding: 0; margin: 16px 0; }
+.steps > li {
+  position: relative;
+  padding: 2px 0 16px 30px;
+  border-left: 2px solid var(--line);
+  margin-left: 10px;
+}
+.steps > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: -11px;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.steps > li:last-child { border-left-color: transparent; }
+.steps h3 { margin-top: 0; }
+
+/* ---------- 章节底部导航 ---------- */
+.bottomnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bottomnav a, .bottomnav span {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottomnav a:hover { border-color: var(--accent); color: var(--accent); }
+.bottomnav .ghost { color: var(--muted); background: transparent; border-style: dashed; }
+
+footer.foot {
+  margin-top: 36px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- index.html ---------- */
+.index-page h1 { margin-bottom: 4px; }
+.progress-wrap { margin: 18px 0 26px; }
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.progress-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.part h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.chapter-list { list-style: none; margin: 0; padding: 0; }
+.chapter-list li { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.chapter-list li:last-child { border-bottom: 0; }
+.chapter-list a { text-decoration: none; color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.chapter-list a:hover { color: var(--accent); }
+.chapter-list .num {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+.chapter-list .pending { color: var(--muted); }
+.chapter-list .pending .title { opacity: .75; }
+.badge-done {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ok);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.badge-todo { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- 响应式：1000px ---------- */
+@media (max-width: 1000px) {
+  .page { padding: 22px 16px 56px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; }
+  .index-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* ---------- 响应式：390px ---------- */
+@media (max-width: 600px) {
+  body { font-size: 15px; line-height: 1.7; }
+  .page { padding: 16px 12px 44px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  h3 { font-size: 16px; }
+  .zed-link { width: 100%; justify-content: center; padding: 9px 12px; }
+  .ln { min-width: 2.5em; padding: 10px 6px 12px; }
+  .code-wrap pre { padding: 10px 10px 12px; }
+  .code-wrap code, .ln { font-size: 12px; }
+  .index-grid { grid-template-columns: 1fr; }
+  .bottomnav { flex-direction: column; }
+  .bottomnav a, .bottomnav span { text-align: center; }
+  .dg-fig { padding: 8px 6px 4px; }
+  /* 窄屏不缩小整张图：图容器横向滚动，SVG 停在能保住 11px 字号的最小宽度。
+     只写 width:100% 会把 900 宽的图压到 5px 字号，函数名认不出来。 */
+  .dg-fig { overflow-x: auto; }
+  .dg-fig svg { min-width: 760px; }
+  th, td { padding: 7px 9px; }
+}
+
+@media print {
+  .bottomnav, .topbar { display: none; }
+  .code-box, .detail-box, .debt-box { break-inside: avoid; }
+  body { background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="topbar"><a href="index.html">← 目录</a><span class="sep">/</span><span>第 21 章</span></nav>
+<h1>第 21 章：Temporal 工作流</h1>
+<p class="lede">这一章问的是 Temporal 在 Shannon 里究竟承担了什么：workflow 只做分支、等待与版本判断，模型调用、工具执行、写库全部推到 activity。于是「一次执行的全部状态」都落在事件历史里，进程挂了就从历史重放——而重放意味着 workflow 函数体会被整段再跑一遍。代价有三条：重试的对象是整次 activity 而不是一次业务失败，等待必须用信号加定时器而不能轮询，每个新分支都要先过版本闸门。</p>
+
+<h2>① 3 分钟全局总览与架构图</h2>
+
+<figure class="dg-fig" id="ch21-fig1">
+<figcaption>图 1 一次提交在 Temporal 里的生命周期：左边是 worker 上发生的事，右边是历史里留下的那条</figcaption>
+<svg class="dg" viewBox="0 0 900 604" role="img" aria-label="图 1 一次提交在 Temporal 里的生命周期：左边是 worker 上发生的事，右边是历史里留下的那条" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch21-fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="112"/><text x="10" y="14.0">① 启动 · 父 ID 进历史</text></g>
+<g class="dg-lane"><rect x="0" y="120" width="900" height="112"/><text x="10" y="134.0">② 编排 · 只做决定</text></g>
+<g class="dg-lane"><rect x="0" y="240" width="900" height="112"/><text x="10" y="254.0">③ 执行 · 副作用与重试</text></g>
+<g class="dg-lane"><rect x="0" y="360" width="900" height="112"/><text x="10" y="374.0">④ 等待 · 信号与定时器</text></g>
+<g class="dg-lane"><rect x="0" y="480" width="900" height="112"/><text x="10" y="494.0">⑤ 收尾 · 先写表再结论</text></g>
+<path class="dg-edge" d="M420,69 L460,69" marker-end="url(#arw-ch21-fig1)"/>
+<text class="dg-edge-label" x="440" y="63" text-anchor="middle">记一条</text>
+<path class="dg-edge" d="M420,189 L460,189" marker-end="url(#arw-ch21-fig1)"/>
+<text class="dg-edge-label" x="440" y="183" text-anchor="middle">记一条</text>
+<path class="dg-edge" d="M420,309 L460,309" marker-end="url(#arw-ch21-fig1)"/>
+<text class="dg-edge-label" x="440" y="303" text-anchor="middle">记失败</text>
+<path class="dg-edge" d="M420,429 L460,429" marker-end="url(#arw-ch21-fig1)"/>
+<text class="dg-edge-label" x="440" y="423" text-anchor="middle">先到者</text>
+<path class="dg-edge" d="M420,549 L460,549" marker-end="url(#arw-ch21-fig1)"/>
+<text class="dg-edge-label" x="440" y="543" text-anchor="middle">结论</text>
+<path class="dg-edge" d="M220,108 L220,120 L220,150" marker-end="url(#arw-ch21-fig1)"/>
+<text class="dg-edge-label" x="226" y="123" text-anchor="middle">派任务</text>
+<path class="dg-edge" d="M220,228 L220,240 L220,270" marker-end="url(#arw-ch21-fig1)"/>
+<text class="dg-edge-label" x="226" y="243" text-anchor="middle">每轮一次</text>
+<path class="dg-edge" d="M220,348 L220,360 L220,390" marker-end="url(#arw-ch21-fig1)"/>
+<text class="dg-edge-label" x="226" y="363" text-anchor="middle">要审批时</text>
+<path class="dg-edge" d="M220,468 L220,480 L220,510" marker-end="url(#arw-ch21-fig1)"/>
+<text class="dg-edge-label" x="226" y="483" text-anchor="middle">有答案了</text>
+<g class="dg-node" data-group="go">
+<rect x="20" y="30" width="400" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="34" width="53" height="16" rx="8"/><text x="58.5" y="49.5">worker</text></g>
+<text class="dg-node-text" x="32" y="76">调用方提交任务</text>
+<text class="dg-node-text" x="32" y="94">StartWorkflow(父 workflow)</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="460" y="30" width="420" height="78" rx="6"/>
+<g class="nbadge"><rect x="472" y="34" width="34" height="16" rx="8"/><text x="489" y="49.5">历史</text></g>
+<text class="dg-node-text" x="472" y="76">WorkflowExecutionStarted</text>
+<text class="dg-node-text" x="472" y="94">父 ID 同时写进任务表当主键</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="150" width="400" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="154" width="53" height="16" rx="8"/><text x="58.5" y="169.5">worker</text></g>
+<text class="dg-node-text" x="32" y="196">预检预算 → 选策略</text>
+<text class="dg-node-text" x="32" y="214">ExecuteChildWorkflow(子)</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="460" y="150" width="420" height="78" rx="6"/>
+<g class="nbadge"><rect x="472" y="154" width="34" height="16" rx="8"/><text x="489" y="169.5">历史</text></g>
+<text class="dg-node-text" x="472" y="196">ChildWorkflowExecutionStarted</text>
+<text class="dg-node-text" x="472" y="214">子 ID = 父 ID + 后缀，重放命中同一条</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="270" width="400" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="274" width="53" height="16" rx="8"/><text x="58.5" y="289.5">worker</text></g>
+<text class="dg-node-text" x="32" y="316">ExecuteAgent 5 分钟 × 3</text>
+<text class="dg-node-text" x="32" y="334">工具循环在 activity 内部</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="460" y="270" width="420" height="78" rx="6"/>
+<g class="nbadge"><rect x="472" y="274" width="34" height="16" rx="8"/><text x="489" y="289.5">历史</text></g>
+<text class="dg-node-text" x="472" y="316">ActivityTaskFailed ×3</text>
+<text class="dg-node-text" x="472" y="334">每次尝试各留一条记录</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="390" width="400" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="394" width="53" height="16" rx="8"/><text x="58.5" y="409.5">worker</text></g>
+<text class="dg-node-text" x="32" y="436">Selector：信号 or 60 分钟</text>
+<text class="dg-node-text" x="32" y="454">定时器先到按拒绝处理</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="460" y="390" width="420" height="78" rx="6"/>
+<g class="nbadge"><rect x="472" y="394" width="34" height="16" rx="8"/><text x="489" y="409.5">历史</text></g>
+<text class="dg-node-text" x="472" y="436">TimerStarted / SignalReceived</text>
+<text class="dg-node-text" x="472" y="454">重放按记录到期，不重新计时</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="20" y="510" width="400" height="78" rx="6"/>
+<g class="nbadge"><rect x="32" y="514" width="53" height="16" rx="8"/><text x="58.5" y="529.5">worker</text></g>
+<text class="dg-node-text" x="32" y="556">先写任务表，再返回错误</text>
+<text class="dg-node-text" x="32" y="574">完成与失败都留痕</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="460" y="510" width="420" height="78" rx="6"/>
+<g class="nbadge"><rect x="472" y="514" width="34" height="16" rx="8"/><text x="489" y="529.5">历史</text></g>
+<text class="dg-node-text" x="472" y="556">WorkflowExecutionCompleted</text>
+<text class="dg-node-text" x="472" y="574">或 Failed：历史与任务表对得上</text>
+</g>
+</svg></figure>
+
+<p>图 1 的两列是同一步的两个面：左边是 worker 上真正执行的代码，右边是它落进历史的那一条。这个对照就是 Temporal 的账本模型——能从历史重放出来的只有右边那列，左边任何没被记下来的动作，重放时都会再做一次。</p>
+
+<figure class="dg-fig" id="ch21-fig2">
+<figcaption>图 2 重放语义：同一段代码跑第二遍，历史之外的东西都会再做一次</figcaption>
+<svg class="dg" viewBox="0 0 900 364" role="img" aria-label="图 2 重放语义：同一段代码跑第二遍，历史之外的东西都会再做一次" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<defs><marker id="arw-ch21-fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-arrow"/></marker></defs>
+<g class="dg-lane"><rect x="0" y="0" width="900" height="112"/><text x="10" y="14.0">① 第一遍执行</text></g>
+<g class="dg-lane"><rect x="0" y="120" width="900" height="112"/><text x="10" y="134.0">② 重放一次</text></g>
+<g class="dg-lane"><rect x="0" y="240" width="900" height="112"/><text x="10" y="254.0">③ 正确的落点</text></g>
+<path class="dg-edge dashed" d="M122,90 L122,120 L122,150" marker-end="url(#arw-ch21-fig2)"/>
+<path class="dg-edge dashed" d="M337,90 L337,120 L337,150" marker-end="url(#arw-ch21-fig2)"/>
+<path class="dg-edge dashed" d="M552,90 L552,120 L552,150" marker-end="url(#arw-ch21-fig2)"/>
+<path class="dg-edge dashed" d="M767,90 L767,120 L767,150" marker-end="url(#arw-ch21-fig2)"/>
+<path class="dg-edge" d="M122,210 L122,240 L122,270" marker-end="url(#arw-ch21-fig2)"/>
+<path class="dg-edge" d="M337,210 L337,240 L337,270" marker-end="url(#arw-ch21-fig2)"/>
+<path class="dg-edge" d="M552,210 L552,240 L552,270" marker-end="url(#arw-ch21-fig2)"/>
+<path class="dg-edge" d="M767,210 L767,240 L767,270" marker-end="url(#arw-ch21-fig2)"/>
+<g class="dg-node" data-group="go">
+<rect x="20" y="30" width="205" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="58">uuid.New()</text>
+<text class="dg-node-text" x="32" y="76">生成 A</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="235" y="30" width="205" height="60" rx="6"/>
+<text class="dg-node-text" x="247" y="58">time.Now()</text>
+<text class="dg-node-text" x="247" y="76">取本机时钟</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="450" y="30" width="205" height="60" rx="6"/>
+<text class="dg-node-text" x="462" y="58">Publish(事件)</text>
+<text class="dg-node-text" x="462" y="76">直接发 Redis</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="665" y="30" width="205" height="60" rx="6"/>
+<text class="dg-node-text" x="677" y="58">ExecuteActivity</text>
+<text class="dg-node-text" x="677" y="76">调用 Python</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="20" y="150" width="205" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="178">生成 B ≠ A</text>
+<text class="dg-node-text" x="32" y="196">关联键错位</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="235" y="150" width="205" height="60" rx="6"/>
+<text class="dg-node-text" x="247" y="178">又读一次</text>
+<text class="dg-node-text" x="247" y="196">分支可能走岔</text>
+</g>
+<g class="dg-node" data-group="py">
+<rect x="450" y="150" width="205" height="60" rx="6"/>
+<text class="dg-node-text" x="462" y="178">再发一条</text>
+<text class="dg-node-text" x="462" y="196">前端出重复条目</text>
+</g>
+<g class="dg-node" data-group="go">
+<rect x="665" y="150" width="205" height="60" rx="6"/>
+<text class="dg-node-text" x="677" y="178">命中历史结果</text>
+<text class="dg-node-text" x="677" y="196">不再真调用</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="20" y="270" width="205" height="60" rx="6"/>
+<text class="dg-node-text" x="32" y="298">workflow.SideEffect</text>
+<text class="dg-node-text" x="32" y="316">首跑写入，重放读回</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="235" y="270" width="205" height="60" rx="6"/>
+<text class="dg-node-text" x="247" y="298">workflow.Now</text>
+<text class="dg-node-text" x="247" y="316">时间从历史取</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="450" y="270" width="205" height="60" rx="6"/>
+<text class="dg-node-text" x="462" y="298">EmitTaskUpdate 活动</text>
+<text class="dg-node-text" x="462" y="316">副作用只落一次</text>
+</g>
+<g class="dg-node" data-group="db">
+<rect x="665" y="270" width="205" height="60" rx="6"/>
+<text class="dg-node-text" x="677" y="298">活动内生成 ID</text>
+<text class="dg-node-text" x="677" y="316">每次尝试都不同</text>
+</g>
+</svg></figure>
+
+<p>图 2 把重放摊成两遍：四个动作里只有 ExecuteActivity 在第二遍是「读历史结果」，其余三个都会真的再执行一次。判断标准只有一条——这一行在事件历史里有没有对应记录。Shannon 把执行 ID 收进了 SideEffect，但事件发布还有六处直接写在 workflow 函数体里，所以 worker 重启后前端会收到重复条目。</p>
+
+<h2>② Zed 源码沉浸式阅读路线图</h2>
+
+<div class="steps">
+<div class="step">
+  <h3>Step 1 · 入口：外壳 workflow 只做分诊</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:8">在 Zed 打开 · scheduled_task_workflow.go:8（定时任务外壳）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:8</span>
+  <ul>
+    <li>盯紧：调度本身（cron 表达式、下次触发时刻）由 Temporal Schedule 管，工作流只对「这一次」负责；外壳只做三件事——记一行执行记录、选执行端、把结果写回。</li>
+    <li>盯紧：执行记录先写、失败也继续，因为它用于事后对账而不是准入闸门；真正决定这次跑不跑的是入口处的预算与计划状态。</li>
+  </ul>
+  <p class="flow">跨层字段：计划到点 → planID + 触发时间 → 执行端分支（daemon / 云端）→ 子 workflow</p>
+  <p class="skip">可略过：计划配置的读取与默认值兜底。</p>
+</div>
+
+<div class="step">
+  <h3>Step 2 · 子 workflow：长过程用流程承载，不用一个大 activity</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:160">在 Zed 打开 · scheduled_task_workflow.go:160（子 workflow 交接）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:160</span> <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:64">在 Zed 打开 · scheduled_task_workflow.go:64（子 workflow ID）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:64</span>
+  <ul>
+    <li>盯紧：为什么是子 workflow 而不是一个 activity——一次任务可能跑几十分钟，activity 的超时与心跳模型不适合承载这么长的业务过程，超时就会触发整段业务重跑。拆成子流程后，「长」归流程，「可重试」归每一步。</li>
+    <li>盯紧：子 ID 由父 ID 加后缀推导，不随机也不带时间戳；重放命中历史里那条「子流程已启动」，不会再发一次启动命令，Temporal 又保证同一 ID 同一时刻只有一个在跑的执行，所以重复派发落不成两个子流程。这个 ID 同时写进任务表当主键——两边的「同一次执行」共用一个键，排查时不用再做映射。</li>
+    <li>盯紧：父侧 <code>.Get</code> 阻塞到子流程结束，阻塞期间不占线程；子流程里每轮 activity 的结果、重试、信号都是子流程自己的历史。父一旦关闭（被终止或收尾超时），子走默认的 TERMINATE 被一并终止——路由里起 agent 子流程时显式设了 REQUEST_CANCEL，让子自己收尾。</li>
+  </ul>
+  <p class="flow">跨层字段：parentWorkflowID → childWorkflowID（+ 后缀）→ ExecuteChildWorkflow → 任务表 task_id</p>
+  <p class="skip">可略过：子 workflow 的入参组装与上下文标记透传。</p>
+</div>
+
+<div class="step">
+  <h3>Step 3 · 边界：派发是活动，等待是信号</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:340">在 Zed 打开 · scheduled_task_workflow.go:340（daemon 路径等回复）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:340</span>
+  <ul>
+    <li>盯紧：同一条路被拆成两层——派发是一次快活动（超时短、可重试），等待是定时器加信号（回复窗口 10 分钟、不占资源）。这是全章最干净的一处边界划分。</li>
+    <li>盯紧：反面写法是把「派发 + 等结果」塞进同一个 activity：worker 重启后它要么被重试（重复派发一次任务），要么把等待时间算进 activity 超时（超时后又重试一次）。</li>
+  </ul>
+  <p class="flow">跨层字段：ExecuteActivity(派发) → 受理号 → GetSignalChannel + NewTimer → 回复落到信号 → workflow 取结果</p>
+  <p class="skip">可略过：daemon 能力探测与地址解析。</p>
+</div>
+
+<div class="step">
+  <h3>Step 4 · 重试与超时：三套策略，别复用同一份</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/persistence_helpers.go:34">在 Zed 打开 · persistence_helpers.go:34（落库旁路）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/persistence_helpers.go:34</span>
+  <ul>
+    <li>盯紧：主链 activity 是长超时多次重试（模型 5 分钟 × 3），落库旁路是 5 秒 × 1 且调用后不取结果。旁路正常只把记录塞进写队列就返回、不等数据库；一旦队列满退回同步写，复用主链选项才会让每个 agent 多等十几分钟。重试也救不回来：agent 行拿预生成主键去插，重试只会撞主键冲突，工具行没有稳定 ID 反而会多写一行。</li>
+    <li>盯紧：重试的对象是整次 activity，不是一次业务失败。模型正常返回「做不到」、审批被拒、预算不足都是 activity 的成功返回值，一次都不会重试；反过来把瞬时错误吞成返回值，本可恢复的抖动就变成永久失败。</li>
+    <li>盯紧：不等待就意味着写失败静默丢失——这是拿记录完整性换主流程可用性的显式选择，所以这条链路永远不能当结论来源。</li>
+  </ul>
+  <p class="flow">跨层字段：瞬时错误 → error → 框架整段重跑；业务结论 → 返回值 → 不重试</p>
+  <p class="skip">可略过：工具执行记录逐条映射成落库入参。</p>
+</div>
+
+<div class="step">
+  <h3>Step 5 · 信号：三个名字加一条常驻循环</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/control/handler.go:76">在 Zed 打开 · handler.go:76（信号循环）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/control/handler.go:76</span> <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/control/signals.go:61">在 Zed 打开 · signals.go:61（控制状态）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/control/signals.go:61</span>
+  <ul>
+    <li>盯紧：信号循环用 <code>workflow.Go</code> 与主逻辑并发跑，否则主逻辑一进长等待就没人收暂停；三个通道对应暂停、恢复、取消，循环里 Select 三选一。</li>
+    <li>盯紧：暂停与取消状态只存在 workflow 内存里，外部通过查询接口读一份快照——它不写库、不发事件，状态归属就是 workflow 本身，重放时由信号事件重建。</li>
+    <li>盯紧：检查点先让出一次调度再读状态。workflow 是协作式调度，信号已送达但处理器还没机会跑，直接读会拿到旧值，表现成「发了暂停但下一个检查点没停」。</li>
+  </ul>
+  <p class="flow">跨层字段：SignalWorkflow(pause_v1) → Temporal 投递 → 处理器改内存状态 → 查询接口读快照</p>
+  <p class="skip">可略过：控制请求体的字段定义与向子 workflow 广播。</p>
+</div>
+
+<div class="step">
+  <h3>Step 6 · 暂停：Await 而不是轮询；取消要带类型</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/control/handler.go:293">在 Zed 打开 · handler.go:293（暂停阻塞）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/control/handler.go:293</span>
+  <ul>
+    <li>盯紧：暂停用 <code>workflow.Await</code> 表达，条件由信号处理器改内存状态触发；它不产生事件、不占调度，条件满足即返回。</li>
+    <li>盯紧：写成 <code>for 暂停中 { Sleep(1s) }</code> 的代价是每秒一条 TimerStarted，暂停一小时三千多条事件，先撞事件上限，重放也跟着变慢。</li>
+    <li>盯紧：取消返回带类型的取消错误，Temporal 据此把执行记成「已取消」；随手返回一个普通 error 会记成「失败」，两者在列表、告警与重试语义上完全不是一回事。</li>
+  </ul>
+  <p class="flow">跨层字段：内存状态 paused → Await 阻塞 → resume / cancel 唤醒 → 继续或返回取消错误</p>
+  <p class="skip">可略过：状态快照里的计数字段。</p>
+</div>
+
+<div class="step">
+  <h3>Step 7 · 定时器与 Selector：等一个可能永远不来的答复</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/middleware_approval.go:134">在 Zed 打开 · middleware_approval.go:134（信号与定时器二选一）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/middleware_approval.go:134</span> <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/middleware_approval.go:146">在 Zed 打开 · middleware_approval.go:146（审批定时器）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/middleware_approval.go:146</span>
+  <ul>
+    <li>盯紧：先建信号通道与定时器，再一起交给 Selector，信号先到就取消定时器。只等信号会在没人点的时候永久挂起，只等定时器则信号到了也不处理。</li>
+    <li>盯紧：定时器不是本地 sleep——历史里落一条到期事件，重放按记录走，崩溃恢复不会重新计时。取消定时器不改变正确性，但会少一条永不到期的悬空记录。</li>
+    <li>盯紧：超时按「拒绝」处理而不是抛错。抛错会让 Temporal 把整次审批当失败重试，等于重新发一遍审批单；填成未通过则是一次正常返回，业务侧照常往下走。</li>
+  </ul>
+  <p class="flow">跨层字段：审批单号 → 信号名 human-approval-单号 → Selector{信号, 定时器} → APPROVED / DENIED</p>
+  <p class="skip">可略过：审批策略评估与请求体构造。</p>
+</div>
+
+<div class="step">
+  <h3>Step 8 · 版本闸门：新分支的入场券</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/control/handler.go:51">在 Zed 打开 · handler.go:51（版本闸门）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/control/handler.go:51</span> <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:94">在 Zed 打开 · scheduled_task_workflow.go:94（分支前过闸）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:94</span>
+  <ul>
+    <li>盯紧：闸门放在注册查询与订阅信号之前，老执行整段跳过——不只是跳过新逻辑，连新注册的查询与信号通道都不建，老历史重放时不会缺事件。</li>
+    <li>盯紧：闸门要包住「读配置 + 进分支」整段，而不是只包 if；只包 if 的话，老历史仍会先读到新配置再被判断掉。</li>
+    <li>盯紧：门控没有删除时机——只有所有在跑的旧执行都结束才能删，而一个长任务可能跑几周，于是只增不减；因此名字就是唯一的文档，<code>pause_resume_v1</code> 能读出它保护什么，<code>v2</code> 不能。</li>
+  </ul>
+  <p class="flow">跨层字段：GetVersion(名字, 默认值, 1) → 新执行拿 1 / 旧历史拿 -1 → 走哪条分支</p>
+  <p class="skip">可略过：版本常量的声明位置。</p>
+</div>
+
+<div class="step">
+  <h3>Step 9 · 重放安全与收尾：先写表，再给结论</h3>
+  <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/persistence_helpers.go:49">在 Zed 打开 · persistence_helpers.go:49（SideEffect 关联键）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/persistence_helpers.go:49</span> <a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:278">在 Zed 打开 · scheduled_task_workflow.go:278（收尾顺序）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:278</span>
+  <ul>
+    <li>盯紧：执行 ID 走 <code>workflow.SideEffect</code>：第一次执行时生成并写进历史，之后每次重放都读回同一个值。它是 agent 记录与工具记录之间唯一的关联键，当成普通语句随手生成，恢复后两份记录会指向不同的父 ID。</li>
+    <li>盯紧：这段代码只执行一次，不能指望它每次产生新 ID；需要「每次尝试都不同」的 ID 应该放到 activity 里生成。</li>
+    <li>盯紧：失败时先把状态与成本写进任务表，再返回错误。顺序反了就会出现「Temporal 说这次失败过，表里查不到」——两个系统对不上账，且只在失败路径上出现。</li>
+  </ul>
+  <p class="flow">跨层字段：SideEffect(uuid) → agent 与 tool 共用的关联键 → 落库；RecordComplete → return err → 历史记 Failed</p>
+  <p class="skip">可略过：成本与 token 字段的累加细节。</p>
+</div>
+</div>
+
+<p class="tip">Zed 里 Cmd+Shift+F 搜 <code>[CH21][★核心]</code> 串起主干（版本闸门、Selector、Await、SideEffect），搜 <code>[CH21][!避坑]</code> 看超时按拒绝处理与先写表再返回错误，搜 <code>[CH21][→下一站]</code> 跟到信号地址与上下文标记这两处跨进程握手。</p>
+<h2>③ 业界标准 Go 最小实现骨架与对照</h2>
+<p class="mod-lede">Temporal 的骨架只有五件事：workflow 函数里只写编排，副作用全部推给 activity，等外部事件时把信号通道和定时器放进同一个 select，新分支用 GetVersion 包起来，每个 activity 单独配重试。真正难的不是写出来，而是这五件事都<b>编译期不报错</b>——顺序代码读起来一模一样，只有在重放生产历史时才暴露。下面这份骨架用一个内存引擎替掉 Temporal，把五个机制各留一处断言，跑起来能自检。</p>
+
+<details class="code-box"><summary><span class="code-lang">Go</span><span class="code-title">最小可运行骨架 · main.go</span><span class="code-meta">127 行 · 编排 / 信号 + 定时器 / 版本闸门 / 重试 · 点击折叠</span></summary><div class="code-wrap"><div class="langbar"><span class="lang-badge">Go</span></div><div class="code-body"><div class="ln" aria-hidden="true"><span data-line="1">1</span><span data-line="2">2</span><span data-line="3">3</span><span data-line="4">4</span><span data-line="5">5</span><span data-line="6">6</span><span data-line="7">7</span><span data-line="8">8</span><span data-line="9">9</span><span data-line="10">10</span><span data-line="11">11</span><span data-line="12">12</span><span data-line="13">13</span><span data-line="14">14</span><span data-line="15">15</span><span data-line="16">16</span><span data-line="17">17</span><span data-line="18">18</span><span data-line="19">19</span><span data-line="20">20</span><span data-line="21">21</span><span data-line="22">22</span><span data-line="23">23</span><span data-line="24">24</span><span data-line="25">25</span><span data-line="26">26</span><span data-line="27">27</span><span data-line="28">28</span><span data-line="29">29</span><span data-line="30">30</span><span data-line="31">31</span><span data-line="32">32</span><span data-line="33">33</span><span data-line="34">34</span><span data-line="35">35</span><span data-line="36">36</span><span data-line="37">37</span><span data-line="38">38</span><span data-line="39">39</span><span data-line="40">40</span><span data-line="41">41</span><span data-line="42">42</span><span data-line="43">43</span><span data-line="44">44</span><span data-line="45">45</span><span data-line="46">46</span><span data-line="47">47</span><span data-line="48">48</span><span data-line="49">49</span><span data-line="50">50</span><span data-line="51">51</span><span data-line="52">52</span><span data-line="53">53</span><span data-line="54">54</span><span data-line="55">55</span><span data-line="56">56</span><span data-line="57">57</span><span data-line="58">58</span><span data-line="59">59</span><span data-line="60">60</span><span data-line="61">61</span><span data-line="62">62</span><span data-line="63">63</span><span data-line="64">64</span><span data-line="65">65</span><span data-line="66">66</span><span data-line="67">67</span><span data-line="68">68</span><span data-line="69">69</span><span data-line="70">70</span><span data-line="71">71</span><span data-line="72">72</span><span data-line="73">73</span><span data-line="74">74</span><span data-line="75">75</span><span data-line="76">76</span><span data-line="77">77</span><span data-line="78">78</span><span data-line="79">79</span><span data-line="80">80</span><span data-line="81">81</span><span data-line="82">82</span><span data-line="83">83</span><span data-line="84">84</span><span data-line="85">85</span><span data-line="86">86</span><span data-line="87">87</span><span data-line="88">88</span><span data-line="89">89</span><span data-line="90">90</span><span data-line="91">91</span><span data-line="92">92</span><span data-line="93">93</span><span data-line="94">94</span><span data-line="95">95</span><span data-line="96">96</span><span data-line="97">97</span><span data-line="98">98</span><span data-line="99">99</span><span data-line="100">100</span><span data-line="101">101</span><span data-line="102">102</span><span data-line="103">103</span><span data-line="104">104</span><span data-line="105">105</span><span data-line="106">106</span><span data-line="107">107</span><span data-line="108">108</span><span data-line="109">109</span><span data-line="110">110</span><span data-line="111">111</span><span data-line="112">112</span><span data-line="113">113</span><span data-line="114">114</span><span data-line="115">115</span><span data-line="116">116</span><span data-line="117">117</span><span data-line="118">118</span><span data-line="119">119</span><span data-line="120">120</span><span data-line="121">121</span><span data-line="122">122</span><span data-line="123">123</span><span data-line="124">124</span><span data-line="125">125</span><span data-line="126">126</span><span data-line="127">127</span><span data-line="128">128</span></div><pre><code class="lang-go"><span class="tok-com">// 最小骨架：workflow 只编排，activity 只做副作用；等待靠信号 + 定时器，分支靠版本闸门。</span>
+<span class="tok-kw">package</span> <span class="tok-var">main</span>
+
+<span class="tok-kw">import</span> <span class="tok-op">(</span>
+	<span class="tok-str">&quot;context&quot;</span>
+	<span class="tok-str">&quot;errors&quot;</span>
+	<span class="tok-str">&quot;fmt&quot;</span>
+	<span class="tok-str">&quot;time&quot;</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">type</span> <span class="tok-op">(</span>
+	<span class="tok-type">Version</span>     <span class="tok-type">int</span>
+	<span class="tok-type">Activity</span>    <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">in</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span>
+	<span class="tok-type">RetryPolicy</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+		<span class="tok-type">MaxAttempts</span>  <span class="tok-type">int</span>
+		<span class="tok-type">StartToClose</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Duration</span>
+	<span class="tok-op">}</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw">const</span> <span class="tok-type">DefaultVersion</span> <span class="tok-type">Version</span> <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-num">1</span>
+
+<span class="tok-com">// Engine 是运行时替身：版本标记、信号通道、活动重试。</span>
+<span class="tok-kw">type</span> <span class="tok-type">Engine</span> <span class="tok-kw">struct</span> <span class="tok-op">{</span>
+	<span class="tok-var">acts</span>    <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">Activity</span>
+	<span class="tok-var">signals</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-kw">chan</span> <span class="tok-type">string</span>
+	<span class="tok-var">ver</span>     <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">Version</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">NewEngine</span><span class="tok-op">()</span> <span class="tok-op">*</span><span class="tok-type">Engine</span> <span class="tok-op">{</span>
+	<span class="tok-kw">return</span> <span class="tok-op">&amp;</span><span class="tok-type">Engine</span><span class="tok-op">{</span><span class="tok-var">acts</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">Activity</span><span class="tok-op">{},</span> <span class="tok-var">signals</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-kw">chan</span> <span class="tok-type">string</span><span class="tok-op">{},</span> <span class="tok-var">ver</span><span class="tok-op">:</span> <span class="tok-kw">map</span><span class="tok-op">[</span><span class="tok-type">string</span><span class="tok-op">]</span><span class="tok-type">Version</span><span class="tok-op">{}}</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// GetVersion：新执行拿到 newVer，重放旧历史拿到 DefaultVersion。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">e</span> <span class="tok-op">*</span><span class="tok-type">Engine</span><span class="tok-op">)</span> <span class="tok-fn">GetVersion</span><span class="tok-op">(</span><span class="tok-var">name</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">newVer</span> <span class="tok-type">Version</span><span class="tok-op">)</span> <span class="tok-type">Version</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">ver</span><span class="tok-op">[</span><span class="tok-var">name</span><span class="tok-op">];</span> <span class="tok-op">!</span><span class="tok-var">ok</span> <span class="tok-op">{</span>
+		<span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">ver</span><span class="tok-op">[</span><span class="tok-var">name</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">newVer</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">ver</span><span class="tok-op">[</span><span class="tok-var">name</span><span class="tok-op">]</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">e</span> <span class="tok-op">*</span><span class="tok-type">Engine</span><span class="tok-op">)</span> <span class="tok-fn">SignalChannel</span><span class="tok-op">(</span><span class="tok-var">name</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-kw">chan</span> <span class="tok-type">string</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">signals</span><span class="tok-op">[</span><span class="tok-var">name</span><span class="tok-op">]</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">signals</span><span class="tok-op">[</span><span class="tok-var">name</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-fn">make</span><span class="tok-op">(</span><span class="tok-kw">chan</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">signals</span><span class="tok-op">[</span><span class="tok-var">name</span><span class="tok-op">]</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// ExecuteActivity 是唯一的副作用入口：重试发生在这里，不发生在 workflow 里。</span>
+<span class="tok-kw">func</span> <span class="tok-op">(</span><span class="tok-fn">e</span> <span class="tok-op">*</span><span class="tok-type">Engine</span><span class="tok-op">)</span> <span class="tok-fn">ExecuteActivity</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">name</span><span class="tok-op">,</span> <span class="tok-var">in</span> <span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-var">p</span> <span class="tok-type">RetryPolicy</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-var">act</span><span class="tok-op">,</span> <span class="tok-var">ok</span> <span class="tok-op">:=</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">acts</span><span class="tok-op">[</span><span class="tok-var">name</span><span class="tok-op">]</span>
+	<span class="tok-kw">if</span> <span class="tok-op">!</span><span class="tok-var">ok</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;activity %q 未注册&quot;</span><span class="tok-op">,</span> <span class="tok-var">name</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">var</span> <span class="tok-var">err</span> <span class="tok-type">error</span>
+	<span class="tok-kw">for</span> <span class="tok-var">attempt</span> <span class="tok-op">:=</span> <span class="tok-num">1</span><span class="tok-op">;</span> <span class="tok-var">attempt</span> <span class="tok-op">&lt;=</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-type">MaxAttempts</span><span class="tok-op">;</span> <span class="tok-var">attempt</span><span class="tok-op">++</span> <span class="tok-op">{</span>
+		<span class="tok-kw">var</span> <span class="tok-var">out</span> <span class="tok-type">string</span>
+		<span class="tok-var">actCtx</span><span class="tok-op">,</span> <span class="tok-var">cancel</span> <span class="tok-op">:=</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">WithTimeout</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-type">StartToClose</span><span class="tok-op">)</span>
+		<span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">=</span> <span class="tok-fn">act</span><span class="tok-op">(</span><span class="tok-var">actCtx</span><span class="tok-op">,</span> <span class="tok-var">in</span><span class="tok-op">)</span>
+		<span class="tok-fn">cancel</span><span class="tok-op">()</span>
+		<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">==</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-var">out</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+		<span class="tok-op">}</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Errorf</span><span class="tok-op">(</span><span class="tok-str">&quot;%s 重试 %d 次仍失败: %w&quot;</span><span class="tok-op">,</span> <span class="tok-var">name</span><span class="tok-op">,</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-type">MaxAttempts</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+
+<span class="tok-com">// 主链三次重试，观测旁路一次就放弃——重试策略在这里就是花钱策略。</span>
+<span class="tok-kw">var</span> <span class="tok-var">mainChain</span> <span class="tok-op">=</span> <span class="tok-type">RetryPolicy</span><span class="tok-op">{</span><span class="tok-type">MaxAttempts</span><span class="tok-op">:</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-type">StartToClose</span><span class="tok-op">:</span> <span class="tok-num">2</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Second</span><span class="tok-op">}</span>
+
+<span class="tok-com">// ApprovalWorkflow 只做编排：拼参数、等信号或定时器、按版本分叉。</span>
+<span class="tok-com">// 它不读时钟、不生成随机数、不碰 IO——这三件事全部落在 activity 里。</span>
+<span class="tok-kw">func</span> <span class="tok-fn">ApprovalWorkflow</span><span class="tok-op">(</span><span class="tok-var">ctx</span> <span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-var">e</span> <span class="tok-op">*</span><span class="tok-type">Engine</span><span class="tok-op">,</span> <span class="tok-var">taskID</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+	<span class="tok-kw">if</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-fn">GetVersion</span><span class="tok-op">(</span><span class="tok-str">&quot;approval_timeout_v1&quot;</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span> <span class="tok-op">&lt;</span> <span class="tok-num">1</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;legacy&quot;</span><span class="tok-op">,</span> <span class="tok-kw">nil</span> <span class="tok-com">// 老历史没有这个标记，整段新逻辑跳过</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">approvalID</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-fn">ExecuteActivity</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-str">&quot;CreateApproval&quot;</span><span class="tok-op">,</span> <span class="tok-var">taskID</span><span class="tok-op">,</span> <span class="tok-var">mainChain</span><span class="tok-op">)</span>
+	<span class="tok-kw">if</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">{</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">err</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">observe</span> <span class="tok-op">:=</span> <span class="tok-type">RetryPolicy</span><span class="tok-op">{</span><span class="tok-type">MaxAttempts</span><span class="tok-op">:</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-type">StartToClose</span><span class="tok-op">:</span> <span class="tok-num">500</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Millisecond</span><span class="tok-op">}</span>
+	<span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">=</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-fn">ExecuteActivity</span><span class="tok-op">(</span><span class="tok-var">ctx</span><span class="tok-op">,</span> <span class="tok-str">&quot;EmitUpdate&quot;</span><span class="tok-op">,</span> <span class="tok-var">approvalID</span><span class="tok-op">,</span> <span class="tok-var">observe</span><span class="tok-op">)</span> <span class="tok-com">// 观测旁路：不等待结果</span>
+
+	<span class="tok-var">decision</span> <span class="tok-op">:=</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-fn">SignalChannel</span><span class="tok-op">(</span><span class="tok-str">&quot;human-approval-&quot;</span> <span class="tok-op">+</span> <span class="tok-var">approvalID</span><span class="tok-op">)</span>
+	<span class="tok-var">timer</span> <span class="tok-op">:=</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-fn">NewTimer</span><span class="tok-op">(</span><span class="tok-num">20</span> <span class="tok-op">*</span> <span class="tok-var">time</span><span class="tok-op">.</span><span class="tok-type">Millisecond</span><span class="tok-op">)</span>
+	<span class="tok-kw">defer</span> <span class="tok-var">timer</span><span class="tok-op">.</span><span class="tok-fn">Stop</span><span class="tok-op">()</span>
+	<span class="tok-kw">select</span> <span class="tok-op">{</span>
+	<span class="tok-kw">case</span> <span class="tok-var">d</span> <span class="tok-op">:=</span> <span class="tok-op">&lt;-</span><span class="tok-var">decision</span><span class="tok-op">:</span>
+		<span class="tok-kw">return</span> <span class="tok-var">d</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+	<span class="tok-kw">case</span> <span class="tok-op">&lt;-</span><span class="tok-var">timer</span><span class="tok-op">.</span><span class="tok-type">C</span><span class="tok-op">:</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;denied&quot;</span><span class="tok-op">,</span> <span class="tok-kw">nil</span> <span class="tok-com">// 超时是业务沉默，不是系统故障，按拒绝返回</span>
+	<span class="tok-op">}</span>
+<span class="tok-op">}</span>
+
+<span class="tok-kw">func</span> <span class="tok-fn">main</span><span class="tok-op">()</span> <span class="tok-op">{</span>
+	<span class="tok-var">e</span> <span class="tok-op">:=</span> <span class="tok-fn">NewEngine</span><span class="tok-op">()</span>
+	<span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">acts</span><span class="tok-op">[</span><span class="tok-str">&quot;CreateApproval&quot;</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-str">&quot;ap-1&quot;</span><span class="tok-op">,</span> <span class="tok-kw">nil</span> <span class="tok-op">}</span>
+	<span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">acts</span><span class="tok-op">[</span><span class="tok-str">&quot;EmitUpdate&quot;</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-kw">nil</span> <span class="tok-op">}</span>
+
+	<span class="tok-com">// 1) 信号先到：通道有缓冲，先发后等。</span>
+	<span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-fn">SignalChannel</span><span class="tok-op">(</span><span class="tok-str">&quot;human-approval-ap-1&quot;</span><span class="tok-op">)</span> <span class="tok-op">&lt;-</span> <span class="tok-str">&quot;approved&quot;</span>
+	<span class="tok-kw">if</span> <span class="tok-var">got</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">ApprovalWorkflow</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-var">e</span><span class="tok-op">,</span> <span class="tok-str">&quot;task-1&quot;</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-var">got</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;approved&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;信号分支: %q %v&quot;</span><span class="tok-op">,</span> <span class="tok-var">got</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">))</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 2) 信号不来：定时器兜底，按拒绝返回而不是报错。</span>
+	<span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">acts</span><span class="tok-op">[</span><span class="tok-str">&quot;CreateApproval&quot;</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span> <span class="tok-kw">return</span> <span class="tok-str">&quot;ap-2&quot;</span><span class="tok-op">,</span> <span class="tok-kw">nil</span> <span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">got</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-fn">ApprovalWorkflow</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-var">e</span><span class="tok-op">,</span> <span class="tok-str">&quot;task-2&quot;</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-var">got</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;denied&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;超时分支: %q %v&quot;</span><span class="tok-op">,</span> <span class="tok-var">got</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">))</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 3) 版本闸门：老历史拿默认版本，整段新逻辑跳过。</span>
+	<span class="tok-var">old</span> <span class="tok-op">:=</span> <span class="tok-fn">NewEngine</span><span class="tok-op">()</span>
+	<span class="tok-var">old</span><span class="tok-op">.</span><span class="tok-var">ver</span><span class="tok-op">[</span><span class="tok-str">&quot;approval_timeout_v1&quot;</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-type">DefaultVersion</span>
+	<span class="tok-kw">if</span> <span class="tok-var">got</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">:=</span> <span class="tok-fn">ApprovalWorkflow</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-var">old</span><span class="tok-op">,</span> <span class="tok-str">&quot;task-3&quot;</span><span class="tok-op">);</span> <span class="tok-var">got</span> <span class="tok-op">!=</span> <span class="tok-str">&quot;legacy&quot;</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-str">&quot;版本闸门失效&quot;</span><span class="tok-op">)</span>
+	<span class="tok-op">}</span>
+	<span class="tok-com">// 4) 重试：前两次失败、第三次成功，activity 恰好被调三次。</span>
+	<span class="tok-var">attempts</span> <span class="tok-op">:=</span> <span class="tok-num">0</span>
+	<span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-var">acts</span><span class="tok-op">[</span><span class="tok-str">&quot;CreateApproval&quot;</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-kw">func</span><span class="tok-op">(</span><span class="tok-fn">context</span><span class="tok-op">.</span><span class="tok-type">Context</span><span class="tok-op">,</span> <span class="tok-type">string</span><span class="tok-op">)</span> <span class="tok-op">(</span><span class="tok-type">string</span><span class="tok-op">,</span> <span class="tok-type">error</span><span class="tok-op">)</span> <span class="tok-op">{</span>
+		<span class="tok-kw">if</span> <span class="tok-var">attempts</span><span class="tok-op">++;</span> <span class="tok-var">attempts</span> <span class="tok-op">&lt;</span> <span class="tok-num">3</span> <span class="tok-op">{</span>
+			<span class="tok-kw">return</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">errors</span><span class="tok-op">.</span><span class="tok-fn">New</span><span class="tok-op">(</span><span class="tok-str">&quot;瞬时故障&quot;</span><span class="tok-op">)</span>
+		<span class="tok-op">}</span>
+		<span class="tok-kw">return</span> <span class="tok-str">&quot;ap-4&quot;</span><span class="tok-op">,</span> <span class="tok-kw">nil</span>
+	<span class="tok-op">}</span>
+	<span class="tok-kw">if</span> <span class="tok-var">_</span><span class="tok-op">,</span> <span class="tok-var">err</span> <span class="tok-op">:=</span> <span class="tok-var">e</span><span class="tok-op">.</span><span class="tok-fn">ExecuteActivity</span><span class="tok-op">(</span><span class="tok-var">context</span><span class="tok-op">.</span><span class="tok-fn">Background</span><span class="tok-op">(),</span> <span class="tok-str">&quot;CreateApproval&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;task-4&quot;</span><span class="tok-op">,</span> <span class="tok-var">mainChain</span><span class="tok-op">);</span> <span class="tok-var">err</span> <span class="tok-op">!=</span> <span class="tok-kw">nil</span> <span class="tok-op">||</span> <span class="tok-var">attempts</span> <span class="tok-op">!=</span> <span class="tok-num">3</span> <span class="tok-op">{</span>
+		<span class="tok-fn">panic</span><span class="tok-op">(</span><span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Sprintf</span><span class="tok-op">(</span><span class="tok-str">&quot;重试策略: attempts=%d err=%v&quot;</span><span class="tok-op">,</span> <span class="tok-var">attempts</span><span class="tok-op">,</span> <span class="tok-var">err</span><span class="tok-op">))</span>
+	<span class="tok-op">}</span>
+	<span class="tok-var">fmt</span><span class="tok-op">.</span><span class="tok-fn">Println</span><span class="tok-op">(</span><span class="tok-str">&quot;ok, attempts:&quot;</span><span class="tok-op">,</span> <span class="tok-var">attempts</span><span class="tok-op">)</span>
+<span class="tok-op">}</span>
+</code></pre></div></div></details>
+
+<p>四个断言各盯一处。<b>信号先到</b>：通道有缓冲，先发后等，select 立即取走，返回信号里的决定。<b>信号不来</b>：定时器 20 毫秒后到期，返回 <code>denied</code> 而不是 error——没人点审批是业务沉默，不是系统故障。<b>版本闸门</b>：老执行的历史里没有 <code>approval_timeout_v1</code> 这个标记，<code>GetVersion</code> 返回默认版本，整段新逻辑跳过，一步都不走。<b>重试</b>：activity 前两次返回瞬时错误，第三次成功，循环次数恰好三次。</p>
+
+<p>和 Shannon 的差别不在结构，在补齐。<code>ApprovalWorkflow</code> 这一段的形状与 <code>RequestAndWaitApproval</code> 完全同构：先发一个 activity 把审批单建出来，拿回单号拼出信号名，再让信号与定时器赛跑。差别在于 Shannon 把这条路径嵌进了真实的多策略路由，信号名、超时窗口、版本号都来自上游入参，且每条 activity 的选项都是按用途单独调的。</p>
+
+<div class="tw"><table>
+<thead><tr><th>能力</th><th>最小骨架</th><th>Shannon 补齐了什么</th></tr></thead>
+<tbody>
+<tr><td>编排与副作用的边界</td><td>workflow 里只做分支、拼参数、等结果；写库、发事件、调模型全在 activity</td><td>同一套边界，但单轮内部的工具调用被封在 agent-core 的 activity 里，Go 侧只看到结果，看不见一轮里跑了几次工具</td></tr>
+<tr><td>等外部事件</td><td>信号通道与定时器进同一个 select，定时器用完 <code>Stop</code></td><td>审批 60 分钟、daemon 回复、暂停恢复都是这个写法；定时器收到信号后还要取消，免得历史里留一条永远不到期的记录</td></tr>
+<tr><td>版本闸门</td><td><code>GetVersion</code> 放在新分支之前，老历史拿默认版本直接返回</td><td>暂停控制、定时任务的 daemon 分支、路由各有一道闸门；闸门只增不减，因为只要还有老执行可能被重放就不能删</td></tr>
+<tr><td>重试与超时</td><td>每个 activity 单独传策略，主链三次、旁路一次</td><td>分层更细：模式内 5 分钟 × 3、策略外层 3 分钟 × 2、落库 5 秒 × 1、审批请求 10 分钟而等待 60 分钟</td></tr>
+<tr><td>子 workflow 与 ID</td><td>骨架不涉及，父 workflow 直接返回</td><td>子 ID 由父 ID 加后缀推导，重放命中历史不会再发一次启动，Temporal 又保证同一 ID 同一时刻只有一个在跑的执行；同一个 ID 又当任务号写库，执行与记录共用一个键</td></tr>
+</tbody></table></div>
+
+<h2>④ 核心工程避坑亮点与防学歪提醒</h2>
+<p class="mod-lede">五条值得抄走的做法，都是「平时这么写也不报错，出事了才知道疼」的那一类。</p>
+
+<div class="trap">
+<h3>观测写入单独一套策略，不和主链共用重试</h3>
+<p>埋点最容易写成复用主链的 activity 选项：五分钟超时、三次重试。旁路正常只把记录塞进写队列就返回、不等数据库，可一旦队列满退回同步写，一次数据库抖动就让每个 agent 多等十几分钟，整条任务被一条日志拖死；重试也救不回来——agent 行用预生成主键插入，重试只会撞主键冲突，工具行没有稳定 ID，重试反而多写一行。Shannon 给落库单独开五秒超时、只试一次，调用后连结果都不取——写失败就丢一条记录，既不重试也不冒泡。这是拿观测完整性换主流程可用性的显式选择，代价写清楚了才敢用。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/persistence_helpers.go:34">在 Zed 打开 · persistence_helpers.go:34（落库旁路：五秒一次不等待）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/persistence_helpers.go:34</span>
+</div>
+
+<div class="trap">
+<h3>超时按拒绝处理，不把业务沉默算成故障</h3>
+<p>等人最容易写成「超时就返回 error」，结果是没人审批被记成系统故障：报警涨、失败率涨，上层还可能按失败重试一次，把同一个动作再走一遍。Shannon 把定时器分支填成未通过加一句原因，流程继续走拒绝分支——语义是「人没同意」，不是「系统坏了」。代价要认：超时和明确拒绝在下游看起来一样，只能靠反馈文本区分。判据是「这是不是一次正常的业务结论」，是就别用 error 表达。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/middleware_approval.go:160">在 Zed 打开 · middleware_approval.go:160（超时分支：填未通过不抛错）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/middleware_approval.go:160</span>
+</div>
+
+<div class="trap">
+<h3>检查暂停前先让出一次调度</h3>
+<p>workflow 是协作式调度：信号已经进了通道，处理协程也得等主协程让出才跑得起来。主逻辑恰好走到检查点、不让出就读状态，读到的是信号处理前的旧值，表现成「点了暂停，下一轮还在跑」——只在时序巧合下复现，日志里看不出异常。Shannon 在检查点先 <code>Sleep(0)</code> 让出一次，待处理信号先执行，再读状态就是最新的；成本只是历史里一条空定时器事件。这类坑没法靠 review 发现，只能靠对调度模型的理解提前埋好。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/control/handler.go:247">在 Zed 打开 · handler.go:247（检查点先让出调度）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/control/handler.go:247</span>
+</div>
+
+<div class="trap">
+<h3>取消返回带类型的取消错误</h3>
+<p>用户主动取消，代码里随便返回一个 error，Temporal 就把它记成失败：失败率被取消拉高、告警跟着响，重试策略还可能把它当成可重试故障再拉起一次，成本翻倍。Shannon 用 SDK 的取消错误构造器返回，状态语义是「已取消」，重试策略也不会把它当瞬时故障。区别不在错误文案，在错误类型——上游是靠类型分流的，不是靠字符串匹配。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/control/handler.go:269">在 Zed 打开 · handler.go:269（取消：返回 CanceledError）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/control/handler.go:269</span>
+</div>
+
+<div class="trap">
+<h3>失败时先落结果，再返回错误</h3>
+<p>收尾最容易写成「先 return err，记录下次再说」，于是 Temporal 那边显示失败过，任务表里查不到这一条，排查时对不上账。Shannon 把顺序反过来：先把状态、成本、token 写进任务表，再返回错误交给 Temporal 记 FAILED。多写一行，换来的是「执行记录」和「业务记录」永远同时存在——出问题时能直接从表里拿到失败原因，而不是去翻事件历史。</p>
+<a class="zed-link" href="zed://file/Users/kristifler/IdeaProjects/Shannon/go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:278">在 Zed 打开 · scheduled_task_workflow.go:278（收尾：先落结果再返回错误）</a>
+<span class="copy-path">go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go:278</span>
+</div>
+
+<nav class="bottomnav">
+<a href="ch20.html">← 第 20 章</a>
+<a href="index.html">目录</a>
+<a href="ch22.html">第 22 章 →</a>
+</nav>
+<footer class="foot">Shannon 源码研读 · 第 21 章 · 行号由源码注释块实测定位</footer>
+</main>
+</body>
+</html>

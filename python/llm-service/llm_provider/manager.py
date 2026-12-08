@@ -314,6 +314,11 @@ class LLMManager:
         self._configure_routing(config["routing"])
         self._configure_caching(config["caching"])
 
+    # ══════════════════════════════════════════════════════════════════
+    # [CH20][跳过] 从这里到 provider 构造表结束是启动期装配：按类型创建各家客户端，缺依赖就跳过。
+    #   1. 它的复杂度全在「哪些 SDK 装了、哪些环境变量配了」，与一次请求的走向无关。
+    #   2. 值得记一句：provider 是按配置动态装的，所以某个部署里「模型不可用」很可能只是依赖没装，而不是代码分支。
+    # ══════════════════════════════════════════════════════════════════
     def _initialize_providers(self, providers_config: dict):
         """Initialize all configured providers
 
@@ -641,6 +646,13 @@ class LLMManager:
             if isinstance(op, (int, float)):
                 model_cfg.output_price_per_1k = float(op)
 
+    # ══════════════════════════════════════════════════════════════════
+    # [CH20][导读] 这个文件里的模型层对外只有一个动词：给一个请求，拿一个响应；各家 provider 的差异全部被 `complete` 吃掉——但 Python 层不止这一件事，同进程的 `/agent/query` 还有 tool loop 与自带 WASI 的 `python_executor`。
+    #   1. 角色：选 provider、选型号、调对应 SDK、记用量与延迟、失败换一家；这一段不知道任务、工具或沙箱的存在。
+    #   2. 必看：`_select_provider`（三级覆盖的优先级）、`_get_fallback_provider`（失败降级）、以及预算检查开头那段默认关闭的分支。
+    #   3. 可跳过：provider 构造表、价格覆盖、型号元数据加载——它们是启动期配置，不影响一次调用的走向。
+    #   4. 上下游：上游是 Rust 模型客户端的 HTTP 调用；下游是各家 provider 的 SDK 与 HTTP 接口。
+    # ══════════════════════════════════════════════════════════════════
     async def complete(
         self,
         messages: list[dict[str, Any]],
@@ -795,6 +807,12 @@ class LLMManager:
 
             # Try fallback provider if available
             # 若有可用的 fallback provider 则尝试
+            # ══════════════════════════════════════════════════════════════════
+            # [CH20][→下一站] 主 provider 失败不是直接报错，而是换一家再试一次；降级发生在模型层，不在编排层。
+            #   1. 换家时会清掉已选的型号，让新 provider 自己挑兼容的——否则拿甲家的型号名去调乙家必然失败。
+            #   2. 显式指定了 provider 的请求不降级，把错误原样上抛：调用方既然点名了，就不该被偷偷换掉。
+            #   3. 下一站：python/llm-service/llm_provider/*_provider.py :: complete | 跨边界字段变化：统一的补全请求 -> 各家 SDK 的请求体（型号名、消息格式、工具 schema 都要重写）。
+            # ══════════════════════════════════════════════════════════════════
             fallback = self._get_fallback_provider(provider_name, request.model_tier)
             if fallback:
                 self.logger.info(f"Trying fallback provider: {fallback[0]}")
@@ -893,6 +911,12 @@ class LLMManager:
             else:
                 raise
 
+    # ══════════════════════════════════════════════════════════════════
+    # [CH20][★核心] 模型选择是三级覆盖：请求显式指定 provider 就用它，指定了型号就在该 provider 里找，只给档位才按档位映射。
+    #   1. 优先级的意义在于「越具体越优先」：调用方说得越细，越不会被配置里的默认值改写。
+    #   2. 档位到具体型号的映射来自配置文件而不是代码，所以同一份请求在不同部署里可能落到不同模型——这层不确定性必须知道。
+    #   3. 状态：选择结果不缓存，每次调用重算；配置热更新后下一次调用立刻生效。
+    # ══════════════════════════════════════════════════════════════════
     def _select_provider(self, request: CompletionRequest) -> tuple[str, LLMProvider]:
         """Select the best provider for a request
 
@@ -1201,6 +1225,12 @@ class LLMManager:
         # 默认关闭 Python 侧的 budget 执行，避免重复与冲突。
         # 若明确希望 LLM 服务执行自己的 per-session budget，可设置 LLM_DISABLE_BUDGETS=0（或 false）。
         try:
+            # ══════════════════════════════════════════════════════════════════
+            # [CH20][!防学歪] Python 侧默认不执行预算，注释写明「预算是 Go 编排层的职责」——所有权声明很清楚，但另一端只做到告警。
+            #   1. Go 侧确实有池子：`BudgetManager.CheckBudget` 在每次预算内调用前比较累计用量，累计值由 `RecordUsage` 写回；但会话级 `HardLimit` 默认 false，超了只追加 warning，`CanProceed` 仍是 true。
+            #   2. 池子只在进程内存（`sessionBudgets` map），重启清零；DB 里只有 `token_usage` 明细，启动时不回填，所以连告警都从头开始。
+            #   3. 后果：默认配置下没有任何一层会拒绝超额，账面与实际脱钩，之后所有按用量做的容量规划都失真。标准做法是把唯一所有者定死——打开 Go 侧 `HardLimit`，或让 Python 按 session 真正拒绝，二选一。
+            # ══════════════════════════════════════════════════════════════════
             if str(os.getenv("LLM_DISABLE_BUDGETS", "1")).lower() in (
                 "1",
                 "true",

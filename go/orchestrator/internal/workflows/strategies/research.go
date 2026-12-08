@@ -2417,6 +2417,13 @@ func buildCompanyPrefetchURLsWithLocale(canonicalName string, officialDomains []
 // ResearchWorkflow 演示了用于复杂研究任务的组合式 pattern。
 // It combines React loops, parallel research, and reflection patterns.
 // 它组合了 React 循环、并行研究与反思 pattern。
+/*
+[CH19][导读] 这个文件是研究模式的主干：把一个问题拆成若干子任务并行去查，汇总成初稿，再按覆盖缺口补查，最后重写并加上引用。
+ 1. 角色：它不实现检索，也不实现写作；它决定「查几路、查多深、什么时候算够了」，真正的检索与写作都在被调用的 agent 与综合活动里。
+ 2. 必看：确认计划如何变成结构化范围、并行发车的闸门、首稿综合、迭代循环里的中间综合与覆盖评估、缺口补查的价值门控、终稿只在补到新料时重写。
+ 3. 可跳过：域名发现与官网预取那一大段（面向公司研究的分支）、引用实体过滤的打分细节、以及各处的 token 记账。
+ 4. 上下游：上游是路由 workflow 传来的查询与上下文；下游是分解活动、ReAct 执行、综合活动、覆盖评估、子查询生成，以及收尾的反思、引用与校验。
+*/
 func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 	logger := workflow.GetLogger(ctx)
 	logger.Info("Starting ResearchWorkflow with composed patterns",
@@ -2762,6 +2769,13 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 	// Decompose 需要 medium 档的 model（Sonnet）才能可靠识别 domain_analysis；
 	// strategy 的 agent_model_tier（如 "small"）只作用于研究 agent，不影响 decompose。
 	origTier, hadTier := baseContext["model_tier"]
+	/*
+		[CH19][★核心] 人工确认的那段自然语言，在这里第一次变成机器可执行的范围：先由 refiner 解析成优先级、次要关注、跳过项与研究维度，再交给分解。
+		 1. 数据流：确认文本进 refiner，出来的字段被逐个写回上下文（研究领域、查询类型、维度、目标语言、官方域名），分解活动读的就是这一份上下文。
+		 2. 分层收益：确认环节只说人话，结构化留给模型做一次，分解只认结构化字段——三步各自只做一件事，任一步换实现都不影响另外两步。
+		 3. 这里还临时把模型档位抬到中等再还原：分解要识别领域分析这类特殊子任务，需要比研究 agent 更强的模型，但研究 agent 不该被连带抬价。
+		 4. 状态归属：这些字段只在 workflow 内存与本次调用的上下文里，分解读完就删。
+	*/
 	baseContext["model_tier"] = "medium"
 
 	// Step 1: Decompose the (now refined) research query
@@ -2838,6 +2852,12 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 	// decompose 消费完 HITL 复核字段后，从 baseContext 中清理这些字段。
 	// Subagents should NOT see raw review content — decompose encodes intent into subtask descriptions.
 	// 子 agent 不应看到原始复核内容——意图已由 decompose 编码进 subtask 描述。
+	/*
+		[CH19][!防学歪] 人工确认过的计划，在分解完成后就被从上下文里删掉，之后没有任何一处拿它做校验或裁剪。
+		 1. 实际生效路径是：确认文本先被一次模型解析成结构化字段，再被分解改写成子任务描述，子 agent 只看到描述；每一步都可能丢失或改写用户的约束。
+		 2. 照抄会得到一个「确认了但没生效」的系统：用户明确说不要某方向，它仍可能出现；报告里也没有任何痕迹说明计划被谁改过。
+		 3. 标准做法是把确认结果落成结构化契约（范围、排除项、深度），在分解与综合两处都当输入校验，并在终稿元数据里回填实际覆盖与确认范围的差异。
+	*/
 	delete(baseContext, "confirmed_plan")
 	delete(baseContext, "research_brief")
 	delete(baseContext, "review_conversation")
@@ -2875,6 +2895,11 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 	var domainAnalysisSubtasks []activities.Subtask
 	var executionSubtasks []activities.Subtask
 
+	/*
+		[CH19][跳过] 此处到 `reactMaxIterations := 5` 之前，是公司研究专用的域名发现、官网预取与域分析分支，阅读时直接跳过——它决定先读哪些官网，不改变研究的并行与综合结构。
+		 1. 它值得带走一句：域分析是以子 workflow 形式先跑的，依赖它的子任务被拆到第三阶段，这就是「分阶段并行」的由来。
+		 2. 跳过它不影响理解主链：普通查询在这段里几乎不命中，直接进入子任务并行。
+	*/
 	domainAnalysisWorkflowVersion := workflow.GetVersion(ctx, "domain_analysis_workflow_v1", workflow.DefaultVersion, 2)
 	if domainAnalysisWorkflowVersion >= 2 {
 		for _, subtask := range decomp.Subtasks {
@@ -4154,6 +4179,13 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 				for _, subtask := range decomp.Subtasks {
 					// Gate concurrency
 					// 控制并发
+					/*
+						[CH19][★核心] 子任务的并行不是一次全部发出去，而是发到并发上限就停下来等一个结果，再补下一个。
+						 1. 机制：每个子任务一个协程跑独立的 ReAct 循环，结果统一进一个通道；主协程用「在跑数量」做闸门，默认五路、最多二十路。
+						 2. 为什么在发车处限流：模型调用一旦发出去就收不回，收集处限流只能减慢读取，供应商侧的并发早就打满了。
+						 3. 状态：所有子任务结果都汇进 workflow 内存里的同一个切片，顺序由完成时间决定而不是提交顺序；重启后靠事件历史重放重建，不会重新调用模型。
+						 4. 收益：单个子任务失败只丢自己那一份，不会让整轮研究作废。
+					*/
 					if active >= concurrency {
 						var result *patterns.ReactLoopResult
 						resultsChan.Receive(ctx, &result)
@@ -5069,6 +5101,13 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 
 	// Fallback: if no tool executions were recorded in research phase, force a single search
 	// 兜底：若研究阶段没有记录到任何工具执行，则强制做一次搜索
+	/*
+		[CH19][!避坑] 研究任务最常见的空转：模型写了一篇像模像样的报告，但一次检索都没做，引用为零。
+		 1. 这里在综合之前检查所有 agent 的工具执行记录，一个成功的都没有就强制补一次带工具白名单的搜索，并把结果并进同一批结果。
+		 2. 判断依据是执行记录而不是回答内容——回答里写「根据资料」不算证据，工具真的跑过才算。
+		 3. 避开的是无源报告：读者拿到的是一段没有出处的文字，而且下游引用与校验环节全部空转。
+		 4. 代价是多一次调用，但只在异常情况下发生，正常路径不受影响。
+	*/
 	if !hasSuccessfulToolExecutions(agentResults) {
 		logger.Warn("No successful tool executions found in research phase; running fallback web search")
 
@@ -5153,6 +5192,12 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 		// Use workflow timestamp for determinism; let collector default max to 15
 		// 用 workflow 时间戳保证确定性；上限交给收集器默认的 15
 		now := workflow.Now(ctx)
+		/*
+			[CH27][★核心] 引用不是模型自报的，而是从每个 agent 的工具执行记录里反推出来的——谁真的打开过哪个页面，才算一条引用。
+			 1. 收集发生在首稿综合之前，产物是一份带地址、标题、来源、可信度与质量分的清单，默认上限十五条。
+			 2. 收益是引用可追溯：报告里每个角标都能回到某次真实抓取，而不是模型记忆里的一个链接。
+			 3. 状态归属：清单活在 workflow 内存里，随迭代不断合并；它不落库，只在收尾时随元数据导出给前端。
+		*/
 		citations, _ := metadata.CollectCitations(resultsForCitations, now, 0)
 
 		// Apply entity-based filtering if canonical name is present
@@ -5178,6 +5223,13 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 					"official_domains", domains,
 					"alias_count", len(aliases),
 				)
+				/*
+					[CH19][!避坑] 实体过滤最容易写成「不相关就删」，结果把整份引用清空，报告变成没有出处的长文。
+					 1. 这里的过滤器带保留率兜底：过滤后剩下的比例太低就整体回退到未过滤的集合，并记一条警告。
+					 2. 判据是「删得太狠等于没删对」，而不是「过滤规则写得对不对」——规则再合理，只要把有效引用一起干掉就是错的。
+					 3. 同类兜底在补查后重新收集引用时又做了一遍，两处口径一致，避免首稿与终稿的引用质量不一致。
+					 4. 避开的是引用全灭：这种问题在单元测试里看不出来，只有真实查询的域名分布不典型时才出现。
+				*/
 				filterResult := ApplyCitationFilterWithFallback(citations, canonicalName, aliases, domains)
 				citations = filterResult.Citations
 				if filterResult.Applied {
@@ -5198,6 +5250,12 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 
 		collectedCitations = citations
 		if domainAnalysisResult != nil && len(domainAnalysisResult.Citations) > 0 {
+			/*
+				[CH27][★核心] 官网预取那条支线产出的引用优先级更高，合并时排在前面，原有清单只做兜底去重。
+				 1. 原因是来源质量不同：官网与域名分析是定向抓的，通用搜索是撞出来的，同一主题下前者更可靠。
+				 2. 收益是编号顺序稳定：靠前的永远是更硬的来源，读者从前往后读时先看到官方证据。
+				 3. 状态归属：合并只发生在首轮收尾，之后每轮补查再往里追加；顺序一旦定下，后续不再重排。
+			*/
 			collectedCitations = mergeCitationsPreferFirst(domainAnalysisResult.Citations, collectedCitations)
 		}
 
@@ -5266,8 +5324,20 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 			}
 		}
 	}
+	/*
+		[CH19][★核心] 首稿综合只发生一次，且发生在所有子任务收齐之后：把每个 agent 的回答连引用清单一起交给一次大模型调用。
+		 1. 输入整形：先按实体过滤引用（保留率太低就整体回退），再把引用编成编号清单塞进上下文，让模型能按编号写行内引用。
+		 2. 档位选择：显式指定优先，否则标准、深度、学术策略自动抬到大模型档——研究越深综合越贵，这是唯一按策略调档的地方。
+		 3. 状态：综合结果只是一个返回值，写进 workflow 的内存变量；它既是初稿，也是后面迭代循环判断「够不够」的输入。
+		 4. 失败语义：这一步失败整单失败，因为覆盖评估、反思、引用都以它为输入。
+	*/
 	baseContext["model_tier"] = synthTier
 
+	/*
+		[CH19][→下一站] 首稿与终稿走的是同一个活动，区别只在输入的结果集合与上下文。
+		 1. 下一站：go/orchestrator/internal/activities/synthesis.go :: SynthesizeResultsLLM | 跨边界字段变化：{query, agent_results, context, collected_citations} 变成 /agent/query 的 {query, context, allowed_tools 为空, max_tokens, model_tier}，工具被显式禁用。
+		 2. 结果回填：综合返回正文、token 用量与模型信息；正文进内存等待反思，用量单独记一笔账。
+	*/
 	var synthesis activities.SynthesisResult
 	err = workflow.ExecuteActivity(ctx,
 		activities.SynthesizeResultsLLM,
@@ -5339,6 +5409,13 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 	// 先检查是否为迭代研究模式（Deep Research 2.0 的新做法）
 	// Deep Research 2.0 is now enabled by default; set iterative_research_enabled=false in context to disable
 	// Deep Research 2.0 默认开启；在 context 中设 iterative_research_enabled=false 可关闭。
+	/*
+		[CH27][导读] 这个文件是深研的主干，本章只看迭代那一段：一轮怎么开始、补查怎么发、引用怎么攒、终稿怎么装配；前面的分解与首轮并行属于 ch19 的镜头。
+		 1. 角色：研究模式的总调度，把「一次问答」变成「多轮查证 + 一份带出处的报告」。
+		 2. 必看：迭代分支的入口、每轮四个活动的顺序、引用从工具结果到正文的那两处赋值，以及终稿的装配。
+		 3. 可跳过：公司研究的域名发现与官网预取（前文已有标注），以及旧版单轮缺口填补那一整段兼容分支。
+		 4. 上下游：上游是编排路由与 refine 活动，下游是覆盖评估、子查询生成、引用插入三个活动，最后落到 session 与流式事件。
+	*/
 	iterativeResearchVersion := workflow.GetVersion(ctx, "iterative_research_v1", workflow.DefaultVersion, 1)
 	iterativeEnabled := true // Default to true for Deep Research 2.0 注：Deep Research 2.0 默认开启
 	iterativeEnabledExplicit := false
@@ -5431,6 +5508,13 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 		currentKeyFindings := []string{}
 		currentCoveredAreas := []string{}
 
+		/*
+			[CH19][★核心] 迭代循环最多跑三轮（可配到五轮），形状是固定的四步：先看已有综合够不够（第 2 轮起才重做中间综合），再评估覆盖，再生成补查子查询，再并行补查。
+			 1. 第 1 轮没有中间综合：循环开始时手里已经有一份首稿，所以第一轮直接进覆盖评估；从第 2 轮起才把上一轮综合与本轮新结果合并成新的中间综合。
+			 状态：当前综合、关键发现、已覆盖领域都是循环里的局部变量，每轮被覆盖，只用于循环判断；终稿不是它们——没补到新证据就保留首稿，补到了才用全部结果重写一次。
+			 3. 状态：当前综合、关键发现、已覆盖领域都是循环里的局部变量，每轮被覆盖；循环结束后的终稿用的是最后一次综合结果。
+			 4. 收益：把「要不要再查」与「查什么」拆成两个独立判断，覆盖评估可以否决中间综合的乐观自评。
+		*/
 		for iteration := 1; iteration <= maxIterations; iteration++ {
 			// Check pause/cancel at start of each iteration
 			// 每次迭代开始时检查暂停/取消
@@ -5445,7 +5529,18 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 
 			// Step 3.5.1: Intermediate synthesis (combine results so far)
 			// 步骤 3.5.1：中间合成（合并目前已有的结果）
+			/*
+				[CH27][★核心] 第 2 轮起才做中间综合，第 1 轮直接用首稿——这个判断决定了每一轮「先整理、再判断」的节奏。
+				 1. 中间综合把「到目前为止的全部结果 + 上一版综合」压成一份可评估的阶段性理解，交给覆盖评估当输入；没有它，评估只能看首稿，看不到补查带来的增量。
+				 2. 收益是把「写」与「判」拆开：综合活动只负责整理，覆盖评估只负责挑毛病，谁也不兼任对方的活。
+				 3. 状态归属：综合文本、关键发现、已覆盖领域都是 workflow 的局部变量，每轮被覆盖，只服务于循环判断；终稿另有一份，不会被中间版本污染。
+			*/
 			if iteration > 1 && len(agentResults) > 0 {
+				/*
+					[CH19][→下一站] 中间综合是跨文件的第二跳：workflow 只负责把「到目前为止的全部结果加上一版综合」打包，怎么合并由活动决定。
+					 1. 下一站：go/orchestrator/internal/activities/intermediate_synthesis.go :: IntermediateSynthesis | 跨边界字段变化：{query, iteration, max_iterations, agent_results, previous_synthesis, coverage_gaps} 经一次小模型调用变成 {synthesis, key_findings, coverage_areas, confidence_score, needs_more_research, suggested_focus}。
+					 2. 关键点：这个活动用小模型、低温度、较大的输出额度，定位是整理而不是创作；它的置信度只用于循环控制，不进最终报告。
+				*/
 				var intermediateSynthResult activities.IntermediateSynthesisResult
 				err := workflow.ExecuteActivity(ctx,
 					"IntermediateSynthesis",
@@ -5566,6 +5661,13 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 
 			// Check if we should stop
 			// 判断是否应停止
+			/*
+				[CH19][★核心] 循环退出的主判据不是模型自评，而是覆盖评估返回的两个字段：是否继续、建议动作。
+				 覆盖评估本身还会被 Go 侧改写：首轮覆盖低于 0.5 必须继续，有 critical 缺口且还有轮次必须继续，覆盖低于 0.3 必须继续，轮数用尽一律判完成；综合文本太短却自称覆盖很高只降置信度，不改变结论。
+				 2. 覆盖评估本身还会被 Go 侧改写：第一轮覆盖偏低必须继续，覆盖极低必须继续，综合文本太短却自称覆盖很高会被推翻。
+				 3. 这样做的意图是防止模型过早宣布完成——研究的失败模式几乎总是「查了两页就说够了」，而不是「查太多」。
+				 4. 状态：评估结果不落库，只用于本轮的循环控制；它消耗的 token 会单独记一笔，便于核算研究成本。
+			*/
 			if !coverageResult.ShouldContinue || coverageResult.RecommendedAction == "complete" {
 				logger.Info("Deep Research 2.0: Coverage sufficient, exiting loop",
 					"iteration", iteration,
@@ -5663,6 +5765,13 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 			}
 			gapChan := workflow.NewChannel(ctx)
 			numGapAgents := len(subqueryResult.Subqueries)
+			/*
+				[CH19][★核心] 补查阶段是第二轮并行：每轮最多生成三条补查子查询，每条一个协程、三路同时跑，跑完统一进通道。
+				 1. 与首轮并行的差别：首轮按子任务数发车、上限五；补查按缺口生成的子查询发车、上限三，因为补查通常只有两三条且每条都带来源指引，更贵。
+				 2. 上下文隔离：补查 agent 拿到的是基础上下文的副本，并强制把模型档位改回 agent 档，避免综合阶段调高的大模型档渗进检索。
+				 收益：检索与采纳分离，每条结果先算增量——至少两个新 URL 或一个新域名才采纳，否则整份丢掉；累计新域名到五或新 URL 到十五就停收剩余结果。
+				 4. 收益：检索与采纳分离，后面才能做增量价值判断和饱和提前停。
+			*/
 			sem := workflow.NewSemaphore(ctx, 3) // Max 3 concurrent 注：最多 3 个并发
 
 			for _, sq := range subqueryResult.Subqueries {
@@ -5885,6 +5994,12 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 					if eq, ok := baseContext["exact_queries"].([]string); ok {
 						aliases = eq
 					}
+					/*
+						[CH27][!避坑] 补查轮也要按实体名清洗引用，但清洗前先算保留率，低于阈值就整批放弃这次过滤。
+						 1. 平时写过滤最容易写成「不相关就删」，一个过严的关键词就能把整份清单清空，报告立刻变成没有出处的长文。
+						 2. 这段把过滤当成可回退的增强：过滤结果只是候选，保留率不达标就沿用原清单，宁可脏一点也不能空。
+						 3. 收益是清洗动作不会变成新的故障源；代价是偶尔留下几条不相关引用，交给插入阶段再决定用不用。
+					*/
 					filterResult := ApplyCitationFilterWithFallback(updatedCitations, canonicalName, aliases, domains)
 					updatedCitations = filterResult.Citations
 					if filterResult.Applied {
@@ -5925,6 +6040,13 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 			// 仅当缺口填补确实带来新的研究结果时才重新合成
 			// Skip if no gaps were filled to avoid degrading already-good synthesis
 			// 若没有填补任何缺口则跳过，避免把已经不错的合成结果改坏
+			/*
+				[CH19][★核心] 终稿只在真的补到新证据时重写（判据是价值门控至少接受了一条补查结果），这是整条链上最克制的一处设计。
+				 1. 判据是一个布尔：本轮所有补查结果里，只要有一条被价值门控接受就置真；一条都没接受就保留首稿。
+				 2. 重写用的是全部 agent 结果（首轮加补查），不是只把新结果拼进旧稿；所以它是一次完整综合，成本和首稿相当。
+				 3. 为什么克制：模型每次重写都可能丢掉上一版的细节与引用，没有新证据的重写只会让报告变长变差。
+				 4. 状态：重写结果直接覆盖内存里的综合变量，后续反思与引用都基于它；如果重写失败，保留首稿继续收尾。
+			*/
 			if gapFillingOccurred {
 				var finalSynthesis activities.SynthesisResult
 				err := workflow.ExecuteActivity(ctx,
@@ -5961,6 +6083,9 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 		// 旧的缺口填补循环（向后兼容）
 		// Version-gated for safe rollout and Temporal determinism
 		// 版本门控，以便安全上线并保证 Temporal 确定性
+		/*
+			[CH27][跳过] 从这里到函数结束前是旧版单轮缺口填补的兼容分支，由版本门控制，新任务走不到；它只影响老 workflow 的重放，阅读时直接跳过。
+		*/
 		gapFillingVersion := workflow.GetVersion(ctx, "gap_filling_v1", workflow.DefaultVersion, 1)
 		if gapFillingVersion >= 1 {
 			// Check if gap_filling_enabled is explicitly set in context
@@ -6466,6 +6591,11 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 			"model_tier", citationModelTier,
 		)
 
+		/*
+			[CH27][→下一站] 报告定稿前的最后一跳：正文和引用清单一起交给引用活动，由它决定每个角标落在哪。
+			 1. 下一站：go/orchestrator/internal/activities/citation_agent.go :: AddCitations | 跨边界字段变化：{报告全文, 引用清单, 模型档位} 进活动，回来的是 {带角标的报告, 是否通过校验, 实际用到的编号}。
+			 2. 模型档位按报告长度动态选：短报告用小模型，超过八千字符换中档，因为长文里指令遵循更容易崩。
+		*/
 		citationErr := workflow.ExecuteActivity(citationCtx, "AddCitations", activities.CitationAgentInput{
 			Report:           reportForCitation,
 			Citations:        citationsForAgent,
@@ -6491,6 +6621,12 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 				citationsList = v
 			}
 			if citationsList != "" {
+				/*
+					[CH27][★核心] 校验通过才采用带角标的版本，而且 Sources 段不是模型写的，是收尾时按引用清单重建的。
+					 1. 顺序很关键：先让模型只插角标，再由代码按清单生成来源列表，两件事分开做，编号才对得上。
+					 2. 收益是来源列表永远与清单一致：模型漏写、写错、自己编一条来源，都进不了最终报告。
+					 3. 状态归属：最终报告先在综合里成形、被引用活动覆盖、再被格式化函数重写一次；三步都在内存里，落库只发生在 session 更新时。
+				*/
 				finalResult = formatting.FormatReportWithCitations(citationResult.CitedReport, citationsList)
 			} else {
 				finalResult = citationResult.CitedReport
@@ -6769,6 +6905,12 @@ func ResearchWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error)
 	// 确保 task_executions.total_cost_usd 反映各 agent 与合成用量之和
 	var report *budget.UsageReport
 	{
+		/*
+			[CH27][!防学歪] 成本与 token 在这条链上是事后汇总，不是事前闸门：每阶段记一笔，最后按任务聚合，循环里没有任何一处拿它和上限比较。
+			 1. 现状是轮数当刹车：预算再高也最多跑三轮，预算再低也不会提前停，用户设的额度只体现在账单上。
+			 2. 照抄到按量计费的产品会翻车：超额调用不会被拦，只能事后解释。标准做法是在每轮开始处读一次已花额度，超限就跳过补查直接终稿。
+			 3. 好处也要说清楚：不做硬闸门换来了实现简单与重放稳定，记账本身是完整的，缺的只是那一次比较。
+		*/
 		err := workflow.ExecuteActivity(ctx, constants.GenerateUsageReportActivity, activities.UsageReportInput{
 			// Aggregate by task_id across all user_id records to avoid partial sums
 			// 按 task_id 汇总所有 user_id 的记录，避免部分求和
