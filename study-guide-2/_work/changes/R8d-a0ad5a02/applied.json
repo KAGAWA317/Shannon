@@ -1,0 +1,73 @@
+{
+  "batch": "R8d-a0ad5a02",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+      "syntax": "go/parser",
+      "bytes_removed": 851,
+      "offset": 2595,
+      "orig_sha256": "2f40f7e5fbd976b8c1b05cec85977f07ef1c3de2402b476c6599a426f3046089",
+      "new_sha256": "83662767bbf23efc9f8421e5aacab9ff917c73127dfcd01c6bc0f4649394622c"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+      "syntax": "go/parser",
+      "bytes_removed": 848,
+      "offset": 2695,
+      "orig_sha256": "83662767bbf23efc9f8421e5aacab9ff917c73127dfcd01c6bc0f4649394622c",
+      "new_sha256": "9cb0d0ffe482aa821421d90ba790683023d3f0554a4d820625d628f216d6fc78"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+      "syntax": "go/parser",
+      "bytes_removed": 676,
+      "offset": 3670,
+      "orig_sha256": "9cb0d0ffe482aa821421d90ba790683023d3f0554a4d820625d628f216d6fc78",
+      "new_sha256": "01efe61b27d4af5d256756d0facff3b2d5674d0071743878486123dcb4b015db"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+      "syntax": "go/parser",
+      "bytes_removed": 870,
+      "offset": 5984,
+      "orig_sha256": "01efe61b27d4af5d256756d0facff3b2d5674d0071743878486123dcb4b015db",
+      "new_sha256": "c41fdf1d283b2cf7ce221d3699b6759155f7101bc6dcb9ede56ade2a69c04484"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+      "syntax": "go/parser",
+      "bytes_removed": 908,
+      "offset": 9232,
+      "orig_sha256": "c41fdf1d283b2cf7ce221d3699b6759155f7101bc6dcb9ede56ade2a69c04484",
+      "new_sha256": "a617c45443020b8132f20748763322fe88bf0329134104a215887a7692a09fdf"
+    },
+    {
+      "op": 5,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1006,
+      "offset": 10052,
+      "orig_sha256": "a617c45443020b8132f20748763322fe88bf0329134104a215887a7692a09fdf",
+      "new_sha256": "915913e86b6ba95eba790e04c53b66fd11630ff5f0cd19f7aaef56d340b33dd2"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+      "before": "2f40f7e5fbd976b8c1b05cec85977f07ef1c3de2402b476c6599a426f3046089",
+      "after": "915913e86b6ba95eba790e04c53b66fd11630ff5f0cd19f7aaef56d340b33dd2",
+      "status": "WRITTEN"
+    }
+  ]
+}

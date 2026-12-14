@@ -1,0 +1,25 @@
+{
+  "batch": "B8-restore-toolsbase",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.clamp-silent",
+      "file": "python/llm-service/llm_service/tools/base.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 284,
+      "indent": "'                    '",
+      "lines_added": 3,
+      "orig_sha256": "72b87f80e260b7cad31e3d812092318367a9ad867e6d11be0aff91a0b0bd8d59",
+      "new_sha256": "003504dff201e4b372fe98cca1942b5d71c6508026c6b0a7668dca36e3e80f7a"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/base.py",
+      "before": "72b87f80e260b7cad31e3d812092318367a9ad867e6d11be0aff91a0b0bd8d59",
+      "after": "003504dff201e4b372fe98cca1942b5d71c6508026c6b0a7668dca36e3e80f7a",
+      "status": "WRITTEN"
+    }
+  ]
+}

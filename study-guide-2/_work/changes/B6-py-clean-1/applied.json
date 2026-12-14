@@ -1,0 +1,49 @@
+{
+  "batch": "B6-py-clean-1",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1021,
+      "offset": 145033,
+      "orig_sha256": "2f2d59ae1e76b1182ed578f862dd395c9088c5216489d4e6ffef7c2b74b7bff5",
+      "new_sha256": "91ff39f771d97f53923a1407f52ed361841dc616c96ee684cb7a934698bb7b9f"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1056,
+      "offset": 710,
+      "orig_sha256": "06fcf1a901be7ecd9543e7e4d6f9047994fa72b5e74da991a2277f60bb136e5f",
+      "new_sha256": "5825443dfb6e4e8b1c622b377a2a4d80bec1b6b30c14e896a1119aa8d59ee1cf"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 846,
+      "offset": 6274,
+      "orig_sha256": "5825443dfb6e4e8b1c622b377a2a4d80bec1b6b30c14e896a1119aa8d59ee1cf",
+      "new_sha256": "2c3591763f06a64c13f185acdee34506d8d6469756bd37862dcfa84be5ef495c"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "before": "2f2d59ae1e76b1182ed578f862dd395c9088c5216489d4e6ffef7c2b74b7bff5",
+      "after": "91ff39f771d97f53923a1407f52ed361841dc616c96ee684cb7a934698bb7b9f",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+      "before": "06fcf1a901be7ecd9543e7e4d6f9047994fa72b5e74da991a2277f60bb136e5f",
+      "after": "2c3591763f06a64c13f185acdee34506d8d6469756bd37862dcfa84be5ef495c",
+      "status": "WRITTEN"
+    }
+  ]
+}

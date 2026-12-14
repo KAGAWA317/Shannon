@@ -1,0 +1,86 @@
+{
+ "batch": "P4-G.rust",
+ "applied_at": "2026-12-12T20:33:07",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "rs.exit-order",
+   "file": "rust/agent-core/src/grpc_server.rs",
+   "insert_at_line": 1241,
+   "indent": "'        '",
+   "lines_added": 2,
+   "orig_sha256": "4f4e21af7a70f97fca8e1e25943fd42f5aca332cb13911feaec69485038141c8",
+   "new_sha256": "b28e9f5057aae3cd2870b5568fab0b70d03d93136e6a553fa2fabef5edc7b017"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "rs.exit-tool-params",
+   "file": "rust/agent-core/src/grpc_server.rs",
+   "insert_at_line": 1318,
+   "indent": "'            '",
+   "lines_added": 2,
+   "orig_sha256": "b28e9f5057aae3cd2870b5568fab0b70d03d93136e6a553fa2fabef5edc7b017",
+   "new_sha256": "be36148d8a7ea1745ec111e779a9a1fa6252507e3bf7509e1657b4e9593ed066"
+  },
+  {
+   "op": 2,
+   "status": "INSERT",
+   "note_id": "rs.simple-tools-collapse",
+   "file": "rust/agent-core/src/grpc_server.rs",
+   "insert_at_line": 1364,
+   "indent": "'        '",
+   "lines_added": 2,
+   "orig_sha256": "be36148d8a7ea1745ec111e779a9a1fa6252507e3bf7509e1657b4e9593ed066",
+   "new_sha256": "b719cd61f9db489fc99e93881a08d268d3f7e96ac9b5607d1f36d3f5332e5f00"
+  },
+  {
+   "op": 3,
+   "status": "INSERT",
+   "note_id": "rs.complex-history-only",
+   "file": "rust/agent-core/src/grpc_server.rs",
+   "insert_at_line": 1540,
+   "indent": "'        '",
+   "lines_added": 2,
+   "orig_sha256": "b719cd61f9db489fc99e93881a08d268d3f7e96ac9b5607d1f36d3f5332e5f00",
+   "new_sha256": "f4aa14a5f39eaa0d89084ed279335e8d855074794a423e745a6784ce6750551f"
+  },
+  {
+   "op": 4,
+   "status": "INSERT",
+   "note_id": "rs.enforce-four-gates",
+   "file": "rust/agent-core/src/enforcement.rs",
+   "insert_at_line": 119,
+   "indent": "'        '",
+   "lines_added": 2,
+   "orig_sha256": "d7bc9655343f9f54941f42049acf425a5734f85e3b493b895d56eb5c729ecf79",
+   "new_sha256": "756af5575760b7c140d3117cd51bc413553d5fcc2651200d7d066d9c300830ff"
+  },
+  {
+   "op": 5,
+   "status": "INSERT",
+   "note_id": "rs.stream-direct-llm",
+   "file": "rust/agent-core/src/grpc_server.rs",
+   "insert_at_line": 1725,
+   "indent": "'            '",
+   "lines_added": 2,
+   "orig_sha256": "f4aa14a5f39eaa0d89084ed279335e8d855074794a423e745a6784ce6750551f",
+   "new_sha256": "eef02e2233c1aef6cd86e29ee3c3e0ebf997b1cb9caf219b145ad99d1dcb27d0"
+  }
+ ],
+ "files": [
+  {
+   "file": "rust/agent-core/src/grpc_server.rs",
+   "before": "4f4e21af7a70f97fca8e1e25943fd42f5aca332cb13911feaec69485038141c8",
+   "after": "eef02e2233c1aef6cd86e29ee3c3e0ebf997b1cb9caf219b145ad99d1dcb27d0",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "rust/agent-core/src/enforcement.rs",
+   "before": "d7bc9655343f9f54941f42049acf425a5734f85e3b493b895d56eb5c729ecf79",
+   "after": "756af5575760b7c140d3117cd51bc413553d5fcc2651200d7d066d9c300830ff",
+   "status": "WRITTEN"
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+  "batch": "B8-real-gaps",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "wf.router-budget-preflight-failopen",
+      "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+      "syntax": "go/parser",
+      "insert_at_line": 876,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "873704f1031d1458d6beef4122b86087e11d0e32d659ecda984eebf1d07dfe93",
+      "new_sha256": "c02cd1f8ac712fbee69874d8f5513b1c2e115ef86092931085e4a01a64e45eab"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "rs.guard-size-mislabel",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 529,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "d3ce1a7706e59c4e9b5f69abed81210c5b3748e644adc227c330886a21a4ea68",
+      "new_sha256": "7e471cd6314166b1964258512f0d724b58f8d0268ddbf5d3df6fc9480b382dec"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+      "before": "873704f1031d1458d6beef4122b86087e11d0e32d659ecda984eebf1d07dfe93",
+      "after": "c02cd1f8ac712fbee69874d8f5513b1c2e115ef86092931085e4a01a64e45eab",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "before": "d3ce1a7706e59c4e9b5f69abed81210c5b3748e644adc227c330886a21a4ea68",
+      "after": "7e471cd6314166b1964258512f0d724b58f8d0268ddbf5d3df6fc9480b382dec",
+      "status": "WRITTEN"
+    }
+  ]
+}

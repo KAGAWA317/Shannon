@@ -1,0 +1,37 @@
+{
+  "batch": "B8-fill2-rust_agent-core_src_grpc_server_rs",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "rs.registry-not-wired",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 1892,
+      "indent": "'        '",
+      "lines_added": 2,
+      "orig_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
+      "new_sha256": "1b1e4d77e0a9d5928831fa393f5bd66364dce8c9c9c6e99bffc984f558c30ae7"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "rs.tool-name-inferred",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 145,
+      "indent": "'                '",
+      "lines_added": 2,
+      "orig_sha256": "1b1e4d77e0a9d5928831fa393f5bd66364dce8c9c9c6e99bffc984f558c30ae7",
+      "new_sha256": "40bf89db2d0ff4986e825f43b39565823d02597f8ce32de5503565e0d83b4a2c"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "before": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
+      "after": "40bf89db2d0ff4986e825f43b39565823d02597f8ce32de5503565e0d83b4a2c",
+      "status": "WRITTEN"
+    }
+  ]
+}

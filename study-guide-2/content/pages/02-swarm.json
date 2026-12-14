@@ -1,0 +1,129 @@
+{
+  "id": "02-swarm",
+  "path": "study-guide-2/02-traces/swarm.html",
+  "module": "02",
+  "nav_order": 50,
+  "nav_title": "Swarm",
+  "title": "Swarm：一轮一步，计数收口",
+  "lede": "Swarm 不是「很多 agent 同时乱跑」。它有一个主循环，每轮只推进一步；起多少人、什么时候停，都由 workflow 侧的计数决定。",
+  "crumbs": [
+    [
+      "首页",
+      "study-guide-2/index.html"
+    ],
+    [
+      "执行链路",
+      "study-guide-2/02-traces/index.html"
+    ],
+    [
+      "Swarm",
+      null
+    ]
+  ],
+  "prev": {
+    "path": "study-guide-2/02-traces/research.html",
+    "label": "Research"
+  },
+  "next": {
+    "path": "study-guide-2/02-traces/streaming.html",
+    "label": "流式提交"
+  },
+  "blocks": [
+    {
+      "type": "callout",
+      "variant": "key",
+      "title": "先分清「轮」与「人」",
+      "text": "`iteration` 是某个 agent 自己循环到第几步，`completedCount` 是主循环里已经结束的 agent 数，`spawnCount` 是累计起过多少人。三个数各管一件事：主循环由完成计数推进，没有「第几轮」这个变量，一个 agent 可以在自己的循环里走很多步，一次派活也可以起多个 agent。"
+    },
+    {
+      "type": "h2",
+      "text": "这一层的三个计数"
+    },
+    {
+      "type": "table",
+      "head": [
+        "计数",
+        "谁维护",
+        "决定什么",
+        "读错会怎样"
+      ],
+      "rows": [
+        [
+          "iteration",
+          "每个 AgentLoop 内部",
+          "这个 agent 自己走到第几步（上限 `MaxIterations`）",
+          "主循环没有轮次计数器；把步数当成 agent 数会高估同时在跑的人数"
+        ],
+        [
+          "spawnCount",
+          "`spawnAgent` 闭包",
+          "累计起过多少 agent",
+          "把它当成当前并发，会高估同时在跑的人数"
+        ],
+        [
+          "completedCount",
+          "主循环",
+          "有多少 agent 已结束",
+          "预期数估错时，循环会多等或提前收口"
+        ]
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s1",
+      "title": "每个 agent 自己的一轮",
+      "text": [
+        "Swarm 有两层循环：外层是 `SwarmWorkflow` 的主循环，决定这一轮派给谁；内层是每个 agent 的 `AgentLoop`，一次只推进一步，调不调工具由这一步决定。下面这一行是内层。"
+      ],
+      "note_target": "swarm.loop-step",
+      "code_target": "swarm.loop-step",
+      "after": [
+        "下一轮再进来，状态来自上一轮的返回值与邮箱。整个 agent 的循环在 workflow 里，不在 Activity 内部。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s2",
+      "title": "起人上限是累计值",
+      "text": [
+        "`SwarmMaxAgents` 限制的是整个任务累计起过多少 agent；到上限后 `spawnAgent` 只记一条 Warn 就返回。"
+      ],
+      "note_target": "swarm.spawn-cap",
+      "code_target": "swarm.spawn-cap",
+      "after": [
+        "调用方要靠后续计数判断有没有真起来，不能因为调了 `spawnAgent` 就认为多了一个 agent。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s3",
+      "title": "完成数达到预期才收口",
+      "text": [
+        "主循环的退出条件之一是 `completedCount >= totalExpected`；预期数由起人时的判断累加。它结束的是派活循环，不是整个任务。"
+      ],
+      "note_target": "swarm.terminal",
+      "code_target": "swarm.terminal",
+      "after": [
+        "预期数被高估会多等，被低估会提前收口。它不是错误，是计数口径的问题。",
+        "发完之后还有一段收尾：`closing_checkpoint` 的循环写成 `closingRound <= maxClosingRounds`，上限 5 实际跑 6 轮；Lead 的 reply 只校验长度（去掉空白后 ≥50 字符），不校验内容；拿不到合格 reply 就走 `SynthesizeResultsLLM` 合成。最终答案由这一步产出，不是完成计数。"
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "读 Swarm 时最容易混的两件事"
+    },
+    {
+      "type": "ul",
+      "items": [
+        "把「agent 结束」当成「任务结束」：完成计数只结束派活循环，之后还有最多 5 轮 Lead 收尾；最终答案来自收尾阶段的 reply 或合成。",
+        "把「邮箱」当成消息队列：它只在这一轮被读取，跨轮状态还要看工作区与会话。"
+      ]
+    },
+    {
+      "type": "callout",
+      "variant": "warn",
+      "title": "暂停与取消要等检查点",
+      "text": "Swarm 主循环里没有暂停/取消检查点。运行中能收到的只有 `agent:<id>:shutdown` 这个信号，它在每个 AgentLoop 的每轮开头以非阻塞方式读一次；收到后这个 agent 用上一轮的结果收尾。所以想停一场 swarm，要么在进入 router 之前拦下，要么逐个 agent 发关停信号，不能指望一个全局暂停键。"
+    }
+  ]
+}

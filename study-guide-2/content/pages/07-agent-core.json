@@ -1,0 +1,368 @@
+{
+  "id": "07-agent-core",
+  "path": "study-guide-2/07-agent-core/index.html",
+  "module": "07",
+  "nav_order": 10,
+  "nav_title": "07 Agent Core",
+  "title": "Agent Core：Rust 这一层只调一次模型",
+  "lede": "Go 的 activity 通过 gRPC 把一次请求交给 Rust 的 agent-core。这一层反序列化、套限流、挂沙箱、调一次 Python 的 /agent/query，再把结果翻回 proto。它没有多轮工具循环，流式也不是一元路径的另一种返回方式。",
+  "crumbs": [
+    [
+      "首页",
+      "study-guide-2/index.html"
+    ],
+    [
+      "07 Agent Core",
+      null
+    ]
+  ],
+  "prev": null,
+  "next": null,
+  "blocks": [
+    {
+      "type": "callout",
+      "variant": "key",
+      "title": "这一层不做什么",
+      "text": "它不跑多轮工具循环，不保存会话，也不决定走哪条 workflow。一次请求进来，最多调一次 Python 的 `/agent/query`，然后把答案、用量和终态翻回 proto。工具由它执行的前提只有一个：Go 把工具调用放进了 `context`。"
+    },
+    {
+      "type": "h2",
+      "text": "两个入口，不是两条同样的路"
+    },
+    {
+      "type": "p",
+      "text": "一元入口 `execute_task` 返回一个完整响应；流式入口 `stream_execute_task` 返回一条 `TaskUpdate` 流。两者共用一个服务实现，但函数体是两份，能做的事不一样。"
+    },
+    {
+      "type": "table",
+      "head": [
+        "入口",
+        "返回",
+        "是否执行工具",
+        "是否经过 RequestEnforcer",
+        "超时从哪来"
+      ],
+      "rows": [
+        [
+          "`execute_task`（一元）",
+          "一个 `ExecuteTaskResponse`",
+          "前两个出口会执行工具",
+          "会，三种执行形态都包在里面",
+          "`per_request_timeout_secs`，缺省 30 秒"
+        ],
+        [
+          "`stream_execute_task`（流式）",
+          "`ReceiverStream<TaskUpdate>`",
+          "不会，没有工具分支",
+          "不会，函数体里没有 `self.enforcer`",
+          "`config.timeout_seconds`，否则 600 秒；只包住流消费循环"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Go 侧决定走哪一个：这一轮只要涉及工具（角色允许的工具非空、选中了 `tool_calls`、或带了 `tool_parameters`），`useStreaming` 就被置为 false，因为工具成本明细只在 `ExecuteTaskResponse.metadata` 里。所以流式这条实际只跑纯对话。"
+    },
+    {
+      "type": "h2",
+      "text": "一元入口的四个出口"
+    },
+    {
+      "type": "p",
+      "text": "请求读进来以后，代码按固定顺序判断，每一支都会 `return`。顺序不是排版，是优先级：工具调用一旦在场，模型这一轮就没有发言权。"
+    },
+    {
+      "type": "table",
+      "head": [
+        "顺序",
+        "触发条件",
+        "实际动作",
+        "是否问模型"
+      ],
+      "rows": [
+        [
+          "1",
+          "`context.tool_calls` 字段存在且是列表（空数组也算）",
+          "`execute_tool_calls` 逐个执行；只有 `TOOL_PARALLELISM` 大于 1 且工具多于一个才并行",
+          "否"
+        ],
+        [
+          "2",
+          "`context.tool_parameters` 存在",
+          "`execute_direct_tool` 执行指定的那一个工具",
+          "否"
+        ],
+        [
+          "3",
+          "`mode` 是 Simple 或 Standard",
+          "一次 `query_agent`：`req.context` 全部转成 JSON，再塞入 history",
+          "是"
+        ],
+        [
+          "4",
+          "其余，包括 Complex 与未指定",
+          "一次 `query_agent`：只用 session 历史建 context",
+          "是"
+        ]
+      ],
+      "caption": "四个出口互斥。第 1、2 支的结果走 `tool_results` 回 Go；第 3、4 支走 Python，Rust 只等这一次 HTTP 响应。"
+    },
+    {
+      "type": "step",
+      "id": "s1",
+      "title": "第一个出口：工具调用一进来，模型这一轮没有发言权",
+      "text": [
+        "请求的 `context` 一到，代码先看有没有 `tool_calls` 列表。有就整段交给 `execute_tool_calls`，外面套 enforcer，然后 `return`。",
+        "这一步之后没有任何模型调用。日志里那句 `bypassing LLM choice` 是第二个出口打的，但两支出口的效果一样：工具由编排参数决定，不由模型决定。"
+      ],
+      "branch": {
+        "when": "如果 context 里没有 `tool_calls`，但有 `tool_parameters`",
+        "text": "落到第二个出口，执行一个指定名字的工具，同样不问模型。"
+      },
+      "note_target": "rs.exit-order",
+      "code_target": "rs.exit-tool-calls",
+      "after": [
+        "工具结果通过 `ExecuteTaskResponse.tool_results` 回到 Go，再由 Go 拼进下一轮 prompt。这条路径不经过 Python，也不产生 token 用量。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s2",
+      "title": "第二个出口：按名字执行一个工具，这一支只查 available_tools 一份",
+      "text": [
+        "`tool_parameters` 里带工具名与参数，Rust 直接执行，不选模型。执行前这一支只查一项：`available_tools` 非空时，工具名必须在列表里；`execute_tool_calls` 里还有同名校验，并多查一层 `context.allowed_tools`。",
+        "列表为空时这一处不拦任何名字。参数是否合法、能调几次，在这一层都不校验，留给 Python。"
+      ],
+      "note_target": "rs.exit-tool-params",
+      "code_target": "rs.exit-tool-params",
+      "skip": "工具本身的实现与并发上限（1 到 32）不在这一步，先跳过。",
+      "after": [
+        "同一函数里缺省策略有两套：`tool_parameters` 里 `tool`、`tool_name`、`name` 三个键依次取；三个都没有时，可用工具恰好一个就取它，否则报 invalid_argument「missing required 'tool' string field」；`calculator` 缺 `expression` 则直接报参数错误。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s3",
+      "title": "第三个出口：context 全量过去，工具列表只剩一个布尔",
+      "text": [
+        "Simple 和 Standard 走同一支：`req.context` 的每个键都转成 JSON，session 历史放进 `history` 数组，然后调一次 `query_agent`。",
+        "工具列表走另一条路：`has_suggested_tools` 只看列表是否为空。空就给 `None`，到了 `query_agent` 又被 `unwrap_or_default()` 变回空数组。"
+      ],
+      "note_target": "rs.simple-tools-collapse",
+      "code_target": "rs.simple-context-gate",
+      "after": [
+        "所以 Python 收到的是显式的 `allowed_tools: []`，不是「没指定」。依赖「不传工具就用角色预设」的那条分支，从这条路径到不了。",
+        "`max_tokens` 缺省 16384、`temperature` 固定 0.7 也是在这一层定的；`context.max_tokens` 能覆盖前者，后者没有覆盖入口。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s4",
+      "title": "第四个出口：Complex 只从 session 历史建 context",
+      "text": [
+        "同一个请求换成 Complex，代码不再遍历 `req.context`，只把 `session_context.history` 放进 `history`，然后调一次 `query_agent`。",
+        "`match req.mode()` 里只有 Simple 与 Standard 有分支，其余（包括未指定）都落到这里。"
+      ],
+      "branch": {
+        "when": "如果 Go 传的 mode 字符串既不是 simple 也不是 complex",
+        "text": "Go 侧把它映射成 Standard，于是又回到第三支；只有明确传 complex 才进这一支。"
+      },
+      "note_target": "rs.complex-history-only",
+      "code_target": "rs.complex-query-agent",
+      "after": [
+        "后果很具体：`role`、`system_prompt`、`max_tokens`、`model_tier` 这些放在 `context` 里的键在 Complex 下不会到达 Python；工具白名单仍会通过 `available_tools` 传过去。这是代码写出来的形状，不是运行期偶发。"
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "RequestEnforcer：四道闸，四个字符串"
+    },
+    {
+      "type": "p",
+      "text": "三个执行形态都被同一条限流与同一份熔断统计覆盖。四道闸的顺序是从便宜到贵：先比一个数，再碰可能走网络的令牌桶，最后才把整个执行包进超时。"
+    },
+    {
+      "type": "table",
+      "head": [
+        "顺序",
+        "判据",
+        "缺省值",
+        "失败后返回的字符串"
+      ],
+      "rows": [
+        [
+          "1",
+          "`est_tokens > per_request_max_tokens`，估算值来自 `query.len()/4`",
+          "4096",
+          "`token_limit_exceeded`"
+        ],
+        [
+          "2",
+          "每用户令牌桶",
+          "10 rps，只有配了 Redis 才跨副本",
+          "`rate_limit_exceeded`"
+        ],
+        [
+          "3",
+          "滚动窗口错误率",
+          "窗口 30 秒、最少 20 个样本、阈值 0.5",
+          "`circuit_breaker_open`"
+        ],
+        [
+          "4",
+          "整体执行超时",
+          "30 秒",
+          "`request_timeout`"
+        ]
+      ],
+      "caption": "四个字符串在 `execute_task` 里靠字符串比较翻成四种 gRPC 状态；措辞一变就落到 internal，编译期没有保护。"
+    },
+    {
+      "type": "step",
+      "id": "s5",
+      "title": "enforcer 包的是整段执行，不是某一次调用",
+      "text": [
+        "工具序列、单个工具、模型调用都写在 `enforcer.enforce(...)` 里面，所以一条超时、一份熔断统计就盖住了三种形态。",
+        "最后一道闸把整个 future 包进 `timeout`：超时和下游错误都记一次失败，熔断看的是这个键的失败比例。"
+      ],
+      "note_target": "rs.enforce-four-gates",
+      "code_target": "rs.enforce-timeout",
+      "after": [
+        "令牌桶与熔断窗口都在进程内存的 HashMap 里，重启归零、多副本各算各的；只有限流配了 Redis 地址才共享。",
+        "估算 token 只算输入长度，不看真实用量，也拦不住短输入触发很多轮工具调用。"
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "stream 是另一段函数"
+    },
+    {
+      "type": "p",
+      "text": "流式入口没有工具分支，也不克隆沙箱。它开一个容量 128 的通道，`spawn` 一个任务往通道里写帧，函数本身立刻把接收端包装成流返回。"
+    },
+    {
+      "type": "step",
+      "id": "s6",
+      "title": "流式出口：不执行工具，用量塞进一个假工具结果",
+      "text": [
+        "请求直接进 `stream_query_agent`。整个函数体里没有 `self.enforcer`：不限流、不熔断。外层包了 600 秒（或 `config.timeout_seconds`）的流消费超时，但真正先到的是 HTTP 客户端的总 deadline——默认 30 秒，compose 里 `LLM_TIMEOUT_SECONDS=360`，它连响应体一起计时。",
+        "出帧顺序固定：先一帧 Planning（progress 0.0），每个 delta 一帧 Executing，收到 final 发 Completed（progress 1.0）；流提前结束或解析失败时也会补发一帧 Completed，正文是已缓冲的片段、没有 usage。"
+      ],
+      "note_target": "rs.stream-direct-llm",
+      "code_target": "rs.stream-usage-toolresult",
+      "after": [
+        "协议里没有流式 usage 字段，代码把 token 与成本装进一个 `ToolResult`，`tool_id` 固定为 `usage_metrics`，随 Completed 帧下发；Go 侧按 `tool_id` 当工具名收集。",
+        "这个 spawn 里 8 处 `tx.send` 全部是 `let _ =`：3 个帧（Planning、每个 delta 的 Executing、Completed）加 5 个收尾与错误帧（无 final 时补发的 Completed、流项错误、stream_result 错误、超时、外层错误）。客户端断开后这些发送都会失败，但没有一处打日志或 break，任务继续消费上游，直到 final 或 600 秒超时——最需要被看见的错误帧恰恰也在这批里。"
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "同一个地址，两种消费"
+    },
+    {
+      "type": "p",
+      "text": "`query_agent` 与 `stream_query_agent` 拼出的地址完全一样，都是 `{base}/agent/query`；Python 侧也不存在 `/agent/stream` 路由。判断走哪条只能看调用的是哪个方法。"
+    },
+    {
+      "type": "table",
+      "head": [
+        "方法",
+        "请求体",
+        "响应怎么读",
+        "失败怎么表现"
+      ],
+      "rows": [
+        [
+          "`query_agent`",
+          "`stream: false`",
+          "`response.json()` 一次读完",
+          "HTTP 非 2xx 变成 `Err`；200 但 `success: false` 变成 `Ok`，正文是 `Error response for: {原问题}`，用量全 0"
+        ],
+        [
+          "`stream_query_agent`",
+          "`stream: true`",
+          "`bytes_stream()` → `BufReader::lines()`，每行一次 `serde_json::from_str`",
+          "同上：非 2xx 是 `Err`，200 但业务失败仍返回 `Ok`"
+        ]
+      ],
+      "caption": "Python 的流式响应头写 `text/event-stream`，每条其实是裸 JSON 加一个换行，没有 `data:` 前缀；Rust 的逐行解析靠的就是这个格式。"
+    },
+    {
+      "type": "p",
+      "text": "若哪天 Python 真按 SSE 加上 `data:` 前缀，这里整条流会在第一行解析失败——不是逐帧丢，是整条断。另一个不对称的失败语义值得记住：同一个「模型没答成」，非 2xx 变成错误，200 加 `success: false` 变成成功，上层只能从正文措辞看出来。"
+    },
+    {
+      "type": "h2",
+      "text": "请求里的配置只有两项生效"
+    },
+    {
+      "type": "table",
+      "head": [
+        "Go 传的字段",
+        "Rust 是否读",
+        "用在哪"
+      ],
+      "rows": [
+        [
+          "`timeout_seconds`",
+          "是，且必须大于 0",
+          "一元：沙箱执行超时；流式：流消费超时"
+        ],
+        [
+          "`memory_limit_mb`",
+          "是，且必须大于 0",
+          "沙箱内存上限"
+        ],
+        [
+          "`max_iterations`",
+          "否",
+          "Go 每次传 10，Rust 不读，Python 的请求模型里也没有这个字段"
+        ],
+        [
+          "`enable_sandbox`、`enable_learning`",
+          "否",
+          "传了没人读"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "这是按需收窄：调用方能调大超时与内存，但不能改挂载路径。改 `max_iterations` 不会改变任何行为——多轮循环的预算在 Python 那边另有一套。"
+    },
+    {
+      "type": "h2",
+      "text": "这一层最容易读错的四处"
+    },
+    {
+      "type": "table",
+      "head": [
+        "容易读成",
+        "实际是"
+      ],
+      "rows": [
+        [
+          "流式和一元是同一条路，只是边发边收",
+          "流式是另一个函数：没有 enforcer、不执行工具，也不挂工作区与记忆目录"
+        ],
+        [
+          "传了 `max_iterations=10` 就会跑 10 轮",
+          "Rust 与 Python 都不读这个字段；轮次由 Python 非流式分支自己的预算决定"
+        ],
+        [
+          "两个方法用两个地址",
+          "同一个 `/agent/query`，差别只在 `stream` 布尔和响应的读法"
+        ],
+        [
+          "`latency_ms` 是实测耗时",
+          "模型路径写死 100，Go 还会拿它覆盖本地计时"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "variant": "warn",
+      "title": "还没核实到的部分",
+      "text": "reqwest 的客户端级超时对流式响应体是否逐步生效、`WasiSandbox::clone` 内部共享到什么程度、`tokio::spawn` 的任务在客户端断开后实际存活多久——这三处离线只能看到代码形状，给不出运行结论。"
+    }
+  ]
+}

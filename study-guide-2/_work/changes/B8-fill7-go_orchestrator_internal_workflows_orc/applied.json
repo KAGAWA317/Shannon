@@ -1,0 +1,37 @@
+{
+  "batch": "B8-fill7-go_orchestrator_internal_workflows_orc",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "router.failed-result-nil-error",
+      "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+      "syntax": "go/parser",
+      "insert_at_line": 505,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "415577ae9aa0439bdf2235d4f6027fb3a3b2ec6a66817ccf51e6eb751cd75ae5",
+      "new_sha256": "b77472c5a123dfae25437e5f0e40a7bbf9e8f42dd3c1c8df98cfdc187e4a1608"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "router.force-research-dead-check",
+      "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1109,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "b77472c5a123dfae25437e5f0e40a7bbf9e8f42dd3c1c8df98cfdc187e4a1608",
+      "new_sha256": "873704f1031d1458d6beef4122b86087e11d0e32d659ecda984eebf1d07dfe93"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+      "before": "415577ae9aa0439bdf2235d4f6027fb3a3b2ec6a66817ccf51e6eb751cd75ae5",
+      "after": "873704f1031d1458d6beef4122b86087e11d0e32d659ecda984eebf1d07dfe93",
+      "status": "WRITTEN"
+    }
+  ]
+}

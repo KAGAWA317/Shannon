@@ -1,0 +1,373 @@
+{
+  "batch": "B6-rewrite-act-1",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.citation.placement-zero-fallback",
+      "file": "go/orchestrator/internal/activities/citation_agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 188,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "e177003679a2aeba5f6ac7a141a7a61e799c2b8689d53f9189a994cacc17139c",
+      "new_sha256": "d18923036422aea8e83223fcd39b8c75c0341d34d620818a3a4dcfd3d451b0b7"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.citation.immutability-check",
+      "file": "go/orchestrator/internal/activities/citation_agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 653,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "d18923036422aea8e83223fcd39b8c75c0341d34d620818a3a4dcfd3d451b0b7",
+      "new_sha256": "3eeb02328bbc01e8cdc1225814813d015c368bf5936661f519bca4573c9e2d7e"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.citation.out-of-range-strip",
+      "file": "go/orchestrator/internal/activities/citation_agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1027,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "3eeb02328bbc01e8cdc1225814813d015c368bf5936661f519bca4573c9e2d7e",
+      "new_sha256": "f3ad6a026e0b2066a6aa24e185ca7ed9ac104c662501c1ebeb167e19030c1053"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "go6.citation.placement-path",
+      "file": "go/orchestrator/internal/activities/citation_agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2172,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "f3ad6a026e0b2066a6aa24e185ca7ed9ac104c662501c1ebeb167e19030c1053",
+      "new_sha256": "cabc3643c76e6a8d7a264d115fe38072e4fe07e6e23ca3439acb65bd00d7c46c"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "go6.compress.threshold",
+      "file": "go/orchestrator/internal/activities/compression_activities.go",
+      "syntax": "go/parser",
+      "insert_at_line": 66,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "b4771bd28355d238ad18eafc74136b4ab473a2a1f995795268b6b0b7bf7589f5",
+      "new_sha256": "e9d62906dd228d0700f513ea695ca3fb60edb14226b7d70516664298790564c7"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "go6.compress.skip-metric",
+      "file": "go/orchestrator/internal/activities/compression_activities.go",
+      "syntax": "go/parser",
+      "insert_at_line": 68,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "e9d62906dd228d0700f513ea695ca3fb60edb14226b7d70516664298790564c7",
+      "new_sha256": "f9ba23e433d2dcc21be1e0a3e8c2f71c02131f5968124672568c6946ad70eb99"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "go6.compress.rate-limit-type-drift",
+      "file": "go/orchestrator/internal/activities/compression_activities.go",
+      "syntax": "go/parser",
+      "insert_at_line": 98,
+      "indent": "'\\t\\t\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "f9ba23e433d2dcc21be1e0a3e8c2f71c02131f5968124672568c6946ad70eb99",
+      "new_sha256": "e11a436d309ddcdb92a79f97112bfb2d7a443aec3154e911e1f18d496a43db50"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "go6.compress.state-write",
+      "file": "go/orchestrator/internal/activities/compression_activities.go",
+      "syntax": "go/parser",
+      "insert_at_line": 190,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "e11a436d309ddcdb92a79f97112bfb2d7a443aec3154e911e1f18d496a43db50",
+      "new_sha256": "a1cab040ccc53bd2031c9016c806f034854974a74ce0be0406461d39c0f3b404"
+    },
+    {
+      "op": 8,
+      "status": "INSERT",
+      "note_id": "go6.consensus.persist-as-vector",
+      "file": "go/orchestrator/internal/activities/consensus_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 51,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "1e6c4beec2be62dd652d9f16bde973388423104e4ce60baa7ae8c356e5e11068",
+      "new_sha256": "7968b15ccf27d6820a144466b261d6273dce4a42738587f1c3f930f9b704c1b3"
+    },
+    {
+      "op": 9,
+      "status": "INSERT",
+      "note_id": "go6.consensus.optional-deps",
+      "file": "go/orchestrator/internal/activities/consensus_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 59,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "7968b15ccf27d6820a144466b261d6273dce4a42738587f1c3f930f9b704c1b3",
+      "new_sha256": "d9bd3d52f135db0633b6aa69c591303da18fcc7b3edc94147fa60bc8b7993172"
+    },
+    {
+      "op": 10,
+      "status": "INSERT",
+      "note_id": "go6.consensus.fetch-stub",
+      "file": "go/orchestrator/internal/activities/consensus_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 155,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "d9bd3d52f135db0633b6aa69c591303da18fcc7b3edc94147fa60bc8b7993172",
+      "new_sha256": "702fb6c892a39b4b1a602025d14bcca0c703a38024ec1b378c003ff77a666557"
+    },
+    {
+      "op": 11,
+      "status": "INSERT",
+      "note_id": "go6.consensus.fetch-params",
+      "file": "go/orchestrator/internal/activities/consensus_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 175,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "702fb6c892a39b4b1a602025d14bcca0c703a38024ec1b378c003ff77a666557",
+      "new_sha256": "0f10458e74479e46d85ca29392d587c6286ae44311dd588f3010b99bba2b0668"
+    },
+    {
+      "op": 12,
+      "status": "INSERT",
+      "note_id": "go6.compress.request-body",
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "syntax": "go/parser",
+      "insert_at_line": 90,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "801521b876492eefc0abe95c5682c9850ed138749a8f926176442f45202ea923",
+      "new_sha256": "64ce5e2a802d389cf9db582b3e2ff09e24d50e20ceb3d5f08f35ca8a10b40274"
+    },
+    {
+      "op": 13,
+      "status": "INSERT",
+      "note_id": "go6.compress.eight-second-timeout",
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "syntax": "go/parser",
+      "insert_at_line": 105,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "64ce5e2a802d389cf9db582b3e2ff09e24d50e20ceb3d5f08f35ca8a10b40274",
+      "new_sha256": "413ba424990e74d1fbcc138ffdb3b174d2632311591c8c48e5da7d055a3cfb93"
+    },
+    {
+      "op": 14,
+      "status": "INSERT",
+      "note_id": "go6.compress.non2xx-as-field",
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "syntax": "go/parser",
+      "insert_at_line": 132,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "413ba424990e74d1fbcc138ffdb3b174d2632311591c8c48e5da7d055a3cfb93",
+      "new_sha256": "e71c45c9f301cb6590b5ad10fbb5d9206137fb2b1fb99c2115a2fcd286910500"
+    },
+    {
+      "op": 15,
+      "status": "INSERT",
+      "note_id": "go6.compress.redact-after-llm",
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "syntax": "go/parser",
+      "insert_at_line": 154,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "e71c45c9f301cb6590b5ad10fbb5d9206137fb2b1fb99c2115a2fcd286910500",
+      "new_sha256": "ec709d0268cfd8849d71c8c3053e3d49c2e6d8598e619976faee23d3f03e9be0"
+    },
+    {
+      "op": 16,
+      "status": "INSERT",
+      "note_id": "go6.compress.summary-point",
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "syntax": "go/parser",
+      "insert_at_line": 209,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "ec709d0268cfd8849d71c8c3053e3d49c2e6d8598e619976faee23d3f03e9be0",
+      "new_sha256": "738e95d0bd8dca00cb184587c4bee1584303166dba1d409c3af1a4615c5fbba1"
+    },
+    {
+      "op": 17,
+      "status": "INSERT",
+      "note_id": "go6.evaluate.two-tier-score",
+      "file": "go/orchestrator/internal/activities/evaluate.go",
+      "syntax": "go/parser",
+      "insert_at_line": 26,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "748ecd20ef880e132aae5b27a573e97da0c3752b8044f64ed56d3fad8c868150",
+      "new_sha256": "8c15bc4643bdfb31488361c2e13f22b313741a57267d474bfbaa375825f46fcb"
+    },
+    {
+      "op": 18,
+      "status": "INSERT",
+      "note_id": "go6.interm.parse-fallback",
+      "file": "go/orchestrator/internal/activities/intermediate_synthesis.go",
+      "syntax": "go/parser",
+      "insert_at_line": 149,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "7cac62e37267a481b5f34cf7004fd4bd2b2337bd34a769e17a9f10ab6a8167c3",
+      "new_sha256": "334d9b0fba2c32066a08d496609dba8441434119c90125d18aac1964b65e8102"
+    },
+    {
+      "op": 19,
+      "status": "INSERT",
+      "note_id": "go6.interm.prompt-tail",
+      "file": "go/orchestrator/internal/activities/intermediate_synthesis.go",
+      "syntax": "go/parser",
+      "insert_at_line": 185,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "334d9b0fba2c32066a08d496609dba8441434119c90125d18aac1964b65e8102",
+      "new_sha256": "5f034b6e09c819667508266a671488f906755fb41d32f42e700bcefa92cb40c6"
+    },
+    {
+      "op": 20,
+      "status": "INSERT",
+      "note_id": "go6.memory.index-mutex",
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "syntax": "go/parser",
+      "insert_at_line": 70,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "b962e5f3714ae7ea1701a4e40e4b4f53b0f99732d3ea382031959ff17a7cfbc6",
+      "new_sha256": "054e0a5cbabbbcaf962362849e1c6ca7f406d35c1eeef41ae427449031b436db"
+    },
+    {
+      "op": 21,
+      "status": "INSERT",
+      "note_id": "go6.memory.file-overview",
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "syntax": "go/parser",
+      "insert_at_line": 106,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "054e0a5cbabbbcaf962362849e1c6ca7f406d35c1eeef41ae427449031b436db",
+      "new_sha256": "936bab1805a185547517f36a9ff059e864617befc0033b1f0dc09ef9339f4d1c"
+    },
+    {
+      "op": 22,
+      "status": "INSERT",
+      "note_id": "go6.memory.byte-gates",
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "syntax": "go/parser",
+      "insert_at_line": 137,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "936bab1805a185547517f36a9ff059e864617befc0033b1f0dc09ef9339f4d1c",
+      "new_sha256": "7d19b52f2dee255a044b05fb199d30658ca46331cb61f9cc5c1a28cd89fd5f15"
+    },
+    {
+      "op": 23,
+      "status": "INSERT",
+      "note_id": "go6.memory.skip-reasons",
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "syntax": "go/parser",
+      "insert_at_line": 271,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "7d19b52f2dee255a044b05fb199d30658ca46331cb61f9cc5c1a28cd89fd5f15",
+      "new_sha256": "37b0c18cf1d77f9c5349f2ca264c26f0af51a1d4f38892dfcfa9a5cb8e1dc8d1"
+    },
+    {
+      "op": 24,
+      "status": "INSERT",
+      "note_id": "go6.memory.triples-deadend",
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "syntax": "go/parser",
+      "insert_at_line": 293,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "37b0c18cf1d77f9c5349f2ca264c26f0af51a1d4f38892dfcfa9a5cb8e1dc8d1",
+      "new_sha256": "25d8302327c72a1c3b31c87e6f62079adee9b3a0c7f23bead5b3ae98ff3e2353"
+    },
+    {
+      "op": 25,
+      "status": "INSERT",
+      "note_id": "go6.memory.path-sanitize",
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "syntax": "go/parser",
+      "insert_at_line": 349,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "25d8302327c72a1c3b31c87e6f62079adee9b3a0c7f23bead5b3ae98ff3e2353",
+      "new_sha256": "bdfcbfc92f9da4baab442337a85bf922ae7e4b412430522c3940a8a3664fa197"
+    },
+    {
+      "op": 26,
+      "status": "INSERT",
+      "note_id": "go6.memory.index-map",
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "syntax": "go/parser",
+      "insert_at_line": 536,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "bdfcbfc92f9da4baab442337a85bf922ae7e4b412430522c3940a8a3664fa197",
+      "new_sha256": "f06ea5cdc3bec41cff127b94e27e168fa391935dd70f7cb7f4e299f31ab85959"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/citation_agent.go",
+      "before": "e177003679a2aeba5f6ac7a141a7a61e799c2b8689d53f9189a994cacc17139c",
+      "after": "cabc3643c76e6a8d7a264d115fe38072e4fe07e6e23ca3439acb65bd00d7c46c",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/compression_activities.go",
+      "before": "b4771bd28355d238ad18eafc74136b4ab473a2a1f995795268b6b0b7bf7589f5",
+      "after": "a1cab040ccc53bd2031c9016c806f034854974a74ce0be0406461d39c0f3b404",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/consensus_memory.go",
+      "before": "1e6c4beec2be62dd652d9f16bde973388423104e4ce60baa7ae8c356e5e11068",
+      "after": "0f10458e74479e46d85ca29392d587c6286ae44311dd588f3010b99bba2b0668",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "before": "801521b876492eefc0abe95c5682c9850ed138749a8f926176442f45202ea923",
+      "after": "738e95d0bd8dca00cb184587c4bee1584303166dba1d409c3af1a4615c5fbba1",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/evaluate.go",
+      "before": "748ecd20ef880e132aae5b27a573e97da0c3752b8044f64ed56d3fad8c868150",
+      "after": "8c15bc4643bdfb31488361c2e13f22b313741a57267d474bfbaa375825f46fcb",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/intermediate_synthesis.go",
+      "before": "7cac62e37267a481b5f34cf7004fd4bd2b2337bd34a769e17a9f10ab6a8167c3",
+      "after": "5f034b6e09c819667508266a671488f906755fb41d32f42e700bcefa92cb40c6",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "before": "b962e5f3714ae7ea1701a4e40e4b4f53b0f99732d3ea382031959ff17a7cfbc6",
+      "after": "f06ea5cdc3bec41cff127b94e27e168fa391935dd70f7cb7f4e299f31ab85959",
+      "status": "WRITTEN"
+    }
+  ]
+}

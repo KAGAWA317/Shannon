@@ -1,0 +1,25 @@
+{
+  "batch": "B6-env-insert",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.bash-env-allowlist",
+      "file": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 196,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "091397fa5bd76f68272aa89572495b28a3a9f719b862d0d899946dc6a8094052",
+      "new_sha256": "06fcf1a901be7ecd9543e7e4d6f9047994fa72b5e74da991a2277f60bb136e5f"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+      "before": "091397fa5bd76f68272aa89572495b28a3a9f719b862d0d899946dc6a8094052",
+      "after": "06fcf1a901be7ecd9543e7e4d6f9047994fa72b5e74da991a2277f60bb136e5f",
+      "status": "WRITTEN"
+    }
+  ]
+}

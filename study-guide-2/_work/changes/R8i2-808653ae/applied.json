@@ -1,0 +1,37 @@
+{
+  "batch": "R8i2-808653ae",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.semantic-memor.001",
+      "file": "go/orchestrator/internal/activities/semantic_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 160,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "8ebb438c3660e6867e1a8a99061fe430f951132d080b5a5ffe55e5bad3bc8bb8",
+      "new_sha256": "eaf26e5034e4430b506f6fdae75a5076e52ea9b55fd85c87343028ded81ef761"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.semantic-memor.002",
+      "file": "go/orchestrator/internal/activities/semantic_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 224,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "eaf26e5034e4430b506f6fdae75a5076e52ea9b55fd85c87343028ded81ef761",
+      "new_sha256": "5297ea2fafc90b51fd77379db2dd976040e47f11b407098973b2d195b80f7a1b"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/semantic_memory.go",
+      "before": "8ebb438c3660e6867e1a8a99061fe430f951132d080b5a5ffe55e5bad3bc8bb8",
+      "after": "5297ea2fafc90b51fd77379db2dd976040e47f11b407098973b2d195b80f7a1b",
+      "status": "WRITTEN"
+    }
+  ]
+}

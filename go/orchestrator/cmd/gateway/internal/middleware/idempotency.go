@@ -103,6 +103,8 @@ func (im *IdempotencyMiddleware) Middleware(next http.Handler) http.Handler {
 
 		// Check if we have a cached result
 		// 检查是否已有缓存结果
+		// [SG2:gw.idempotency-no-reservation] 这是「先查缓存、没有就执行」：getCachedResult 与 cacheResult 之间没有 SETNX 占位，也没有锁。
+		// 同一个 Idempotency-Key 的两个并发请求都会穿过这里各执行一次，只有响应生成之后的重复请求才会命中缓存。
 		cached, err := im.getCachedResult(ctx, cacheKey)
 		if err == nil && cached != nil {
 			// Return cached response
@@ -142,6 +144,8 @@ func (im *IdempotencyMiddleware) Middleware(next http.Handler) http.Handler {
 
 		// Only cache successful responses (2xx)
 		// 只缓存成功的响应（2xx）
+		// [SG2:gw.idempotency-2xx-only] 只有 2xx 会写进缓存：4xx/5xx 既不缓存也不留占位，同一个 Idempotency-Key 重试会真的再执行一次。
+		// 对「第一次就失败」的请求，幂等键等于没有生效；缓存失败也只记一条 Error，响应已经发给客户端了。
 		if recorder.statusCode >= 200 && recorder.statusCode < 300 {
 			result := &IdempotencyResult{
 				StatusCode: recorder.statusCode,
@@ -182,6 +186,8 @@ func (im *IdempotencyMiddleware) generateCacheKey(r *http.Request, idempotencyKe
 
 	// Create a hash of the request details
 	// 对请求细节计算 hash
+	// [SG2:gw.idempotency-body-in-key] 缓存键是 sha256(Idempotency-Key + userID + path + body) 的前 16 位十六进制：同一个键换一份 body 就是另一个键，不会命中旧结果，也不会回 409，而是当成一次新请求执行。
+	// body 在这里被整份读进内存再放回（读失败被忽略）；userID 取自 auth context，取不到就是空串。
 	h := sha256.New()
 	h.Write([]byte(idempotencyKey))
 	h.Write([]byte(userID))

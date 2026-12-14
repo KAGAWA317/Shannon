@@ -1,0 +1,25 @@
+{
+  "batch": "B8.fileops-whitelist",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.fileops.allowed-dirs-five-sources",
+      "file": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 150,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "d093d30d9d3da524ab22eca85597eee44b031b5e89ceb5415bb766b75b968eac",
+      "new_sha256": "1aa974858d7c7ff7a048e5b1fd23f424200b7766ce3d6c4de777fa09c721a3db"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+      "before": "d093d30d9d3da524ab22eca85597eee44b031b5e89ceb5415bb766b75b968eac",
+      "after": "1aa974858d7c7ff7a048e5b1fd23f424200b7766ce3d6c4de777fa09c721a3db",
+      "status": "WRITTEN"
+    }
+  ]
+}

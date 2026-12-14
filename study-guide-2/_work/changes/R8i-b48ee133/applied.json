@@ -1,0 +1,205 @@
+{
+  "batch": "R8i-b48ee133",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.research.001",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2767,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "081ad0661a831414e63a47cd509d115797029e5b9378a32e2f5a37a004baf3e9",
+      "new_sha256": "9e9fcfe5c2d2abb9d94bf32042be4797f0a50251ff2389651114960e9ed7e14d"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.research.002",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2848,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "9e9fcfe5c2d2abb9d94bf32042be4797f0a50251ff2389651114960e9ed7e14d",
+      "new_sha256": "7cf360c6985d587ba4e150548f098a59daef0b1ab49a5183aa18afe1ac6cb3d8"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "ch.research.003",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 4167,
+      "indent": "'\\t\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "7cf360c6985d587ba4e150548f098a59daef0b1ab49a5183aa18afe1ac6cb3d8",
+      "new_sha256": "f209a6b9663edb3e70220eb27d6eb39aceefb6a025a56f77bb76d7bf085e174c"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "ch.research.004",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5085,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "f209a6b9663edb3e70220eb27d6eb39aceefb6a025a56f77bb76d7bf085e174c",
+      "new_sha256": "2160d2d4c253b85dc40d9549f314c1473f7c2ee686b1d3889b77cec715e4951f"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "ch.research.005",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5172,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "2160d2d4c253b85dc40d9549f314c1473f7c2ee686b1d3889b77cec715e4951f",
+      "new_sha256": "134093a8d49778107a1175c9227f45bb418cc707e8bb66dc9e533d6c3558962d"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "ch.research.006",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5200,
+      "indent": "'\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "134093a8d49778107a1175c9227f45bb418cc707e8bb66dc9e533d6c3558962d",
+      "new_sha256": "a38ac8e4eb68e87e37fe685ee8643c9a923b50d41e7e45eeeb0722f7ea1a6ec7"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "ch.research.007",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5223,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "a38ac8e4eb68e87e37fe685ee8643c9a923b50d41e7e45eeeb0722f7ea1a6ec7",
+      "new_sha256": "dffb867d7d7d0bd2290b4367894762f27ec27f90778e65ab92871f0cd62248d7"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "ch.research.008",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5294,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "dffb867d7d7d0bd2290b4367894762f27ec27f90778e65ab92871f0cd62248d7",
+      "new_sha256": "1696b8108300539ab431f5692c22bb9f759e163d6c0b86985f31fdc93a62ed48"
+    },
+    {
+      "op": 8,
+      "status": "INSERT",
+      "note_id": "ch.research.009",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5466,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "1696b8108300539ab431f5692c22bb9f759e163d6c0b86985f31fdc93a62ed48",
+      "new_sha256": "c612d2e9bd8ff0e95db764cdd2836c7951e05456a1acb976b18ac6c419cee676"
+    },
+    {
+      "op": 9,
+      "status": "INSERT",
+      "note_id": "ch.research.010",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5483,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "c612d2e9bd8ff0e95db764cdd2836c7951e05456a1acb976b18ac6c419cee676",
+      "new_sha256": "42acb1ca4758a27e930a6543ffa3d30a2083a2382e6b3e5212065d20518403bb"
+    },
+    {
+      "op": 10,
+      "status": "INSERT",
+      "note_id": "ch.research.011",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5611,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "42acb1ca4758a27e930a6543ffa3d30a2083a2382e6b3e5212065d20518403bb",
+      "new_sha256": "b2e026e57c58284ef1c18a97d44f8758eb04905f82abb3576ba622010371c552"
+    },
+    {
+      "op": 11,
+      "status": "INSERT",
+      "note_id": "ch.research.012",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5713,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "b2e026e57c58284ef1c18a97d44f8758eb04905f82abb3576ba622010371c552",
+      "new_sha256": "100a48cf60ae2f746772b57f520bd4ae2c1cf038ad98e1e10daf0a81ea99847e"
+    },
+    {
+      "op": 12,
+      "status": "INSERT",
+      "note_id": "ch.research.013",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5938,
+      "indent": "'\\t\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "100a48cf60ae2f746772b57f520bd4ae2c1cf038ad98e1e10daf0a81ea99847e",
+      "new_sha256": "e723783f921d9e067dffe74adf9485787813b423f7851fa87ccb1e027ba6ccc4"
+    },
+    {
+      "op": 13,
+      "status": "INSERT",
+      "note_id": "ch.research.014",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5981,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "e723783f921d9e067dffe74adf9485787813b423f7851fa87ccb1e027ba6ccc4",
+      "new_sha256": "181661f8411a5a3963554388870643dfc4829d3fbf0a9c35191c2373055b9c8f"
+    },
+    {
+      "op": 14,
+      "status": "INSERT",
+      "note_id": "ch.research.015",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 6550,
+      "indent": "'\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "181661f8411a5a3963554388870643dfc4829d3fbf0a9c35191c2373055b9c8f",
+      "new_sha256": "f7d0766044521f5a68fe76658399ee0b8c03d3cbe4b43336be5af6691dd089e8"
+    },
+    {
+      "op": 15,
+      "status": "INSERT",
+      "note_id": "ch.research.016",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 6831,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "f7d0766044521f5a68fe76658399ee0b8c03d3cbe4b43336be5af6691dd089e8",
+      "new_sha256": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "before": "081ad0661a831414e63a47cd509d115797029e5b9378a32e2f5a37a004baf3e9",
+      "after": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7",
+      "status": "WRITTEN"
+    }
+  ]
+}

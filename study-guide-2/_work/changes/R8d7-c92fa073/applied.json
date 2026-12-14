@@ -1,0 +1,23 @@
+{
+  "batch": "R8d7-c92fa073",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/streaming/manager.go",
+      "syntax": "go/parser",
+      "bytes_removed": 943,
+      "offset": 16480,
+      "orig_sha256": "9fd51dd899fab8721bc18f20cf19f711430200d077a826ad837c48686e725d36",
+      "new_sha256": "6f5d6ac0ed873aa0fa38098671451494ac64d823c982e80d8a151a773c18fda7"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/streaming/manager.go",
+      "before": "9fd51dd899fab8721bc18f20cf19f711430200d077a826ad837c48686e725d36",
+      "after": "6f5d6ac0ed873aa0fa38098671451494ac64d823c982e80d8a151a773c18fda7",
+      "status": "WRITTEN"
+    }
+  ]
+}

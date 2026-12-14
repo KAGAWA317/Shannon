@@ -1,0 +1,39 @@
+{
+  "batch": "B6-last2-del",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/daemon/dispatch_bridge.go",
+      "syntax": "go/parser",
+      "bytes_removed": 666,
+      "offset": 5504,
+      "orig_sha256": "81fca11a6cb46d39f8bc5775147f5745a641cda4bcdee2fc42a27f72928bd5cf",
+      "new_sha256": "6ab3971d8f2aeb1976e3fcd0c61b41889d8d40a052ad7b3744f6f578cf2f45a8"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/policy/engine.go",
+      "syntax": "go/parser",
+      "bytes_removed": 723,
+      "offset": 943,
+      "orig_sha256": "a01fdb3708ecda753ec1c6fb3a4e5c8ea04536bd4416022706d085d78f04785e",
+      "new_sha256": "3f2d8ff9bfea0602fe9f4272d64d3e0c0976fdfe3ad9a89665efc8fbe794dbe8"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/daemon/dispatch_bridge.go",
+      "before": "81fca11a6cb46d39f8bc5775147f5745a641cda4bcdee2fc42a27f72928bd5cf",
+      "after": "6ab3971d8f2aeb1976e3fcd0c61b41889d8d40a052ad7b3744f6f578cf2f45a8",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/policy/engine.go",
+      "before": "a01fdb3708ecda753ec1c6fb3a4e5c8ea04536bd4416022706d085d78f04785e",
+      "after": "3f2d8ff9bfea0602fe9f4272d64d3e0c0976fdfe3ad9a89665efc8fbe794dbe8",
+      "status": "WRITTEN"
+    }
+  ]
+}

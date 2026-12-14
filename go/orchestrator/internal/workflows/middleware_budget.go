@@ -1,10 +1,3 @@
-/*
-[CH13][导读] 预检层：在把任务交给子 workflow 之前问一次「这个用户还有没有额度」，顺手施加两种延迟——预算压力带来的背压和 provider 限流。
- 1. 角色：一个预算检查函数加一个估算函数；它不做分配，分配在路由层按子任务数除。
- 2. 必看：预检调用的那个活动、两处睡眠为什么必须走 workflow 的睡眠、估算公式的三个系数。
- 3. 可跳过：provider 推断与限流开关解析（从进程配置里读），它们只决定要不要睡。
- 4. 上下游：上游是路由层的预检块；下游是 budget 包的账本与 HTTP 限流器。
-*/
 package workflows
 
 import (
@@ -26,14 +19,13 @@ import (
 // It returns the full BackpressureResult so callers can decide how to proceed.
 // BudgetPreflight 执行 token 预算检查，可选地带上 backpressure 延迟。
 // 它返回完整的 BackpressureResult，以便调用方决定后续处理。
-/*
-[CH13][★核心] 预检只做两件事：问账本还能不能继续，然后按压力大小睡一会儿；它不扣额度，扣额度发生在真正执行 agent 的那次活动里。
- 1. 数据怎么流：估算值进活动，回来的结果带剩余额度与是否可继续，路由层拿剩余额度去除以子任务数——预检本身不改账本，只读。
- 2. 为什么延迟要在 workflow 里睡：活动里睡会占住一个活动槽位，并发一高就把槽位占满；workflow 里睡只是一个定时器，worker 可以去跑别的任务。
- 3. 状态归属：账本在 orchestrator 进程的内存里，预检与扣账必须落在同一个进程才看得见彼此；换进程或重启之后计数从零开始。
- 4. 边界：预检的「不可继续」只在硬上限打开时才成立，默认配置下它只会让任务慢一点，不会让任务停下。
-*/
 func BudgetPreflight(ctx workflow.Context, input TaskInput, estimatedTokens int) (*budget.BackpressureResult, error) {
+	// [SG2:go6.budget.preflight-scope] BudgetPreflight 只读账本、不扣额度：一次 ExecuteActivity(CheckTokenBudgetWithBackpressureActivity) 带 UserID/SessionID/WorkflowExecution.ID/EstimatedTokens，拿回 BackpressureResult 后只决定睡多久。
+	// 两处睡眠都在 workflow 里：背压用 res.BackpressureDelay 毫秒，provider 限流用 ratecontrol.DelayForRequest；两处被取消都直接 return nil, err，任务立刻结束，不会睡满再发现没人要结果。
+	// 活动报错就原样返回 budget check failed，调用方拿不到剩余额度；扣账走 RecordUsage，这里读到的只是此刻的快照，别当成预留。
+	// [SG2:go6.budget.preflight-result] 这个函数自己从不拦任务：CanProceed=false 也照样 return &res, nil，真正停下的是调用方——路由层两处都在 !CanProceed 时 return Success:false 并写 budget_blocked 标记。
+	// 更隐蔽的是另一半：调用方写 err == nil && res != nil，预检报错（活动超时、账本不可达）就当没预检过，context 里不会有 budget_remaining，任务按无上限继续跑。
+	// 默认配置下它只让任务变慢：新会话的 sessionBudget 是 HardLimit=false、RequireApproval=false，超了任务级上限只加一条 warning，CanProceed 仍是 true。
 	logger := workflow.GetLogger(ctx)
 
 	// Use short activity timeout; this should be fast
@@ -43,11 +35,6 @@ func BudgetPreflight(ctx workflow.Context, input TaskInput, estimatedTokens int)
 	})
 
 	var res budget.BackpressureResult
-	/*
-		[CH13][→下一站] 预检只发一个活动，用常量名而不是函数值；账本、硬上限、背压阈值全在对端那一侧。
-		 1. 带过去的只有用户、会话、任务与估算值；回来的结果带剩余额度、压力等级与建议延迟，路由层只消费后两个。
-		 2. 下一站：go/orchestrator/internal/budget/manager.go :: BudgetManager.CheckBudget | 跨边界字段变化：activities.BudgetCheckInput → budget.BudgetCheckResult{CanProceed, RemainingTaskBudget, BudgetPressure, BackpressureDelay}；账本是进程内 map，不是数据库。
-	*/
 	err := workflow.ExecuteActivity(actx, constants.CheckTokenBudgetWithBackpressureActivity, activities.BudgetCheckInput{
 		UserID:          input.UserID,
 		SessionID:       input.SessionID,
@@ -63,23 +50,11 @@ func BudgetPreflight(ctx workflow.Context, input TaskInput, estimatedTokens int)
 			"delay_ms", res.BackpressureDelay,
 			"pressure_level", res.BudgetPressure,
 		)
-		/*
-			[CH13][!避坑] 背压用 workflow 的睡眠实现，而不是在活动里睡：等待期间 worker 线程被释放，任务照常可以被调度。
-			 1. 平时容易踩的雷：在活动里 sleep 做限流，并发一高就把活动槽位占满，整个队列的吞吐掉到零，监控上看起来像服务挂了。
-			 2. 这段的写法是：活动只负责算延迟，睡眠交给 workflow；睡多久进事件历史，重放时按记录走，不会重新算一遍。
-			 3. 取消也处理了：睡眠被取消时立刻返回错误，任务马上结束，而不是继续等满再发现没人要这个结果。
-			 4. 避开的是「限流把自己限死」这一类线上事故，代价只是一次额外的事件。
-		*/
 		if err := workflow.Sleep(ctx, time.Duration(res.BackpressureDelay)*time.Millisecond); err != nil {
 			return nil, err // Return error on cancellation 注：取消时返回错误
 		}
 	}
 
-	/*
-		[CH13][跳过] 此处到函数返回为 provider 限流段，阅读时直接跳过——按档位与供应商查一次建议延迟，需要就再睡一次。
-		 1. 它只在配置开关打开时生效，开关来自进程内的 features 配置与环境变量覆盖，与预算账本无关。
-		 2. 结论：改它只影响出队节奏，不影响谁能跑、谁被拦。
-	*/
 	rateControlVersion := workflow.GetVersion(ctx, "provider_rate_control_v1", workflow.DefaultVersion, 1)
 	if rateControlVersion >= 1 {
 		// Resolve runtime setting from features.yaml + env override
@@ -124,14 +99,16 @@ func BudgetPreflight(ctx workflow.Context, input TaskInput, estimatedTokens int)
 // Strategies can pass this context to budgeted activities.
 // WithAgentBudget 返回带每 agent 预算注解的子 context。
 // 各 strategy 可将该 context 传给带预算的 activity。
-/*
-[CH23][导读] 这个文件是预检层，真正剩下的只有三块：一个把额度写进上下文的辅助函数、一个估算函数、一个空操作的配额夹紧钩子。
- 1. 角色：把「这次任务大概要花多少」折成一个整数，交给预检活动去问账本；它自己不做任何判断。
- 2. 必看：估算的口径（为什么用子任务数而不是模型自评）、以及那个在开源版里原样返回的配额钩子。
- 3. 可跳过：预检函数本体与限流段上一章已标注过，读这一章只需知道它把结果原样带回路由层。
- 4. 上下游：上游是路由层的预算块，下游是 budget 包与限流器；这里产出的估算值只作为一次活动入参，不落任何存储。
-*/
 func WithAgentBudget(ctx workflow.Context, maxTokens int) workflow.Context {
+	// [SG2:go6.budget.activity-boundary] 这里只发一个活动，按常量串 CheckTokenBudgetWithBackpressure 派发，worker 侧用同名方法注册，跨边界类型是 activities.BudgetCheckInput 与 budget.BackpressureResult。
+	// 入参只有 user/session/task 与估算值；结果内嵌 *BudgetCheckResult 再补 BackpressureActive、BackpressureDelay、BudgetPressure 三项，路由层真正用的是 CanProceed 与 RemainingTaskBudget。
+	// 常量串与注册名对不上不会编译报错，只在运行时报活动未注册：预检这一跳失败，调用方按没预检过继续跑，额度约束静默失效。
+	// [SG2:go6.budget.backpressure-sleep] 背压的等待落在 workflow 里而不是活动里：活动只算出一个毫秒数，这里 sleep 期间 worker 线程被释放，并发再高也不会把 activity 槽位占满。
+	// 门是 BackpressureActive && BackpressureDelay > 0，两样都真才睡；缺一个就整段跳过，所以零延迟不会去建 workflow.Sleep。
+	// 这个等待会进事件历史，重放时按历史里的定时器事件走、不会重新等一遍；睡眠被取消时 Sleep 返回错误，这里立刻 return nil, err，任务当场结束。
+	// [SG2:go6.budget.rate-control-gate] 限流段先过 GetVersion("provider_rate_control_v1")：重放旧历史时版本落到 DefaultVersion，这段整块跳过，所以老 workflow 不会突然多出一次睡眠。
+	// 开关默认是开的，只有 features 配置显式写 false 或环境变量 PROVIDER_RATE_CONTROL_ENABLED 覆盖成假才关；关掉只打一行日志，不影响谁被拦。
+	// config.Load 失败不算错：f 留空、走缺省值继续解析，配置读不到时仍然是「开着」。
 	return workflow.WithValue(ctx, "agent_budget", maxTokens)
 }
 
@@ -139,25 +116,16 @@ func WithAgentBudget(ctx workflow.Context, maxTokens int) workflow.Context {
 // It mirrors the logic used by the previous budgeted workflow and keeps it central.
 // EstimateTokens 粗略估算执行该计划所需的 token 数。
 // 它与此前带预算的 workflow 逻辑一致，并集中到此处。
-/*
-[CH23][→下一站] 估算只服务预检：它把计划折成一个数，好让预检去问账本「按这个量还够不够」。
- 1. 下一站：go/orchestrator/internal/workflows/middleware_budget.go :: EstimateTokensWithConfig ｜ 跨边界字段变化：计划里的子任务数与复杂度分数变成单个整数，再作为估算值进预检活动。
- 2. 口径值得记：底数乘子任务数，复杂度每上一档再乘一个系数；用子任务数是因为它是编排层自己算出的事实，模型自评再离谱也带不偏它。
-*/
 func EstimateTokens(decomp activities.DecompositionResult) int {
 	return EstimateTokensWithConfig(decomp, nil)
 }
 
 // EstimateTokensWithConfig provides a coarse estimate with configurable thresholds
 // EstimateTokensWithConfig 提供可配置阈值的粗略估算
-/*
-[CH13][★核心] 估算只服务预检：它把计划折成一个数，好让预检去问账本「按这个量还够不够」。
- 1. 口径：底数两千乘子任务数，复杂度每上一档再乘一个系数（1.5 / 2.5）；三个系数都能从配置覆盖。
- 2. 为什么用子任务数而不是模型给的估算：子任务数是编排层自己算出来的事实，模型的自评只是一个建议；拿事实做预算，模型估得再离谱也带不偏预检。
- 3. 单调性够用：任务越多估得越高，这条保证分到每个 agent 的钱随规模变薄，背压的方向不会反。
- 4. 状态：估算值只作为一次入参进活动，不落存储。
-*/
 func EstimateTokensWithConfig(decomp activities.DecompositionResult, cfg *activities.WorkflowConfig) int {
+	// [SG2:go6.budget.estimate-formula] 估算只有一条式子：2000 × 子任务数 × 复杂度乘数；乘数三档——高于 mediumThreshold 取 2.5，高于 0.4 取 1.5，其余 1.0。
+	// 只有 mediumThreshold 可配（缺省 0.5，且配置值 ≤0 视为未设），2000 底数与 2.5/1.5 两个乘数都写死在函数里，改不了配置。
+	// 两个静默归一：Subtasks 为空时 n 取 1（估 2000 而不是 0），结果一律 int 截断；复杂度正好等于 0.5 走 1.5 档，因为比较是严格大于。
 	base := 2000
 	mul := 1.0
 
@@ -209,13 +177,10 @@ func resolveProviderFromContext(ctx map[string]any) string {
 // 企业版会按免费用户剩余配额限制 agentMax。
 // 原样返回 agentMax。
 // 开源版为空操作：企业版会按免费用户剩余配额限制 agentMax，此处原样返回。
-/*
-[CH23][★核心] 这个函数是留给多租户配额的钩子，开源版直接原样返回——它恰好指出了这套账本缺的那一维在哪。
- 1. 设计意图：企业版会按租户剩余配额把单 agent 的上限再压一次，也就是在「剩余额度除以子任务数」之后再夹一道租户级闸门。
- 2. 现状：账本的键只有用户与会话，租户标识不进预算入参，所以租户之间天然不隔离；同一租户下不同用户的会话各记各的，谁也看不到谁。
- 3. 照抄的后果：多租户部署时无法回答「这个租户这个月还能花多少」，只能事后按用户汇总流水倒推，而流水和实时账本本来就不是一套数。
-*/
 func CapBudgetAtQuotaRemaining(ctx workflow.Context, tenantID string, agentMax int) int {
+	// [SG2:go6.budget.quota-noop] 这是个空钩子：tenantID 进来一次都没被读，函数原样 return agentMax，所以开源版的单 agent 上限只由「剩余额度除子任务数」决定。
+	// 缺的那一维是租户：预算入参只有 UserID/SessionID/TaskID/EstimatedTokens，账本按用户与会话记账，租户之间不隔离，同一租户下谁也看不到谁的用量。
+	// 别照着它推「这里夹过租户配额」：多租户部署下「这个租户还能花多少」要事后按用户汇总流水倒推，流水与实时账本不是一套数。
 	return agentMax
 }
 

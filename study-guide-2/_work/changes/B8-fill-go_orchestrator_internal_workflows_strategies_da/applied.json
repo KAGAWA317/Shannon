@@ -1,0 +1,37 @@
+{
+  "batch": "B8-fill-go_orchestrator_internal_workflows_strategies_da",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "wf.dag-bypass-three-guards",
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "syntax": "go/parser",
+      "insert_at_line": 409,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "35ac30b5f15a558030135ac41fcc185312f813762ac26ae0c5bec07058448995",
+      "new_sha256": "1355561a129bd9313082e38dfe5ab155ed914e3d1de198e04a59586867f163cd"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "wf.dag-synthesis-subtask-minlen",
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "syntax": "go/parser",
+      "insert_at_line": 528,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "1355561a129bd9313082e38dfe5ab155ed914e3d1de198e04a59586867f163cd",
+      "new_sha256": "f15d82b24f1d05e512cd1b11a36e36af1d9e1194c594c497f4e33afeef0d3ec7"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "before": "35ac30b5f15a558030135ac41fcc185312f813762ac26ae0c5bec07058448995",
+      "after": "f15d82b24f1d05e512cd1b11a36e36af1d9e1194c594c497f4e33afeef0d3ec7",
+      "status": "WRITTEN"
+    }
+  ]
+}

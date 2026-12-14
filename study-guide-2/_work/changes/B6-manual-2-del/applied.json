@@ -1,0 +1,117 @@
+{
+  "batch": "B6-manual-2-del",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "syntax": "go/parser",
+      "bytes_removed": 668,
+      "offset": 0,
+      "orig_sha256": "8242767b063cbe668e3a340fa60ab954c27cd29fb028cbc821d3e323d26c1f71",
+      "new_sha256": "332a65aad99513896027a714ae5b7c97fbf3d1bfe315ab1ccc039a714a49a6ad"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/evaluate.go",
+      "syntax": "go/parser",
+      "bytes_removed": 637,
+      "offset": 1734,
+      "orig_sha256": "d9f8a218ad0730e49023c60fb2dc535b72b240bca700e8efd2da3f59b222297a",
+      "new_sha256": "1f2df75586ec36f98fc51030329e417f083a39864297009668ef6808bf16bfca"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/evaluate.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1351,
+      "offset": 1765,
+      "orig_sha256": "1f2df75586ec36f98fc51030329e417f083a39864297009668ef6808bf16bfca",
+      "new_sha256": "e41ebef3e37f8a95028d2e46331d910a04cb7cc884259c40276c790e48a12cf3"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/session.go",
+      "syntax": "go/parser",
+      "bytes_removed": 643,
+      "offset": 8585,
+      "orig_sha256": "cb6932f62b5613b56ccc10d154e740b38d870662d7b3e4a4ac94e788c5c3fd15",
+      "new_sha256": "668536c5ee5ed702b2f7ace19ae51bf011a58c324c1db5cd8229755f11a74fb9"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+      "syntax": "go/parser",
+      "bytes_removed": 872,
+      "offset": 0,
+      "orig_sha256": "6dfe25866305af962721cbdfecbe4d3b001e6bb9d772b3068e20a01343df188d",
+      "new_sha256": "8e333b4018ca88009b6533cdb92ce3af9a952c9eeddd1aa87a99848f38db8043"
+    },
+    {
+      "op": 5,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+      "syntax": "go/parser",
+      "bytes_removed": 553,
+      "offset": 14683,
+      "orig_sha256": "8e333b4018ca88009b6533cdb92ce3af9a952c9eeddd1aa87a99848f38db8043",
+      "new_sha256": "e315dbb5c8d1e7bbb21b3304165ea1c5ce8fc2868f5d25b80ac6002adf73d5cd"
+    },
+    {
+      "op": 6,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+      "syntax": "go/parser",
+      "bytes_removed": 799,
+      "offset": 0,
+      "orig_sha256": "925c24d1097b7674fdb5d91f80e70c2dd2c6a4fd85dc741ba86cac94b9f4238e",
+      "new_sha256": "99baf18a64d65cdd410d64b30af7b028afa02d147b3d10f59882cff052b77eba"
+    },
+    {
+      "op": 7,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+      "syntax": "go/parser",
+      "bytes_removed": 919,
+      "offset": 1500,
+      "orig_sha256": "99baf18a64d65cdd410d64b30af7b028afa02d147b3d10f59882cff052b77eba",
+      "new_sha256": "766eb18476a2b03fe1e38f0d0b5c49a8d3ccc6d5e88cf651644d69fc12d412cf"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "before": "8242767b063cbe668e3a340fa60ab954c27cd29fb028cbc821d3e323d26c1f71",
+      "after": "332a65aad99513896027a714ae5b7c97fbf3d1bfe315ab1ccc039a714a49a6ad",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/evaluate.go",
+      "before": "d9f8a218ad0730e49023c60fb2dc535b72b240bca700e8efd2da3f59b222297a",
+      "after": "e41ebef3e37f8a95028d2e46331d910a04cb7cc884259c40276c790e48a12cf3",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/session.go",
+      "before": "cb6932f62b5613b56ccc10d154e740b38d870662d7b3e4a4ac94e788c5c3fd15",
+      "after": "668536c5ee5ed702b2f7ace19ae51bf011a58c324c1db5cd8229755f11a74fb9",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+      "before": "6dfe25866305af962721cbdfecbe4d3b001e6bb9d772b3068e20a01343df188d",
+      "after": "e315dbb5c8d1e7bbb21b3304165ea1c5ce8fc2868f5d25b80ac6002adf73d5cd",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+      "before": "925c24d1097b7674fdb5d91f80e70c2dd2c6a4fd85dc741ba86cac94b9f4238e",
+      "after": "766eb18476a2b03fe1e38f0d0b5c49a8d3ccc6d5e88cf651644d69fc12d412cf",
+      "status": "WRITTEN"
+    }
+  ]
+}

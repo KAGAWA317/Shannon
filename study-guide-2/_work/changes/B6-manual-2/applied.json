@@ -1,0 +1,91 @@
+{
+  "batch": "B6-manual-2",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.session.update-overwrite",
+      "file": "go/orchestrator/internal/activities/session.go",
+      "syntax": "go/parser",
+      "insert_at_line": 178,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "2787c49846b6ed206f06e1bb719e6260a155bd5187224294f14d1501926f496c",
+      "new_sha256": "cb6932f62b5613b56ccc10d154e740b38d870662d7b3e4a4ac94e788c5c3fd15"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.exec.parallel-ignores-deps",
+      "file": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+      "syntax": "go/parser",
+      "insert_at_line": 130,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "8a03716754312fa9810fc06a343d6d3497d99a2895a0d7a4361a8a7923f4fc14",
+      "new_sha256": "925c24d1097b7674fdb5d91f80e70c2dd2c6a4fd85dc741ba86cac94b9f4238e"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.exec.hybrid-role",
+      "file": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+      "syntax": "go/parser",
+      "insert_at_line": 114,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "ae7a101e8e196e57d6e64f3ba3bd2f4f9819119595c01cd3c34b7f082d27b580",
+      "new_sha256": "dd7adac203e88fddd7f7cbd50a79d201d5ee9c1e2a314e2dfad80b0d55b035b8"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "go6.exec.hybrid-handoff-config",
+      "file": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+      "syntax": "go/parser",
+      "insert_at_line": 352,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "dd7adac203e88fddd7f7cbd50a79d201d5ee9c1e2a314e2dfad80b0d55b035b8",
+      "new_sha256": "6dfe25866305af962721cbdfecbe4d3b001e6bb9d772b3068e20a01343df188d"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "go6.compress.single-cross-process",
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "syntax": "go/parser",
+      "insert_at_line": 58,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "8410b550f2ff366c160a415a8d3e77582ee6c117c85e3dba3f6f1abdedd3d76c",
+      "new_sha256": "8242767b063cbe668e3a340fa60ab954c27cd29fb028cbc821d3e323d26c1f71"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/session.go",
+      "before": "2787c49846b6ed206f06e1bb719e6260a155bd5187224294f14d1501926f496c",
+      "after": "cb6932f62b5613b56ccc10d154e740b38d870662d7b3e4a4ac94e788c5c3fd15",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+      "before": "8a03716754312fa9810fc06a343d6d3497d99a2895a0d7a4361a8a7923f4fc14",
+      "after": "925c24d1097b7674fdb5d91f80e70c2dd2c6a4fd85dc741ba86cac94b9f4238e",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+      "before": "ae7a101e8e196e57d6e64f3ba3bd2f4f9819119595c01cd3c34b7f082d27b580",
+      "after": "6dfe25866305af962721cbdfecbe4d3b001e6bb9d772b3068e20a01343df188d",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "before": "8410b550f2ff366c160a415a8d3e77582ee6c117c85e3dba3f6f1abdedd3d76c",
+      "after": "8242767b063cbe668e3a340fa60ab954c27cd29fb028cbc821d3e323d26c1f71",
+      "status": "WRITTEN"
+    }
+  ]
+}

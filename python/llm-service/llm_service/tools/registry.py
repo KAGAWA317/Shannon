@@ -3,13 +3,6 @@ Tool Registry - Dynamic tool discovery and management
 tool registry——动态 tool 发现与管理
 """
 
-# ══════════════════════════════════════════════════════════════════
-# [CH03][导读] registry 是工具世界的字典，不是调度器：它只回答名字对应哪个类。
-#  1. 角色：维护 name→class 映射、category→names 反向索引、name→singleton instance 缓存，并提供 schema 的按名查询出口。
-#  2. 前置：读过 tools/base.py 的 Tool 抽象基类；知道 Python 的类对象与实例的区别即可。
-#  3. 读完应能回答：注册时会不会执行工具构造函数？同名工具冲突会怎样？查不到工具时调用方拿到的到底是什么？
-#  4. 去向：先看 register 的副作用，再看 get_tool_schema 的 None 语义，最后回到 api/agent.py 看它如何被当作白名单真源使用。
-# ══════════════════════════════════════════════════════════════════
 import importlib
 import inspect
 import logging
@@ -21,13 +14,6 @@ from .base import Tool, ToolMetadata
 logger = logging.getLogger(__name__)
 
 
-# ══════════════════════════════════════════════════════════════════
-# [CH29][导读] 工具怎么被登记、怎么被分类、危险标记在哪一步起作用，答案都在这个小文件里。
-#   1. 角色：名字到类的映射、分类到名字的反向索引、以及按条件筛出一批工具名。
-#   2. 必看：注册时的实例化时机、分类索引怎么建、以及危险工具在哪个函数里被排除。
-#   3. 可跳过：注销与自动发现两段，生产启动走的是显式清单，这两条路都不在主干上。
-#   4. 上下游：上游是启动时的类清单，下游是所有按分类取工具、按条件筛工具的调用方。
-# ══════════════════════════════════════════════════════════════════
 class ToolRegistry:
     """
     Central registry for all available tools.
@@ -37,17 +23,13 @@ class ToolRegistry:
     """
 
     def __init__(self):
+        # [SG2:ch.registry.003] 注册动作用一个临时实例换 metadata，随即丢弃它；真正的实例在首次取用时才诞生。
+        # 责任边界：register 只校验子类合法性与重名，按 metadata.category 建索引；不碰参数、不生成 schema、不做任何执行。
+        # 状态落点：类存一份、单例实例存另一份；get_tool 首次调用才实例化并永久缓存，于是每个工具的 rate-limit 计数器是进程内共享状态，多副本之间不共享。
         self._tools: dict[str, type[Tool]] = {}
         self._instances: dict[str, Tool] = {}
         self._categories: dict[str, list[str]] = {}
 
-    # ══════════════════════════════════════════════════════════════════
-    # [CH03][★核心] 注册动作用一个临时实例换 metadata，随即丢弃它；真正的实例在首次取用时才诞生。
-    #  1. 责任边界：register 只校验子类合法性与重名，按 metadata.category 建索引；不碰参数、不生成 schema、不做任何执行。
-    #  2. 状态落点：类存一份、单例实例存另一份；get_tool 首次调用才实例化并永久缓存，于是每个工具的 rate-limit 计数器是进程内共享状态，多副本之间不共享。
-    #  3. 字段变形：临时实例被丢弃意味着构造函数会执行两次，任何在 __init__ 里做的注册、连接、读文件都会发生两遍。
-    #  4. 冲突策略：同名二次注册直接抛错，除非显式 override；startup 循环吞掉异常，外部表现为工具少了一个。
-    # ══════════════════════════════════════════════════════════════════
     def register(self, tool_class: type[Tool], override: bool = False) -> None:
         """
         Register a tool class
@@ -77,19 +59,10 @@ class ToolRegistry:
         if metadata.category not in self._categories:
             self._categories[metadata.category] = []
         if metadata.name not in self._categories[metadata.category]:
-            # ══════════════════════════════════════════════════════════════════
-            # [CH29][→下一站] 分类索引是「整组授予、整组收回」的抓手：按文件这一类可以一次拿到全部文件工具。
-            #   1. 下一站：python/llm-service/llm_service/tools/builtin/file_ops.py :: FileReadTool._execute_impl ｜ 跨边界字段变化：分类字符串变成候选池里的工具名，再落到 file_read 的路径与 offset/limit。
-            #   2. 观察点：清单里写的是类名、注册后对外的是另一个名字，任何按名字做白名单的地方都必须用后者，用错就是静默少一个工具。
-            # ══════════════════════════════════════════════════════════════════
             self._categories[metadata.category].append(metadata.name)
 
         logger.info(f"Registered tool: {metadata.name} (category: {metadata.category})")
 
-    # ══════════════════════════════════════════════════════════════════
-    # [CH29][跳过] 注销与自动发现两段跳过，生产启动路径都不经过它们。
-    #   1. 注销没有调用方；自动发现按目录递归导入，只在测试与插件场景用，重名会被注册拦住并降级成一条调试日志。
-    # ══════════════════════════════════════════════════════════════════
     def unregister(self, tool_name: str) -> None:
         """Unregister a tool
         注销 tool"""
@@ -143,15 +116,11 @@ class ToolRegistry:
         tool = self.get_tool(name)
         return tool.metadata if tool else None
 
-    # ══════════════════════════════════════════════════════════════════
-    # [CH03][★核心] schema 的取用是查表，查不到返回 None，而所有调用方对 None 的处理都是 continue。
-    #  1. 责任边界：registry 不做任何 schema 变换，原样转发 Tool.get_schema() 的 dict；真正的协议变形在 api/agent.py 的 function 封装与各 provider 的转换器里。
-    #  2. 静默语义：名字拼错或工具未注册 → None → 上送模型的 tools 数组少一项，没有异常、没有 4xx，模型只是恰好不会用这个工具。
-    #  3. 与白名单的关系：未知名字先在 api/agent.py 与可用集合求交集时被剔除，走到这里本不该为 None——两层兜底都站在静默丢弃这一侧。
-    #  4. 落点：每次调用现算，无缓存；缓存发生在上层 provider 的 tools 冻结逻辑里，因此改一处 description 会打掉 Anthropic 的 tools 缓存前缀。
-    # ══════════════════════════════════════════════════════════════════
     def get_tool_schema(self, name: str) -> dict | None:
         """Get JSON schema for a tool"""
+        # [SG2:ch.registry.001] schema 的取用是查表，查不到返回 None；遍历型调用方跳过，但 /tools/{name} 会把它翻成 404。
+        # 责任边界：registry 不做任何 schema 变换，原样转发 Tool.get_schema() 的 dict；真正的协议变形在 api/agent.py 的 function 封装与各 provider 的转换器里。
+        # 静默语义：名字拼错或工具未注册 → None → 上送模型的 tools 数组少一项，没有异常、没有 4xx，模型只是恰好不会用这个工具。
         tool = self.get_tool(name)
         return tool.get_schema() if tool else None
 
@@ -189,11 +158,6 @@ class ToolRegistry:
 
         # Find all Python files
         # 查找所有 Python 文件
-        # ══════════════════════════════════════════════════════════════════
-        # [CH03][跳过] 按目录 rglob 的自动发现机制，生产启动路径并未使用。
-        #  1. startup 走的是显式类清单，这段只在测试或插件场景被调用；跳过它不影响理解工具如何进入系统。
-        #  2. 唯一值得记的点：它按文件路径反推模块名再 import，重名工具会被 register 拦住并降级成 debug 日志，不报错。
-        # ══════════════════════════════════════════════════════════════════
         for py_file in path.rglob("*.py"):
             if py_file.name.startswith("_"):
                 continue
@@ -272,13 +236,15 @@ class ToolRegistry:
 
             # Danger filter
             # 危险 tool 过滤
-            # ══════════════════════════════════════════════════════════════════
-            # [CH29][★核心] 危险标记只在一个地方被读：筛候选池的时候，默认把带标记的工具整个排除。
-            #   1. 写文件、改文件、删文件三个工具都带着这个标记，所以「默认排除危险工具」等于默认把改代码的能力整组拿掉。
-            #   2. 收益是安全默认：不特别声明就拿到一个只读的工具集，想放开必须显式传参。
-            #   3. 代价是这个标记不产生任何运行时拦截：工具一旦进了候选池，调用时没有二次确认，也没有「这次写入要批准」的机制。
-            #   4. 所以要判断一个部署到底能不能改文件，得看两件事：谁调用了筛选、传了什么参数，以及白名单是不是直接取自全集。
-            # ══════════════════════════════════════════════════════════════════
+            # [SG2:py.tools.dangerous-two-read-points] dangerous 标记在这个文件里被读两次：这一处受 exclude_dangerous 参数控制（默认 True），下面填通用工具时是无条件跳过。
+            # 改这里的参数不会让通用工具里的危险工具冒出来，反之亦然；把它当成「只有一个开关」会误判某个危险工具为什么始终不出现。
+            # 两处读的是同一份 metadata，工具自己声明 dangerous 就等于同时被两处排除。
+            # [SG2:py7.registry.danger-not-enforced] 危险标记只在这一处被读成 continue（:247-248），它不产生任何运行时拦截：工具一旦进了候选池，调用时没有二次确认，也没有「这次写入要批准」的机制——把标记当成权限门，会高估默认配置的安全性。
+            # 带标记的是四个不是三个：file_write、file_edit、file_delete 与 bash 都写着 dangerous=True（file_ops.py:487/1296/1510、bash_executor.py:139），所以默认排除拿掉的是改文件加执行命令这一整组能力。
+            # 过滤只影响这一次返回的名单，不改 registry 状态：_tools 里始终有全部工具（:223 遍历它），绕过这个函数拿到的就是全集——「默认安全」依赖每个调用方都记得传 exclude_dangerous。
+            # [SG2:ch.registry.002] 危险标记只在一个地方被读：筛候选池的时候，默认把带标记的工具整个排除。
+            # 写文件、改文件、删文件三个工具都带着这个标记，所以「默认排除危险工具」等于默认把改代码的能力整组拿掉。
+            # 收益是安全默认：不特别声明就拿到一个只读的工具集，想放开必须显式传参。
             if exclude_dangerous and metadata.dangerous:
                 continue
 

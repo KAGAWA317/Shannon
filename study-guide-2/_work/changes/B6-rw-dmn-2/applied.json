@@ -1,0 +1,415 @@
+{
+  "batch": "B6-rw-dmn-2",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.approval.get-readonly",
+      "file": "go/orchestrator/internal/daemon/approvals.go",
+      "syntax": "go/parser",
+      "insert_at_line": 97,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "42c960f67565d792345b940aa22efaa9b38fd970e9529e176a30a2d8b2903ecd",
+      "new_sha256": "863bc07f4eb6519c8fad04f0dbd5f1b43dde6746c38b45fc074ebb223ce9cd07"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.approval.resolve-once",
+      "file": "go/orchestrator/internal/daemon/approvals.go",
+      "syntax": "go/parser",
+      "insert_at_line": 127,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "863bc07f4eb6519c8fad04f0dbd5f1b43dde6746c38b45fc074ebb223ce9cd07",
+      "new_sha256": "ef92dad04b5661c838e6ab4658bd44d7a5639df309d8d65a008367d575864c41"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.approval.cancel-on-disconnect",
+      "file": "go/orchestrator/internal/daemon/approvals.go",
+      "syntax": "go/parser",
+      "insert_at_line": 174,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "ef92dad04b5661c838e6ab4658bd44d7a5639df309d8d65a008367d575864c41",
+      "new_sha256": "466ce5e0af946a5b699ad82f0ab6bebcb69891b8cea928011cf5f6056710e9f7"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "go6.claim.ttl-floor",
+      "file": "go/orchestrator/internal/daemon/claims.go",
+      "syntax": "go/parser",
+      "insert_at_line": 74,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "bb00a1642168708ee4b4ef6901360e3d9d29bd48d23ea617c9c1abf13b7b85ff",
+      "new_sha256": "c3b858242597c2f7e9a930eafaa3cda65ed5ddad95db1462029d2512f34c18e4"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "go6.claim.setnx-atomic",
+      "file": "go/orchestrator/internal/daemon/claims.go",
+      "syntax": "go/parser",
+      "insert_at_line": 93,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "c3b858242597c2f7e9a930eafaa3cda65ed5ddad95db1462029d2512f34c18e4",
+      "new_sha256": "dc628bf9b459808278ca080c1b571af8d5becdac0d1d8e3d2620ce3c75b300b5"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "go6.claim.renew-overwrite",
+      "file": "go/orchestrator/internal/daemon/claims.go",
+      "syntax": "go/parser",
+      "insert_at_line": 119,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "dc628bf9b459808278ca080c1b571af8d5becdac0d1d8e3d2620ce3c75b300b5",
+      "new_sha256": "9a25af5bda6d7809faf4e47d6eadb5a3280f0eb24be3b0f3101aa77d46e8a635"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "go6.claim.sweep-by-scan",
+      "file": "go/orchestrator/internal/daemon/claims.go",
+      "syntax": "go/parser",
+      "insert_at_line": 163,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "9a25af5bda6d7809faf4e47d6eadb5a3280f0eb24be3b0f3101aa77d46e8a635",
+      "new_sha256": "63d56aaa75daf276b2710484c6e29bee3ef9b351fba314031b309a919a6ce07d"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "go6.conn.shutdown-order",
+      "file": "go/orchestrator/internal/daemon/conn_handler.go",
+      "syntax": "go/parser",
+      "insert_at_line": 197,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "5337cb5be54239028cff547eb7f7346ad3de3586d2e770c0132193c928d6a801",
+      "new_sha256": "5b6d7866c509e1ba82a2ed1693dc9be83a36966b4038bcbe25c523efb682e550"
+    },
+    {
+      "op": 8,
+      "status": "INSERT",
+      "note_id": "go6.conn.lifecycle-owner",
+      "file": "go/orchestrator/internal/daemon/conn_handler.go",
+      "syntax": "go/parser",
+      "insert_at_line": 200,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "5b6d7866c509e1ba82a2ed1693dc9be83a36966b4038bcbe25c523efb682e550",
+      "new_sha256": "434f2a59bb3983cb9346d29a910b819da507a1b3f7429ba4074f98df027f6eb5"
+    },
+    {
+      "op": 9,
+      "status": "INSERT",
+      "note_id": "go6.conn.ping-same-writer",
+      "file": "go/orchestrator/internal/daemon/conn_handler.go",
+      "syntax": "go/parser",
+      "insert_at_line": 203,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "434f2a59bb3983cb9346d29a910b819da507a1b3f7429ba4074f98df027f6eb5",
+      "new_sha256": "6a8f5b0830c1d4b589972432cb31442680b59596b35739ea3927600a4a3249db"
+    },
+    {
+      "op": 10,
+      "status": "INSERT",
+      "note_id": "go6.conn.complete-before-release",
+      "file": "go/orchestrator/internal/daemon/conn_handler.go",
+      "syntax": "go/parser",
+      "insert_at_line": 383,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "6a8f5b0830c1d4b589972432cb31442680b59596b35739ea3927600a4a3249db",
+      "new_sha256": "5b8a43696e4383f91dd7b95fec000cf8051413cc1d6c7abb6eca6baedff08498"
+    },
+    {
+      "op": 11,
+      "status": "INSERT",
+      "note_id": "go6.conn.stream-lazy-init",
+      "file": "go/orchestrator/internal/daemon/conn_handler.go",
+      "syntax": "go/parser",
+      "insert_at_line": 424,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "5b8a43696e4383f91dd7b95fec000cf8051413cc1d6c7abb6eca6baedff08498",
+      "new_sha256": "d084d3243aacdfa7496c57417d40119019a8f3cbc31aab63c96b0633520e6883"
+    },
+    {
+      "op": 12,
+      "status": "INSERT",
+      "note_id": "go6.dispatch.why-stream",
+      "file": "go/orchestrator/internal/daemon/dispatch_bridge.go",
+      "syntax": "go/parser",
+      "insert_at_line": 42,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "a567c9f8c0b2d479273e85099339bf409d8ae203c847c9885d0659ea79a5c391",
+      "new_sha256": "c4a1eb6cf997d89134949dd3a017e5b1970386caf90ee305c0ec7dc6e0f579b9"
+    },
+    {
+      "op": 13,
+      "status": "INSERT",
+      "note_id": "go6.dispatch.consumer-group",
+      "file": "go/orchestrator/internal/daemon/dispatch_bridge.go",
+      "syntax": "go/parser",
+      "insert_at_line": 119,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "c4a1eb6cf997d89134949dd3a017e5b1970386caf90ee305c0ec7dc6e0f579b9",
+      "new_sha256": "3d68a8f4ce4bfb5a9b394e7d7a06a6457627ca62488984b1da22995c34753c9a"
+    },
+    {
+      "op": 14,
+      "status": "INSERT",
+      "note_id": "go6.dispatch.handoff-hub",
+      "file": "go/orchestrator/internal/daemon/dispatch_bridge.go",
+      "syntax": "go/parser",
+      "insert_at_line": 122,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "3d68a8f4ce4bfb5a9b394e7d7a06a6457627ca62488984b1da22995c34753c9a",
+      "new_sha256": "6d1c34306d4058a896a0a7db155c08bce0de64e3817443cea1a51b7e8ef0e482"
+    },
+    {
+      "op": 15,
+      "status": "INSERT",
+      "note_id": "go6.hub.target-selection",
+      "file": "go/orchestrator/internal/daemon/hub.go",
+      "syntax": "go/parser",
+      "insert_at_line": 340,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "ffc840a8f4188ac344468d0d5977586244eb760055172db4b2b7f8ddf941d6be",
+      "new_sha256": "7d2579f226e9905b77808a7230396706eea3f8ea05079b608876da832108730f"
+    },
+    {
+      "op": 16,
+      "status": "INSERT",
+      "note_id": "go6.hub.send-outside-lock",
+      "file": "go/orchestrator/internal/daemon/hub.go",
+      "syntax": "go/parser",
+      "insert_at_line": 343,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "7d2579f226e9905b77808a7230396706eea3f8ea05079b608876da832108730f",
+      "new_sha256": "8311575b88699a27327b8f9d945c7a82ae3a37af831d17364e3d2f810a26e167"
+    },
+    {
+      "op": 17,
+      "status": "INSERT",
+      "note_id": "go6.hub.claim-merge",
+      "file": "go/orchestrator/internal/daemon/hub.go",
+      "syntax": "go/parser",
+      "insert_at_line": 388,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "8311575b88699a27327b8f9d945c7a82ae3a37af831d17364e3d2f810a26e167",
+      "new_sha256": "b1b0c0b6df0b29efe8a28b51d81f74ed79fb37828a6bf73f89d8167f08db5ed7"
+    },
+    {
+      "op": 18,
+      "status": "INSERT",
+      "note_id": "go6.hub.progress-renews",
+      "file": "go/orchestrator/internal/daemon/hub.go",
+      "syntax": "go/parser",
+      "insert_at_line": 445,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "b1b0c0b6df0b29efe8a28b51d81f74ed79fb37828a6bf73f89d8167f08db5ed7",
+      "new_sha256": "bf98b7cf403a9f1c221ccd1be9f673d6eaa6d5c082b4807c67d66cd149c80d1a"
+    },
+    {
+      "op": 19,
+      "status": "INSERT",
+      "note_id": "go6.hub.disconnect-handoff",
+      "file": "go/orchestrator/internal/daemon/hub.go",
+      "syntax": "go/parser",
+      "insert_at_line": 503,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "bf98b7cf403a9f1c221ccd1be9f673d6eaa6d5c082b4807c67d66cd149c80d1a",
+      "new_sha256": "10360b9e5fb7f92a95dad002db4d447699708cdbe954a539f23edf244a7ac0b3"
+    },
+    {
+      "op": 20,
+      "status": "INSERT",
+      "note_id": "go6.degrade.facade",
+      "file": "go/orchestrator/internal/degradation/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 43,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "e8e1a546e90446ee85f00c436fb04508ac2addc5de4aadaff3bcc1d874a4d380",
+      "new_sha256": "4fcf3d833b14a38ccaaee2bf05a931d192ce44bbae85014fe3f981f0e3de8ab8"
+    },
+    {
+      "op": 21,
+      "status": "INSERT",
+      "note_id": "go6.degrade.health-loop",
+      "file": "go/orchestrator/internal/degradation/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 113,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "4fcf3d833b14a38ccaaee2bf05a931d192ce44bbae85014fe3f981f0e3de8ab8",
+      "new_sha256": "fd7107b9ead3d7f1b324092c54530c7983c934c3477057c7d25ab4f766628174"
+    },
+    {
+      "op": 22,
+      "status": "INSERT",
+      "note_id": "go6.degrade.mode-delegation",
+      "file": "go/orchestrator/internal/degradation/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 163,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "fd7107b9ead3d7f1b324092c54530c7983c934c3477057c7d25ab4f766628174",
+      "new_sha256": "fe96644319aa2ddb352e0ecbf39cb852b9354d948cee251eb406a574f55e8377"
+    },
+    {
+      "op": 23,
+      "status": "INSERT",
+      "note_id": "go6.degrade.recommended-mode-unused",
+      "file": "go/orchestrator/internal/degradation/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 243,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "fe96644319aa2ddb352e0ecbf39cb852b9354d948cee251eb406a574f55e8377",
+      "new_sha256": "388e40b181a09ae8556634aeea8ed7733e5ceada5011f0581cd234f1ee968f7f"
+    },
+    {
+      "op": 24,
+      "status": "INSERT",
+      "note_id": "go6.degrade.failed-count-level",
+      "file": "go/orchestrator/internal/degradation/strategy.go",
+      "syntax": "go/parser",
+      "insert_at_line": 157,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "063f404f09b019ce004be697cfa0de142acc17bab0b7ccc62d24ab2e26b1e131",
+      "new_sha256": "f9c4ef39b624e06ee80da563790da597c5f405062cfa3e285960d7d08eaea26d"
+    },
+    {
+      "op": 25,
+      "status": "INSERT",
+      "note_id": "go6.degrade.fallback-per-op",
+      "file": "go/orchestrator/internal/degradation/strategy.go",
+      "syntax": "go/parser",
+      "insert_at_line": 191,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "f9c4ef39b624e06ee80da563790da597c5f405062cfa3e285960d7d08eaea26d",
+      "new_sha256": "590be9d723338be192a3397e6ba95cea76731c4456aa401dfadad9666df6ca1a"
+    },
+    {
+      "op": 26,
+      "status": "INSERT",
+      "note_id": "go6.degrade.circuit-source",
+      "file": "go/orchestrator/internal/degradation/strategy.go",
+      "syntax": "go/parser",
+      "insert_at_line": 316,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "590be9d723338be192a3397e6ba95cea76731c4456aa401dfadad9666df6ca1a",
+      "new_sha256": "5774aae1c1bd30f01eea771c385c399d2d0a98a7a937666990a633d328e91128"
+    },
+    {
+      "op": 27,
+      "status": "INSERT",
+      "note_id": "go6.policy.engine-wiring",
+      "file": "go/orchestrator/internal/policy/engine.go",
+      "syntax": "go/parser",
+      "insert_at_line": 141,
+      "indent": "'\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "ed218105030022ece4bf7faecb0dc8ede42ae223e369d9c063d879c695173ac4",
+      "new_sha256": "e14ecaba18256717bd79b03547ab0b2e40869edf2d9d0a647d89fcd51b1097a1"
+    },
+    {
+      "op": 28,
+      "status": "INSERT",
+      "note_id": "go6.policy.fail-open-default",
+      "file": "go/orchestrator/internal/policy/engine.go",
+      "syntax": "go/parser",
+      "insert_at_line": 350,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "e14ecaba18256717bd79b03547ab0b2e40869edf2d9d0a647d89fcd51b1097a1",
+      "new_sha256": "1d01c5467605af8ee2d2b8a3bfe568199edbbf2329682fab21687dcca77e6abf"
+    },
+    {
+      "op": 29,
+      "status": "INSERT",
+      "note_id": "go6.policy.dryrun-rewrite",
+      "file": "go/orchestrator/internal/policy/engine.go",
+      "syntax": "go/parser",
+      "insert_at_line": 706,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "1d01c5467605af8ee2d2b8a3bfe568199edbbf2329682fab21687dcca77e6abf",
+      "new_sha256": "153f6027d8c4d958e5eacfdc6d920a79df32fbb76fb5365efa2890cf6e3d7998"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/daemon/approvals.go",
+      "before": "42c960f67565d792345b940aa22efaa9b38fd970e9529e176a30a2d8b2903ecd",
+      "after": "466ce5e0af946a5b699ad82f0ab6bebcb69891b8cea928011cf5f6056710e9f7",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/daemon/claims.go",
+      "before": "bb00a1642168708ee4b4ef6901360e3d9d29bd48d23ea617c9c1abf13b7b85ff",
+      "after": "63d56aaa75daf276b2710484c6e29bee3ef9b351fba314031b309a919a6ce07d",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/daemon/conn_handler.go",
+      "before": "5337cb5be54239028cff547eb7f7346ad3de3586d2e770c0132193c928d6a801",
+      "after": "d084d3243aacdfa7496c57417d40119019a8f3cbc31aab63c96b0633520e6883",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/daemon/dispatch_bridge.go",
+      "before": "a567c9f8c0b2d479273e85099339bf409d8ae203c847c9885d0659ea79a5c391",
+      "after": "6d1c34306d4058a896a0a7db155c08bce0de64e3817443cea1a51b7e8ef0e482",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/daemon/hub.go",
+      "before": "ffc840a8f4188ac344468d0d5977586244eb760055172db4b2b7f8ddf941d6be",
+      "after": "10360b9e5fb7f92a95dad002db4d447699708cdbe954a539f23edf244a7ac0b3",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/degradation/manager.go",
+      "before": "e8e1a546e90446ee85f00c436fb04508ac2addc5de4aadaff3bcc1d874a4d380",
+      "after": "388e40b181a09ae8556634aeea8ed7733e5ceada5011f0581cd234f1ee968f7f",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/degradation/strategy.go",
+      "before": "063f404f09b019ce004be697cfa0de142acc17bab0b7ccc62d24ab2e26b1e131",
+      "after": "5774aae1c1bd30f01eea771c385c399d2d0a98a7a937666990a633d328e91128",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/policy/engine.go",
+      "before": "ed218105030022ece4bf7faecb0dc8ede42ae223e369d9c063d879c695173ac4",
+      "after": "153f6027d8c4d958e5eacfdc6d920a79df32fbb76fb5365efa2890cf6e3d7998",
+      "status": "WRITTEN"
+    }
+  ]
+}

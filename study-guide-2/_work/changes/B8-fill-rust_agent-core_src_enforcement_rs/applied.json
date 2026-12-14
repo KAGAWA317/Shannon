@@ -1,0 +1,37 @@
+{
+  "batch": "B8-fill-rust_agent-core_src_enforcement_rs",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "rs.cb-downstream-errors",
+      "file": "rust/agent-core/src/enforcement.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 134,
+      "indent": "'        '",
+      "lines_added": 2,
+      "orig_sha256": "f7fa6acfd7ee5a89cdc1c7805d991d9ba795319345c3f2eab05ebf702a51329b",
+      "new_sha256": "f919c0d7e653567ef3c8688ca0f1c8f8a29457aa49e43903be6523697f297311"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "rs.redis-conn-per-check",
+      "file": "rust/agent-core/src/enforcement.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 216,
+      "indent": "'        '",
+      "lines_added": 2,
+      "orig_sha256": "f919c0d7e653567ef3c8688ca0f1c8f8a29457aa49e43903be6523697f297311",
+      "new_sha256": "2421d93a91e57bb72b398975b86dd8ef9ff79ce6ece08620aecf57b1bc5bb306"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/enforcement.rs",
+      "before": "f7fa6acfd7ee5a89cdc1c7805d991d9ba795319345c3f2eab05ebf702a51329b",
+      "after": "2421d93a91e57bb72b398975b86dd8ef9ff79ce6ece08620aecf57b1bc5bb306",
+      "status": "WRITTEN"
+    }
+  ]
+}

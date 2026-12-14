@@ -1,0 +1,81 @@
+{
+ "batch": "P4-G-workflows",
+ "applied_at": "2026-12-12T20:19:18",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "router.simple-shape",
+   "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+   "insert_at_line": 1136,
+   "indent": "'\\t'",
+   "lines_added": 3,
+   "orig_sha256": "4e4f7831232a818e562c01295ce971b01239b195aeb74ddc38dcb45b78d946c2",
+   "new_sha256": "af19fc7527e9bf2317eed01de58c55f24e7c210fdf94be15c050fb3b3885f10e"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "router.role-complexity",
+   "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+   "insert_at_line": 818,
+   "indent": "'\\t\\t\\t\\t'",
+   "lines_added": 3,
+   "orig_sha256": "af19fc7527e9bf2317eed01de58c55f24e7c210fdf94be15c050fb3b3885f10e",
+   "new_sha256": "9588f21f285faec2e44b21ea44fcfa8c1a8e53cddfcf3781603235ed02ef1d9c"
+  },
+  {
+   "op": 2,
+   "status": "INSERT",
+   "note_id": "dag.preplanned-gate",
+   "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+   "insert_at_line": 148,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "755120aeaeaf7ce3c9d48e662718bd2fd0bb33d9a162d6cc1681e97ed40696e7",
+   "new_sha256": "d5186cc04bd633d4cfbb39708ccf174a17de661e25919002709bd541c73c10cb"
+  },
+  {
+   "op": 3,
+   "status": "INSERT",
+   "note_id": "dag.hybrid-wins",
+   "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+   "insert_at_line": 378,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "d5186cc04bd633d4cfbb39708ccf174a17de661e25919002709bd541c73c10cb",
+   "new_sha256": "a5d94844c4e0f3aa40674814a2a614a9bacf3606e9dea8789d05b4cb7571ab08"
+  },
+  {
+   "op": 4,
+   "status": "INSERT",
+   "note_id": "control.checkpoint-yield",
+   "file": "go/orchestrator/internal/workflows/control/handler.go",
+   "insert_at_line": 247,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "8e853b48ae757130287be2cedd17e38dbbc92dda1a0715bc1ea165f039ed7ae1",
+   "new_sha256": "e488a3d7064ecbba619aa76a09929f2dd1f1f7104a374a7e506495f832fc6aa5"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+   "before": "4e4f7831232a818e562c01295ce971b01239b195aeb74ddc38dcb45b78d946c2",
+   "after": "9588f21f285faec2e44b21ea44fcfa8c1a8e53cddfcf3781603235ed02ef1d9c",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+   "before": "755120aeaeaf7ce3c9d48e662718bd2fd0bb33d9a162d6cc1681e97ed40696e7",
+   "after": "a5d94844c4e0f3aa40674814a2a614a9bacf3606e9dea8789d05b4cb7571ab08",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/control/handler.go",
+   "before": "8e853b48ae757130287be2cedd17e38dbbc92dda1a0715bc1ea165f039ed7ae1",
+   "after": "e488a3d7064ecbba619aa76a09929f2dd1f1f7104a374a7e506495f832fc6aa5",
+   "status": "WRITTEN"
+  }
+ ]
+}

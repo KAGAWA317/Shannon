@@ -1,0 +1,25 @@
+{
+  "batch": "R8r3-44e95aa9",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.budget.004",
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "syntax": "go/parser",
+      "insert_at_line": 330,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "8323162d34a2b4c268f1bab880570dadb043f0517f5e23c0922aa12bef2827ec",
+      "new_sha256": "61bbd0588ef849bb9d5d08441d1988ff51004bc34f7c70cd924e8c8992422340"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "before": "8323162d34a2b4c268f1bab880570dadb043f0517f5e23c0922aa12bef2827ec",
+      "after": "61bbd0588ef849bb9d5d08441d1988ff51004bc34f7c70cd924e8c8992422340",
+      "status": "WRITTEN"
+    }
+  ]
+}

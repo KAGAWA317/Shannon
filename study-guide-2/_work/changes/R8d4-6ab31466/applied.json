@@ -1,0 +1,43 @@
+{
+  "batch": "R8d4-6ab31466",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "syntax": "go/parser",
+      "bytes_removed": 768,
+      "offset": 1577,
+      "orig_sha256": "b7eab0ec79ce027afe77f6b95e5e17cf5dc5dc39d0da35ffd4ddc51a27f0a9b6",
+      "new_sha256": "eb108b020c68b13309c6bc2cce44f7c2799848c891b6a124154073d9c5922ad3"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "syntax": "go/parser",
+      "bytes_removed": 739,
+      "offset": 9147,
+      "orig_sha256": "eb108b020c68b13309c6bc2cce44f7c2799848c891b6a124154073d9c5922ad3",
+      "new_sha256": "5a0d539539067101fcd3aba0c0130399f2a8cca3817af502c7c6b0f810fef83f"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "syntax": "go/parser",
+      "bytes_removed": 745,
+      "offset": 10496,
+      "orig_sha256": "5a0d539539067101fcd3aba0c0130399f2a8cca3817af502c7c6b0f810fef83f",
+      "new_sha256": "8323162d34a2b4c268f1bab880570dadb043f0517f5e23c0922aa12bef2827ec"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "before": "b7eab0ec79ce027afe77f6b95e5e17cf5dc5dc39d0da35ffd4ddc51a27f0a9b6",
+      "after": "8323162d34a2b4c268f1bab880570dadb043f0517f5e23c0922aa12bef2827ec",
+      "status": "WRITTEN"
+    }
+  ]
+}

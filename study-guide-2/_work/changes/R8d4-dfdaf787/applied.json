@@ -1,0 +1,43 @@
+{
+  "batch": "R8d4-dfdaf787",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1473,
+      "offset": 9345,
+      "orig_sha256": "da94c2674008f808bc8f170cb3776df733f509d1085262c2d14d204bd3361dfd",
+      "new_sha256": "7b7452d232eab9d6587c3fab8b11b268f734dc91c06f99526908bcccc689dd7d"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1537,
+      "offset": 61471,
+      "orig_sha256": "7b7452d232eab9d6587c3fab8b11b268f734dc91c06f99526908bcccc689dd7d",
+      "new_sha256": "f9805bd492a7331c6f02416edcea65e07b43c7743b360d35b7877ed2993c07be"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1699,
+      "offset": 80264,
+      "orig_sha256": "f9805bd492a7331c6f02416edcea65e07b43c7743b360d35b7877ed2993c07be",
+      "new_sha256": "56390279770bd05457b92e0bd2e4e22b66e00a86a5f79e94e5baa3db043ec6f3"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "before": "da94c2674008f808bc8f170cb3776df733f509d1085262c2d14d204bd3361dfd",
+      "after": "56390279770bd05457b92e0bd2e4e22b66e00a86a5f79e94e5baa3db043ec6f3",
+      "status": "WRITTEN"
+    }
+  ]
+}

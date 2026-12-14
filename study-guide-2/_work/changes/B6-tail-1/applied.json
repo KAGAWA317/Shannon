@@ -1,0 +1,55 @@
+{
+  "batch": "B6-tail-1",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.debate.prompt-shares-vocabulary",
+      "file": "go/orchestrator/internal/workflows/patterns/debate.go",
+      "syntax": "go/parser",
+      "insert_at_line": 306,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "18cd3ceacf8c125a1222d4f74430c4576208fe6fdfb43501f05751700f2bd570",
+      "new_sha256": "e5099f91f232a101b024bfb25557b862217894413ec1e1c9b9577f592b3db17f"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.debate.mode-string-no-branch",
+      "file": "go/orchestrator/internal/workflows/patterns/debate.go",
+      "syntax": "go/parser",
+      "insert_at_line": 140,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "e5099f91f232a101b024bfb25557b862217894413ec1e1c9b9577f592b3db17f",
+      "new_sha256": "ce8a38bf762d3782beead01ff20cb9e4972fdec4b70552216d943d542b1bc048"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.agent-selection.performance-input",
+      "file": "go/orchestrator/internal/workflows/agent_selection.go",
+      "syntax": "go/parser",
+      "insert_at_line": 78,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "863cca127a554e128d0c03e43c3441f3a80bc8218908fd2df946b91cbf26a27a",
+      "new_sha256": "f3843917f8734386a5aac554e3894fc43c4a514fd8dce1ee942250f73eb559e6"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/debate.go",
+      "before": "18cd3ceacf8c125a1222d4f74430c4576208fe6fdfb43501f05751700f2bd570",
+      "after": "ce8a38bf762d3782beead01ff20cb9e4972fdec4b70552216d943d542b1bc048",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/agent_selection.go",
+      "before": "863cca127a554e128d0c03e43c3441f3a80bc8218908fd2df946b91cbf26a27a",
+      "after": "f3843917f8734386a5aac554e3894fc43c4a514fd8dce1ee942250f73eb559e6",
+      "status": "WRITTEN"
+    }
+  ]
+}

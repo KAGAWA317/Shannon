@@ -1,0 +1,25 @@
+{
+  "batch": "R8r5-d982274a",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.grpc-server.005",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 1186,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "877ab4b6ff647b2e4390a6a9bf8eee9c67769a1e04b2c9c5f470adc9468fe56c",
+      "new_sha256": "9cfada3fd8405fbb61f36d6fa54db9e5f3939567a111fc0d728587805a32c937"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "before": "877ab4b6ff647b2e4390a6a9bf8eee9c67769a1e04b2c9c5f470adc9468fe56c",
+      "after": "9cfada3fd8405fbb61f36d6fa54db9e5f3939567a111fc0d728587805a32c937",
+      "status": "WRITTEN"
+    }
+  ]
+}

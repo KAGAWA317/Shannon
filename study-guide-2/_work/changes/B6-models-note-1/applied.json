@@ -1,0 +1,25 @@
+{
+  "batch": "B6-models-note-1",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.skills.frontmatter-four-effective",
+      "file": "go/orchestrator/internal/skills/models.go",
+      "syntax": "go/parser",
+      "insert_at_line": 25,
+      "indent": "''",
+      "lines_added": 3,
+      "orig_sha256": "151132b01963735bc53f503b9989c77446f5cf954287c1f71b6e680b8435bc37",
+      "new_sha256": "3ce4df15731574ad7e3a6e805be0b9bfcc847035be401cc448c2d4efdd962e40"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/skills/models.go",
+      "before": "151132b01963735bc53f503b9989c77446f5cf954287c1f71b6e680b8435bc37",
+      "after": "3ce4df15731574ad7e3a6e805be0b9bfcc847035be401cc448c2d4efdd962e40",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+ "batch": "P4-G-orchestrator",
+ "applied_at": "2026-12-12T20:26:14",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "orch.grpc-port-fixed",
+   "file": "go/orchestrator/main.go",
+   "insert_at_line": 447,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "76ada682789b25491c5d5dbf77833119197504e158f28a5bf9ae9443fde66f6d",
+   "new_sha256": "3b33e4dbf7bb6c2ac3eff29dd1f8d0c392dedd6ad0d17b7cccbb7803ad9666e8"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "orch.per-worker-registry",
+   "file": "go/orchestrator/main.go",
+   "insert_at_line": 837,
+   "indent": "'\\t\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "3b33e4dbf7bb6c2ac3eff29dd1f8d0c392dedd6ad0d17b7cccbb7803ad9666e8",
+   "new_sha256": "c6c7981603f073196644a92b6697315025d0349bcd538ae77e393e53dfee24aa"
+  },
+  {
+   "op": 2,
+   "status": "INSERT",
+   "note_id": "orch.taskinput-build",
+   "file": "go/orchestrator/internal/server/service.go",
+   "insert_at_line": 949,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "fbd94ef1cee07170a3e1e1be2b3e9020fde962b4114f237ff9bb615196ce5cfc",
+   "new_sha256": "9df1db99b9a51125e6cf3dd16593b0353372a80f8ae6787bbcfa7f6d3b9c5686"
+  },
+  {
+   "op": 3,
+   "status": "INSERT",
+   "note_id": "orch.mode-precedence",
+   "file": "go/orchestrator/internal/server/service.go",
+   "insert_at_line": 1101,
+   "indent": "'\\t\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "9df1db99b9a51125e6cf3dd16593b0353372a80f8ae6787bbcfa7f6d3b9c5686",
+   "new_sha256": "04b7e45224e60a76902e0320a0e13dc7373b368ad823bf41c81d220ebbf14d02"
+  },
+  {
+   "op": 4,
+   "status": "INSERT",
+   "note_id": "orch.db-pk",
+   "file": "go/orchestrator/internal/server/service.go",
+   "insert_at_line": 1234,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "04b7e45224e60a76902e0320a0e13dc7373b368ad823bf41c81d220ebbf14d02",
+   "new_sha256": "268ab2e2b288adaf708d931f9dd554fe88170fc15081134e6fe7602f56de89c0"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/main.go",
+   "before": "76ada682789b25491c5d5dbf77833119197504e158f28a5bf9ae9443fde66f6d",
+   "after": "c6c7981603f073196644a92b6697315025d0349bcd538ae77e393e53dfee24aa",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/server/service.go",
+   "before": "fbd94ef1cee07170a3e1e1be2b3e9020fde962b4114f237ff9bb615196ce5cfc",
+   "after": "268ab2e2b288adaf708d931f9dd554fe88170fc15081134e6fe7602f56de89c0",
+   "status": "WRITTEN"
+  }
+ ]
+}

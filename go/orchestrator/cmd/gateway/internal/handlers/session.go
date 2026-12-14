@@ -170,14 +170,10 @@ type TaskHistory struct {
 
 // GetSession handles GET /api/v1/sessions/{sessionId}
 // GetSession 处理 GET /api/v1/sessions/{sessionId}
-/*
-[CH09][导读] 前端看到的「会话」和 workflow 用的「会话」不是同一份数据：这个 1651 行的文件全部在查 Postgres，一次都不读 Redis 里的 history。
- 1. 角色：会话列表、会话详情、历史轮次、事件回放、改标题、删会话。数据来自 sessions（元数据）、task_executions（每一轮）、event_logs（一轮里的细粒度事件）三张表。
- 2. 必看：GetSession（元数据 + token 从 task_executions 聚合）、GetSessionEvents（一个 task 拼成一轮，事件按 workflow_id 归组）、GetSessionHistory（只给 query/result，不给消息）、DeleteSession（软删 + 清 Redis + 清 workspace）。
- 3. 可跳过：UpdateSessionTitle 的控制字符清洗、cleanupWorkspace 的 HTTP 调用、extractTurnAttachmentsFromTaskMetadata 的字段白名单——都是边角。
- 4. 上下游：上游是浏览器 /api/v1/sessions* → 本文件 → 下游 Postgres 三张表（只读）+ Redis（只删不留）。和 orchestrator 的 gRPC session 服务没有调用关系。
-*/
 func (h *SessionHandler) GetSession(w http.ResponseWriter, r *http.Request) {
+	// [SG2:ch.session.004] 会话用了多少 token，以 task_executions 的聚合为准：先 SUM(cache_aware_total_tokens)，大于 0 就用它。
+	// 等于 0 才去读 Redis 的 total_tokens_used。很多 workflow 往 Redis 写的是不含 prompt cache 的数，只有走 DB 这条能反映真实消耗。
+	// 两条链路各写各的、没有对账：Redis 那份由 activities/session.go 每个任务结束时累加，task_executions 由 task_writer 每任务落一行。
 	ctx := r.Context()
 
 	// Get user context from auth middleware
@@ -292,6 +288,9 @@ func (h *SessionHandler) GetSession(w http.ResponseWriter, r *http.Request) {
 				WHERE session_id = $1 AND user_id = $2 AND tenant_id = $3
 			`, session.ID, userCtx.UserID.String(), userCtx.TenantID)
 		}
+		// [SG2:ch.session.003] 会话 token 先看 task_executions 的 SUM(cache_aware_total_tokens)：只有 dbErr == nil 且聚合值 > 0 才采用，否则退回 Redis 的 total_tokens_used。
+		// 判据是「和大于 0」，不是「有没有行」：有行但全是 0（失败任务、只有 cache 的记录）时仍会读 Redis；两条 SQL 都按 session_id + user_id + tenant_id 过滤。
+		// Redis 侧依次试 session:<请求 ID> 与 session:<external_id>，取 total_tokens_used；DB 含 cache、Redis 是 workflow 自己写的累加值，两条链路没有对账，前端拿到哪个取决于这条分支。
 		if dbErr == nil && aggregatedTokens > 0 {
 			tokensUsed = aggregatedTokens
 		}
@@ -414,16 +413,12 @@ func (h *SessionHandler) GetSession(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(resp)
 }
 
-/*
-[CH09][!坑点] /history 返回的不是对话消息，是任务清单：每轮只有 query、result、token、耗时，没有 assistant 的原始回复，也没有 system 消息。
- 1. 触发条件：前端调 GET /api/v1/sessions/{id}/history 想拿聊天记录。它查的是 task_executions，一行一轮，`result` 是最终汇总后的答案，不是模型逐字输出。
- 2. 后果：多轮对话里那些「中间轮次的完整回答」「工具调用过程」「用户当时上传的附件正文」都不在这里。想要细节必须再调 /events 拿 event_logs，两边的时间线还得自己对。
- 3. 结构原因：Postgres 里根本没有 messages 表（001_initial_schema.sql 只有 sessions，没有 session_messages）。对话消息只存在 Redis 的 session JSON 里，而 Redis 那份是给模型用、不是给前端用的。
- 4. 业界对照：OpenAI conversations API 的 items 是持久的、可分页的、和模型输入同一份；这里前端历史与模型上下文是两套数据、两条读路径、两种粒度，一旦 Redis 过期就只剩任务级摘要。
-*/
 // GetSessionHistory handles GET /api/v1/sessions/{sessionId}/history
 // GetSessionHistory 处理 GET /api/v1/sessions/{sessionId}/history
 func (h *SessionHandler) GetSessionHistory(w http.ResponseWriter, r *http.Request) {
+	// [SG2:ch.session.001] /history 返回的不是对话消息，是任务清单：每轮只有 query、result、token、耗时，没有 assistant 的原始回复，也没有 system 消息。
+	// 触发条件：前端调 GET /api/v1/sessions/{id}/history 想拿聊天记录。它查的是 task_executions，一行一轮，`result` 是最终汇总后的答案，不是模型逐字输出。
+	// 后果：多轮对话里那些「中间轮次的完整回答」「工具调用过程」「用户当时上传的附件正文」都不在这里。想要细节必须再调 /events 拿 event_logs，两边的时间线还得自己对。
 	ctx := r.Context()
 
 	// Get user context from auth middleware
@@ -768,11 +763,6 @@ func (h *SessionHandler) GetSessionEvents(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	/*
-		[CH09][→下一站] 一轮里的细节全部来自 event_logs，按 workflow_id IN (...) 一次性捞回，再把 LLM_PARTIAL 排掉——那是流式增量，一条回复能有上百条。
-		 1. 这里有个隐含依赖：event_logs 的写入是异步批量的（streaming/manager.go 的 persistWorker），任务刚结束时可能还没落库，前端立刻刷新会看到这一轮 events 是空的、final_output 只能靠 result 兜。
-		 2. 下一站：go/orchestrator/internal/workflows/orchestrator_router.go —— 换到写路径。前端读的是 DB，模型读的是 Redis；Redis 里的 history 是在提交任务时被取出来塞进 workflow 的。
-	*/
 	// Build IN clause for workflows
 	// 为 workflow 构建 IN 条件
 	wfIDs := make([]string, 0, len(turnRows))
@@ -854,16 +844,12 @@ func (h *SessionHandler) GetSessionEvents(w http.ResponseWriter, r *http.Request
 	globalStart := offset + 1
 	for i, t := range turnRows {
 		evs := eventsByWF[t.WorkflowID]
-		/*
-			[CH09][★核心] 「第几轮」这个概念不在任何表里，是查出来的：task_executions 每行算一轮，按 started_at 排序，再把这个 workflow 的 event_logs 挂上去。
-			 1. 机制：先分页取 turnRows（limit 默认 10，最大 100，offset 按轮），再用 sqlx.In 把这些 workflow_id 一次性查 event_logs（排除 LLM_PARTIAL），在内存里按 workflow_id 分桶。
-			 2. 字段拼装：user_query 取 task_executions.query；final_output 先取 result，为空则回退到该轮第一条 LLM_OUTPUT 的 message，并显式排除 agent_id=title_generator（它的输出是标题不是答案）。
-			 3. 上限：单次请求事件总数封顶 5000，超了直接 413 并提示减小 limit——因为事件是整轮全量返回的，没有二级分页。
-			 4. 状态落点：这个接口完全是读时组装，没有物化的 turns 表。所以「历史」的排序、轮次编号、最终答案都依赖 event_logs 没丢、task_executions 有行；两者任一缺失，前端就少一轮或空一轮。
-		*/
 		// Final output fallback: result -> first LLM_OUTPUT message -> ""
 		// Exclude title_generator agent as its output is the session title, not task result
 		// 最终输出兜底顺序：result → 首条 LLM_OUTPUT 消息 → 空串；排除 title_generator agent，它的输出是 session 标题而非 task 结果。
+		// [SG2:ch.session.002] 「第几轮」这个概念不在任何表里，是查出来的：task_executions 每行算一轮，按 started_at 排序，再把这个 workflow 的 event_logs 挂上去。
+		// 机制：先分页取 turnRows（limit 默认 10，最大 100，offset 按轮），再用 sqlx.In 把这些 workflow_id 一次性查 event_logs（排除 LLM_PARTIAL），在内存里按 workflow_id 分桶。
+		// 字段拼装：user_query 取 task_executions.query；final_output 先取 result，为空则回退到该轮第一条 LLM_OUTPUT 的 message，并显式排除 agent_id=title_generator（它的输出是标题不是答案）。
 		final := strings.TrimSpace(t.Result.String)
 		if final == "" {
 			for _, e := range evs {
@@ -1249,6 +1235,9 @@ func (h *SessionHandler) ListSessions(w http.ResponseWriter, r *http.Request) {
 		h.logger.Warn("Failed to get total session count", zap.Error(err))
 		// Don't fail the request, just return 0 total
 		// 不要让请求失败，总数返回 0 即可
+		// [SG2:gw2.sessions-total-fallback] 总数查询失败时不报错，直接把当页条数当 total 返回：请求仍 200，前端拿到的 total 就等于这一页的条数。
+		// 后果是分页提前结束——offset 走到页长就以为到底了，实际还有数据；错误只留一条 Warn，客户端分不清「真的只有这些」和「总数没查出来」。
+		// 两条 SQL 分开执行，主查询成功而计数失败这种半成功状态只能靠这条 Warn 发现。
 		totalCount = len(sessions)
 	}
 
@@ -1370,11 +1359,6 @@ func (h *SessionHandler) UpdateSessionTitle(w http.ResponseWriter, r *http.Reque
 
 	// Sanitize title: strip control characters (newlines, tabs, zero-width chars, etc.)
 	// 清洗标题：去掉控制字符（换行、制表符、零宽字符等）。
-	/*
-		[CH09][跳过] 改标题这段的主体是清洗：先 TrimSpace，再按 rune 剔掉控制字符、零宽空格、BOM，最后限制 60 个字符。
-		 1. 值得记的只有两个数：60 是硬上限（与 activities/session_title.go 的 maxTitleLength 一致），超了返回 400 而不是截断；空标题也返回 400。
-		 2. 其余（strings.Map 的实现、二次 TrimSpace 校验）照表扫过即可，没有业务语义。
-	*/
 	title = strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) || r == '\u200B' || r == '\uFEFF' {
 			return -1 // Remove control characters, zero-width space, and BOM 注：移除控制字符、零宽空格与 BOM
@@ -1654,11 +1638,6 @@ func (h *SessionHandler) DeleteSession(w http.ResponseWriter, r *http.Request) {
 
 // cleanupWorkspace calls the Firecracker executor to clean up workspace files.
 // cleanupWorkspace 调用 Firecracker executor 清理 workspace 文件。
-/*
-[CH09][跳过] 删会话时顺带清沙箱工作区：POST 到 firecracker-executor 的 /workspace/cleanup，30 秒超时，失败只 Warn。
- 1. 值得记的边界：workspace 目录名用的是 external_id（有的话），不是 sessions.id；路径要过 buildWorkspacePath 防穿越，校验失败就跳过清理而不是让删除失败。
- 2. 整段可以跳过——它不影响会话数据，最坏情况是磁盘上留一份目录，等 cron 再扫。
-*/
 func (h *SessionHandler) cleanupWorkspace(ctx context.Context, sessionID, workspacePath string) error {
 	reqBody, err := json.Marshal(map[string]string{
 		"session_id":     sessionID,

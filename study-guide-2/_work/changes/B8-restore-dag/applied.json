@@ -1,0 +1,37 @@
+{
+  "batch": "B8-restore-dag",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.dag.014",
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1262,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "0d1b40859bab6c5673231f058a397b946de87631db468d10168af0bc1cc6faeb",
+      "new_sha256": "a57ab802e67b78e6744ee1de12f9de34269d2ccf4ed0c3d362ffe1e372989725"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.dag.016",
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1346,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "a57ab802e67b78e6744ee1de12f9de34269d2ccf4ed0c3d362ffe1e372989725",
+      "new_sha256": "44076d6da5b6d4a3d5d1bbbfadafa00ea3ca0eab1c9bbe899250093d53dc2a1c"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "before": "0d1b40859bab6c5673231f058a397b946de87631db468d10168af0bc1cc6faeb",
+      "after": "44076d6da5b6d4a3d5d1bbbfadafa00ea3ca0eab1c9bbe899250093d53dc2a1c",
+      "status": "WRITTEN"
+    }
+  ]
+}

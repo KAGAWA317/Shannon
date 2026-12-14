@@ -1,10 +1,3 @@
-/*
-[CH03][导读] 工具名的最后一道机械闸门在 Rust：它只比对字符串，不理解工具语义。
- 1. 角色：agent-core 的 gRPC 服务。收到可用工具列表与待执行的 tool_calls 后，在 spawn 之前逐个比对名字，越界直接拒绝。
- 2. 前置：知道 Go 传来的可用工具是字符串数组；知道 proto 里 tool_calls 是 Struct 列表。
- 3. 读完应能回答：全链路哪一层真正会因为工具名不在白名单而失败？空列表意味着什么？
- 4. 去向：本章读到这里闭环；再往下是网关的直连执行旁路，属于绕过这道闸门的反例。
-*/
 use tokio::sync::mpsc;
 use tokio_stream::StreamExt;
 use tonic::{Request, Response, Status};
@@ -56,6 +49,9 @@ type SandboxOverride = ();
 
 // Streaming limits to prevent resource exhaustion
 // streaming 上限，防止资源耗尽
+// [SG2:rs2.stream-1mb-cap] 流式回答在内存里攒成 buffer，硬上限 1_000_000 字节；一元路径没有这个上限，长答案只会在流式这边被截。
+// 超限结束的是这次流消费，错误以一帧 Err（resource_exhausted）送出：RPC 头早已发出，订阅方要读到这一帧才知道答案不完整。
+// 误判点：以为超限会重试或续传——已发出的 delta 留在客户端，buffer 里放不下的部分直接丢弃。
 const MAX_STREAM_BUFFER_SIZE: usize = 1_000_000; // 1MB max buffer size
 const DEFAULT_STREAM_TIMEOUT_SECS: u64 = 600; // 10 minutes default timeout
 
@@ -92,13 +88,6 @@ impl Default for AgentServiceImpl {
 // fields are Send + Sync, so AgentServiceImpl also automatically implements them.
 // AgentServiceImpl 也随之自动实现这两个 trait。
 
-/*
-[CH02][导读] Rust 这一层在 ReAct 里只做一件事：把 Go 的这一轮请求翻译成一次受控的模型调用，再把结果原样传回。
- 1. 角色：反序列化 ExecuteTaskRequest、把 tools_option 交给 llm_client、把响应连同 tool_executions 与 token 用量翻回 proto。
- 2. 必看：execute_task（循环的一次边界）、has_suggested_tools 与 tools_option（三态坍缩发生处）、available_tools 校验（空列表即全放行）、cfg 覆盖（只认 timeout 与 memory）。
- 3. 可跳过：metrics 与 TokenUsage 拼装、prost_to_json_recursive 结构转换、沙箱预热逻辑。
- 4. 上下游：上游是 Go 的 ExecuteAgent；下游是 llm_client 的 POST /agent/query，也就是 Python 内层工具循环的入口。
-*/
 impl AgentServiceImpl {
     pub fn new() -> anyhow::Result<Self> {
         // Get sweep interval from environment or use default of 10 seconds
@@ -153,6 +142,8 @@ impl AgentServiceImpl {
                         })
                 };
 
+                // [SG2:rs.tool-name-inferred] 三个字段都缺时，只要 available_tools 恰好一个，就用列表里那个名字补上，不报 invalid_argument。
+                // 条件是「恰好一个」而不是「非空」：两个以上仍然报错；所以「没写工具名」不等于一定失败。
                 let tool_name = s
                     .fields
                     .get("tool")
@@ -186,20 +177,12 @@ impl AgentServiceImpl {
 
                 // Enforce allowed tools if provided in request
                 // 若 request 提供了可用 tool 白名单，则强制校验
-                /*
-                	[CH01][!坑点] 这是全链路唯一真正的越权拦截，但它只在白名单非空时生效。
-                	 1. 触发条件：available_tools 为空（未指定工具）时该判断整体跳过，任何工具名都能通过这一关。
-                	 2. 静默后果：是否真能执行退回到 Python 侧注册表与 schema 校验；中间这层「看着像权限控制」的代码在空列表场景下是装饰。
-                	 3. 业界做法：授权判断应与「有没有配置白名单」解耦——默认拒绝、显式放行（deny by default），而不是空集合等于全开。
-                	 4. 规避：把空集合显式解释为「无权限」并在 Go 侧就写清楚；同时给该分支加指标，避免长期无人发现它从未拦截过。
-                */
-                /*
-                	[CH03][★核心] 这是唯一会因为工具名越权而返回错误的地方，但它 fail-open。
-                	 1. 责任边界：只校验名字是否在请求的可用列表里，不校验参数、不校验调用次数、不看循环第几轮；参数合法性留给 Python。
-                	 2. 关键条件：前置的取反判断意味着空列表等于不限制，而不是全部禁止；Go 侧集合为空时，任何幻觉出来的工具名都能畅通无阻地进到执行层。
-                	 3. 字段变形：tool_parameters 里缺 tool 字段直接判非法，而可用列表为空时又取第一个候选名兜底——同一个请求里两套不同的缺省策略。
-                	 4. 落点：校验发生在并行 fan-out 的预解析阶段，因此是启动前拒绝，不会出现执行一半才报越权。
-                */
+                // [SG2:ch.grpc-server.001] execute_direct_tool 的白名单校验只在列表非空时生效：available_tools 为空时整个判断被跳过，任何工具名都能过这一关。
+                // 空列表等于不做这项检查，而不是禁止所有工具；是否真能执行退回到 Python 侧注册表与 schema 校验，中间这层看着像权限控制，在空列表场景下不起作用。
+                // 只校验名字是否在请求的可用列表里，不校验参数、调用次数与轮次；参数合法性留给 Python。
+                // [SG2:ch.grpc-server.002] 同一份白名单校验在 execute_tool_calls、execute_task 与 execute_direct_tool 各有一份；这一支在列表为空时 fail-open。
+                // 责任边界：只校验名字是否在请求的可用列表里，不校验参数、不校验调用次数、不看循环第几轮；参数合法性留给 Python。
+                // 关键条件：前置的取反判断意味着空列表等于不限制，而不是全部禁止；Go 侧集合为空时，任何幻觉出来的工具名都能畅通无阻地进到执行层。
                 if !req.available_tools.is_empty() && !req.available_tools.contains(&tool_name) {
                     return Err(Status::permission_denied(format!(
                         "Tool '{}' is not allowed for this request",
@@ -208,11 +191,6 @@ impl AgentServiceImpl {
                 }
                 // Helper function for recursive prost Value to JSON conversion
                 // 递归将 prost Value 转为 JSON 的辅助函数
-                /*
-                	[CH03][跳过] prost Value 与 serde_json::Value 的递归搬运，纯类型转换噪音。
-                	 1. 两种类型系统逐层匹配（字符串/数字/布尔/空/列表/结构），没有业务判断；读它不会增加对工具链的理解。
-                	 2. 只需知道一点：数字统一用 f64 承载，整数在 Rust 侧可能变成浮点，这也是参数类型信息在跨语言途中最先丢失的地方。
-                */
                 fn prost_to_json_recursive(prost_val: &prost_types::Value) -> serde_json::Value {
                     match prost_val.kind.as_ref() {
                         Some(prost_types::value::Kind::StringValue(s)) => {
@@ -457,6 +435,9 @@ impl AgentServiceImpl {
                     }
                 }
 
+                // [SG2:rs.latency-hardcoded] metrics.latency_ms 在这里固定填 100，不是这次工具调用的实测值：同一个作用域里已经量出 execution_time_ms 并写进了 ToolResult，唯独没有写进 metrics。
+                // 另外两条 LLM 响应（建议工具路径与最终回复）同样写死 100，只有多工具批次把各条耗时累加后填进来。
+                // 拿这个字段做延迟看板、超时判断或容量估算只会看到一条常数直线，还会和同响应里 ToolResult.execution_time_ms 对不上。
                 let response = ExecuteTaskResponse {
                     task_id: req
                         .metadata
@@ -556,6 +537,9 @@ impl AgentServiceImpl {
                             s.insert(name.clone());
                         }
                     }
+                    // [SG2:ch.grpc-server.006] 执行期工具名的第二道闸在这里定形：只有集合非空才建 ctx_allowed，空列表等于没配，下面 if let Some(ref allow) 的检查整段跳过。
+                    // 第一道闸是 req.available_tools，空列表也跳过；两道都只在调用方真的给了名单时才拦，任何一道为空，工具名就直落到 Python 的注册表。
+                    // 并行预解析与串行循环各用一次这个集合，两处都不看参数与调用次数。
                     if !s.is_empty() {
                         ctx_allowed = Some(s);
                     }
@@ -563,8 +547,12 @@ impl AgentServiceImpl {
             }
         }
 
+        // [SG2:rs2.tool-parallelism-shadow] 一次请求里的多个工具默认逐个跑：只有环境变量 TOOL_PARALLELISM 解析出大于 1、且工具数大于 1，才走并行分支；缺省 1，取值夹在 1 到 32。
+        // 并发度不读配置：config 里 tools.max_concurrent_executions（缺省 5，features 文件能覆盖）在整个 crate 里没有读取点，改它不会改变这里的执行形状。
+        // 误判点：以为「配了 5 就是 5 并发」——实际取决于进程 env，两个副本给不同的值就有两种并发。
         // Parallel fan-out (bounded) when enabled via env TOOL_PARALLELISM>1
         // 当环境变量 TOOL_PARALLELISM>1 时启用有界并行 fan-out
+
         if std::env::var("TOOL_PARALLELISM")
             .ok()
             .and_then(|s| s.parse::<usize>().ok())
@@ -604,13 +592,8 @@ impl AgentServiceImpl {
                                     "tool_calls[*] missing 'tool' string field",
                                 )
                             })?;
-                        /*
-                        	[CH02][!坑点] 执行期的工具名校验，在列表为空时整体跳过——看着像权限控制，其实是个条件开关。
-                        	 1. 触发条件：available_tools 为空（例如 DISABLE_DEFAULT_TOOLS=1 且本轮没建议工具）。
-                        	 2. 静默后果：模型若凭记忆调出一个工具名，这一层直接放行，是否真的能执行退回到 Python 注册表；两层的拒绝语义不一致。
-                        	 3. 业界做法：授权应默认拒绝，空集合表示「无权限」；而不是把空集合当成「不做检查」。
-                        	 4. 规避：把空集合显式解释为拒绝，或在 Go 侧保证永不下发空名单；同时给该分支加指标，避免它长期只是装饰。
-                        */
+                        // [SG2:rs.parallel-precheck] 并发分支在 spawn 之前先把所有条目解析并校验完：任何一条越权或缺字段都直接 return，整批一个都不执行。
+                        // 校验发生在取信号量与起任务之前；串行分支是逐条校验逐条执行，同一个错误在两条分支上的后果不同。
                         if !req.available_tools.is_empty() && !req.available_tools.contains(&tool) {
                             return Err(Status::permission_denied(format!(
                                 "Tool '{}' is not allowed for this request",
@@ -712,6 +695,8 @@ impl AgentServiceImpl {
                 let jh = tokio::spawn(async move {
                     let _p = permit;
                     let exec = ToolExecutor::new_with_wasi(Some(sandbox), None);
+                    // [SG2:rs.call-id-is-name] 这里给 ToolCall 的 call_id 留空：请求里的 tool_calls 条目只有 tool 与 parameters，没有可沿用的调用 ID。
+                    // 回给 Go 的 ToolCall.tool_id 与 ToolResult.tool_id 都填工具名，协议里没有别的关联字段；同一轮同名工具调两次，两段结果只能按数组顺序对。
                     let call = ToolCall {
                         tool_name: tool_name_c.clone(),
                         parameters: params_map_c.clone(),
@@ -877,6 +862,9 @@ impl AgentServiceImpl {
                             Status::invalid_argument("tool_calls[*] missing 'tool' string field")
                         })?;
 
+                    // [SG2:rs.serial-partial-exec] 串行分支把白名单校验放在循环体里：第 N 条被拒就地 return Err，前 N-1 条工具已经跑完，写文件等副作用都已发生。
+                    // 工具自身失败（execute_tool 返回 Err 或 success=false）不中断循环，后面的条目继续跑，最后整批只给一个 status=Error，成功的那几条仍留在 tool_results 里——调用方拿到的是「部分成功」。
+                    // 忽略这点会把 permission_denied 当成「一条都没跑」，或把 status=Error 当成「全部失败」；实际执行到哪条只能逐条看 tool_results 的 status。
                     if !req.available_tools.is_empty() && !req.available_tools.contains(&tool) {
                         return Err(Status::permission_denied(format!(
                             "Tool '{}' is not allowed for this request",
@@ -1077,25 +1065,17 @@ impl AgentServiceImpl {
 }
 
 #[tonic::async_trait]
-/*
-[CH01][导读] Rust 这一层是信任边界：它不信 Go 传来的任何东西，只把请求翻译成一次受控的模型调用。
- 1. 角色：反序列化 proto、做工具名白名单校验、套限流/熔断、调 LLM Service、再把结果翻回 proto。
- 2. 必看：execute_task（入口）、has_suggested_tools（三态坍缩发生处）、available_tools 校验（唯一真正的越权拦截）、cfg 覆盖（只认两个字段）。
- 3. 可跳过：metrics 与 TokenUsage 拼装、prost_to_json_recursive 这类结构转换辅助、沙箱预热逻辑。
- 4. 上下游：上游是 Go 的 ExecuteTask gRPC；下游是 llm_client 的 HTTP /agent/query。
-*/
-/*
-[CH20][导读] 这个 impl 块是 Rust 对外的全部：一个 `execute_task`、一个流式变体，外加能力、健康、工具发现三个只读方法；Python 的文件工具在 `SHANNON_USE_WASI_SANDBOX=1` 时走另一个 SandboxService。
- 1. 角色：执行边界——反序列化、挂载沙箱、过限流熔断、调 Python、把结果翻回 proto；它只覆盖经 agent-core 的那条执行路径，Python 自带的 `python_executor` 不经这里。
- 2. 必看：沙箱克隆与工作区挂载那一段、配置覆盖只认两个字段的那段、以及 enforcer 包住执行的那段。
- 3. 可跳过：指标打点、token 用量拼装、proto 与 JSON 的递归转换，它们只改形状不改走向。
- 4. 上下游：上游是 Go 的 `ExecuteTask` gRPC；下游是模型客户端的 HTTP 与工具执行器的 WASM 沙箱。
-*/
 impl AgentService for AgentServiceImpl {
     async fn execute_task(
         &self,
         request: Request<ExecuteTaskRequest>,
     ) -> Result<Response<ExecuteTaskResponse>, Status> {
+        // [SG2:ch.grpc-server.007] 限流、熔断、单请求超时都包在执行外面，而且是在 Rust 侧包：它要覆盖单个工具、工具序列、模型调用三种执行形态。
+        // 放在 Go 侧只能管到 activity 这一层，绕过 activity 的调用会漏；放在执行入口前面，任何路径都逃不掉。
+        // 三种失败在这里被压成同一类资源耗尽，再往上翻成 429；这是刻意的：调用方对这三种的反应都是退避。
+        // [SG2:ch.grpc-server.008] 「没有建议工具」这件事在跨语言时被压成 None，而 None 与空数组在语义上并不等价。
+        // 变形链：Go 的空 repeated -> Rust 的空 Vec -> has_suggested_tools=false -> tools_option=None -> query_agent 用 unwrap_or_default 变成空 Vec -> JSON 里是 allowed_tools: []。
+        // 后果：Python 收到的是「显式空列表」而不是「没指定」，走的是「一个工具都不要」的分支，role preset 永远不会被触发。
         let req = request.into_inner();
         info!("Executing task: {}", req.query);
 
@@ -1191,12 +1171,9 @@ impl AgentService for AgentServiceImpl {
         // Configure sandbox from request config (timeouts, memory, workspace)
         // 根据 request 配置设置 sandbox（timeout、内存、工作区）
         #[cfg(feature = "wasi")]
-        /*
-        	[CH20][★核心] 沙箱是按请求克隆的，不是进程级单例：模板只存配置，工作区与记忆目录在每次请求里按会话标识与用户标识现算。
-        	 1. 直接后果是隔离粒度等于请求：两个租户并发时各拿各的读写目录，谁也看不到谁的文件。
-        	 2. 状态全部落在磁盘目录上，不落在 Rust 进程内存里；进程重启后唯一还在的是那些目录，沙箱本身没有任何跨请求残留。
-        	 3. 代价是每请求都要做目录规范化与预打开；反过来把模板改成全局单例，第一个请求的挂载就会泄漏给所有人。
-        */
+        // [SG2:ch.grpc-server.003] 沙箱是按请求克隆的，不是进程级单例：模板只存配置，工作区与记忆目录在每次请求里按会话标识与用户标识现算。
+        // 直接后果是隔离粒度等于请求：两个租户并发时各拿各的读写目录，谁也看不到谁的文件。
+        // 状态全部落在磁盘目录上，不落在 Rust 进程内存里；进程重启后唯一还在的是那些目录，沙箱本身没有任何跨请求残留。
         let mut _sandbox = self.sandbox.clone();
         #[cfg(not(feature = "wasi"))]
         let mut _sandbox = ();
@@ -1215,12 +1192,9 @@ impl AgentService for AgentServiceImpl {
             // Apply config overrides
             // 应用配置覆盖项
             if let Some(cfg) = &req.config {
-                /*
-                	[CH20][★核心] 请求里带的配置只有两个字段被真正采纳：超时与内存上限；其余字段传过来也只是躺在结构里。
-                	 1. 这说明跨层契约是「按需收窄」的：Go 能表达更多，Rust 只认它敢执行的那部分，剩下的静默忽略。
-                	 2. 收窄的方向是对的——让调用方能调大超时是必要的，让调用方能改挂载路径则是把沙箱钥匙交出去。
-                	 3. 读代码时别假设「传了就生效」，这一层只对白名单里的字段负责。
-                */
+                // [SG2:ch.grpc-server.005] 请求里带的配置只有两个字段被真正采纳：超时与内存上限；其余字段传过来也只是躺在结构里。
+                // 这说明跨层契约是「按需收窄」的：Go 能表达更多，Rust 只认它敢执行的那部分，剩下的静默忽略。
+                // 收窄的方向是对的——让调用方能调大超时是必要的，让调用方能改挂载路径则是把沙箱钥匙交出去。
                 if cfg.timeout_seconds > 0 {
                     _sandbox = _sandbox.set_execution_timeout(std::time::Duration::from_secs(
                         cfg.timeout_seconds as u64,
@@ -1238,6 +1212,8 @@ impl AgentService for AgentServiceImpl {
         // Check for multi-tool sequence first
         // 优先检查是否为多 tool 调用序列
         info!("Request context: {:?}", req.context);
+        // [SG2:rs.exit-order] 一元入口先看 context：只要 tool_calls 是非空列表，就直接执行工具并 return，模型这一轮没有机会被调用。
+        // 顺序就是优先级：它排在 tool_parameters 与模型调用之前，走到这里，后面三支都不会执行，所以同一个请求只会走一条。
         if let Some(context) = &req.context {
             info!(
                 "Context fields available: {:?}",
@@ -1245,6 +1221,9 @@ impl AgentService for AgentServiceImpl {
             );
             // Pre-execution workspace quota check (prevent DoS before tool runs)
             // 执行前检查工作区配额（在 tool 运行前防止 DoS）
+            // [SG2:rs.quota-inside-context] 这段检查排在 tool_calls 与 tool_parameters 两条工具分支之前，量的却是 WorkspaceManager 里这个 session 已经落盘的总字节数：本次工具还没跑，这一轮要写多少不在数里。
+            // 于是它拦下的是「现在已经超了」而不是「这次写完会超」：size_mb 按整数除法取整后到 WORKSPACE_MAX_SIZE_MB 就回 resource_exhausted，刚好压线的请求照样执行、把工作区推过上限，要等下一次请求才被拒。
+            // 它又套在 if let Some(context) 与 session_id 非空两层门里，且只有一元 execute_task 有这段预检；stream_execute_task 全程不碰工作区大小。
             if let Some(session_ctx) = &req.session_context {
                 let sid = &session_ctx.session_id;
                 if !sid.is_empty() {
@@ -1260,12 +1239,6 @@ impl AgentService for AgentServiceImpl {
                                 "Workspace quota exceeded before tool execution: session={} {}MB >= {}MB",
                                 sid, size_mb, max_mb
                             );
-                            /*
-                            	[CH20][→下一站] 工作区超限在这里被拒绝，而且是在工具执行之前——先量目录大小，再决定要不要跑。
-                            	 1. 顺序很重要：跑完再检查等于让一次写入把磁盘塞满，拒绝已经没有意义。
-                            	 2. 错误码选资源耗尽而不是参数错误，是为了让它一路翻成 429，客户端退避而不是改请求。
-                            	 3. 下一站：go/orchestrator/cmd/gateway/internal/handlers/task.go :: sendError | 跨边界字段变化：gRPC 资源耗尽状态 -> activity 错误 -> workflow 失败 -> HTTP 429，消息体只剩一句配额超限。
-                            */
                             return Err(Status::resource_exhausted(format!(
                                 "Session workspace quota exceeded: {}MB >= {}MB limit",
                                 size_mb, max_mb
@@ -1291,14 +1264,11 @@ impl AgentService for AgentServiceImpl {
                     #[cfg(not(feature = "wasi"))]
                     let sandbox_for_calls: Option<SandboxOverride> = None;
 
-                    /*
-                    	[CH20][★核心] 限流、熔断、单请求超时都包在执行外面，而且是在 Rust 侧包——因为它要覆盖所有执行形态：单个工具、工具序列、模型调用。
-                    	 1. 放在 Go 侧就只能管到 activity 这一层，绕过 activity 的调用会漏；放在执行入口前面，任何路径都逃不掉。
-                    	 2. 三种失败在这里被压成同一类资源耗尽，再往上翻成 429；这是刻意的：调用方对这三种的反应都是退避。
-                    	 3. 代价是错误信息丢掉细节，排查时要知道原始原因得看这一层的日志。
-                    */
                     let result = enforcer
                         .enforce(&key, est, || async {
+                            // [SG2:rs2.status-flattened] 工具执行返回的 Status 在这里先被压成一段字符串，再交给上面的 match 用字符串相等去认原因；认不出的都落到 internal。
+                            // 白名单拒绝（permission_denied）与缺 tool 字段（invalid_argument）因此到调用方都是 INTERNAL，和「Rust 自己出错」分不开。
+                            // 误判点：以为越权会被 4xx 语义回绝——只有 request_timeout、rate_limit_exceeded、circuit_breaker_open、token_limit_exceeded 这四个字符串能保住类别。
                             self.execute_tool_calls(&list, &req, sandbox_for_calls)
                                 .await
                                 .map_err(|e| anyhow::anyhow!(e.to_string()))
@@ -1313,8 +1283,11 @@ impl AgentService for AgentServiceImpl {
                     });
                 }
             }
+            // [SG2:rs.exit-tool-params] context 里带 tool_parameters 时，Rust 直接执行指定的那一个工具，不请求模型；这条路径没有 token 用量。
+            // 它是执行链上唯一按名字调工具的地方；白名单校验在 execute_direct_tool 里，且只在 available_tools 非空时生效，空列表等于放行任何名字。
             // ENFORCEMENT: Check for tool parameters and execute tools directly
             // 强制执行：检查 tool 参数并直接执行 tool
+
             if let Some(tool_params) = context.fields.get("tool_parameters") {
                 info!(
                     "ENFORCING tool execution from orchestration parameters - bypassing LLM choice"
@@ -1351,12 +1324,11 @@ impl AgentService for AgentServiceImpl {
 
         // Check if we have suggested tools from decomposition
         // 检查分解阶段是否给出了建议 tool
-        /*
-        	[CH02][★核心] 这一个布尔把「未指定工具」和「工具为空」合并成同一件事，后面再也分不开。
-        	 1. 链路：Go 侧只要没建议工具就传空 repeated → 这里 true/false 直接由长度决定 → tools_option 变 None → query_agent 用 unwrap_or_default 变空 Vec。
-        	 2. 后果：JSON 里永远出现 allowed_tools 字段，Python 收到的是显式空列表而不是「未指定」，role preset 分支永远走不到。
-        	 3. 影响：想靠「不传工具」让模型用默认角色工具集，这条路上做不到；只能在 Go 侧显式列出名单。
-        */
+        // [SG2:rs.simple-tools-collapse] 这里把「有没有建议工具」压成一个布尔：空列表与「没指定」从此不可区分。
+        // 布尔为真时后面拿到的是 Some(可用列表)，为假时才是 None；把它读成「tools_option 只会是 None」会把非空列表那一支也误判成不传工具。
+        // [SG2:ch.grpc-server.004] 这一个布尔把「未指定工具」和「工具为空」合并成同一件事，后面再也分不开。
+        // 链路：Go 侧只要没建议工具就传空 repeated → 这里 true/false 直接由长度决定 → tools_option 变 None → query_agent 用 unwrap_or_default 变空 Vec。
+        // 后果：JSON 里永远出现 allowed_tools 字段，Python 收到的是显式空列表而不是「未指定」，role preset 分支永远走不到。
         let has_suggested_tools = !req.available_tools.is_empty();
 
         // Simple/Standard mode -> Use tool-enabled LLM if tools suggested, otherwise direct LLM
@@ -1415,12 +1387,6 @@ impl AgentService for AgentServiceImpl {
 
                 // Pass suggested tools to LLM if available
                 // 若有建议 tool 则传给 LLM
-                /*
-                	[CH01][★核心] 「没有建议工具」这件事在跨语言时被压成 None，而 None 与空数组在语义上并不等价。
-                	 1. 变形链：Go 的空 repeated -> Rust 的空 Vec -> has_suggested_tools=false -> tools_option=None -> query_agent 用 unwrap_or_default 变成空 Vec -> JSON 里是 allowed_tools: []。
-                	 2. 后果：Python 收到的是「显式空列表」而不是「没指定」，走的是「一个工具都不要」的分支，role preset 永远不会被触发。
-                	 3. 设计代价：三态（未指定/空/有值）在两次语言转换里丢了两态，任何依赖「缺省」语义的逻辑都无法表达。
-                */
                 let tools_option = if has_suggested_tools {
                     Some(req.available_tools.clone())
                 } else {
@@ -1429,9 +1395,6 @@ impl AgentService for AgentServiceImpl {
 
                 let agent_result = enforcer
                     .enforce(&key, est, || async {
-                        /*
-                        	[CH01][→下一站] 下一站：rust/agent-core/src/llm_client.rs :: query_agent | 跨边界字段变化：Option<Vec<String>> -> tools: Vec<Cow<str>> -> JSON 键 allowed_tools（None 在此坍缩为空数组）
-                        */
                         llm.query_agent(&q, "agent-core", mode_str, Some(ctx), tools_option.clone())
                             .await
                             .map_err(|e| anyhow::anyhow!(e.to_string()))
@@ -1531,8 +1494,11 @@ impl AgentService for AgentServiceImpl {
             proto::common::ExecutionMode::Simple => "simple",
             _ => "standard",
         };
+        // [SG2:rs.complex-history-only] Complex 分支只从 session 历史建 context，没有像 Simple/Standard 那样遍历 req.context。
+        // 同一个请求改一下 mode，role、system_prompt、allowed_tools 这些键就到不了 Python；这是代码写出来的形状，不是运行期偶发。
         // Build minimal context from session history
         // 由 session 历史构建最小 context
+
         let mut ctx_json = serde_json::json!({});
         if let Some(session_ctx) = &req.session_context {
             if !session_ctx.history.is_empty() {
@@ -1714,6 +1680,8 @@ impl AgentService for AgentServiceImpl {
                 Some(req.available_tools.clone())
             };
 
+            // [SG2:rs.stream-direct-llm] 这条路径没有 enforcer，也没有 tool_calls/tool_parameters 分支，请求直接进 stream_query_agent。
+            // 它和一元调的是同一族方法、同一个 /agent/query 地址，区别只在请求体的 stream 为 true、响应按行读。
             match llm
                 .stream_query_agent(
                     &req.query,
@@ -1825,6 +1793,9 @@ impl AgentService for AgentServiceImpl {
 
                     // If stream ends without an explicit final chunk, emit completion with buffered text
                     // 若 stream 结束时没有显式 final 分片，则用已缓冲文本发送完成 event
+                    // [SG2:rs.stream-disconnect-ignored] 这条 Completed 用的是 let _ = tx.send(...)：客户端提前断开时 rx 已被丢掉，send 立刻返回 Err，这段带 buffer 的完成 event 一个字都没送出去，服务端也不吭声。
+                    // 丢掉之后闭包照常返回 Ok(())，外层 match 落进「正常完成」那一支；调用方那边只看到流被关闭，分不出是收全了还是半句都没收到。
+                    // 这个 spawn 里每一处 tx.send 都写成 let _（模型流报错、超时、外层错误同此）：断连造成的发送失败在任何路径上都不留日志，只能从连接侧看出来。
                     let _ = tx
                         .send(Ok(TaskUpdate {
                             task_id: task_id.clone(),
@@ -1939,6 +1910,8 @@ impl AgentService for AgentServiceImpl {
     ) -> Result<Response<DiscoverToolsResponse>, Status> {
         debug!("Tool discovery requested");
 
+        // [SG2:rs.registry-not-wired] 服务的工具发现是桩：这里永远返回空数组，get_tool_capability 也永远返回 None。
+        // ToolRegistry 在 src 里没有一处 new()，只有测试构造它；它既不给这个接口供数据，也不参与运行路径。
         let response = DiscoverToolsResponse {
             tools: vec![], // Stub implementation
         };
@@ -2126,3 +2099,4 @@ fn extract_simple_text_from_prost(v: &prost_types::Value) -> String {
     let json = prost_value_to_json(v);
     extract_simple_text_from_json(&json)
 }
+

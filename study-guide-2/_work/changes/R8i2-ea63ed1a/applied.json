@@ -1,0 +1,109 @@
+{
+  "batch": "R8i2-ea63ed1a",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.agent.001",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 204,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "7b57aa8f3388300b9f44e92e39ccbd08fd30e02d58a6a5944d1342c9bcdb6a62",
+      "new_sha256": "9b03b212a013f3983c4926cb69ba268d95216fc7fe092cc970b617d1873b6d2d"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.agent.002",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 1300,
+      "indent": "'                    '",
+      "lines_added": 3,
+      "orig_sha256": "9b03b212a013f3983c4926cb69ba268d95216fc7fe092cc970b617d1873b6d2d",
+      "new_sha256": "6f78759a6c32a649efc498341009c6eb76be183a1a2b4327394f269577138b09"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "ch.agent.003",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 1333,
+      "indent": "'                    '",
+      "lines_added": 3,
+      "orig_sha256": "6f78759a6c32a649efc498341009c6eb76be183a1a2b4327394f269577138b09",
+      "new_sha256": "7fb7a5a1e3bbef0f545172b5fafc10bd7d9bfb018048cd56af90d9954bd47679"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "ch.agent.004",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 1514,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "7fb7a5a1e3bbef0f545172b5fafc10bd7d9bfb018048cd56af90d9954bd47679",
+      "new_sha256": "6bf8c126f225a51dda08941b54a5fd2fd0e3f7527d26d3f274998f37a2c8ee30"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "ch.agent.005",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 1538,
+      "indent": "'                    '",
+      "lines_added": 3,
+      "orig_sha256": "6bf8c126f225a51dda08941b54a5fd2fd0e3f7527d26d3f274998f37a2c8ee30",
+      "new_sha256": "98cf128ec0694c01ae23087c7b48b1f866cfd93167c32328c34c8a192bc41569"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "ch.agent.006",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 1569,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "98cf128ec0694c01ae23087c7b48b1f866cfd93167c32328c34c8a192bc41569",
+      "new_sha256": "1034027ed8d35b93ca24327213beeb5292230fcf28e91a0070a8156ae885e3c2"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "ch.agent.007",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 4118,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "1034027ed8d35b93ca24327213beeb5292230fcf28e91a0070a8156ae885e3c2",
+      "new_sha256": "795355eb1b390e6cb97614075c8dacc86dbc29f9e88ff2adcae1d093a3952532"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "ch.agent.008",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 5982,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "795355eb1b390e6cb97614075c8dacc86dbc29f9e88ff2adcae1d093a3952532",
+      "new_sha256": "4ebfa7b3ff79d7938f42d024f614bdd07081e26924aa73faf9e744a028224386"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "before": "7b57aa8f3388300b9f44e92e39ccbd08fd30e02d58a6a5944d1342c9bcdb6a62",
+      "after": "4ebfa7b3ff79d7938f42d024f614bdd07081e26924aa73faf9e744a028224386",
+      "status": "WRITTEN"
+    }
+  ]
+}

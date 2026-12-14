@@ -1,0 +1,108 @@
+{
+ "batch": "C-legacy-stack",
+ "applied_at": "2026-12-12T22:16:18",
+ "steps": [
+  {
+   "op": 0,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/activities/agent.go",
+   "bytes_removed": 827,
+   "orig_sha256": "c7b212cbce84b44264ecdf473792a08d187f0f5cff3ebad2b018e79f4ea0e50b",
+   "new_sha256": "f37919c900718542366b94c44e95c6a62da0b7b2b813a5c3244a42973fe80acb"
+  },
+  {
+   "op": 1,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/activities/agent.go",
+   "bytes_removed": 679,
+   "orig_sha256": "f37919c900718542366b94c44e95c6a62da0b7b2b813a5c3244a42973fe80acb",
+   "new_sha256": "7b4eb5f5544ad43dc854c6159bc11ed9bd6648e23d002b755c62fe77b4d95a30"
+  },
+  {
+   "op": 2,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/activities/semantic_memory.go",
+   "bytes_removed": 1078,
+   "orig_sha256": "35ebcf90debc899ebc1f7c2874eb33c1f703e46340ab82a1e0c5bdf68a3436e4",
+   "new_sha256": "e117b04a5bd045405a904f77c4d9443e9d0dc9c8e864903efd9fab16e534657b"
+  },
+  {
+   "op": 3,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/activities/stream_events.go",
+   "bytes_removed": 1103,
+   "orig_sha256": "ae8a2be9e3f4389d9b1bcad9bb8abd9c003d8bc4102e942da1bf35d6a3254c9a",
+   "new_sha256": "b0ebcb0c9a9c34f6eb7ffc86ffa9d72ef310129928e3e9ea1d301f309a6c37be"
+  },
+  {
+   "op": 4,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/streaming/manager.go",
+   "bytes_removed": 1180,
+   "orig_sha256": "cc2bd000bda3ae66f13a72bc23feb744e9b017c56f14eee846322b56a1b7efaf",
+   "new_sha256": "eaacdce5fdc3d102011fc56a4167053f9f2c03e4e515e5a5906b2841b8d1dd1f"
+  },
+  {
+   "op": 5,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/workflows/control/handler.go",
+   "bytes_removed": 639,
+   "orig_sha256": "e488a3d7064ecbba619aa76a09929f2dd1f1f7104a374a7e506495f832fc6aa5",
+   "new_sha256": "dfb83c367d70d2d16e6be4c5d21eb421cd6ecaa792ef277a40d8e0ea885e8805"
+  },
+  {
+   "op": 6,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+   "bytes_removed": 984,
+   "orig_sha256": "01a4b46bf5d52b6f73fd5bde31715f06e7c4ad69b3e420431239643a35263961",
+   "new_sha256": "22495034204d606cb5814dc5636da54f3377014b7d73203ea4f916e94baf3965"
+  },
+  {
+   "op": 7,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+   "bytes_removed": 895,
+   "orig_sha256": "22495034204d606cb5814dc5636da54f3377014b7d73203ea4f916e94baf3965",
+   "new_sha256": "b04fd512284e16349484569a5e6b151c6626c61bf5c2f1499e2ab54cad687603"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/activities/agent.go",
+   "before": "c7b212cbce84b44264ecdf473792a08d187f0f5cff3ebad2b018e79f4ea0e50b",
+   "after": "7b4eb5f5544ad43dc854c6159bc11ed9bd6648e23d002b755c62fe77b4d95a30",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/semantic_memory.go",
+   "before": "35ebcf90debc899ebc1f7c2874eb33c1f703e46340ab82a1e0c5bdf68a3436e4",
+   "after": "e117b04a5bd045405a904f77c4d9443e9d0dc9c8e864903efd9fab16e534657b",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/stream_events.go",
+   "before": "ae8a2be9e3f4389d9b1bcad9bb8abd9c003d8bc4102e942da1bf35d6a3254c9a",
+   "after": "b0ebcb0c9a9c34f6eb7ffc86ffa9d72ef310129928e3e9ea1d301f309a6c37be",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/streaming/manager.go",
+   "before": "cc2bd000bda3ae66f13a72bc23feb744e9b017c56f14eee846322b56a1b7efaf",
+   "after": "eaacdce5fdc3d102011fc56a4167053f9f2c03e4e515e5a5906b2841b8d1dd1f",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/control/handler.go",
+   "before": "e488a3d7064ecbba619aa76a09929f2dd1f1f7104a374a7e506495f832fc6aa5",
+   "after": "dfb83c367d70d2d16e6be4c5d21eb421cd6ecaa792ef277a40d8e0ea885e8805",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+   "before": "01a4b46bf5d52b6f73fd5bde31715f06e7c4ad69b3e420431239643a35263961",
+   "after": "b04fd512284e16349484569a5e6b151c6626c61bf5c2f1499e2ab54cad687603",
+   "status": "WRITTEN"
+  }
+ ]
+}

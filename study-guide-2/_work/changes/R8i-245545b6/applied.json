@@ -1,0 +1,25 @@
+{
+  "batch": "R8i-245545b6",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.streaming.001",
+      "file": "go/orchestrator/cmd/gateway/internal/proxy/streaming.go",
+      "syntax": "go/parser",
+      "insert_at_line": 102,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "2f61d77bb31ba929ad3c3320180f88cb4038feadc38a88e20b1d0d7b09e84b65",
+      "new_sha256": "6222b282a924f63dbc004116c96ff2486622f2c22e8e3527898e7b0d4381c17a"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/proxy/streaming.go",
+      "before": "2f61d77bb31ba929ad3c3320180f88cb4038feadc38a88e20b1d0d7b09e84b65",
+      "after": "6222b282a924f63dbc004116c96ff2486622f2c22e8e3527898e7b0d4381c17a",
+      "status": "WRITTEN"
+    }
+  ]
+}

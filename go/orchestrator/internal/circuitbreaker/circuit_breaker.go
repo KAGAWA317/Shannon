@@ -1,10 +1,3 @@
-/*
-[CH24][导读] 一个通用熔断器实现，外加五个包装器（Redis、DB、HTTP、gRPC 连接、gRPC 调用）；本章只看状态机本身。
- 1. 角色：把「连续失败就停一会儿」做成可复用的执行包装，调用方只管传一个函数进来。
- 2. 必看：三个状态如何迁移、半开期允许几个探测、恢复需要几次连续成功。
- 3. 可跳过：默认配置与各包装器的指标上报，数值和埋点不影响状态语义。
- 4. 上下游：上游是 db/redis/向量库/agent-core 的客户端，下游是降级模块的健康判定。
-*/
 package circuitbreaker
 
 import (
@@ -57,11 +50,6 @@ type Config struct {
 
 // DefaultConfig returns sensible defaults for circuit breaker
 // DefaultConfig 返回 circuit breaker 的合理默认配置
-/*
-[CH24][跳过] 此处到统计结构定义之前是默认参数与配置读取，纯数值，阅读时直接跳过。
- 1. 只有一处要记：默认值只是兜底，真实部署走 config.go 里的环境变量，五类依赖各有各的阈值。
- 2. 跳过它不影响理解状态机。
-*/
 func DefaultConfig() Config {
 	return Config{
 		MaxRequests:      3,
@@ -113,12 +101,6 @@ func NewCircuitBreaker(name string, config Config, logger *zap.Logger) *CircuitB
 
 // Execute executes the given function if the circuit breaker is closed or half-open
 // Execute 在 circuit breaker 为 closed 或 half-open 时执行给定函数
-/*
-[CH24][★核心] 所有受保护的调用都从这里过：先问放不放行，再执行，最后无论成败都回报一次结果。
- 1. 放行判断与结果回报是两个独立步骤，中间隔着真正的业务调用；因此熔断器统计的是「调用结果」，不是「调用耗时」——慢但成功的请求不会让它打开。
- 2. panic 也会被记成一次失败再原样抛出，避免一个崩溃的调用被当成成功，让熔断器永远不跳。
- 3. 状态归属：计数在进程内存，每个副本一份；A 副本熔断不影响 B 副本，所以整体可用性取决于负载均衡，而不是这个开关。
-*/
 func (cb *CircuitBreaker) Execute(ctx context.Context, fn func() error) error {
 	generation, err := cb.beforeRequest()
 	if err != nil {
@@ -127,6 +109,9 @@ func (cb *CircuitBreaker) Execute(ctx context.Context, fn func() error) error {
 
 	defer func() {
 		if r := recover(); r != nil {
+			// [SG2:go6.cb.execute] 所有受保护的调用都从这里过：先 beforeRequest 问放不放行，再执行 fn，最后无论成败都 afterRequest 回报一次；以为它按耗时熔断会误判触发条件。
+			// 放行判断与结果回报是两个独立步骤，中间隔着真正的业务调用，所以统计的是「调用结果」而不是「调用耗时」——慢但成功的请求不会让它打开。
+			// panic 会被 recover 成一次失败再原样抛出，避免崩溃的调用被当成成功、让熔断器永远不跳；计数在进程内存、每副本一份，A 副本熔断不影响 B 副本。
 			cb.afterRequest(generation, false)
 			panic(r)
 		}
@@ -193,12 +178,6 @@ func (cb *CircuitBreaker) afterRequest(before uint64, success bool) {
 
 // currentState returns the current state, updating if necessary
 // currentState 返回当前状态，必要时先推进状态：closed 计数窗口过期则开新一代，open timeout 则转 half-open
-/*
-[CH24][★核心] 状态推进不是靠后台定时器，而是靠「下一次请求进来时顺手结算」。
- 1. closed 下如果计数窗口过期，就开新一代把失败数清零；open 下如果等待时间到了，就转 half-open。没有请求进来，状态就停在原地不动。
- 2. 这样做的收益是没有额外 goroutine，也不需要时钟精度；代价是恢复时机取决于流量——冷清的服务可能长时间停在 open。
- 3. 状态归属：全部在进程内存，重启即回 closed；这对「重启后立刻恢复」是好事，对「重启后立刻被压垮」是风险。
-*/
 func (cb *CircuitBreaker) currentState(now time.Time) (State, uint64) {
 	switch cb.state {
 	case StateClosed:
@@ -207,6 +186,9 @@ func (cb *CircuitBreaker) currentState(now time.Time) (State, uint64) {
 		}
 	case StateOpen:
 		if cb.expiry.Before(now) {
+			// [SG2:go6.cb.lazy-state] 状态推进不靠后台定时器，而是靠下一次请求进来时顺手结算；以为有定时任务会误判「已过超时为何还没恢复」。
+			// closed 下计数窗口 Interval 过期就开新一代把失败数清零；open 下 Timeout 到了才转 half-open；没有请求进来，状态停在原地不动。
+			// 收益是没有额外 goroutine、不需要时钟精度；代价是恢复时机取决于流量，冷清的服务可能长时间停在 open。状态全在内存，重启即回 closed。
 			cb.setState(StateHalfOpen, now)
 		}
 	}
@@ -215,12 +197,6 @@ func (cb *CircuitBreaker) currentState(now time.Time) (State, uint64) {
 
 // onSuccess handles successful request
 // onSuccess 处理成功的 request
-/*
-[CH24][★核心] 恢复不是「时间到了就关」，而是「半开期连续成功够次数才关」。
- 1. 半开期只放少量请求进去，成功一次记一次连续成功，达标才切回 closed 并清零计数。
- 2. 这样做的原因：直接关闭会把积压流量一次性放给尚未恢复的上游，二次打垮它；用少量探测确认再放量，恢复是渐进的。
- 3. 代价：恢复期间超出探测名额的请求会拿到 too many requests，对调用方表现为一小段随机失败——这是有意的保护，不是缺陷。
-*/
 func (cb *CircuitBreaker) onSuccess(state State, now time.Time) {
 	switch state {
 	case StateClosed:
@@ -228,6 +204,9 @@ func (cb *CircuitBreaker) onSuccess(state State, now time.Time) {
 		cb.counts.ConsecutiveFailures = 0
 	case StateHalfOpen:
 		cb.counts.TotalSuccesses++
+		// [SG2:go6.cb.halfopen-recover] 恢复不是「时间到了就关」，而是半开期连续成功够 SuccessThreshold 次才切回 closed 并清零计数；以为超时即恢复会误判探测期的失败。
+		// 半开期只放 MaxRequests 个请求进去（默认配置 3 个，各依赖由环境变量另配 3 或 5），成功一次记一次连续成功。
+		// 直接关闭会把积压流量一次性放给尚未恢复的上游、二次打垮它；代价是超出探测名额的请求拿到 ErrTooManyRequests，对调用方表现为一小段随机失败。
 		cb.counts.ConsecutiveSuccesses++
 		if cb.counts.ConsecutiveSuccesses >= cb.config.SuccessThreshold {
 			cb.setState(StateClosed, now)
@@ -237,12 +216,6 @@ func (cb *CircuitBreaker) onSuccess(state State, now time.Time) {
 
 // onFailure handles failed request
 // onFailure 处理失败的 request
-/*
-[CH24][★核心] 跳闸的条件是「连续」失败数达到阈值，任何一次成功都会把连续计数清零。
- 1. 用连续而不是累计，是为了让偶发失败不叠加成跳闸；一个错误率很低的服务不该因为一天里的零散超时被熔断。
- 2. half-open 下只要失败一次就立刻回 open，不给第二次机会——半开期本来就是试探，失败说明上游还没好。
- 3. 阈值来自环境变量（Redis 默认 3 次、DB 默认 5 次），也就是说同一次故障里不同依赖几乎不会同时跳闸，这会影响降级等级的判定。
-*/
 func (cb *CircuitBreaker) onFailure(state State, now time.Time) {
 	switch state {
 	case StateClosed:
@@ -263,6 +236,9 @@ func (cb *CircuitBreaker) setState(state State, now time.Time) {
 		return
 	}
 
+	// [SG2:go6.cb.consecutive] 跳闸条件是「连续」失败数达到 FailureThreshold，任何一次成功都会把连续计数清零；按累计失败理解会误判低错误率服务的跳闸时机。
+	// 用连续而不是累计，是为了让偶发失败不叠加成跳闸：错误率很低的服务不该因一天里的零散超时被熔断。
+	// half-open 下失败一次就立刻回 open，不给第二次机会；阈值来自环境变量（CB_REDIS_FAILURE_THRESHOLD 默认 3、CB_DB_FAILURE_THRESHOLD 默认 5），同一次故障里不同依赖几乎不会同时跳闸。
 	prev := cb.state
 	cb.state = state
 
@@ -281,12 +257,6 @@ func (cb *CircuitBreaker) setState(state State, now time.Time) {
 
 // toNewGeneration resets counters and updates generation
 // toNewGeneration 重置计数器并推进 generation，使并发中的旧 request 结果被丢弃
-/*
-[CH24][!避坑] 每次状态切换都推进一个代际号，迟到回来的旧请求结果会被直接丢弃。
- 1. 没有这个判断会怎样：open 之前发出去的慢请求在 half-open 阶段返回失败，把刚恢复的熔断器又打回 open，形成永远好不了的抖动。
- 2. 这里的做法是结果回报前先比对代际，不一致就不记账；同时把计数整体清零，新状态从零开始。
- 3. 避开的是**旧结果污染新状态**，这是手写熔断器最容易漏的一行；代价是切换瞬间的少量请求不计入统计。
-*/
 func (cb *CircuitBreaker) toNewGeneration(now time.Time) {
 	cb.generation++
 	cb.counts = Counts{}
@@ -297,6 +267,9 @@ func (cb *CircuitBreaker) toNewGeneration(now time.Time) {
 		if cb.config.Interval == 0 {
 			cb.expiry = zero
 		} else {
+			// [SG2:go6.cb.generation] 每次状态切换都推进一个 generation，结果回报前先比对，不一致就不记账；少了这一行，迟到回来的旧结果会污染新状态。
+			// 没有它会怎样：open 之前发出去的慢请求在 half-open 阶段返回失败，把刚恢复的熔断器又打回 open，形成永远好不了的抖动。
+			// 切换时把 Counts 整体清零，新状态从零开始；代价是切换瞬间的少量请求不计入统计。
 			cb.expiry = now.Add(cb.config.Interval)
 		}
 	case StateOpen:

@@ -1,10 +1,3 @@
-/*
-[CH12][导读] CoT 在全仓只有一个生产调用点，就是这个 700+ 行的科学推理 workflow：它把 CoT 当作假设生成器，而不是最终答案生成器。
- 1. 角色：三阶段流水线的第一段——CoT 生成假设、Debate 检验、Tree-of-Thoughts 探索，最后拼成一份结构化报告。
- 2. 必看：cotConfig 的装配（模板与步数从配置来）、CoT 调用点、extractHypothesesFromSteps 如何从推理文本里再抠一遍假设。
- 3. 可跳过：记忆检索的两个版本开关、pause/cancel 检查点、buildScientificReport 的报告拼装。
- 4. 上下游：上游 orchestrator_router 的 scientific 分支（子 workflow 执行）→ 本文件 → 下游 patterns.ChainOfThought → /agent/query。
-*/
 package strategies
 
 import (
@@ -27,21 +20,13 @@ import (
 // This workflow generates competing hypotheses with Chain-of-Thought, tests them with Debate,
 // and refines understanding through Reflection
 // 用 Chain-of-Thought 生成竞争假设，用 Debate 检验，再用 Reflection 收敛认识。
-/*
-[CH17][导读] 这里的 ToT 不是主角，是四阶段流水线的第三段：先用思维链生成假设，用辩论淘汰，再用树探索胜出假设的影响，最后反思。
- 1. 角色：展示同一个 pattern 在另一种语义下的用法——输入不是原始问题，而是被上一阶段改写过的「基于胜出假设，下一步意味着什么」。
- 2. 必看：写死的树参数、探索前对上下文的追加（胜出假设、辩论立场、共识标记）、失败时的顶替逻辑。
- 3. 可跳过：报告拼装、元数据聚合、流式事件，它们与本 pattern 无关。
- 4. 上下游：上游 orchestrator_router 的 scientific 分支 → 本文件 → patterns.ChainOfThought / Debate / TreeOfThoughts / ReflectOnResult。
-*/
-/*
-[CH18][导读] 科学推理是辩论最完整的生产调用点：先让思维链生成若干假设，再让每个假设派一个辩护人上场，最后拿胜出的那个去做后续推演。
- 1. 角色：三阶段流水线的第二段，辩论在这里的功能是淘汰假设，不是达成共识。
- 2. 必看：辩手数量怎么来的、辩论配置里三个开关的组合、以及辩论结果被谁消费。
- 3. 可跳过：记忆检索、暂停检查点、报告拼装，它们与辩论本身无关。
- 4. 上下游：上游路由把任务交给本 workflow → 本文件 → 下游辩论函数，胜出立场再喂给树搜索。
-*/
 func ScientificWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
+	// [SG2:go6.sci.report-not-verdict] 这个 workflow 产出的是报告而不是被验证过的结论：假设来自 CoT 文本的行解析、胜负取辩论里置信度最高的立场、树只补影响面，把 Overall Confidence 当成假设成立的概率会高估整条链。
+	// 四段之间没有结构化契约，任何一段解析失配都只退化成更少的假设或更空的报告，状态仍是 completed；只有 CoT 失败返回 error，辩手单方失败只记 warn，所以报告总能拼出来，调用方从状态上分不出「跑通」与「降级」。
+	// 树探索的输入不是原问题，而是改写的「Based on the winning hypothesis: <WinningArgument> / What are the implications …」；WinningArgument 是 Confidence 严格最高的立场，全失败或全为 0 时是空串，树照样带空前提展开且不报错。
+	// [SG2:go6.sci.tot-query-rewritten] 树探索的输入不是原问题，而是被改写的「Based on the winning hypothesis: <WinningArgument> / What are the implications …」；把它当成对原问题的再推理会错判树在优化什么。
+	// WinningArgument 是辩论里 Confidence 严格最高的那条立场（:473-479 从 0.0 起比大小），全部辩手失败或分数全为 0 时它是空串，树照样带着空前提展开且不报错。
+	// 同一条字符串还写进 totContext 的 winning_hypothesis，报告的 Winning Hypothesis 一节读的也是它，而不是 FinalPosition。
 	logger := workflow.GetLogger(ctx)
 	logger.Info("Starting ScientificWorkflow with patterns",
 		"query", input.Query,
@@ -99,13 +84,6 @@ func ScientificWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 	// Phase 1：用 Chain-of-Thought pattern 生成假设。
 	logger.Info("Phase 1: Generating hypotheses with Chain-of-Thought")
 
-	/*
-		[CH12][★核心] 这里是 CoT 参数的唯一生产装配点：步数取自科学 workflow 的假设条数，解释与展示两个开关都打开——全仓只有这里打开它们。
-		 1. 步数来源是三处默认值的叠加：代码兜底 3、配置文件写 5，最终生效的是配置层的 5，两者不一致但都不报错。
-		 2. 打开解释意味着那条「置信度低于 0.7 就重问」的保险丝在这个 workflow 里是活的，代价是可能多一次完整调用。
-		 3. 打开展示意味着最终答案字符串会被拼成「推理：… 最终答案：…」的形式，答案与过程混在一个字段里。
-		 4. 模型档位从上层 Options 继承，没写时由 CoT 自己兜底成 medium。
-	*/
 	cotConfig := patterns.ChainOfThoughtConfig{
 		MaxSteps:              config.ScientificMaxHypotheses,
 		RequireExplanation:    true,
@@ -188,13 +166,6 @@ Therefore: List exactly %d hypotheses, each starting with "Hypothesis N:"`,
 		}
 	}
 
-	/*
-		[CH12][!坑点] 自定义模板里同时有 %s 与 %d 两个格式化占位符，而构建函数只做 {query} 的字符串替换，这两个符号会原样发给模型。
-		 1. 触发条件：每一次科学推理任务。传进去的查询本身已经是「生成恰好 N 个假设，针对：原文」的完整句子，再填进模板的 {query} 位置，于是出现两层「生成…假设」叠在一起，后面还挂着字面量 %s 与「列出恰好 %d 条」。
-		 2. 静默后果：模型收到一段自相矛盾的指令，通常仍会输出看起来像假设的文本，所以任务成功、指标正常，只有输出质量悄悄变差；没有人会去读那段 prompt。
-		 3. 业界标准：模板渲染要么统一走格式化（并要求调用方转义），要么统一走占位符替换；混用两套语法必然留下没被替换的字面量。OpenAI 与 Anthropic 的模板都只支持一种。
-		 4. 生产规避：模板里只用一种占位符，并在构建后断言结果中不含 %s、%d、{ 等残留字符，命中就记 error 而不是照发。
-	*/
 	cotResult, err := patterns.ChainOfThought(
 		ctx,
 		hypothesisQuery,
@@ -217,12 +188,6 @@ Therefore: List exactly %d hypotheses, each starting with "Hypothesis N:"`,
 
 	// Extract hypotheses from Chain-of-Thought reasoning
 	// 从 Chain-of-Thought 推理中抽取假设。
-	/*
-		[CH12][★核心] 假设是第二次解析出来的：先在最终答案里按行找含 hypothesis 的行、按冒号切出内容，不够 3 条再去步骤集里找一遍。
-		 1. 阈值 3 是写死的，与配置里的假设条数无关；配成 5 条也不会补齐到 5 条，只有 0 条时才会退化成「直接拿前 3 步当假设」。
-		 2. 依赖模型输出英文单词 hypothesis，中文写「假设一：」的模型会让这里一条都抽不到，然后静默走兜底。
-		 3. 也就是说，CoT 的步骤解析与假设解析是两套独立的字符串约定，任何一套失配都不会报错，只会让下游 Debate 拿到更少的对手。
-	*/
 	hypotheses := extractHypothesesFromSteps(cotResult.ReasoningSteps, cotResult.FinalAnswer)
 
 	logger.Info("Generated hypotheses",
@@ -242,23 +207,11 @@ Therefore: List exactly %d hypotheses, each starting with "Hypothesis N:"`,
 
 	// Create perspectives for each hypothesis
 	// 为每个假设创建 perspective。
-	/*
-		[CH18][!避坑] 辩手数量完全由上游的字符串解析结果决定：从思维链的答案里按行抠出几条假设，就有几个辩手。
-		 1. 解析不出假设时先退化成拿前 3 步推理当假设；连步骤都空，才会落到辩论内部的三个默认视角——两种兜底都不报错，场上辩的已经不是那批假设。
-		 2. 收益是流水线不会因为一次解析失配而中断；代价是「没有假设」与「三个假设」在下游看起来一样，都是三个人在说话。
-		 3. 这类「解析失败就兜底」的接法必须配一条可观测信号，否则质量下降永远查不出来。
-	*/
 	perspectives := make([]string, 0, len(hypotheses))
 	for i := range hypotheses {
 		perspectives = append(perspectives, fmt.Sprintf("hypothesis_%d_advocate", i+1))
 	}
 
-	/*
-		[CH18][★核心] 这里的配置决定了辩论的形态：辩手数等于上游解析出的假设条数，轮数取科学流程的最大迭代数，视角名是「第几个假设的辩护人」。
-		 1. 三个开关的组合是「不要求共识、开主持人、开投票」——由于主持人优先，投票被短路，实际生效的是字符串综合；而共识判定被关掉，所以永远跑满轮数。
-		 2. 辩手不是「不同立场的人」，而是「不同假设的代言人」：每个人被要求为自己的假设找证据、攻击别人的假设，这比通用辩论更接近同行评审。
-		 3. 收益是把假设筛选变成了一次可并行的对抗；代价是胜负由关键词密度决定，措辞更学术的假设会赢，而不是更可能正确的那个。
-	*/
 	debateConfig := patterns.DebateConfig{
 		NumDebaters:      len(hypotheses),
 		MaxRounds:        config.ScientificMaxIterations,
@@ -325,12 +278,6 @@ Therefore: List exactly %d hypotheses, each starting with "Hypothesis N:"`,
 	// Phase 3：用 Tree-of-Thoughts 综合结论并探索。
 	logger.Info("Phase 3: Exploring implications with Tree-of-Thoughts")
 
-	/*
-		[CH17][★核心] 这套参数是写死的：深度三、广度二、节点预算十、关掉回溯，只有剪枝阈值跟着配置走。
-		 1. 与 exploratory 的差别不是随手写的：这里的探索是流水线的第三段，前面已经花掉两次大调用，留给树的预算必须可预测，不能随配置膨胀。
-		 2. 广度二、深度三、预算十意味着最多五轮展开，树很小；它被当成「补几个角度」的工具，而不是主搜索。
-		 3. 关掉回溯也一致：回溯只在队列还有剩余节点时才有意义，而预算十在深度三的二叉树上刚好够铺满，剩不下什么可回看的。
-	*/
 	totConfig := patterns.TreeOfThoughtsConfig{
 		MaxDepth:          3,
 		BranchingFactor:   2,
@@ -428,12 +375,6 @@ Therefore: List exactly %d hypotheses, each starting with "Hypothesis N:"`,
 	)
 
 	if err != nil {
-		/*
-			[CH17][!避坑] 树探索失败时，这里用辩论的最终立场顶替，并把置信度写成 0.7，让流水线继续走到反思与报告。
-			 1. 思路是对的：第三段是增强项，不该因为它挂掉就让前两段的成果一起作废，尤其前面已经付过两次大调用的钱。
-			 2. 0.7 只影响报告里印出的置信度：科学流程的反思是无条件执行的，不看这个数，所以顶替本身不会再额外触发补救。
-			 3. 需要留意的是这个分支依赖 ToT 返回错误，而 ToT 实际从不返回错误；真正会发生的失败是「零分支但成功」，那条路不会走到这里。
-		*/
 		logger.Warn("Tree-of-Thoughts exploration failed, using debate result", "error", err)
 		// Fall back to debate result
 		// 回退到 debate 的结果。
@@ -519,11 +460,6 @@ Therefore: List exactly %d hypotheses, each starting with "Hypothesis N:"`,
 	// Update session
 	// 更新 session。
 	if input.SessionID != "" {
-		/*
-			[CH12][→下一站] 三阶段跑完后 token 汇总写回会话，注意乘 3 是写死的估算——每个假设按三次调用记，与实际调用次数无关。
-			 1. 跨进程这一跳的真相是：Go 只发一个查询字符串加模式，真正的分步完全由 prompt 决定，Python 侧拿不到任何「这是推理任务」的结构化信号。
-			 2. 下一站：python/llm-service/llm_provider/base.py :: CompletionRequest | 跨边界字段变化：AgentExecutionInput.Mode("reasoning") -> AgentQuery.mode -> 档位推导只剩 small/medium/large 三档，thinking 与 reasoning_effort 在该路径上恒为空。
-		*/
 		if err := updateSession(ctx, input.SessionID, scientificReport, totalTokens, len(hypotheses)*3); err != nil {
 			logger.Warn("Failed to update session",
 				"error", err,
@@ -630,6 +566,30 @@ Therefore: List exactly %d hypotheses, each starting with "Hypothesis N:"`,
 // extractHypothesesFromSteps extracts hypotheses from Chain-of-Thought reasoning
 // extractHypothesesFromSteps 从 Chain-of-Thought 推理中抽取假设。
 func extractHypothesesFromSteps(steps []string, finalAnswer string) []string {
+	// [SG2:go6.sci.cot-config-effects] 这里打开了全仓只有这里打开的两个 CoT 开关：RequireExplanation 与 ShowIntermediateSteps 都为 true；前者在置信度严格小于 0.7 时带上一轮步骤再问一次（预算减半、AgentID 换 cot-clarifier，失败静默保留原结果），后者把 FinalAnswer 改写成「Reasoning:<步骤> + Final Answer:<答案>」，下游按行找 hypothesis 时扫到的是整块。
+	// 假设是二次解析出来的：先挑 FinalAnswer 里含 hypothesis 的行按 ASCII 冒号切，不足 3 条再扫推理步骤，仍为空拿前 3 步顶替，阈值 3 写死；辩手数 0 补 3、超过 5 截 5，多出的假设仍列进 Hypotheses Tested 却没有辩护人。
+	// 树参数写死深度 3、广度 2、节点预算 10、关回溯，只有剪枝阈值随配置；写回会话的 AgentsUsed 是 len(hypotheses)*3，不是真实调用数。
+	// [SG2:go6.sci.template-literal-percent] 模板同时挂着 {query}、%s 与 %d，而渲染只做 {query} 的字符串替换：两个百分号占位符原样发给模型，把这段当已格式化好的 prompt 会误判模型收到的指令。
+	// 传进来的 query 本身已是「Generate exactly N distinct, testable hypotheses for: 原文」的完整句，填进 {query} 后又套一层同义要求，后面还跟着字面量 %s 与「List exactly %d hypotheses」。
+	// 模型通常仍吐出像假设的文本，任务成功、指标正常，只有输出质量变差；改模板要按 ReplaceAll 语义检查残留的 %s、%d。
+	// [SG2:go6.sci.hypothesis-parse-threshold] 假设是从文本里二次解析出来的：先在 FinalAnswer 里挑含 hypothesis 的行按冒号切，不足 3 条再扫一遍推理步骤，仍为空才拿前 3 步顶替；把假设当成 CoT 的结构化产出会误判它的来源。
+	// 阈值 3 写死、与 max_hypotheses 无关：配 5 条也只有解析出几条算几条，不补齐；第一遍不去重，第二遍才用 ContainsString 排重。
+	// 切分只认 ASCII 冒号，中文写「假设一：」的模型一条都抽不到，然后静默改用前 3 步——换一种语言的模型，下游辩手数会从 N 掉到 3。
+	// [SG2:go6.sci.debaters-capped-at-five] 辩手数直接取假设条数，但辩论侧会静默改写这个数：0 补成 3、超过 5 截到 5，所以假设配到 6 条以上时后面的假设没有辩护人，报告里却仍列在 Hypotheses Tested 里。
+	// 视角按全部假设生成（hypothesis_i_advocate），只有前 NumDebaters 个被取用；解析不出假设时场上辩的是 generateDefaultPerspectives 的三个默认视角，与假设无关。
+	// 两条改写路径都不报错、不写日志，「没有假设」「三条假设」「八条假设」在任务状态上完全一样，只能靠报告里的条数与辩手数反推。
+	// [SG2:go6.sci.debate-switches] 这三个开关把辩论定成「筛一遍」而不是「谈到一致」：RequireConsensus=false 所以永远跑满轮数（MaxRounds 取 max_iterations，yaml 8，零值补 4），主持人又优先于投票。
+	// moderateDebate 是直接 return synthesizePositions 的空壳，VotingEnabled 同时为真也轮不到，Votes 恒为空 map，报告里 Hypothesis Support (Votes) 一节因此永不打印。
+	// 胜负不看共识：收尾按各立场 Confidence 取最大（轮内由 calculateArgumentStrength 的词频分给出），措辞更学术的假设更容易赢。
+	// [SG2:go6.sci.tot-params-hardcoded] 树参数写死：深度 3、广度 2、节点预算 10、关回溯，只有剪枝阈值随配置（1 - confidence_threshold）；把这里的 ToT 当成可调搜索会误判它的成本与覆盖面。
+	// 按 1+2+4 展开，预算 10 在深度 3 的二叉树上用不完，关掉回溯后剩下的预算无处可去；最多七个节点，它只补几个角度，不是主搜索。
+	// 阈值吃两份不同的默认：config activity 补 0.75（→0.25），strategy_helpers 的默认写 0.85（→0.15），走哪条默认决定剪枝松紧，两边都不报错。
+	// [SG2:go6.sci.tot-fallback-unreachable] 这个 err 分支不可达：TreeOfThoughts 唯一的返回是 result, nil，从不带错误；真正会发生的失败是「零分支但成功」，那条路不经过这里。
+	// 顶替换的是 debateResult.FinalPosition 与写死的 0.7，而正常路径的 query 与报告都用 WinningArgument：真走到这里时，报告里的胜出假设与树的前提会来自两个不同字段。
+	// 0.7 只进报告的 Overall Confidence 与元数据，反思无条件执行、不看这个数；这条路不改推理，只改一个对外数字。
+	// [SG2:go6.sci.agents-count-fabricated] 写回会话的第五个参数是 AgentsUsed 而不是 token：真实用量走 totalTokens，这一格填的是 len(hypotheses)*3，与实际调用次数无关。
+	// 实际调用是 1 次 CoT（可能再加 1 次澄清）+ 辩手数×轮数 + 树节点展开 + 1 次反思，乘 3 既不是人数也不是调用数，拿它反推成本必然偏低。
+	// 跨进程只传 Query 字符串与 Mode="reasoning" 这个字面量；CompletionRequest 里其实有 reasoning_effort，Go 侧不填它，编排路径上保持 None、模型跑默认推理配置。
 	hypotheses := []string{}
 
 	// First check the final answer for structured hypotheses
@@ -682,11 +642,6 @@ func extractHypothesesFromSteps(steps []string, finalAnswer string) []string {
 
 // buildScientificReport creates a structured scientific investigation report
 // buildScientificReport 生成结构化的科学调研报告。
-/*
-[CH12][跳过] 此处到文件末尾为报告拼装的非主线逻辑，阅读时直接跳过——它把假设、辩论文本、置信度按固定小标题排版成 Markdown。
- 1. 值得记的只有一处：报告里的置信度直接取 Tree-of-Thoughts 的分数，与 CoT 那个词频分数不是同一个来源。
- 2. 结论：它只影响最终呈现，不参与任何判定，读它不会帮你理解推理是怎么产生的。
-*/
 func buildScientificReport(
 	query string,
 	hypotheses []string,
@@ -697,6 +652,9 @@ func buildScientificReport(
 ) string {
 	var report strings.Builder
 
+	// [SG2:go6.sci.report-fields] 报告只做拼装，但它读哪些字段决定了读者看到什么：Winning Hypothesis 取 WinningArgument、置信度取传进来的分数、探索深度与思考数取 totResult。
+	// Votes 一节要 len(Votes)>0 才打印，而科学流程走主持人路径、Votes 恒空，这一节永远不出现——读报告的人会以为没有投票环节，实际是投票代码没跑。
+	// Implications 直接贴 totResult.BestSolution，树失败时那里是空串或零值，报告仍把它当结论印出来，且不标注来源已降级。
 	report.WriteString("# Scientific Investigation Report\n\n")
 	fmt.Fprintf(&report, "**Research Question:** %s\n\n", query)
 

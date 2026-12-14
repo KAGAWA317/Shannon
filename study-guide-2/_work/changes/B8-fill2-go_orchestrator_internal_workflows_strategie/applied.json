@@ -1,0 +1,61 @@
+{
+  "batch": "B8-fill2-go_orchestrator_internal_workflows_strategie",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "wf.research-coverage-err-break",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5576,
+      "indent": "'\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7",
+      "new_sha256": "00f438ad17bb5e059a9186e901b6eaba9ebc9fe63783e5041b1d62963349b7e7"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "wf.research-filtered-vs-original",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5042,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "00f438ad17bb5e059a9186e901b6eaba9ebc9fe63783e5041b1d62963349b7e7",
+      "new_sha256": "1932272fb0e4e5a8b437e4b56d13851ca482475162804d865f72560ca8cde199"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "wf.research-gap-saturation-drop",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5886,
+      "indent": "'\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "1932272fb0e4e5a8b437e4b56d13851ca482475162804d865f72560ca8cde199",
+      "new_sha256": "6cd9c05c94e3ea770aff8f79facdb692f0793d213f957824d2243c6027e7ec3e"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "wf.research-intermediate-synth-swallow",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5548,
+      "indent": "'\\t\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "6cd9c05c94e3ea770aff8f79facdb692f0793d213f957824d2243c6027e7ec3e",
+      "new_sha256": "88a16ec9824e207185806a13c5b6e3cce51e67b19159b421d682b484e859cb1f"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "before": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7",
+      "after": "88a16ec9824e207185806a13c5b6e3cce51e67b19159b421d682b484e859cb1f",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "batch": "B6-rw-py5-10",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py7.base.reasoning-surface",
+      "file": "python/llm-service/llm_provider/base.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 23,
+      "indent": "''",
+      "lines_added": 3,
+      "orig_sha256": "1696ed9d0931400155827517bb2d7c90ebf00123c93377e07e5979a4c66a29db",
+      "new_sha256": "2aa6d601d581aab40f9c5211a19ad1fba8e687f55e8da2e7fbb97c351f1d168d"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py7.base.cache-key-reasoning",
+      "file": "python/llm-service/llm_provider/base.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 224,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "2aa6d601d581aab40f9c5211a19ad1fba8e687f55e8da2e7fbb97c351f1d168d",
+      "new_sha256": "69c6438eafc0bc8a3dd4ec54c9ced09a70ca34b3488bd8b37f7932ad7a581432"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "py7.base.content-blocks-contract",
+      "file": "python/llm-service/llm_provider/base.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 301,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "69c6438eafc0bc8a3dd4ec54c9ced09a70ca34b3488bd8b37f7932ad7a581432",
+      "new_sha256": "e67565d7ac8a60a8710a5713d877385ed21d6187ac6b05fd51d6a0332987ebf4"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "py7.base.sanitize-merge-keeps-later",
+      "file": "python/llm-service/llm_provider/base.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 806,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "e67565d7ac8a60a8710a5713d877385ed21d6187ac6b05fd51d6a0332987ebf4",
+      "new_sha256": "fa26e5ed0d50664b3e5b08c8b23f89b442cb5b10089572930e1aedfa754b9290"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "py7.memory.policy-in-prompt",
+      "file": "python/llm-service/llm_service/api/memory.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 35,
+      "indent": "''",
+      "lines_added": 3,
+      "orig_sha256": "50d4f3e6b3733edfdd11ed2301e9b330f873f9e0fc8a357a5e219cd0d8dd449c",
+      "new_sha256": "65ad24f25ae3064c76ebb346e1186de38b7f00a963019b9ba4ec19f4f82872a8"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "py7.mcp.stateless-client",
+      "file": "python/llm-service/llm_service/mcp_client.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 89,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "848a8f01b931cffa5da1c27c841bf58f4cd0c1c34f0c98f78ebff608a6205054",
+      "new_sha256": "ca906696811f24d9f8eb857a214caff045f6e0911d2b3c7e122c2547c7e204a1"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "py7.registry.danger-not-enforced",
+      "file": "python/llm-service/llm_service/tools/registry.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 247,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "a1ff80bb8a077f78a0d0c6ee486faf6e3ee90dfd4acacd104cd2230acbc3a9eb",
+      "new_sha256": "29eb22133107e8b560934964fd74292b11a56690c5212a98b2bd9023937c6852"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "py7.tool-registered-not-reachable",
+      "file": "python/llm-service/llm_service/api/tools.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 379,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "13bb3ead22cb2ea0a86f5118dfadce6007349fb1f4c8126c3a620b0413d92dc8",
+      "new_sha256": "19a677f03413e947cd32c7fe9fe1bae69a6d7655d16ffbc5e1b17471ff41eca0"
+    },
+    {
+      "op": 8,
+      "status": "INSERT",
+      "note_id": "py7.tool.validate-at-execute",
+      "file": "python/llm-service/llm_service/tools/base.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 193,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "1031cb3729b54597ab30f23f16b7013cf70bb870b7ef54c382c3f22a6e50b978",
+      "new_sha256": "3ed9bf548dea35bd50982d7eeb0c0e3ae71d272b0f1378430fe7583dd9ac128b"
+    },
+    {
+      "op": 9,
+      "status": "INSERT",
+      "note_id": "py7.tool.unknown-params-hard-fail",
+      "file": "python/llm-service/llm_service/tools/base.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 394,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "3ed9bf548dea35bd50982d7eeb0c0e3ae71d272b0f1378430fe7583dd9ac128b",
+      "new_sha256": "b789d7360f5b7a3bd5b6cbf509f2d790532262b86ef8da0b777cf87e615d991d"
+    },
+    {
+      "op": 10,
+      "status": "INSERT",
+      "note_id": "py7.tool.schema-from-declaration",
+      "file": "python/llm-service/llm_service/tools/base.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 508,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "b789d7360f5b7a3bd5b6cbf509f2d790532262b86ef8da0b777cf87e615d991d",
+      "new_sha256": "9a6423fa2d377149e9c9f27dcd14def1a4f8c9e592d7cd4aa4dd791644bbf09a"
+    },
+    {
+      "op": 11,
+      "status": "INSERT",
+      "note_id": "py7.browser.remote-no-identity",
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 124,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "d07cf0d6f093a6dca13583400fc640fb4cceb908bafdac3aee5f0dcf7e529998",
+      "new_sha256": "c791d4f1ccc110de5af549a1575bd06202e72f81ba2dddd6d3d6f61dfdfd10e8"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_provider/base.py",
+      "before": "1696ed9d0931400155827517bb2d7c90ebf00123c93377e07e5979a4c66a29db",
+      "after": "fa26e5ed0d50664b3e5b08c8b23f89b442cb5b10089572930e1aedfa754b9290",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/api/memory.py",
+      "before": "50d4f3e6b3733edfdd11ed2301e9b330f873f9e0fc8a357a5e219cd0d8dd449c",
+      "after": "65ad24f25ae3064c76ebb346e1186de38b7f00a963019b9ba4ec19f4f82872a8",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/mcp_client.py",
+      "before": "848a8f01b931cffa5da1c27c841bf58f4cd0c1c34f0c98f78ebff608a6205054",
+      "after": "ca906696811f24d9f8eb857a214caff045f6e0911d2b3c7e122c2547c7e204a1",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/tools/registry.py",
+      "before": "a1ff80bb8a077f78a0d0c6ee486faf6e3ee90dfd4acacd104cd2230acbc3a9eb",
+      "after": "29eb22133107e8b560934964fd74292b11a56690c5212a98b2bd9023937c6852",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/api/tools.py",
+      "before": "13bb3ead22cb2ea0a86f5118dfadce6007349fb1f4c8126c3a620b0413d92dc8",
+      "after": "19a677f03413e947cd32c7fe9fe1bae69a6d7655d16ffbc5e1b17471ff41eca0",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/tools/base.py",
+      "before": "1031cb3729b54597ab30f23f16b7013cf70bb870b7ef54c382c3f22a6e50b978",
+      "after": "9a6423fa2d377149e9c9f27dcd14def1a4f8c9e592d7cd4aa4dd791644bbf09a",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "before": "d07cf0d6f093a6dca13583400fc640fb4cceb908bafdac3aee5f0dcf7e529998",
+      "after": "c791d4f1ccc110de5af549a1575bd06202e72f81ba2dddd6d3d6f61dfdfd10e8",
+      "status": "WRITTEN"
+    }
+  ]
+}

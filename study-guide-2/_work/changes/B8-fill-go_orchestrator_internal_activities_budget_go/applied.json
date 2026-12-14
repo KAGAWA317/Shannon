@@ -1,0 +1,37 @@
+{
+  "batch": "B8-fill-go_orchestrator_internal_activities_budget_go",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "act.budget-exceeded-nil-error",
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "syntax": "go/parser",
+      "insert_at_line": 359,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "658418889398608790a7ccaf7fc7bb86922002563dba7ce0b3e941359ce20107",
+      "new_sha256": "7db5411d3d5203169bdeb037fad77ffbfb3f63e3d9f3ed8d9a2d1b09ee693cd6"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "act.budget-nooutput-flips-success",
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "syntax": "go/parser",
+      "insert_at_line": 480,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "7db5411d3d5203169bdeb037fad77ffbfb3f63e3d9f3ed8d9a2d1b09ee693cd6",
+      "new_sha256": "11ac93c6d9b9bd926f52e44133a43fe378a5b17b6f70189c41fbf658de3790ab"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "before": "658418889398608790a7ccaf7fc7bb86922002563dba7ce0b3e941359ce20107",
+      "after": "11ac93c6d9b9bd926f52e44133a43fe378a5b17b6f70189c41fbf658de3790ab",
+      "status": "WRITTEN"
+    }
+  ]
+}

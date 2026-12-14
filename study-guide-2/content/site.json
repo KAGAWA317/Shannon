@@ -1,0 +1,24 @@
+{
+  "title": "Shannon 源码研读",
+  "subtitle": "Study Guide 2 · 以代码架构为骨架，以任务执行链路为阅读顺序",
+  "top_nav": [
+    { "label": "首页", "path": "study-guide-2/index.html" },
+    { "label": "执行链路", "path": "study-guide-2/02-traces/index.html" },
+    { "label": "架构", "path": "study-guide-2/01-architecture/index.html" },
+    { "label": "按书章", "path": "study-guide-2/11-book-index/index.html" }
+  ],
+  "modules": [
+    { "id": "00", "title": "首页", "nav_title": "开始" },
+    { "id": "01", "title": "全局架构", "nav_title": "01 全局架构" },
+    { "id": "02", "title": "执行链路", "nav_title": "02 执行链路" },
+    { "id": "03", "title": "Gateway", "nav_title": "03 Gateway" },
+    { "id": "04", "title": "Orchestrator", "nav_title": "04 Orchestrator" },
+    { "id": "05", "title": "Workflows", "nav_title": "05 Workflows" },
+    { "id": "06", "title": "Activities", "nav_title": "06 Activities" },
+    { "id": "07", "title": "Agent Core", "nav_title": "07 Agent Core" },
+    { "id": "08", "title": "LLM Service", "nav_title": "08 LLM Service" },
+    { "id": "09", "title": "跨层机制", "nav_title": "09 跨层机制" },
+    { "id": "10", "title": "设计与权衡", "nav_title": "10 设计与权衡" },
+    { "id": "11", "title": "原书索引", "nav_title": "11 原书索引" }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+ "batch": "P4-dag",
+ "applied_at": "2026-12-12T20:37:26",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "dag.executor-swallow-note",
+   "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+   "insert_at_line": 1292,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "a5d94844c4e0f3aa40674814a2a614a9bacf3606e9dea8789d05b4cb7571ab08",
+   "new_sha256": "6cd2ca416ea31573d2791617ab39cdca0bfa2cb0a9a00c239c575c16511a3362"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+   "before": "a5d94844c4e0f3aa40674814a2a614a9bacf3606e9dea8789d05b4cb7571ab08",
+   "after": "6cd2ca416ea31573d2791617ab39cdca0bfa2cb0a9a00c239c575c16511a3362",
+   "status": "WRITTEN"
+  }
+ ]
+}

@@ -1,0 +1,160 @@
+{
+  "id": "02-dag",
+  "path": "study-guide-2/02-traces/dag.html",
+  "module": "02",
+  "nav_order": 30,
+  "nav_title": "DAG 调度",
+  "title": "DAG：计划、依赖、执行器与部分失败",
+  "lede": "这条路线从「已经有了一份子任务计划」开始。要看清的是：计划从哪来、谁决定怎么跑、失败一个子任务会怎样。",
+  "crumbs": [
+    [
+      "首页",
+      "study-guide-2/index.html"
+    ],
+    [
+      "执行链路",
+      "study-guide-2/02-traces/index.html"
+    ],
+    [
+      "DAG 调度",
+      null
+    ]
+  ],
+  "prev": {
+    "path": "study-guide-2/02-traces/tools.html",
+    "label": "工具调用"
+  },
+  "next": {
+    "path": "study-guide-2/02-traces/research.html",
+    "label": "Research"
+  },
+  "blocks": [
+    {
+      "type": "callout",
+      "variant": "key",
+      "title": "先看计划是不是外面给的",
+      "text": "父流程可以交来已有计划。没有预设计划时，DAG 才自行分解。往下先看是否需要调度多个任务，再看收到的结果能否代表全部子任务。"
+    },
+    {
+      "type": "h2",
+      "text": "计划、调度与结果"
+    },
+    {
+      "type": "table",
+      "head": [
+        "决定",
+        "代码位置",
+        "判据",
+        "结果"
+      ],
+      "rows": [
+        [
+          "要不要自己分解",
+          "`dag.go` 的 `PreplannedDecomposition != nil`",
+          "预设计划非空就只做值拷贝",
+          "不产生分解 activity，也不调模型"
+        ],
+        [
+          "用哪个执行器",
+          "`hasDependencies` 优先，其次 `execStrategy`",
+          "任一子任务带依赖即 hybrid",
+          "计划里写的 sequential/parallel 可能被覆盖"
+        ],
+        [
+          "失败怎么算",
+          "执行器包装层 + 合成阶段",
+          "包装层吞错返回空结果",
+          "整体仍可能「跑完」，只是结果缺失"
+        ],
+        [
+          "最终返回",
+          "`DAGWorkflow` 的末尾",
+          "到达该返回点时成功标记固定为真",
+          "不能据此推断每个子任务都成功"
+        ]
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s1",
+      "title": "有预设计划就只拷贝，没有才自己规划",
+      "text": [
+        "`PreplannedDecomposition` 非空时，DAG 直接复制那份计划，不产生任何分解 activity；为空时才调 `DecomposeTask`。"
+      ],
+      "note_target": "dag.preplanned-gate",
+      "code_target": "dag.preplanned-gate",
+      "after": [
+        "两种入口的失败语义不同：自己规划失败会直接返回错误，不像 router 那样造一个兜底计划继续跑。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s2",
+      "title": "只要一个子任务带依赖，hybrid 就赢",
+      "text": [
+        "判断顺序是先看 `hasDependencies`，再看 `execStrategy`。前者成立时，计划里写的顺序或并行策略都不再生效。"
+      ],
+      "note_target": "dag.hybrid-wins",
+      "code_target": "dag.hybrid-wins",
+      "after": [
+        "指标也跟着失真：`meta.execution_mode` 记的是声明值，实际执行器是 hybrid。报表上看到的策略不一定是跑的那一个。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s3",
+      "title": "并行调用失败，包装层返回什么",
+      "text": [
+        "`executeParallelPattern` 接到 `ExecuteParallel` 的非空错误后，先记录错误，再返回空结果和零用量。上层没有从这个返回值直接拿到原错误。"
+      ],
+      "note_target": "dag.executor-swallow-note",
+      "code_target": "dag.executor-swallow",
+      "after": [
+        "这不证明每个子任务都失败了，也不代表工作流已经完成。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s4",
+      "title": "最后的成功标记不是子任务统计",
+      "text": [
+        "能够走到这个最终返回的路径把 `Success` 写成 `true`，并没有把它计算成所有子任务成功的交集。需要区分执行器结果、合成结果和工作流是否提前返回错误。"
+      ],
+      "note_target": "wf2.dag-success-despite-failure",
+      "code_target": "wf2.dag-success-despite-failure",
+      "after": [
+        "如果之前分解、依赖校验或控制检查失败，执行不会到达这里。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s5",
+      "title": "对照父流程：同样零个子任务，判定却不同",
+      "text": [
+        "这个入口落在父流程。`OrchestratorWorkflow` 对零个子任务也要求分数低于阈值；进入 DAG 后，`DAGWorkflow` 的 `isSimple` 把零子任务单独列在逻辑或左侧，不再要求低分。"
+      ],
+      "note_target": "router.simple-shape",
+      "code_target": "router.simple-is-simple",
+      "after": [
+        "单个子任务还要看工具、依赖、输入输出和复杂度。若在 DAG 内判简，直接执行 `ExecuteSimpleTask`，不再创建 `SimpleTaskWorkflow` 子流程。"
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "读 DAG 时最容易漏的两件事"
+    },
+    {
+      "type": "ul",
+      "items": [
+        "依赖校验在分解之后、执行之前；有环时在子任务数大于 1 的情况下才会被检出。",
+        "合成阶段的输入是执行结果，不是原始计划；被吞掉的失败不会出现在合成提示里。"
+      ]
+    },
+    {
+      "type": "callout",
+      "variant": "warn",
+      "title": "不要把「声明策略」当成「实际执行」",
+      "text": "计划里的 `execution_strategy` 只是声明。有依赖时实际跑的是 hybrid，指标却仍记声明值。并发上限也不是固定的：先取 `ParallelMaxConcurrency`（代码兜底 5，`shannon.yaml` 没配这一项），计划里的 `concurrency_limit` 大于 0 时整体替换它，不做任何钳制——模型写 50 就有 50 个许可。hybrid 里等依赖的协程不占许可，所以链式计划实际只有一个 agent 在跑。"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "batch": "B8-fill-go_orchestrator_cmd_gateway_internal_handlers_ta",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "gw.events-no-ownership",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1139,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "93f52170e47dfd3a3b12d968b40a61fcd2074f2ee4e97bc5305ebc86f05be57b",
+      "new_sha256": "55eec59c7d8aaf901e034e4bd025fbbaba8c3ee8b50fef50c792391e2aadb537"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+      "before": "93f52170e47dfd3a3b12d968b40a61fcd2074f2ee4e97bc5305ebc86f05be57b",
+      "after": "55eec59c7d8aaf901e034e4bd025fbbaba8c3ee8b50fef50c792391e2aadb537",
+      "status": "WRITTEN"
+    }
+  ]
+}

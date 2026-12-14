@@ -1,0 +1,37 @@
+{
+  "batch": "B8-restore--init-",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.providers.tier-list",
+      "file": "python/llm-service/llm_service/providers/__init__.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 134,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "e543f8a9fa6e8293358d7bf3a3aa2e99240dde36295f0a549e437ed30322c102",
+      "new_sha256": "08497fbce372ec0576b5b2bd7a1d4d6d7a0a1b8ab6746f6afc838228d50c8557"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.providers.select-model",
+      "file": "python/llm-service/llm_service/providers/__init__.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 186,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "08497fbce372ec0576b5b2bd7a1d4d6d7a0a1b8ab6746f6afc838228d50c8557",
+      "new_sha256": "a891f14e152f0b78d0853c7b626e08799a325906e3f2833b4d6d0bc09142286b"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/providers/__init__.py",
+      "before": "e543f8a9fa6e8293358d7bf3a3aa2e99240dde36295f0a549e437ed30322c102",
+      "after": "a891f14e152f0b78d0853c7b626e08799a325906e3f2833b4d6d0bc09142286b",
+      "status": "WRITTEN"
+    }
+  ]
+}

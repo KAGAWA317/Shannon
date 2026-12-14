@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" role="img" aria-labelledby="arch-t arch-d">
+  <title id="arch-t">Shannon 的服务边界与一次任务的交接顺序</title>
+  <desc id="arch-d">客户端通过 HTTP 进入 Gateway；Gateway 用 gRPC 调 Orchestrator；Orchestrator 把工作流交给 Temporal，Temporal 把任务派给同一进程里的 Worker；Worker 执行 Activity 时用 gRPC 调 Rust agent-core，agent-core 再用 HTTP 调 Python llm-service，最后到外部模型 Provider。Postgres 与 Redis 是两个共享存储。</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--fg-faint)"/>
+    </marker>
+  </defs>
+
+  <g font-family="var(--sans)" font-size="12.5">
+    <!-- 行 1：请求进入与编排 -->
+    <rect x="20" y="40" width="130" height="52" rx="8" fill="var(--bg-soft)" stroke="var(--line-strong)"/>
+    <text x="85" y="62" text-anchor="middle" fill="var(--fg)" font-weight="600">客户端</text>
+    <text x="85" y="79" text-anchor="middle" fill="var(--fg-faint)">HTTP / SSE</text>
+
+    <rect x="200" y="40" width="150" height="52" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="275" y="62" text-anchor="middle" fill="var(--fg)" font-weight="600">Gateway</text>
+    <text x="275" y="79" text-anchor="middle" fill="var(--fg-faint)">Go · :8080</text>
+
+    <rect x="400" y="40" width="170" height="52" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="485" y="62" text-anchor="middle" fill="var(--fg)" font-weight="600">Orchestrator</text>
+    <text x="485" y="79" text-anchor="middle" fill="var(--fg-faint)">Go · gRPC :50052</text>
+
+    <rect x="620" y="40" width="150" height="52" rx="8" fill="var(--bg-soft)" stroke="var(--line-strong)"/>
+    <text x="695" y="62" text-anchor="middle" fill="var(--fg)" font-weight="600">Temporal</text>
+    <text x="695" y="79" text-anchor="middle" fill="var(--fg-faint)">:7233 · 事件历史</text>
+
+    <line x1="150" y1="66" x2="198" y2="66" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="174" y="57" text-anchor="middle" fill="var(--fg-faint)">HTTP</text>
+    <line x1="350" y1="66" x2="398" y2="66" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="374" y="57" text-anchor="middle" fill="var(--fg-faint)">gRPC</text>
+    <line x1="570" y1="66" x2="618" y2="66" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="594" y="57" text-anchor="middle" fill="var(--fg-faint)">ExecuteWorkflow</text>
+
+    <!-- 行 2：Worker 与执行 -->
+    <rect x="620" y="170" width="150" height="52" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="695" y="192" text-anchor="middle" fill="var(--fg)" font-weight="600">Worker</text>
+    <text x="695" y="209" text-anchor="middle" fill="var(--fg-faint)">同进程 · shannon-tasks</text>
+
+    <rect x="400" y="170" width="170" height="52" rx="8" fill="var(--bg-soft)" stroke="var(--line-strong)"/>
+    <text x="485" y="192" text-anchor="middle" fill="var(--fg)" font-weight="600">Workflow / Activity</text>
+    <text x="485" y="209" text-anchor="middle" fill="var(--fg-faint)">Simple · DAG · Research…</text>
+
+    <rect x="200" y="170" width="150" height="52" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="275" y="192" text-anchor="middle" fill="var(--fg)" font-weight="600">agent-core</text>
+    <text x="275" y="209" text-anchor="middle" fill="var(--fg-faint)">Rust · gRPC :50051</text>
+
+    <rect x="20" y="170" width="130" height="52" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="85" y="192" text-anchor="middle" fill="var(--fg)" font-weight="600">llm-service</text>
+    <text x="85" y="209" text-anchor="middle" fill="var(--fg-faint)">Python · :8000</text>
+
+    <line x1="695" y1="92" x2="695" y2="168" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="703" y="135" fill="var(--fg-faint)">派发 workflow task</text>
+    <line x1="620" y1="196" x2="572" y2="196" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="596" y="187" text-anchor="middle" fill="var(--fg-faint)">调度</text>
+    <line x1="400" y1="196" x2="352" y2="196" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="376" y="187" text-anchor="middle" fill="var(--fg-faint)">gRPC</text>
+    <line x1="200" y1="196" x2="152" y2="196" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="176" y="187" text-anchor="middle" fill="var(--fg-faint)">HTTP</text>
+
+    <!-- 行 3：外部 Provider 与共享存储 -->
+    <rect x="20" y="300" width="130" height="52" rx="8" fill="var(--bg-soft)" stroke="var(--line-strong)"/>
+    <text x="85" y="322" text-anchor="middle" fill="var(--fg)" font-weight="600">模型 Provider</text>
+    <text x="85" y="339" text-anchor="middle" fill="var(--fg-faint)">外部 · 按 models.yaml</text>
+
+    <rect x="250" y="300" width="150" height="52" rx="8" fill="var(--bg-sink)" stroke="var(--line-strong)"/>
+    <text x="325" y="322" text-anchor="middle" fill="var(--fg)" font-weight="600">Postgres</text>
+    <text x="325" y="339" text-anchor="middle" fill="var(--fg-faint)">任务 · 会话 · 事件 · 用量</text>
+
+    <rect x="450" y="300" width="150" height="52" rx="8" fill="var(--bg-sink)" stroke="var(--line-strong)"/>
+    <text x="525" y="322" text-anchor="middle" fill="var(--fg)" font-weight="600">Redis</text>
+    <text x="525" y="339" text-anchor="middle" fill="var(--fg-faint)">会话缓存 · 事件流 · 附件</text>
+
+    <rect x="650" y="300" width="150" height="52" rx="8" fill="var(--bg-sink)" stroke="var(--line-strong)"/>
+    <text x="725" y="322" text-anchor="middle" fill="var(--fg)" font-weight="600">Qdrant</text>
+    <text x="725" y="339" text-anchor="middle" fill="var(--fg-faint)">语义记忆 · 可选</text>
+
+    <line x1="85" y1="222" x2="85" y2="298" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="93" y="263" fill="var(--fg-faint)">模型请求</text>
+
+    <line x1="275" y1="222" x2="315" y2="298" stroke="var(--line-strong)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#a)"/>
+    <line x1="485" y1="222" x2="500" y2="298" stroke="var(--line-strong)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#a)"/>
+    <line x1="695" y1="222" x2="710" y2="298" stroke="var(--line-strong)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#a)"/>
+
+    <text x="500" y="400" text-anchor="middle" fill="var(--fg-faint)">实线：一次任务的实际交接方向。虚线：共享存储的读写，不参与调用链。</text>
+    <text x="500" y="424" text-anchor="middle" fill="var(--fg-faint)">Orchestrator 与 Worker 是同一进程里的两种角色；Temporal 只保存事件历史与调度，不执行代码。</text>
+  </g>
+</svg>

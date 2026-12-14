@@ -11,13 +11,6 @@ import (
 )
 
 const (
-	/*
-		[CH30][★核心] 为什么不让编排进程直接推 WebSocket：因为连接不在它手上。
-		 1. WebSocket 连接建立在网关进程，编排进程只跑工作流与活动，两边独立部署、独立扩缩容。
-		 2. 用 Stream 而不是点对点调用，是为了让多个网关副本都能消费：谁手上有这条连接，谁就去送。
-		 3. 消费组保证同一条记录只被一个副本取走，但取走不等于送到——目标用户可能连在另一个副本上。
-		 4. 这个设计默认派发是广播式的尽力而为，没有按用户做路由，所以副本越多，无效派发的比例越高。
-	*/
 	dispatchStreamKey = "shannon:daemon:dispatch"
 	dispatchGroup     = "daemon-hub"
 	dispatchMaxLen    = 10000
@@ -38,14 +31,10 @@ type DispatchRequest struct {
 // PublishDispatch 把派发 request 写入 Redis stream。
 // 由 orchestrator 进程中的 DaemonDispatchActivity 调用。
 // gateway Hub 的 SubscribeDispatches goroutine 取出并派发给本地 WS 连接。
-/*
-[CH30][导读] 一条 Redis Stream，把「要派发」这件事从编排进程传到网关进程。
- 1. 必看主干：PublishDispatch 写入、SubscribeDispatches 的消费循环、processDispatchMessage 的解包与确认。
- 2. 可直接跳过：请求结构体的字段定义，它只是把载荷和元数据打个包。
- 3. 上游是 Temporal 侧的派发活动，下游是 Hub 的派发方法；两侧不在同一个进程，这是整章唯一必须跨进程的地方。
- 4. 读的时候重点看什么时候确认消费，那决定了消息会不会重投。
-*/
 func (h *Hub) PublishDispatch(ctx context.Context, req DispatchRequest) error {
+	// [SG2:go6.dispatch.why-stream] 编排进程不能直接推 WebSocket，因为连接建在网关进程：两边独立部署、独立扩缩容，编排侧只有工作流和活动。
+	// 用 Redis Stream 而不是点对点调用，是为了让多个网关副本都能消费——谁手上有这条连接谁去送；消费组保证同一条记录只被一个副本取走，但取走不等于送到。
+	// 派发是广播式尽力而为，没有按用户路由，副本越多无效派发比例越高；Stream 上限 10000 条，超出按近似长度裁旧。
 	data, err := json.Marshal(req)
 	if err != nil {
 		return fmt.Errorf("marshal dispatch request: %w", err)
@@ -73,13 +62,6 @@ func (h *Hub) SubscribeDispatches(ctx context.Context) {
 
 	// Create consumer group (idempotent)
 // 创建 consumer group（幂等）
-	/*
-		[CH30][★核心] 消费组是幂等创建的，消费者名字每次启动都不同。
-		 1. 启动时先建组再读，重复启动不会报错；组不存在时从头开始，保证不丢已写入的请求。
-		 2. 消费者名带纳秒时间戳，意味着进程重启后是一个新的消费者，旧消费者没确认的记录不会自动转给它。
-		 3. 读取用阻塞五秒的批量拉取，出错就睡一秒重试，不区分「暂时没有新消息」与「Redis 真出问题」。
-		 4. 这条链路没有死信队列，卡住的待确认记录会一直挂在组里，只能靠人工或过期清理。
-	*/
 	rc.XGroupCreateMkStream(ctx, dispatchStreamKey, dispatchGroup, "0")
 
 	consumerName := fmt.Sprintf("hub-%d", time.Now().UnixNano())
@@ -109,10 +91,6 @@ func (h *Hub) SubscribeDispatches(ctx context.Context) {
 
 		for _, stream := range streams {
 			for _, msg := range stream.Messages {
-				/*
-					[CH30][→下一站] 解包之后就把请求交给 Hub，剩下的目标选择与发送都在那边。
-					 下一站：go/orchestrator/internal/daemon/hub.go :: Dispatch | 跨边界字段变化：租户、用户、消息载荷、抢占元数据原样透传，不增不减。
-				*/
 				h.processDispatchMessage(ctx, rc, msg)
 			}
 		}
@@ -120,6 +98,9 @@ func (h *Hub) SubscribeDispatches(ctx context.Context) {
 }
 
 func (h *Hub) processDispatchMessage(ctx context.Context, rc redis.Cmdable, msg redis.XMessage) {
+	// [SG2:go6.dispatch.consumer-group] 消费组是幂等创建的，建组失败不检查；消费者名带纳秒时间戳，每次启动都是一个新消费者；读取只订阅新消息、批量 10 条、阻塞 5 秒，出错时只区分「暂时没消息」与「上下文已取消」，其余一律记一条 Warn 睡一秒重试，不区分 Redis 真故障。
+	// 旧消费者没确认的记录不会转给新消费者，这条链路又没有死信队列，卡住的记录只能人工处理或等裁旧；[SG2:go6.dispatch.handoff-hub] 解包之后整份请求交给 Hub 派发，租户、用户、消息载荷、抢占元数据原样透传，目标选择和发送都在 Hub 里，派发失败只记一条 Warn，返回值不往上抛。
+	// [SG2:go6.dispatch-ack-regardless] 函数末尾的 rc.XAck 不看派发成败：Dispatch 返回 nil 也好、报错也好，一律确认消费，任务在「已派发」与「已执行」之间没有任何落点；与 approvals 相反——那边推送失败会把记录放回池子，这边直接丢弃，不做重投也不留 DLQ。
 	data, ok := msg.Values["data"].(string)
 	if !ok {
 		rc.XAck(ctx, dispatchStreamKey, dispatchGroup, msg.ID)
@@ -143,12 +124,6 @@ func (h *Hub) processDispatchMessage(ctx context.Context, rc redis.Cmdable, msg 
 		)
 	}
 
-	/*
-		[CH30][!防学歪] 这里选择了投递一次、成败都确认，是明确的取舍而不是疏忽。
-		 1. 无论本地派发成功还是失败都会确认消费，注释写的理由是「没有 daemon 连接时重试也没用」。
-		 2. 照抄会以为 Stream 天然给了至少一次投递：消息一旦确认就再也回不来，任务在「已派发」和「已执行」之间没有任何落点。
-		 3. 标准做法是把派发结果落成可查询的状态（谁派的、派给谁、有没有人抢），再配一个巡检把长时间无人抢占的记录判死或改派；只靠 Stream 的确认语义兜不住业务上的任务去向。
-	*/
 	// ACK regardless — if no daemon is connected, retrying won't help
 	// 无论如何都 ACK——若无 daemon 连接，retry 也无济于事
 	rc.XAck(ctx, dispatchStreamKey, dispatchGroup, msg.ID)

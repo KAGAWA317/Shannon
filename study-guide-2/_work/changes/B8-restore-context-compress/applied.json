@@ -1,0 +1,25 @@
+{
+  "batch": "B8-restore-context-compress",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.compress.file-overview",
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "syntax": "go/parser",
+      "insert_at_line": 50,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "079108d8dca621b2ecc6633d8c3d38972b03122e3dd9b915c1160202e066ac88",
+      "new_sha256": "712eb6618a6c3b0c6b458d8fee601b354d37e0a1cb283e47ab821629e1574f69"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "before": "079108d8dca621b2ecc6633d8c3d38972b03122e3dd9b915c1160202e066ac88",
+      "after": "712eb6618a6c3b0c6b458d8fee601b354d37e0a1cb283e47ab821629e1574f69",
+      "status": "WRITTEN"
+    }
+  ]
+}

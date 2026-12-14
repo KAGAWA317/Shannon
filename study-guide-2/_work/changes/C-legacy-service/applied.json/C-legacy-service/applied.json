@@ -1,0 +1,262 @@
+{
+ "batch": "C-legacy-service",
+ "applied_at": "2026-12-12T21:54:31",
+ "steps": [
+  {
+   "op": 0,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 781,
+   "orig_sha256": "9391191a84b6be0dc481cb2c26e7ee052fc1b64ee66c95c20d3160442b40d6d5",
+   "new_sha256": "b481e6b4e168e2803d202bf755554b16b777c10144bef4b842acbdfdb8f297cb"
+  },
+  {
+   "op": 1,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 422,
+   "orig_sha256": "b481e6b4e168e2803d202bf755554b16b777c10144bef4b842acbdfdb8f297cb",
+   "new_sha256": "98a35ce20c09589f3291a05e3c64ab42de4ddacdc8096285eec600ff3dd8c7d2"
+  },
+  {
+   "op": 2,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 585,
+   "orig_sha256": "98a35ce20c09589f3291a05e3c64ab42de4ddacdc8096285eec600ff3dd8c7d2",
+   "new_sha256": "c95fa7e49eb0f31ecb36b0e224ea89f3e773bd18356a7611d2edab435a2eba56"
+  },
+  {
+   "op": 3,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 551,
+   "orig_sha256": "c95fa7e49eb0f31ecb36b0e224ea89f3e773bd18356a7611d2edab435a2eba56",
+   "new_sha256": "ad4b0fc4420cd859f45a6217bdc852b6073931039fd5d972f3796eda4729f006"
+  },
+  {
+   "op": 4,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 807,
+   "orig_sha256": "ad4b0fc4420cd859f45a6217bdc852b6073931039fd5d972f3796eda4729f006",
+   "new_sha256": "f268f62b7e0380de9d78df04030e6a6c12f19fb98785773296c404ad3376d823"
+  },
+  {
+   "op": 5,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 657,
+   "orig_sha256": "f268f62b7e0380de9d78df04030e6a6c12f19fb98785773296c404ad3376d823",
+   "new_sha256": "edd10095c39691f3e170f50617908e0fada275d2a061052598eb3528aee02b0c"
+  },
+  {
+   "op": 6,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 340,
+   "orig_sha256": "edd10095c39691f3e170f50617908e0fada275d2a061052598eb3528aee02b0c",
+   "new_sha256": "c8b9c3ddd8d92ed5966bd98e7b8c9282fdbb158598e1e8d5ad9191dfe18f8b08"
+  },
+  {
+   "op": 7,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 138,
+   "orig_sha256": "c8b9c3ddd8d92ed5966bd98e7b8c9282fdbb158598e1e8d5ad9191dfe18f8b08",
+   "new_sha256": "a280791ead3bba16ff070acd37fbf9e7acd584ad9dfcf570d360294815d97833"
+  },
+  {
+   "op": 8,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 779,
+   "orig_sha256": "a280791ead3bba16ff070acd37fbf9e7acd584ad9dfcf570d360294815d97833",
+   "new_sha256": "cbc1c33eff305d81caf9bdd5b64aa247046b86832937e9bf207c754451abdcd1"
+  },
+  {
+   "op": 9,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 634,
+   "orig_sha256": "cbc1c33eff305d81caf9bdd5b64aa247046b86832937e9bf207c754451abdcd1",
+   "new_sha256": "8bc06d909cf30902792747e7bf03006ffd0bac0ba62497d1f9593908a30c5187"
+  },
+  {
+   "op": 10,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 695,
+   "orig_sha256": "8bc06d909cf30902792747e7bf03006ffd0bac0ba62497d1f9593908a30c5187",
+   "new_sha256": "5c23a5ad0ba869a49a276e6c0cf0d1b4790cb6dd3995147075eb050b8d90713e"
+  },
+  {
+   "op": 11,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 656,
+   "orig_sha256": "5c23a5ad0ba869a49a276e6c0cf0d1b4790cb6dd3995147075eb050b8d90713e",
+   "new_sha256": "58355a3de0ef5aa8ce1999699818053a2cb9a5358026eedd20631fc4f3a41008"
+  },
+  {
+   "op": 12,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 666,
+   "orig_sha256": "58355a3de0ef5aa8ce1999699818053a2cb9a5358026eedd20631fc4f3a41008",
+   "new_sha256": "3c829f0bcc2886984620d7a10f3afec9c13b9a19681a2374e00e78705101e578"
+  },
+  {
+   "op": 13,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 670,
+   "orig_sha256": "3c829f0bcc2886984620d7a10f3afec9c13b9a19681a2374e00e78705101e578",
+   "new_sha256": "49db0fd0e3b228218f88fb34a27345d7c1704d1dbd8e630424d89fe5bdf803e2"
+  },
+  {
+   "op": 14,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 392,
+   "orig_sha256": "49db0fd0e3b228218f88fb34a27345d7c1704d1dbd8e630424d89fe5bdf803e2",
+   "new_sha256": "325e35f7470d18d63f26bb80fe2156106bf1bbd0ed95c1c285e4bcede320f058"
+  },
+  {
+   "op": 15,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 644,
+   "orig_sha256": "325e35f7470d18d63f26bb80fe2156106bf1bbd0ed95c1c285e4bcede320f058",
+   "new_sha256": "d94bc1947fea15762ba27e7a404d8e6df1ec42ab40052188918b9a59d25d18b4"
+  },
+  {
+   "op": 16,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 582,
+   "orig_sha256": "d94bc1947fea15762ba27e7a404d8e6df1ec42ab40052188918b9a59d25d18b4",
+   "new_sha256": "01dfe69edbe56990d8256ce327bc7336371fb9766885c0b42551de9256fd11ba"
+  },
+  {
+   "op": 17,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 625,
+   "orig_sha256": "01dfe69edbe56990d8256ce327bc7336371fb9766885c0b42551de9256fd11ba",
+   "new_sha256": "940e9056bbfb4fef7f2d6630c7c151fae8d47345af7fd13268dd60c5f75c1482"
+  },
+  {
+   "op": 18,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 625,
+   "orig_sha256": "940e9056bbfb4fef7f2d6630c7c151fae8d47345af7fd13268dd60c5f75c1482",
+   "new_sha256": "812fe8c51f3252642172372964d38145295ecae68745b4599577815e4fcf4ff5"
+  },
+  {
+   "op": 19,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 791,
+   "orig_sha256": "812fe8c51f3252642172372964d38145295ecae68745b4599577815e4fcf4ff5",
+   "new_sha256": "d07476687565275d70bd794f1587e62bd278864362256d1809c7aebf2dae38bf"
+  },
+  {
+   "op": 20,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 617,
+   "orig_sha256": "d07476687565275d70bd794f1587e62bd278864362256d1809c7aebf2dae38bf",
+   "new_sha256": "1dcd4d50fe1ead0d7b24be14d13cf6cd8ed11fd7dec1eb2056242fe74dd5370a"
+  },
+  {
+   "op": 21,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 280,
+   "orig_sha256": "1dcd4d50fe1ead0d7b24be14d13cf6cd8ed11fd7dec1eb2056242fe74dd5370a",
+   "new_sha256": "18a09a1277b6ccf210b96912ad0118fab13de7bfe0035146a0a77ecb2161f305"
+  },
+  {
+   "op": 22,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 818,
+   "orig_sha256": "18a09a1277b6ccf210b96912ad0118fab13de7bfe0035146a0a77ecb2161f305",
+   "new_sha256": "213db024d155ca0ecebf27ce8915ef9e1f359d071930997dd340a7e7d52fe819"
+  },
+  {
+   "op": 23,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 572,
+   "orig_sha256": "213db024d155ca0ecebf27ce8915ef9e1f359d071930997dd340a7e7d52fe819",
+   "new_sha256": "52d6e90f6c07d788bcb80ac9e0a54674307333ea984488f6a660812c7589cc98"
+  },
+  {
+   "op": 24,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 702,
+   "orig_sha256": "52d6e90f6c07d788bcb80ac9e0a54674307333ea984488f6a660812c7589cc98",
+   "new_sha256": "5eae409ad6ea098ab5956010114b8fdf8c4b8c42a5c3e414485ea81b5701208d"
+  },
+  {
+   "op": 25,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 558,
+   "orig_sha256": "5eae409ad6ea098ab5956010114b8fdf8c4b8c42a5c3e414485ea81b5701208d",
+   "new_sha256": "4dd6b931f321e71fd7f975bf8b3ac4f6eaa3434d7ab9b4c8acb23fa45371376d"
+  },
+  {
+   "op": 26,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 783,
+   "orig_sha256": "4dd6b931f321e71fd7f975bf8b3ac4f6eaa3434d7ab9b4c8acb23fa45371376d",
+   "new_sha256": "fadc4bfc0098e90867fbc26c457bf7e25d3b6edc38ca3bb60f65cb3affbdaa24"
+  },
+  {
+   "op": 27,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 549,
+   "orig_sha256": "fadc4bfc0098e90867fbc26c457bf7e25d3b6edc38ca3bb60f65cb3affbdaa24",
+   "new_sha256": "93ca9a6ea27f900a13f3dad7383bc431b3f629faebb2a75cdb50d8d9ac28a691"
+  },
+  {
+   "op": 28,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 761,
+   "orig_sha256": "93ca9a6ea27f900a13f3dad7383bc431b3f629faebb2a75cdb50d8d9ac28a691",
+   "new_sha256": "53d5aba77057f63af5c9c099fa3456ddb3ac0a7b992a42e571aa33233facdbb9"
+  },
+  {
+   "op": 29,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 692,
+   "orig_sha256": "53d5aba77057f63af5c9c099fa3456ddb3ac0a7b992a42e571aa33233facdbb9",
+   "new_sha256": "2a0d08ed679b2a94b74a9d96304a9ac23a8a9b6e1fdd793c4289eff675eb9e4f"
+  },
+  {
+   "op": 30,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/server/service.go",
+   "bytes_removed": 894,
+   "orig_sha256": "2a0d08ed679b2a94b74a9d96304a9ac23a8a9b6e1fdd793c4289eff675eb9e4f",
+   "new_sha256": "69a2db1ae1ed3a6c5aaf9fcda40efdcc62c33874673656fb20e4544bec64d5a3"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/server/service.go",
+   "before": "9391191a84b6be0dc481cb2c26e7ee052fc1b64ee66c95c20d3160442b40d6d5",
+   "after": "69a2db1ae1ed3a6c5aaf9fcda40efdcc62c33874673656fb20e4544bec64d5a3",
+   "status": "WRITTEN"
+  }
+ ]
+}

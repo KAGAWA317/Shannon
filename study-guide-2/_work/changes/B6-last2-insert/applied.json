@@ -1,0 +1,43 @@
+{
+  "batch": "B6-last2-insert",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.policy-input-no-tools",
+      "file": "go/orchestrator/internal/policy/engine.go",
+      "syntax": "go/parser",
+      "insert_at_line": 124,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "54549eb822b7dd0d40cd318541565d1c63d5580977fb18223ef5a60f612b8264",
+      "new_sha256": "a01fdb3708ecda753ec1c6fb3a4e5c8ea04536bd4416022706d085d78f04785e"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.dispatch-ack-regardless",
+      "file": "go/orchestrator/internal/daemon/dispatch_bridge.go",
+      "syntax": "go/parser",
+      "insert_at_line": 106,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "d6dcd55403ba451ea975554317fe3cc83a23700229aae83434f513c6976b5feb",
+      "new_sha256": "81fca11a6cb46d39f8bc5775147f5745a641cda4bcdee2fc42a27f72928bd5cf"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/policy/engine.go",
+      "before": "54549eb822b7dd0d40cd318541565d1c63d5580977fb18223ef5a60f612b8264",
+      "after": "a01fdb3708ecda753ec1c6fb3a4e5c8ea04536bd4416022706d085d78f04785e",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/daemon/dispatch_bridge.go",
+      "before": "d6dcd55403ba451ea975554317fe3cc83a23700229aae83434f513c6976b5feb",
+      "after": "81fca11a6cb46d39f8bc5775147f5745a641cda4bcdee2fc42a27f72928bd5cf",
+      "status": "WRITTEN"
+    }
+  ]
+}

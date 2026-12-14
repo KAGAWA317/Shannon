@@ -1,0 +1,33 @@
+{
+  "batch": "R8d4-fd161818",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/decompose.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1142,
+      "offset": 2345,
+      "orig_sha256": "25f2960033c4072b443e21e45256cbf77832ebc955430dc862d8d4c2d2f90b1b",
+      "new_sha256": "6d6b632161ee45883a4a023a1ed44cbb0e92e38514680cc4f510cca0f9d3a12b"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/decompose.go",
+      "syntax": "go/parser",
+      "bytes_removed": 980,
+      "offset": 3973,
+      "orig_sha256": "6d6b632161ee45883a4a023a1ed44cbb0e92e38514680cc4f510cca0f9d3a12b",
+      "new_sha256": "af1c101a2751a07a1808d96ae7d7cb7a9866dff2cb4be6c98e7cece7a193a016"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/decompose.go",
+      "before": "25f2960033c4072b443e21e45256cbf77832ebc955430dc862d8d4c2d2f90b1b",
+      "after": "af1c101a2751a07a1808d96ae7d7cb7a9866dff2cb4be6c98e7cece7a193a016",
+      "status": "WRITTEN"
+    }
+  ]
+}

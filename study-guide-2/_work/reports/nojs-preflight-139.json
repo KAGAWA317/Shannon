@@ -1,0 +1,128 @@
+[
+ {
+  "path": "study-guide-2/index.html",
+  "hash": "968e64487a68173559d8712034e2282a691b9fc36dcbe37f646113971ccbb538",
+  "ok": true,
+  "manual": 0,
+  "nav": 27
+ },
+ {
+  "path": "study-guide-2/01-architecture/index.html",
+  "hash": "32763e43e598452428d8b5b2e62e5bfe0d8c0a7be45a46ca27360bb7d3faa138",
+  "ok": true,
+  "manual": 6,
+  "nav": 26
+ },
+ {
+  "path": "study-guide-2/02-traces/dag.html",
+  "hash": "1fb38318212d4ffdc0c5f473f0012276f341b4d97119e5d7f443a815f4749d4b",
+  "ok": true,
+  "manual": 10,
+  "nav": 27
+ },
+ {
+  "path": "study-guide-2/02-traces/research.html",
+  "hash": "6cd2365dd2178300e853cc29d4d927e2e9a77ceecb1fc2a0cab88344ba618705",
+  "ok": true,
+  "manual": 10,
+  "nav": 27
+ },
+ {
+  "path": "study-guide-2/02-traces/simple-task.html",
+  "hash": "ba013fec83c5f2e8ba49520a3a0168850ec4dd53e9942ac67763011909d1e8af",
+  "ok": true,
+  "manual": 36,
+  "nav": 27
+ },
+ {
+  "path": "study-guide-2/02-traces/streaming.html",
+  "hash": "74fc5e6b013a9e3826f174a4b25752aa4147edf970464236e971dc0de81b5042",
+  "ok": true,
+  "manual": 10,
+  "nav": 26
+ },
+ {
+  "path": "study-guide-2/02-traces/swarm.html",
+  "hash": "2cefd9d7d8370de911b4fd73d2f20893444d06943b8c1a49cbe2a67a235de018",
+  "ok": true,
+  "manual": 6,
+  "nav": 27
+ },
+ {
+  "path": "study-guide-2/02-traces/tools.html",
+  "hash": "ccc12b6ec82816dbdfa4dbdc467cfcb1b1a737dc620e9d8a4ba2313b1a736a6b",
+  "ok": true,
+  "manual": 12,
+  "nav": 27
+ },
+ {
+  "path": "study-guide-2/02-traces/index.html",
+  "hash": "e4e6e775f756d8c7202bb165ce2ffc65e02a3287296a6ade26273190992cb000",
+  "ok": true,
+  "manual": 0,
+  "nav": 32
+ },
+ {
+  "path": "study-guide-2/03-gateway/index.html",
+  "hash": "3672a27387aca50cc5a17f5db061dcc7a19735f39a6afdfd259e3f1f807d1b89",
+  "ok": true,
+  "manual": 12,
+  "nav": 24
+ },
+ {
+  "path": "study-guide-2/04-orchestrator/index.html",
+  "hash": "662fd053eb004560a39e487a4e12497bf01e2586eb7fefb92b6209d37ab0a7fe",
+  "ok": true,
+  "manual": 12,
+  "nav": 26
+ },
+ {
+  "path": "study-guide-2/05-workflows/index.html",
+  "hash": "4052b7246cae6e502ac0d799110e9e67ad7fe090a3027998f8333860c40abae5",
+  "ok": true,
+  "manual": 12,
+  "nav": 24
+ },
+ {
+  "path": "study-guide-2/06-activities/index.html",
+  "hash": "cd926d80a4d1d551540281fb75ca793c6f5273299150fbd573e082457661db3f",
+  "ok": true,
+  "manual": 12,
+  "nav": 26
+ },
+ {
+  "path": "study-guide-2/07-agent-core/index.html",
+  "hash": "3b6745b09c4d908e2d19696d761e3acefbb7510768a1472cab34b23311a4b655",
+  "ok": true,
+  "manual": 12,
+  "nav": 24
+ },
+ {
+  "path": "study-guide-2/08-llm-service/index.html",
+  "hash": "0c79967ad73b57c69c6c2a6dc9885a717506aa7d3acfe0282197a6b3ad1d520d",
+  "ok": true,
+  "manual": 12,
+  "nav": 24
+ },
+ {
+  "path": "study-guide-2/09-cross-cutting/index.html",
+  "hash": "808bc47bb821548ec61159720f064b7595d5560c895201b3fda9f7ba82dbe6c6",
+  "ok": true,
+  "manual": 12,
+  "nav": 25
+ },
+ {
+  "path": "study-guide-2/10-tradeoffs/index.html",
+  "hash": "dfbf8f8b085ea0c80d583de112dd031111737abf9eef4010cc3dbbb9e1ad5397",
+  "ok": true,
+  "manual": 6,
+  "nav": 24
+ },
+ {
+  "path": "study-guide-2/11-book-index/index.html",
+  "hash": "171797ff6c52be6f018841abfed24f8fb025b2b7c205fb336d4c391a2337aead",
+  "ok": true,
+  "manual": 0,
+  "nav": 68
+ }
+]

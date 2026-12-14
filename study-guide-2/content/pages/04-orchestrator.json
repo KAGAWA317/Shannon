@@ -1,0 +1,179 @@
+{
+  "id": "04-orchestrator",
+  "path": "study-guide-2/04-orchestrator/index.html",
+  "module": "04",
+  "nav_order": 10,
+  "nav_title": "04 Orchestrator",
+  "title": "Orchestrator：接单、启动、再交给 Temporal",
+  "lede": "这个进程同时扮演两个角色：对外是 gRPC 服务，对内是 Temporal Worker。先看它启动时装配了什么，再看一次 SubmitTask 在这两重身份之间怎么走。",
+  "crumbs": [
+    [
+      "首页",
+      "study-guide-2/index.html"
+    ],
+    [
+      "Orchestrator",
+      null
+    ]
+  ],
+  "prev": {
+    "path": "study-guide-2/03-gateway/index.html",
+    "label": "03 Gateway"
+  },
+  "next": {
+    "path": "study-guide-2/05-workflows/index.html",
+    "label": "05 Workflows"
+  },
+  "blocks": [
+    {
+      "type": "callout",
+      "variant": "key",
+      "title": "先记住两个端口和两种身份",
+      "text": "gRPC 在 `:50052`，管理接口在 `HEALTH_PORT`（默认 8081）。同一进程里既跑 gRPC 服务，也跑 Temporal Worker；Worker 从队列取任务，gRPC 只负责接单、查询和控制。"
+    },
+    {
+      "type": "h2",
+      "text": "启动时装配了什么"
+    },
+    {
+      "type": "table",
+      "head": [
+        "组件",
+        "在哪里创建",
+        "作用",
+        "失败会怎样"
+      ],
+      "rows": [
+        [
+          "Temporal 客户端",
+          "`main.go` 的启动段",
+          "提交工作流、查询状态、给 Worker 用",
+          "Dial 无限退避重试、进程不退出；Temporal 未就绪期间 SubmitTask 返回 Unavailable（Temporal not ready），网关映射成 500，而此时 gRPC 端口已经在监听"
+        ],
+        [
+          "gRPC 服务",
+          "`main.go`（`:50052`）",
+          "对外提供 SubmitTask / GetTaskStatus 等",
+          "端口占用直接 Fatal，进程退出"
+        ],
+        [
+          "注册表",
+          "`registry.NewOrchestratorRegistry`",
+          "保存 workflow 与 activity 的函数值",
+          "注册失败只记日志，Worker 仍会启动，运行时才报找不到类型"
+        ],
+        [
+          "Worker",
+          "`startWorker(queue, actSize, wfSize)`",
+          "从 `shannon-tasks` 取 workflow/activity 任务",
+          "`Run` 失败会记日志；进程可能仍在提供 gRPC"
+        ],
+        [
+          "管理接口",
+          "`HEALTH_PORT` 上的 HTTP",
+          "健康检查、时间线、SSE 入口",
+          "只影响运维面，不影响 gRPC 接单"
+        ]
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s1",
+      "title": "gRPC 端口是写死的",
+      "text": [
+        "服务在 `:50052` 监听，这个值不是环境变量。部署侧可以改映射，但代码里的监听地址不变。"
+      ],
+      "note_target": "orch.grpc-port-fixed",
+      "code_target": "orch.grpc-port",
+      "after": [
+        "网关连接的目标地址在另一处配置。两边不一致时，两个进程都能正常启动，只有真正调用时才报连接失败。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s2",
+      "title": "每个 Worker 都各自注册一遍",
+      "text": [
+        "注册表对象是共享的，但每个 Worker 都会调一次 `RegisterWorkflows` / `RegisterActivities`。优先级队列开启时会有多个 Worker。"
+      ],
+      "note_target": "orch.per-worker-registry",
+      "code_target": "orch.per-worker-registry",
+      "after": [
+        "`RegisterActivities` 每次都会新建一份 Activities 实例，所以预算账本随实例走：四个 Worker 就是四份计数，看到两份账本不要以为是重复代码。写队列不是——它挂在全局 `db.Client` 上，四个 Worker 共用一条，满了转同步写，不丢。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s3",
+      "title": "TaskInput 在这一处成型",
+      "text": [
+        "查询、身份、会话 ID、上下文、历史、审批开关，一次性装进 `workflows.TaskInput`。进 workflow 之后，这份结构就是唯一输入。"
+      ],
+      "note_target": "orch.taskinput-build",
+      "code_target": "orch.taskinput-build",
+      "after": [
+        "好处是重放稳定：workflow 内部不再查库或读环境。代价是运行期改上下文只改副本，不会回写会话；下一轮还是从 Redis 重新装配。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s4",
+      "title": "两个标签同时出现时，workflow 赢",
+      "text": [
+        "服务端先看 `labels[\"workflow\"]` 这个键在不在：只要键存在就用它的值决定根 workflow，空值等于不覆盖，此时 `mode` 也不会被读到；键不存在才看 `labels[\"mode\"]`。"
+      ],
+      "note_target": "orch.mode-precedence",
+      "code_target": "orch.mode-precedence",
+      "after": [
+        "网关普通提交只写 `mode`；`workflow` 标签来自直接调 gRPC 的入口或调度器。判断一次任务为什么走了另一条路，先查这个标签是谁写的。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s5",
+      "title": "数据库主键不是 task_id",
+      "text": [
+        "`taskID := uuid.New()` 生成的是 `task_executions` 的主键；返回给客户端的 `task_id` 来自 Temporal 执行句柄。"
+      ],
+      "note_target": "orch.db-pk",
+      "code_target": "orch.db-pk",
+      "after": [
+        "两者靠行里的 `workflow_id` 列对应。拿 uuid 去查 Temporal 是查不到的。"
+      ],
+      "skip": "这次不展开 `SessionID` 的生成链，它属于 09 跨层机制。"
+    },
+    {
+      "type": "step",
+      "id": "s6",
+      "title": "启动已经成功，为什么状态行还可能不存在",
+      "text": [
+        "`ExecuteWorkflow` 报错就直接返回。启动成功且 `dbClient` 非空，编排服务才会同步尝试 `SaveTaskExecution`。保存失败只记警告，仍会在这个分支里启动 `watchAndPersist`。"
+      ],
+      "note_target": "submit.execute-workflow",
+      "code_target": "orch.initial-save",
+      "after": [
+        "没有数据库客户端时两步都跳过。Worker 与提交方不按同一个顺序等待，不能从「已经领到任务」反推「数据库里已有初始记录」。[回到提交应答](../02-traces/simple-task.html#s5)"
+      ]
+    },
+    {
+      "type": "figure",
+      "file": "diagrams/simple-execute.svg",
+      "caption": "执行段：Temporal 派发、Worker 执行、Activity 等待。提交段与保存的先后见 02 的 simple-task 路线。",
+      "scroll": true
+    },
+    {
+      "type": "h2",
+      "text": "查询与后台保存不是同一条线"
+    },
+    {
+      "type": "p",
+      "text": "`GetTaskStatus` 先问 Temporal，只有 NotFound 才回数据库；`watchAndPersist` 是提交时起的 goroutine，用 Run ID 盯这一次执行，单轮等待 5 分钟，连续 12 次 Describe 失败就放弃。两者都会写同一行，但触发条件不同。"
+    },
+    {
+      "type": "callout",
+      "variant": "warn",
+      "title": "不要用「库里有没有行」判断任务是否在跑",
+      "text": "初始写入在启动之后，而且失败只记警告。库里有行只说明写成功过；没有行也不代表工作流没启动。判断执行状态要看 Temporal，数据库是补充信息。"
+    }
+  ]
+}

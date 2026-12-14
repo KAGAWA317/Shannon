@@ -1,0 +1,36 @@
+{
+ "batch": "P4-research-fix",
+ "applied_at": "2026-12-12T21:16:36",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "research.decompose-hard-fail",
+   "file": "go/orchestrator/internal/workflows/strategies/research.go",
+   "insert_at_line": 2803,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "d4e39cf85e77032d94dc2eaaf833193fd34aef57d330ca2ea074aeda1b751794",
+   "new_sha256": "fdfbf7a45af83904c5065a618f7d855f7e839b88cea62d2b9842712117228846"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "research.synthesize-fail",
+   "file": "go/orchestrator/internal/workflows/strategies/research.go",
+   "insert_at_line": 5371,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "fdfbf7a45af83904c5065a618f7d855f7e839b88cea62d2b9842712117228846",
+   "new_sha256": "7f4946de20cf3340d5e042564ee058197f7f62ecb54c2bbe02e2ee86068f85a7"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/workflows/strategies/research.go",
+   "before": "d4e39cf85e77032d94dc2eaaf833193fd34aef57d330ca2ea074aeda1b751794",
+   "after": "7f4946de20cf3340d5e042564ee058197f7f62ecb54c2bbe02e2ee86068f85a7",
+   "status": "WRITTEN"
+  }
+ ]
+}

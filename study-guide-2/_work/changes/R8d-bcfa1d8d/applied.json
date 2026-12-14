@@ -1,0 +1,53 @@
+{
+  "batch": "R8d-bcfa1d8d",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1093,
+      "offset": 1458,
+      "orig_sha256": "df1c4b24ce0c0b79bedaecfd7e3e8c4f39a97f03cad11d77d9e9565c2567ad0c",
+      "new_sha256": "968195ce010dfb49cce8d01dd8505c2ff1b9faeab52d3763c389909f084f171b"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1154,
+      "offset": 2850,
+      "orig_sha256": "968195ce010dfb49cce8d01dd8505c2ff1b9faeab52d3763c389909f084f171b",
+      "new_sha256": "a6fb1dbc743f2d43c803995fe184e7bbbe2d50207040fe7c74fbe2721336cf15"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1176,
+      "offset": 14771,
+      "orig_sha256": "a6fb1dbc743f2d43c803995fe184e7bbbe2d50207040fe7c74fbe2721336cf15",
+      "new_sha256": "86294ed24e7ca536d7b2229d41526bc264e05e4dbc2cabbe2be19c48b7803b96"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1057,
+      "offset": 19464,
+      "orig_sha256": "86294ed24e7ca536d7b2229d41526bc264e05e4dbc2cabbe2be19c48b7803b96",
+      "new_sha256": "8b016924ce9ae13b0bc8f85bd417062023d19f019599c51ae6b8f3c9077a8a49"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "before": "df1c4b24ce0c0b79bedaecfd7e3e8c4f39a97f03cad11d77d9e9565c2567ad0c",
+      "after": "8b016924ce9ae13b0bc8f85bd417062023d19f019599c51ae6b8f3c9077a8a49",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,7768 @@
+[
+ {
+  "path": "go/orchestrator/internal/activities/citation_agent.go",
+  "start": 131,
+  "end": 135,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH27][导读] 这个文件负责报告的最后一道工序：把引用编号插进正文，并证明正文除了编号之外一个字没变。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/citation_agent.go",
+  "start": 184,
+  "end": 187,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH27][!避坑] 落位法一条都没插进去时，整份改用老办法：让模型带着清单重出全文，再走同一套校验。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/citation_agent.go",
+  "start": 645,
+  "end": 648,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH27][!避坑] 校验方式很朴素：把带角标的稿子里的编号全剥掉，再和原稿逐字比，差异超过阈值就整份退回。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/citation_agent.go",
+  "start": 721,
+  "end": 722,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH27][跳过] 从这里往下是编辑距离、抽样比较、句子切分等纯算法小工具，只被校验逻辑调用，不影响主链，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/citation_agent.go",
+  "start": 1010,
+  "end": 1013,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH27][!避坑] 编号越界不由模型自查，而是代码扫全文、收集所有超出清单长度的编号，再整段删除。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/citation_agent.go",
+  "start": 2156,
+  "end": 2159,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH27][★核心] 首选路径不让模型重写全文，只让它回答「哪句话该挂哪个号」，插入动作由代码完成。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/compression_activities.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH07][导读] 这个文件回答两个问题：什么时候允许压缩、压完之后把状态记在哪。它不生成摘要，只做闸门与记账。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/compression_activities.go",
+  "start": 48,
+  "end": 52,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH07][★核心] 阈值是窗口的 75%，而窗口来自一张按档位写死的常量表；档位传错，阈值整体偏移。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/compression_activities.go",
+  "start": 60,
+  "end": 63,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH07][跳过] 这几行只是监控计数，skipped、triggered、failed 三个标签，不影响任何判定。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/compression_activities.go",
+  "start": 82,
+  "end": 87,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH07][!坑点] 频率限制读的是 session 元数据，而元数据在 Redis 里是 JSON——取回来数字是浮点，这里按整数断言，永远失败。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/compression_activities.go",
+  "start": 177,
+  "end": 181,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH07][★核心] 压缩状态的落点是 session 的元数据，最终写进 Redis 的整个 session JSON——不是 Postgres，也不是单独的键。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/consensus_memory.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH18][导读] 辩论的结论最后落到这里：写进向量库，供以后相似的问题检索——不过只有写，没有读。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/consensus_memory.go",
+  "start": 43,
+  "end": 46,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH18][★核心] 共识不是写进业务表，而是被压成一句「主题加结论」的文本，做 embedding 后存进向量库，靠语义相似度而不是外键去关联历史。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/consensus_memory.go",
+  "start": 53,
+  "end": 56,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH18][!避坑] 记忆这类旁路能力最容易被写成硬依赖：向量库没配、embedding 服务没起，整场辩论直接失败。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/consensus_memory.go",
+  "start": 143,
+  "end": 146,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH18][!防学歪] 读的这一半是空的：生成了查询向量，拼好了过滤条件，然后直接返回空列表，末尾留着待办说检索方法还没做。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/consensus_memory.go",
+  "start": 166,
+  "end": 168,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH18][跳过] 此处到函数末尾是检索参数的拼装——过滤条件、相似度阈值默认值、返回条数默认值，以及一段说明为什么还没实现的注释，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/context_compress.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH07][导读] 这个 activity 是 Go 侧唯一跨进程去要摘要的地方：发一次 HTTP、做一次正则脱敏、写一条向量，然后把结果连错误一起塞进返回值。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/context_compress.go",
+  "start": 85,
+  "end": 88,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH07][→下一站] 这是 Go 侧唯一一次为「整理上下文」而发起的跨服务调用，请求体只有两个字段：历史与目标大小。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/context_compress.go",
+  "start": 97,
+  "end": 101,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH07][★核心] 摘要请求只给 8 秒，而它要跑一次完整的模型生成——这个预算比任何一次普通模型调用都短。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/context_compress.go",
+  "start": 122,
+  "end": 126,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH07][!坑点] 非 2xx 不返回 error，而是把状态码塞进结果字段——Temporal 认为这次 Activity 成功了，不会重试，调用方也拿不到异常。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/context_compress.go",
+  "start": 142,
+  "end": 146,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH07][!坑点] 隐私脱敏发生在模型已经读完原文之后——它保护的是向量库，不是这次调用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/context_compress.go",
+  "start": 195,
+  "end": 199,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH07][★核心] 摘要的落点是向量库的一个点：向量是摘要本身的 embedding，载荷里带会话、租户、内容、时间与一个随机 id。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/evaluate.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH11][导读] 这是整章最容易被误读的文件：打分器完全不调 LLM，40 行纯本地字符串判断（不含批注），注释里写明「刻意不做外部调用，以保证 workflow 确定性和 CI 可离线运行」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/evaluate.go",
+  "start": 20,
+  "end": 24,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH11][★核心] 打分只有两档：内容去空白后长度小于 8 就给 0.3，否则给 0.85。中间没有任何渐变，也没有任何语义判断。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/evaluate.go",
+  "start": 51,
+  "end": 53,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH11][→下一站] 注意这个 activity 没有任何外部依赖：没有 HTTP 客户端、没有 provider、没有 model 选择——它是整条反思链上唯一不花钱的一跳。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/evaluate.go",
+  "start": 57,
+  "end": 61,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH11][!坑点] 0.85 这个常量让「重试上限」变成一行永远不会执行的代码：仓库里只有 exploratory 传 0.9，其余是 react 0.7、research 0.8、scientific 0.75、DAG 读 yaml ",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/intermediate_synthesis.go",
+  "start": 47,
+  "end": 51,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH19][导读] 这个文件是迭代之间的中间综合：把多轮检索的结果压成一份可读的阶段性理解，并自评还缺什么。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/intermediate_synthesis.go",
+  "start": 144,
+  "end": 148,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH19][★核心] 中间综合的关键不是合并，而是失败时的兜底：模型没按 JSON 回答，也要给出一份能继续用的综合。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/intermediate_synthesis.go",
+  "start": 172,
+  "end": 174,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH19][跳过] 此处到文件末尾是中间综合的提示词与结果拼接，阅读时直接跳过——它们只决定模型输出什么格式、每个 agent 的回答截多长。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/memory_extract.go",
+  "start": 55,
+  "end": 59,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH08][!坑点] 这把锁只在进程内有效，而 MEMORY.md 是一个共享文件——多副本 orchestrator 同时抽同一个用户的记忆，就是两个进程各自 read-modify-write 同一个文件。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/memory_extract.go",
+  "start": 97,
+  "end": 101,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH08][导读] 这个 528 行的文件是「用户长期记忆」的全部写入逻辑，但它和 Qdrant 一点关系都没有——产出是用户目录下的 markdown，不是向量。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/memory_extract.go",
+  "start": 127,
+  "end": 131,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH08][!坑点] 进 LLM 之前有两道长度门：结果不足 500 字节直接跳过，超过 4000 字节按字节截断；两处都是字节，不是字符。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/memory_extract.go",
+  "start": 261,
+  "end": 263,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH08][→下一站] 成功路径的最后一步是打日志：user_id、path、content_len；返回值只有一个 Extracted 布尔和一个相对路径，连文件大小都没有。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/memory_extract.go",
+  "start": 280,
+  "end": 282,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH08][跳过] 三元组写入可以整段略读：校验三字段非空、加 src 和 UTC 时间戳、以 JSONL 追加到 triples.jsonl。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/memory_extract.go",
+  "start": 332,
+  "end": 336,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH08][★核心] 文件名是 LLM 给的，这个函数把「模型可能返回任何东西」当成前提：拒绝绝对路径、拒绝 ..、拍平目录、只允许小写字母数字和 ._-、必须 .md。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/memory_extract.go",
+  "start": 514,
+  "end": 518,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH08][★核心] MEMORY.md 是 agent 找记忆的唯一地图：一个 ## 文件名、一行 <!-- updated:... -->、一段 summary；这个函数负责读出来、改一条、再整份写回去。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/p2p.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH15][导读] 多 agent 的共享状态全在这个文件里实现，三种介质各一套键：点对点信箱、按话题分的共享工作区、以及任务板。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/p2p.go",
+  "start": 53,
+  "end": 56,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH15][★核心] 发消息不是投递到对方的运行态，而是写进对方的信箱再补两个流式事件：一个按发送方视角、一个按接收方视角，前端因此能画出一条带方向的线。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/p2p.go",
+  "start": 66,
+  "end": 69,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH15][!避坑] 信箱是共享介质，最容易被单个 agent 一次灌爆——比如把整份抓取结果当消息体发出去，几十条就能把 Redis 内存顶穿。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/p2p.go",
+  "start": 141,
+  "end": 144,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH15][★核心] 读消息是两段式：先按列表长度截一个窗口（默认两百条），再按已读序号丢掉读过的，剩下的才交给模型。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/p2p.go",
+  "start": 208,
+  "end": 211,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH15][★核心] 共享工作区的写是每条一个全局序号、按话题分列表：话题决定谁在哪个议题下协作，全局序号决定跨话题的先后。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/p2p.go",
+  "start": 291,
+  "end": 293,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH15][→下一站] agent 每轮开头看到的别人的发现就是从这里出去的：跨全部话题取最近条目，带上作者与序号，供上层按长度截断后注入提示。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/p2p.go",
+  "start": 605,
+  "end": 607,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH15][跳过] 此处到文件末尾是任务板的状态迁移校验、任务认领与描述更新，阅读时直接跳过——它们是给 Lead 与 agent 共用的任务读写外壳。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/research_plan.go",
+  "start": 61,
+  "end": 65,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH19][导读] 这个文件是计划生成活动：一次 HTTP 调用拿回一段给人看的计划，同时把「等待确认」的会话状态写进 Redis。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/research_plan.go",
+  "start": 77,
+  "end": 80,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH19][→下一站] 计划文字不是 Go 侧拼的，这里只负责发出去和收回来。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/research_plan.go",
+  "start": 176,
+  "end": 180,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH19][★核心] 计划一生成就落一份确认会话：状态、轮次、当前计划、研究简报一起写进 Redis，键按工作流 ID 区分。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/research_plan.go",
+  "start": 212,
+  "end": 215,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH19][!避坑] 旁路状态最怕一刀切：要么全部忽略失败，用户对着一个不存在的会话点确认；要么全部致命，缓存抖一下整个研究任务就没了。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/research_refine.go",
+  "start": 90,
+  "end": 94,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH19][导读] 这个文件负责把模糊问题变成研究范围，有两条路：常规扩展，以及人工确认后的计划解析。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/research_refine.go",
+  "start": 102,
+  "end": 106,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH19][★核心] 这是研究链路上唯一实际生效的消费点，它决定了确认到底有没有影响执行；综合活动里另有一处注入确认计划的代码，但计划在分解后就被删了，走不到。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/research_refine.go",
+  "start": 126,
+  "end": 128,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH19][跳过] 此处到 `func (a *Activities) refineWithHITL` 之前，是常规查询扩展的提示词与维度模板，阅读时直接跳过——它只决定模型吐出几个维度、每个维度几个问题。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/session.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH01][导读] 会话状态的写回点：跨任务的记忆活在这一层，而不是 Postgres 的 task 行里。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/session.go",
+  "start": 9,
+  "end": 13,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH09][导读] 一轮结束时唯一往会话里写东西的地方。它把答案 append 进 Redis 的 history，顺手把 token 和成本累加进去。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/session.go",
+  "start": 32,
+  "end": 35,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH01][★核心] 记忆与计费都在这个 activity 里落，而它是可重试的——幂等性靠覆盖写而不是去重键。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/session.go",
+  "start": 139,
+  "end": 143,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH09][!坑点] 消息 ID 用 time.Now().UnixNano() 生成，整个 Activity 又是可重试的——重试一次就多一条内容相同、ID 不同的 assistant 消息。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/session.go",
+  "start": 154,
+  "end": 158,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH09][★核心] 这里的 append 就是「助手回复进入历史」的全部实现：一条 role=assistant 的 Message，内容是最终答案，带本轮 token 和成本。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/session.go",
+  "start": 196,
+  "end": 198,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH09][→下一站] 收尾是 UpdateSession：整份 JSON 覆盖写 Redis，TTL 由 ExpiresAt 现算。这一步失败只返回 error，让 Temporal 重试——也就是上面那条重复消息的来源。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/session_title.go",
+  "start": 43,
+  "end": 47,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH09][导读] 标题只在会话第一次跑任务时生成：有标题就直接返回，没有才调 LLM，失败就退化成 query 截断。全程尽力而为。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/session_title.go",
+  "start": 100,
+  "end": 104,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH09][★核心] 「只生成一次」靠的是读 session context 里的 title 键：非空就原样返回，不再调模型。没有锁，也没有「生成中」标记。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/session_title.go",
+  "start": 129,
+  "end": 133,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH09][!坑点] 回退标题是 query 的前 40 个字符（多行只取第一行、尽量在空格处断），而 60 字符的上限是另一段代码在管——两个数不一致，但都不会报错。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/session_title.go",
+  "start": 150,
+  "end": 154,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH09][★核心] 标题要写两处：先 Redis（UpdateContext），再 Postgres（UPDATE sessions SET context）。两处都是整份 context 覆盖，没有事务。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/session_title.go",
+  "start": 171,
+  "end": 173,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH09][→下一站] 从这里开始是 PG 分支：GetGlobalDBClient 拿全局连接，先 SELECT context 再 UPDATE。DB 客户端为 nil 时整段跳过——单机/测试环境不配 PG 也能跑，只是前端永远看不",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/stream_messages.go",
+  "start": 189,
+  "end": 193,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH16][导读] 这个文件是全书所有面向用户的状态文案的出处，交接那一组只有四个函数，加起来不到二十行。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/stream_messages.go",
+  "start": 197,
+  "end": 199,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH16][!避坑] 四个文案里只有这一条把目标名字带出来，因为模板是用户自己选的，说了才有意义；其余分支的目标是系统算的，说了反而添乱。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/stream_messages.go",
+  "start": 207,
+  "end": 209,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH16][★核心] 四个交接文案里只有 Simple 这一条返回「Processing」；Template 带模板名，TeamPlan 是另一句——交接目标对用户基本不可见。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/stream_messages.go",
+  "start": 216,
+  "end": 219,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH16][!防学歪] 这四个函数只是给前端看的一句话，交接本身（起子 workflow、传整包载荷）在 router 里，两者之间没有任何结构上的关联。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/subquery_generator.go",
+  "start": 67,
+  "end": 71,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH27][导读] 这个活动把「缺什么」翻译成「去查什么」，是每轮迭代真正产生新证据的地方。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/subquery_generator.go",
+  "start": 177,
+  "end": 180,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH27][★核心] 模型不吐结构化结果时，这里不返回空列表，而是按缺口与来源类型用代码生成兜底查询。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/subquery_generator.go",
+  "start": 189,
+  "end": 192,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH27][!避坑] 无论模型给几条，最后都按上限硬截断，多的直接丢。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/subquery_generator.go",
+  "start": 199,
+  "end": 201,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH27][→下一站] 查询生成完就交棒给 workflow 的补查并行段，每条查询起一个 agent。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/subquery_generator.go",
+  "start": 215,
+  "end": 216,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH27][跳过] 从这里到文件末尾是补查提示词与来源类型模板的拼装，属于措辞调优，不影响迭代结构，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/supervisor_memory.go",
+  "start": 215,
+  "end": 219,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH08][导读] 1034 行里没有一行写数据库：这个「记忆」是每次调用现算出来的视图，四个来源拼完就返回，函数退出即丢。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/supervisor_memory.go",
+  "start": 238,
+  "end": 243,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH08][★核心] 四路来源的参数是写死的：最近 5 条、语义 3 条、摘要 2 条、阈值 0.7；supervisor 看到的记忆和 React 看到的不是同一份。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/supervisor_memory.go",
+  "start": 626,
+  "end": 630,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH08][★核心] 策略打分是 UCB 加三个手工惩罚项：成功率打底，探索项奖励跑得少的策略，时长和 token 各扣一点，关键词再加 0.05。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/supervisor_memory.go",
+  "start": 855,
+  "end": 857,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH08][跳过] 字符串相似度就是词重叠率：转小写、按空格切词、数交集、除以较长的那一边；注释自己写着「生产环境应该用 embedding 相似度」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/supervisor_memory.go",
+  "start": 916,
+  "end": 918,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH08][→下一站] 这是本文件里唯一的写操作：把一次任务分解的 query/subtasks/strategy/成功与否 embed 后写进 Qdrant 的 decomposition_patterns 集合（supervisor_",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/supervisor_memory.go",
+  "start": 1001,
+  "end": 1005,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH08][!坑点] 这段代码模仿 TTL 加 LRU 的缓存清理，但作用对象是每次调用新建的 map——两条清理路径都永远不触发，衰减是假的。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/synthesis.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH11][导读] 反思的「重写」不是新写的代码，而是复用综合（synthesis）那条路：同一个 activity 既做首次汇总，也做带反馈的重写，区别只在 context 里多没多三个键。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/synthesis.go",
+  "start": 42,
+  "end": 44,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH19][跳过] 此处到 `func preprocessAgentResults` 之前是文本清洗小工具（去代码围栏、抽 JSON、语言归一、低质行判断），阅读时直接跳过——它们只影响进模型前的文本干净程度。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/synthesis.go",
+  "start": 711,
+  "end": 715,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH19][导读] 这个文件是终稿的生产车间：去重、降噪、选模板、拼提示、调模型，必要时退回本地拼装。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/synthesis.go",
+  "start": 841,
+  "end": 845,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH11][★核心] 反馈注入只有两行格式化：先写 IMPORTANT 行把 feedback 原样贴进去，再写「Previous response (needs improvement):」加上一版全文。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/synthesis.go",
+  "start": 1068,
+  "end": 1071,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH11][跳过] 从 `templateUsed := false` 到 `base := getenv(\"LLM_SERVICE_URL\", ...)` 之前，是综合模板选择、research 字数指令、citation 指令拼装与 ",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/synthesis.go",
+  "start": 1523,
+  "end": 1527,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH11][!坑点] 重写用的是同一批 agentResults——没有新工具调用、没有新检索，只是把旧证据重新组织一遍；这意味着反思在原理上无法修复「查错了」的错误。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/synthesis.go",
+  "start": 1538,
+  "end": 1542,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH11][★核心] 重写的输出预算按 10240 + 2048×agent 数 计算，comprehensive 风格再抬到 50000 的下限——这是全仓最贵的一次单调用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/synthesis.go",
+  "start": 1556,
+  "end": 1558,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH11][→下一站] 请求体里 allowed_tools 被显式置空，agent_id 固定成 synthesis，context.mode 固定成 synthesis——这三处决定了重写「只写不查」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/synthesis.go",
+  "start": 1638,
+  "end": 1642,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH19][!避坑] 综合是一份报告的最后一公里，这里的原则是宁可给一份粗糙的，也不要给一个错误。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/synthesis_templates.go",
+  "start": 103,
+  "end": 104,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH27][跳过] 从这里到选择函数之前是模板加载、缓存与函数注册表，属于基础设施，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/synthesis_templates.go",
+  "start": 220,
+  "end": 224,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH27][导读] 这个文件决定报告长什么样：选哪套模板、模板从哪加载、缺模板时怎么退回硬编码提示词。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/synthesis_templates.go",
+  "start": 240,
+  "end": 243,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH27][★核心] 模板选择是一条固定优先级的阶梯，研究任务在第二级就被拦下，直接拿到综合版模板。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/activities/synthesis_templates.go",
+  "start": 275,
+  "end": 278,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH27][!避坑] 即使前面的标志都没命中，只要上下文里有研究领域，也会被判成综合版报告。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/agents/names.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH15][导读] 一百多行的文件只做一件事：把一个 workflow 里的第 n 个 agent 映射成一个固定的名字。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/agents/names.go",
+  "start": 77,
+  "end": 79,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH15][!避坑] 多 agent 系统里最容易被忽略的是名字也要可重放：用随机数、用时间戳、用遍历映射表取键，本地跑一百次都对，重放一次就错。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/agents/names.go",
+  "start": 121,
+  "end": 124,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH15][★核心] 名字在这里不只是显示用：它同时是子 workflow 的信号通道后缀、Redis 信箱的键、以及日志里的追踪字段，所以它必须是纯函数算出来的。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/auth/jwt.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH26][导读] 这个文件决定租户身份的第一站：签发时写进 token，校验时原样读出来；它不做任何权限判断，只负责把身份装包与拆包。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/auth/jwt.go",
+  "start": 90,
+  "end": 93,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH26][★核心] 租户在这里被拍成快照塞进 token，之后整个系统认的都是这张快照，而不是数据库里的现值。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/auth/jwt.go",
+  "start": 118,
+  "end": 120,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH26][→下一站] token 拆完就交棒：这个函数把 claims 变成一个带租户的统一身份结构，谁调用它，谁就负责把结构传下去。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/auth/jwt.go",
+  "start": 127,
+  "end": 130,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH26][!避坑] 平时用 JWT 库最省事的写法是只调一次解析、看返回的 valid 就放行，那等于把「用什么算法验」的决定权交给了 token 自己。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/auth/middleware.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH24][导读] 身份层的全部实现：把三种凭证换成同一个 UserContext，HTTP 与 gRPC 各一条入口。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/auth/middleware.go",
+  "start": 9,
+  "end": 13,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH26][导读] 这是租户身份从「凭据」变成「上下文」的那一步，本章只需要看清一件事：它在什么条件下放行、什么条件下拒绝。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/auth/middleware.go",
+  "start": 61,
+  "end": 64,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH24][★核心] HTTP 入口的认证顺序是固定的：先看 Authorization，再退回 X-API-Key，两样都没有就 401。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/auth/middleware.go",
+  "start": 133,
+  "end": 136,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH24][★核心] gRPC 侧是同一套逻辑的另一份实现：从 metadata 取 authorization，失败再取 x-api-key，健康检查直接放行。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/auth/middleware.go",
+  "start": 143,
+  "end": 146,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH26][!避坑] 平时给服务加统一鉴权，最容易忘掉的是探针：k8s 的健康检查不会带 token，于是统一鉴权一上线，所有副本都被判成不健康。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/auth/middleware.go",
+  "start": 221,
+  "end": 224,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH26][!避坑] 身份解析有两条来源，两条都可能失败；最危险的写法是「都没解析出来就造一个默认身份继续」，那等于给匿名请求发一张内部通行证。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/auth/middleware.go",
+  "start": 233,
+  "end": 236,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH26][★核心] 租户在这一行正式落到请求上下文，之后整条同步调用链只认这一份身份，不再回头看 token。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/auth/middleware.go",
+  "start": 246,
+  "end": 249,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH24][!防学歪] 这个函数是整章最值得警惕的地方：它实现了完整的 scope 校验，但全仓没有任何调用点。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/auth/middleware.go",
+  "start": 272,
+  "end": 274,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH24][→下一站] 身份放进 ctx 之后，真正的权限判断散落在业务代码里，去看唯一一处手写的授权检查。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/auth/middleware.go",
+  "start": 277,
+  "end": 279,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH26][→下一站] 上下文里放了什么，只有通过这个取值函数才看得到；它同时也是「没有身份」这件事在业务代码里的唯一表现形式。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/budget/manager.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH23][导读] 这个文件是整章唯一的账本实现：两个内存 map 加一套记账规则，别指望在这里看到任何跨进程协调。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/budget/manager.go",
+  "start": 100,
+  "end": 103,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH23][!防学歪] 这个类型把「已用多少」存在自己的字段里，而它被 activity 实例持有——也就是说额度账本活在编排进程的内存中，不是共享存储。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/budget/manager.go",
+  "start": 235,
+  "end": 238,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH23][★核心] 预检的全部逻辑就是一次只读投影：把已用量与本次估算相加，分别和任务上限、会话上限比一遍，然后决定放行、告警还是拒绝。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/budget/manager.go",
+  "start": 270,
+  "end": 274,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH23][★核心] 会话账本第一次被访问时才创建，创建时写死的是「软限」：硬限关闭、阈值八成、无需审批——这套默认值决定了整章的拦截行为。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/budget/manager.go",
+  "start": 313,
+  "end": 316,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH23][★核心] 硬限与软限的区别只在这一个分支里：同一个超额条件，硬限打开就把结论改成不可继续，关掉就只追加一条告警。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/budget/manager.go",
+  "start": 382,
+  "end": 385,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH23][★核心] 这是全章唯一的写入口，两个活动都落到它：一次调用同时完成幂等判定、口径换算、成本定价、内存累加与落库，五件事绑在一起是为了让账本和流水永远对得上。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/budget/manager.go",
+  "start": 420,
+  "end": 423,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH23][★核心] 这里刻意算了两个总量：一个与 OpenAI 口径一致（输入加输出），另一个把缓存读取与缓存写入也加进去，配额只用后者。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/budget/manager.go",
+  "start": 498,
+  "end": 501,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH23][跳过] 此处往下到报表结构体是纯查询：按时间窗与用户聚合用量流水，给管理端出报表，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/budget/manager.go",
+  "start": 615,
+  "end": 617,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH23][→下一站] 内存账本到这里结束，往下是落库：同一笔用量要在数据库里留一行，供报表与审计查询。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/budget/manager.go",
+  "start": 925,
+  "end": 928,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH23][!避坑] 背压只算延迟、不扣额度、也不在这里睡——这三件事分开，是这段代码最值得抄的地方。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/budget/manager.go",
+  "start": 1272,
+  "end": 1275,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH23][★核心] 阈值告警走的是旁路：写进 Redis 流给前端推，不写库、不阻塞、失败也不上抛。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/circuitbreaker/circuit_breaker.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH24][导读] 一个通用熔断器实现，外加五个包装器（Redis、DB、HTTP、gRPC 连接、gRPC 调用）；本章只看状态机本身。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/circuitbreaker/circuit_breaker.go",
+  "start": 61,
+  "end": 63,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH24][跳过] 此处到统计结构定义之前是默认参数与配置读取，纯数值，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/circuitbreaker/circuit_breaker.go",
+  "start": 117,
+  "end": 120,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH24][★核心] 所有受保护的调用都从这里过：先问放不放行，再执行，最后无论成败都回报一次结果。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/circuitbreaker/circuit_breaker.go",
+  "start": 197,
+  "end": 200,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH24][★核心] 状态推进不是靠后台定时器，而是靠「下一次请求进来时顺手结算」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/circuitbreaker/circuit_breaker.go",
+  "start": 219,
+  "end": 222,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH24][★核心] 恢复不是「时间到了就关」，而是「半开期连续成功够次数才关」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/circuitbreaker/circuit_breaker.go",
+  "start": 241,
+  "end": 244,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH24][★核心] 跳闸的条件是「连续」失败数达到阈值，任何一次成功都会把连续计数清零。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/circuitbreaker/circuit_breaker.go",
+  "start": 285,
+  "end": 288,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH24][!避坑] 每次状态切换都推进一个代际号，迟到回来的旧请求结果会被直接丢弃。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/approvals.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH24][导读] 这是任务审批之外的第二套审批：守护进程发起工具调用前先建一张确认单，寄存在 Redis 里等外部渠道裁决。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/approvals.go",
+  "start": 72,
+  "end": 74,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH24][→下一站] 存进去的单子由网关的另一侧读出并裁决，这里只看它如何被取走。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/approvals.go",
+  "start": 96,
+  "end": 99,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH24][★核心] 一次审批只允许生效一次，靠的不是锁，而是一段把「读」和「删」合成一步的 Redis 脚本。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/approvals.go",
+  "start": 156,
+  "end": 159,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH24][!避坑] 连接断开时主动撤销这个连接名下的所有待批单，而不是等 TTL 自然过期。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/claims.go",
+  "start": 20,
+  "end": 21,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH30][跳过] 此处到结构体结束为抢占元数据的字段清单，只是序列化载体。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/claims.go",
+  "start": 43,
+  "end": 47,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH30][导读] 抢占锁的全部实现，一百多行，核心只有一条 Redis 命令。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/claims.go",
+  "start": 56,
+  "end": 59,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH30][!避坑] 租期要能被配置改，但默认值必须自己兜住。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/claims.go",
+  "start": 79,
+  "end": 83,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH30][★核心] 抢锁必须是「不存在才写」的单条原子命令。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/claims.go",
+  "start": 95,
+  "end": 98,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH30][★核心] 续租是覆盖式而不是累加式，这个差别决定了故障时的行为。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/claims.go",
+  "start": 145,
+  "end": 149,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH30][★核心] 断线清理是「全表扫描再按连接过滤」，不是维护反向索引。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/conn_handler.go",
+  "start": 87,
+  "end": 91,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH30][导读] 一条 daemon 连接从建立到断开的完整生命周期，大部分篇幅是消息类型分派。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/conn_handler.go",
+  "start": 116,
+  "end": 118,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH30][→下一站] 连接退出时先注销、再释放抢占，两步都不因为失败而中断。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/conn_handler.go",
+  "start": 135,
+  "end": 139,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH30][★核心] 连接对象一建立就注册进 Hub，但真正的清理挂在退出收尾上，任何退出路径都会走到。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/conn_handler.go",
+  "start": 186,
+  "end": 190,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH30][!避坑] 心跳帧也要和业务帧抢同一把写锁。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/conn_handler.go",
+  "start": 258,
+  "end": 262,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH30][!避坑] 完成事件必须在拆掉抢占之前发出去。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/conn_handler.go",
+  "start": 306,
+  "end": 308,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH30][跳过] 此处到主动消息分支为审批相关的两条消息处理，不属于后台任务主链。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/conn_handler.go",
+  "start": 403,
+  "end": 407,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH30][★核心] 第一条事件到达时才建流，而不是等 daemon 显式通知。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/dispatch_bridge.go",
+  "start": 15,
+  "end": 19,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH30][★核心] 为什么不让编排进程直接推 WebSocket：因为连接不在它手上。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/dispatch_bridge.go",
+  "start": 42,
+  "end": 46,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH30][导读] 一条 Redis Stream，把「要派发」这件事从编排进程传到网关进程。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/dispatch_bridge.go",
+  "start": 77,
+  "end": 81,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH30][★核心] 消费组是幂等创建的，消费者名字每次启动都不同。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/dispatch_bridge.go",
+  "start": 113,
+  "end": 115,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH30][→下一站] 解包之后就把请求交给 Hub，剩下的目标选择与发送都在那边。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/dispatch_bridge.go",
+  "start": 147,
+  "end": 150,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH30][!防学歪] 这里选择了投递一次、成败都确认，是明确的取舍而不是疏忽。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/hub.go",
+  "start": 87,
+  "end": 91,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH30][导读] 网关进程里的连接登记处：谁在线、这条消息该发给谁、以及这条消息现在被谁占着。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/hub.go",
+  "start": 187,
+  "end": 188,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH30][跳过] 此处到 ClearStickyForConn 为粘性路由的读写与清理，全是几行以内的 map 操作。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/hub.go",
+  "start": 227,
+  "end": 231,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH30][★核心] 一次派发要回答两个问题：发给谁，以及发不到时算不算失败。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/hub.go",
+  "start": 302,
+  "end": 306,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH30][!避坑] 持锁做网络写，是连接管理类代码最常见的自伤。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/hub.go",
+  "start": 375,
+  "end": 379,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH30][★核心] 抢占这一步把「云端知道该发给谁」变成「某台机器承诺我在跑」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/hub.go",
+  "start": 431,
+  "end": 435,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH30][★核心] 心跳有两个作用：续租，以及把这条消息和云端那边的执行关联起来。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/daemon/hub.go",
+  "start": 483,
+  "end": 484,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH30][→下一站] 连接断开时 Hub 只做两件事：把自己从三张表里摘掉，然后让锁管理器清掉它持有的全部抢占。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/db/event_log.go",
+  "start": 28,
+  "end": 32,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH06][导读] 这个短文件里没有一行在管去重——去重全在数据库那个部分唯一索引里，代码只是把 seq 原样塞进去，包括 0。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/db/event_log.go",
+  "start": 65,
+  "end": 67,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH06][→下一站] 最后这个几行的函数只做空串转 NULL，看完就离开；Go 侧的写入端到此为止。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/degradation/manager.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH24][导读] 降级模块的门面：持有策略、模式管理器和部分结果管理器，外加一个 30 秒的健康循环。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/degradation/manager.go",
+  "start": 104,
+  "end": 107,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH24][★核心] 这个循环是降级模块唯一真正在跑的部分：每 30 秒读一次依赖健康，写进指标，不做任何决策。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/degradation/manager.go",
+  "start": 152,
+  "end": 154,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH24][→下一站] 门面把真正的判定委托给模式管理器与策略，下一站去看那份「必须确定性」的注释。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/degradation/manager.go",
+  "start": 220,
+  "end": 223,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH24][!防学歪] 这是「模式降级」的入口，也是整章最大的空档：它没有任何调用点。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/degradation/manager.go",
+  "start": 258,
+  "end": 260,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH24][跳过] 此处到文件末尾是部分结果的判定与聚合转发，属于另一条降级路径，本章不展开，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/degradation/strategy.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH24][导读] 降级策略的判定核心：把四个依赖的健康折算成一个等级，再决定各类操作该怎么退。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/degradation/strategy.go",
+  "start": 141,
+  "end": 145,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH24][★核心] 降级的判据不是错误率，而是「有几个依赖同时不可用」：一个失败算轻微，两个算中度，三个以上算严重。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/degradation/strategy.go",
+  "start": 184,
+  "end": 187,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH24][!避坑] 兜底行为是按操作名分派的：agent 执行坏了就降模式，llm 坏了就用缓存，非必要日志在严重时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/degradation/strategy.go",
+  "start": 239,
+  "end": 241,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH24][→下一站] 四个依赖里有两个的健康直接来自熔断器，下一站去看那个状态机怎么开、怎么合。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/httpapi/streaming.go",
+  "start": 120,
+  "end": 124,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH06][导读] 断线续传的语义几乎全压在这一个函数里：一个 header、两种格式、三种起点，加三个定时器决定这条连接什么时候死。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/httpapi/streaming.go",
+  "start": 327,
+  "end": 331,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH06][★核心] 订阅起点有三档：有 stream ID 就从它之后读、只有 seq 就先全量重放、什么都没有就从 0-0 读全量。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/httpapi/streaming.go",
+  "start": 342,
+  "end": 346,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH06][!坑点] 全新的连接（没带 Last-Event-ID）不是从现在开始，而是从 0-0 开始——把 Stream 里残留的最多 256 条历史全部回放一遍。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/httpapi/streaming.go",
+  "start": 436,
+  "end": 439,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH06][→下一站] 收尾靠两个定时器：首个事件 30 秒超时（先查 Temporal 状态再决定是否报错）、WORKFLOW_COMPLETED 之后等 30 秒静默才关流；STREAM_END 则是立即关。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/interceptors/workflow_interceptor.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH26][导读] 这个文件很短，但它是本章的关键证据：跨进程时到底有什么被带出去，看这三段就够了。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/interceptors/workflow_interceptor.go",
+  "start": 43,
+  "end": 46,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH26][!避坑] 从上下文里取 activity 信息，在非 Temporal 环境里会直接 panic——而这段代码也会被单元测试和普通进程调用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/interceptors/workflow_interceptor.go",
+  "start": 56,
+  "end": 59,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH26][★核心] 跨边界元数据的唯一来源是 activity 上下文，它只提供执行标识，不提供身份——这是本章「租户会丢」的第一层原因。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/interceptors/workflow_interceptor.go",
+  "start": 66,
+  "end": 70,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH26][!防学歪] 这里把「跨边界传什么」简化成了两个标识：workflow id 与 run id，租户、用户、会话都没有出现在头上。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/interceptors/workflow_interceptor.go",
+  "start": 82,
+  "end": 84,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH26][→下一站] gRPC 版本是 activity 调 agent-core 的实际通道，也是「租户消失」这件事真正发生的位置。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/metrics/metrics.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH22][导读] 这个文件没有逻辑，只有一张指标清单和几个记账函数；它是本章「指标信号」的唯一出处。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/metrics/metrics.go",
+  "start": 19,
+  "end": 22,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH22][!防学歪] 这个计数器是在 workflow 函数体里直接自增的：OrchestratorWorkflow 里五处、它调用的 routeStrategyWorkflow 里两处，外加 gRPC 的 SubmitTask 一处—",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/metrics/metrics.go",
+  "start": 33,
+  "end": 36,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH22][★核心] 完成计数比开始计数多一个 status 维度，成败两个方向都在这一条里；但它只覆盖一种 workflow 类型，别默认它是漏斗的分子。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/metrics/metrics.go",
+  "start": 187,
+  "end": 189,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH22][跳过] 此处到 `ChunkedQAPairs` 之前是内存、压缩、缓存、向量库几组指标的定义，形态与前面完全一致，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/metrics/metrics.go",
+  "start": 470,
+  "end": 473,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH22][★核心] 这是整份指标清单里唯一一个按会话 ID 打标签的地方，也是基数失控的教科书样本。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/metrics/metrics.go",
+  "start": 550,
+  "end": 554,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH31][导读] 本章在指标文件里只需要看这一小段：三组为档位准备的计数器。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/metrics/metrics.go",
+  "start": 559,
+  "end": 563,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH31][★核心] 三个计数器把要了什么、给了什么、两者是否一致拆成三条独立时间序列。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/metrics/metrics.go",
+  "start": 582,
+  "end": 586,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH31][★核心] 漂移计数器的存在说明设计者预见到了「请求的档位与最终选中的档位不一致」这件事。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/metrics/metrics.go",
+  "start": 624,
+  "end": 627,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH22][★核心] 这是 workflow 收尾的唯一记账入口：一次调用同时落完成数、时长、token 直方图与成本直方图，四件事绑在一起是为了保证它们永远同批出现。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/metrics/metrics.go",
+  "start": 647,
+  "end": 649,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH22][→下一站] 指标定义看完了，去看谁在调用——这一节给出的答案有点扫兴：三个 Record 函数里，有一个全仓没人调用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/metrics/metrics.go",
+  "start": 736,
+  "end": 737,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH31][→下一站] 指标的声明看完了，去看人类唯一能看到档位对应哪些型号的地方。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/metrics/metrics.go",
+  "start": 741,
+  "end": 745,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH31][!避坑] 指标函数在自增前加了一道前置条件：两边都非空且不相等才计数。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/policy/engine.go",
+  "start": 40,
+  "end": 44,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH32][★核心] 这份输入结构定义了这个引擎的能力边界：它能看见什么，就决定它能拦什么。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/policy/engine.go",
+  "start": 125,
+  "end": 129,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH06][导读] 这是全章唯一能说不的地方，也是唯一会被误当成 Hooks 的地方——它看得到 query 和预算，看不到工具名，所以拦不住任何一次具体的工具调用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/policy/engine.go",
+  "start": 240,
+  "end": 244,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH32][导读] 策略求值的入口，本章只需看清它在链路里的位置，不需要读 rego。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/policy/engine.go",
+  "start": 253,
+  "end": 257,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH06][★核心] 默认是 fail-open：策略加载失败、求值报错、引擎未启用，全都放行；只有显式打开 SHANNON_POLICY_FAIL_CLOSED 才会反过来。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/policy/engine.go",
+  "start": 550,
+  "end": 552,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH32][跳过] 此处到文件末尾是灰度、模式改写、指标与版本号计算。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/policy/engine.go",
+  "start": 658,
+  "end": 662,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH06][!坑点] dry-run 不是只记录不改变结果那么简单：它把已经算出来的 Allow 直接改写成 true，Reason 前面加一段 DRY-RUN 前缀。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/server/session_service.go",
+  "start": 23,
+  "end": 27,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH09][导读] 这是 Redis session 的 gRPC 门面，六个 RPC 里有两个是假的：ListSessions 永远返回空，CreateSession 的 max_history 参数写进去没人读。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/server/session_service.go",
+  "start": 63,
+  "end": 65,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH09][跳过] 这段把请求里的 max_history 塞进 initialContext[\"max_history\"]，然后就没有然后了——manager 的 maxHistory 只从配置文件来。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/server/session_service.go",
+  "start": 245,
+  "end": 248,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH09][!坑点] ListSessions 是个空实现：注释写着生产环境应该查 Redis，然后直接 return 空数组加 OK 状态。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/server/session_service.go",
+  "start": 377,
+  "end": 379,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH09][→下一站] includeHistory 是这里唯一有分量的开关：false 时 history 字段整个不填，true 时逐条拷贝 id/role/content/timestamp——注意 token 与 cost 不拷。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/server/session_service.go",
+  "start": 383,
+  "end": 387,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH09][★核心] 返回给调用方的过期时间是算出来的：CreatedAt 加 720 小时，不是 session 里真实的 ExpiresAt。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/session/manager.go",
+  "start": 210,
+  "end": 214,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH09][导读] 会话的本体在 Redis 里，是一个整存整取的 JSON blob；这个文件就是它的全部读写逻辑，527 行，没有 SQL。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/session/manager.go",
+  "start": 221,
+  "end": 225,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH09][★核心] 读路径是两级：先进程内 map，再 Redis。命中 map 就直接返回，Redis 里那份可能已经被别的副本改过，这个进程看不到。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/session/manager.go",
+  "start": 356,
+  "end": 360,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH09][!坑点] AddMessage 是标准的读-改-写：GetSession 拿一份、append 一条、整份 SET 回去。中间没有任何锁或版本号。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/session/manager.go",
+  "start": 429,
+  "end": 431,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH09][跳过] 这个清理函数全仓没有调用点，读它可以跳过——过期完全靠 Redis TTL 和 GetSession 里的 IsExpired 兜着。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/session/manager.go",
+  "start": 467,
+  "end": 469,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH09][→下一站] key 的构造就一行：session: 加 ID。没有租户前缀、没有环境前缀，和 OpenAI 兼容层的 openai:session: 是两套互不相干的命名空间。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/session/manager.go",
+  "start": 488,
+  "end": 492,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH09][★核心] 写路径只有一条：把整个 Session 结构体 json.Marshal 成字符串，SET 到 session:<id>，TTL 等于 ExpiresAt 减当前时间。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/loader.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH05][导读] 全仓唯一懂「技能文件长什么样」的地方：它不管目录、不管重名、也不管谁调它，只负责把一段字节变成 Skill 或者报错。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/loader.go",
+  "start": 29,
+  "end": 33,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH05][★核心] 解析器不认目录约定，只认「文件第一行必须是 ---」，技能因此是扁平文件而不是可组合的包。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/loader.go",
+  "start": 112,
+  "end": 116,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH05][!坑点] name 校验允许大写、version 完全不校验格式，注册表的键从入口起就失去了规范性。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/loader.go",
+  "start": 170,
+  "end": 174,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH05][★核心] 版本比较不是 semver，是 fmt.Sscanf 的三段整数近似——预发布、构建号、v 前缀全部丢失。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/loader.go",
+  "start": 192,
+  "end": 194,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH05][→下一站] 下一站：go/orchestrator/internal/skills/registry.go :: loadFileLocked | 跨边界字段变化：Skill{Name,Version} -> 复合键 name",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/models.go",
+  "start": 10,
+  "end": 14,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH05][导读] 这 94 行里一个函数都没有，全是类型声明——技能系统的状态形状在这里一次定死，后面三个文件只是往里填数据。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/models.go",
+  "start": 26,
+  "end": 30,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH05][★核心] 11 个 frontmatter 字段里真正参与运行时决策的只有 4 个，其余是给人看和给 API 回显的装饰。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/models.go",
+  "start": 69,
+  "end": 72,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH05][跳过] Summary 是给列表页的投影，字段裁剪本身就是信息丢失，不值得逐字段读。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/models.go",
+  "start": 87,
+  "end": 89,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH05][→下一站] 下一站：go/orchestrator/internal/skills/loader.go :: LoadSkill | 跨边界字段变化：markdown 字节 -> YAML frontmatter -> Ski",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/paths.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH05][导读] 全章最短的文件，却是唯一能解释「明明装了技能却一个都看不到」的地方——它决定哪些目录压根不会被打开。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/paths.go",
+  "start": 21,
+  "end": 25,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH05][★核心] 默认只扫 core 一个目录，README 承诺的 user/ 与 vendor/ 默认根本不在搜索路径里。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/paths.go",
+  "start": 44,
+  "end": 48,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH05][!坑点] SKILLS_PATH 是替换不是追加，且缺失目录被静默跳过——配错一个字母，技能全没了还不报错。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/paths.go",
+  "start": 75,
+  "end": 77,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH05][→下一站] 下一站：go/orchestrator/cmd/gateway/main.go :: main | 跨边界字段变化：目录列表 []string -> Registry 实例 -> 注入 TaskHandler 与 ",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/registry.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH05][导读] 它不是调度器、也不执行任何技能：只是一个启动时灌满、之后只读的字典，全部复杂度都来自「一个技能在 map 里占两个键」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/registry.go",
+  "start": 75,
+  "end": 79,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH05][★核心] 一个技能在 map 里占两个键：name@version 是事实，name 是指向最高版本的别名——同 map 双写是全部版本语义的来源。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/registry.go",
+  "start": 106,
+  "end": 111,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH05][!坑点] 重名即返回 error，而 error 会中断整个 WalkDir——一个坏文件让它后面的所有技能静默消失。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/registry.go",
+  "start": 129,
+  "end": 133,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH05][★核心] latest 指针用严格大于更新：版本相等时先到先得，而「先到」由 WalkDir 的字典序遍历决定。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/registry.go",
+  "start": 207,
+  "end": 211,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH05][!坑点] 分类视图与全量视图对版本的选择不一致：List 取最新，ListByCategory 取遍历到的第一个。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/registry.go",
+  "start": 261,
+  "end": 263,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH05][跳过] Categories 只是把 byCategory 的键取出来排序，纯展示辅助。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/skills/registry.go",
+  "start": 316,
+  "end": 318,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH05][→下一站] 下一站：go/orchestrator/internal/skills/paths.go :: ResolveSkillDirs | 跨边界字段变化：注册表查询 -> 目录清单（目录清单决定注册表里能有什么）",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/tracing/tracing.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH22][导读] 这个文件是 Go 侧 trace 能力的全部：初始化一个 provider，提供三个辅助函数，别指望它有更多。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/tracing/tracing.go",
+  "start": 38,
+  "end": 41,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH22][!避坑] 平时接 OTel 最容易写成「enabled 才创建 tracer」，结果所有 Start 辅助函数在关闭态解引用空指针，而且只在没配 collector 的环境炸。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/tracing/tracing.go",
+  "start": 106,
+  "end": 108,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH22][跳过] 此处到文件末尾是两个纯字符串函数：一个把当前 span 拼成 traceparent 头，一个把请求头拆回三段，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/tracing/tracing.go",
+  "start": 127,
+  "end": 129,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH22][→下一站] 注入函数只有一个真实用途：把当前 span 的上下文写进出站请求头，让下游服务有机会接上。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/tracing/tracing.go",
+  "start": 146,
+  "end": 150,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH22][★核心] span 的创建边界只有一处：Go 进程发出站 HTTP 请求的那一刻；服务端收请求、workflow 推进、Redis 读写都不建 span。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/vectordb/client.go",
+  "start": 32,
+  "end": 36,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH08][导读] 这个文件是 Qdrant 的全部出入口：写入、检索、回退都在 428 行里；它不决定记什么，也不决定什么时候记。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/vectordb/client.go",
+  "start": 60,
+  "end": 64,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH08][★核心] 整个 orchestrator 只有一个 Qdrant 客户端，靠包级变量 global 传递；它是进程内单例，不是连接池，也没有热更新路径。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/vectordb/client.go",
+  "start": 132,
+  "end": 135,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH08][★核心] 一次检索的五个开关在这里定型：query 向量、limit、score_threshold（只有大于 0 才下发）、with_payload 恒 true、with_vector 跟着 MMR 开关走。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/vectordb/client.go",
+  "start": 158,
+  "end": 162,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH08][!坑点] 只要第一个请求不是 200，就无条件再打一次老接口——401、403、500 与 404 待遇相同，都会变成第二次请求。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/vectordb/client.go",
+  "start": 248,
+  "end": 250,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH08][跳过] 从 UpsertTaskEmbedding 到文件尾的三个 Search* 包装都是薄壳：拼 payload、选集合、塞默认条数，没有隐藏逻辑。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/vectordb/client.go",
+  "start": 454,
+  "end": 456,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH08][→下一站] 文件最后一行的集合名是写死的 decomposition_patterns，它是这个客户端里唯一不属于「任务记忆」的集合，也是通往 supervisor 记忆的入口。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/vectordb/search.go",
+  "start": 26,
+  "end": 30,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH08][!坑点] tenant 过滤是有条件的：只有 auth.UserContext 存在、且 tenant 不是全零 UUID 时才加 must；否则这个查询跨所有租户。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/vectordb/search.go",
+  "start": 70,
+  "end": 74,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH08][导读] search.go 里两种检索名字都像「找相似的」，实际只有一种：FindSimilarQueries 是向量检索，scrollRecent 是纯过滤加客户端排序。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/vectordb/search.go",
+  "start": 96,
+  "end": 100,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH08][★核心] 「多取 3 倍再排序」是这里唯一的设计动作，它想解决 Qdrant 不排序的问题，但 100 条的上限把效果封死了。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/vectordb/search.go",
+  "start": 144,
+  "end": 148,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH08][!坑点] 这里的排序只保证「拿回来的这批里最新的在前」，不保证「这个 session 里最新的在前」；差一个前提，recent 就变成了 sample。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/vectordb/search.go",
+  "start": 183,
+  "end": 185,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH08][→下一站] 最后两个函数只是把 must 条件拼好交给 scrollRecent，看完 GetSessionContext 就可以离开这个包。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/vectordb/validation.go",
+  "start": 29,
+  "end": 33,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH08][导读] 142 行只做一件事：启动时问 Qdrant 一句「你这个集合是多少维」，和配置里的 expected_embedding_dim 比一比。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/vectordb/validation.go",
+  "start": 49,
+  "end": 53,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH08][!坑点] 维度校验是「建议性」的：查询失败只记 Warn 继续，校验失败又被 main.go 的兜底路径绕过，最后只有一条 Warn 留在日志里。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/agent_selection.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH13][导读] 这是一份「按历史表现挑 agent」的工具函数，全仓只有一个调用点在 supervisor 的逐子任务循环里；它不决定任务走哪条路，只决定这一步由哪个 agent 名字去跑。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/agent_selection.go",
+  "start": 30,
+  "end": 34,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH13][★核心] 选择被拆成两次活动：一次把历史表现从库里拉回来，一次在活动里决定这次是探索还是利用；workflow 侧只消费一个确定的结果。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/agent_selection.go",
+  "start": 47,
+  "end": 51,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH13][!避坑] 选择逻辑上线时先过版本闸门：老任务的历史里没有这段决策，回放时直接返回默认 agent，不会因为多了一次活动调用而卡死。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/agent_selection.go",
+  "start": 71,
+  "end": 73,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH13][→下一站] 选择所需的全部输入来自这一次查询：候选 agent 的历史成功率与平均耗时，都从执行流水里现算。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/agent_workflow.go",
+  "start": 50,
+  "end": 54,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH32][导读] 这个文件是「一个 agent 的一次执行」的完整外壳，五百多行里真正干活的只有一次 Activity 调用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/agent_workflow.go",
+  "start": 64,
+  "end": 68,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH32][★核心] 事件流的归属由这里决定：有父 workflow 就用父的 ID，没有才用自己的。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/agent_workflow.go",
+  "start": 86,
+  "end": 90,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH32][!避坑] 超时按 agent 类型分档，而不是全仓一个值。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/agent_workflow.go",
+  "start": 137,
+  "end": 139,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH32][→下一站] 到这里入参已经齐了，剩下的全部工作交给一次 Activity。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/agent_workflow.go",
+  "start": 150,
+  "end": 154,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH32][★核心] 这一行是整个文件的分界线：左边是确定性的编排，右边是不确定的执行。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/agent_workflow.go",
+  "start": 269,
+  "end": 273,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH32][!避坑] 入参用白名单，只认 agent 自己 schema 里声明过的字段。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/agent_workflow.go",
+  "start": 309,
+  "end": 311,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH32][跳过] 此处到 normalizeAgentInput 调用之前，是按 agent 名把 query 映射到主参数的一大段分支。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_approval.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH21][导读] 这个文件是「等人」的标准写法：先发一个活动去把审批单建出来，再在 workflow 里同时等答复和超时。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_approval.go",
+  "start": 24,
+  "end": 28,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH32][导读] 这个文件是审批的前半段：先判断这次任务要不要叫人，再在下一个函数里等人答复。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_approval.go",
+  "start": 32,
+  "end": 34,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH21][跳过] 此处到 RequestAndWaitApproval 之前是审批策略评估，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_approval.go",
+  "start": 37,
+  "end": 41,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH32][★核心] 默认策略是写死的两个判据：复杂度超过零点八，或者命中两个高危工具名。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_approval.go",
+  "start": 79,
+  "end": 80,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH32][→下一站] 判完「要不要叫人」，同一条提交路径上还有第二道闸门。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_approval.go",
+  "start": 122,
+  "end": 124,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH21][→下一站] 信号名由审批单号拼出来，这是跨进程握手的地址：外部系统必须拿着同一个单号，才能把答复送回这个 workflow。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_approval.go",
+  "start": 129,
+  "end": 132,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH21][★核心] 等一个可能永远不来的外部事件，唯一稳妥的写法是把「信号」和「定时器」一起交给 Selector，谁先到用谁。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_approval.go",
+  "start": 141,
+  "end": 144,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH21][★核心] 定时器不是本地 sleep：它会在事件历史里落一条到期事件，重放时按记录走，不会重新计时。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_approval.go",
+  "start": 155,
+  "end": 158,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH21][!避坑] 超时了怎么办，是这段代码最值得学的一个决定：按「拒绝」处理，而不是抛错。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_budget.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH13][导读] 预检层：在把任务交给子 workflow 之前问一次「这个用户还有没有额度」，顺手施加两种延迟——预算压力带来的背压和 provider 限流。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_budget.go",
+  "start": 30,
+  "end": 34,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH13][★核心] 预检只做两件事：问账本还能不能继续，然后按压力大小睡一会儿；它不扣额度，扣额度发生在真正执行 agent 的那次活动里。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_budget.go",
+  "start": 47,
+  "end": 49,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH13][→下一站] 预检只发一个活动，用常量名而不是函数值；账本、硬上限、背压阈值全在对端那一侧。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_budget.go",
+  "start": 67,
+  "end": 71,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH13][!避坑] 背压用 workflow 的睡眠实现，而不是在活动里睡：等待期间 worker 线程被释放，任务照常可以被调度。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_budget.go",
+  "start": 79,
+  "end": 81,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH13][跳过] 此处到函数返回为 provider 限流段，阅读时直接跳过——按档位与供应商查一次建议延迟，需要就再睡一次。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_budget.go",
+  "start": 128,
+  "end": 132,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH23][导读] 这个文件是预检层，真正剩下的只有三块：一个把额度写进上下文的辅助函数、一个估算函数、一个空操作的配额夹紧钩子。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_budget.go",
+  "start": 143,
+  "end": 145,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH23][→下一站] 估算只服务预检：它把计划折成一个数，好让预检去问账本「按这个量还够不够」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_budget.go",
+  "start": 154,
+  "end": 158,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH13][★核心] 估算只服务预检：它把计划折成一个数，好让预检去问账本「按这个量还够不够」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/middleware_budget.go",
+  "start": 213,
+  "end": 216,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH23][★核心] 这个函数是留给多租户配额的钩子，开源版直接原样返回——它恰好指出了这套账本缺的那一维在哪。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/persistence_helpers.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH21][导读] 这个文件是每条执行记录的出口：agent 跑完或跑挂，都从这里把结果写进任务库，但它不参与任何结果计算。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/persistence_helpers.go",
+  "start": 29,
+  "end": 32,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH21][!避坑] 平时写埋点最容易复用主链的 activity 选项，于是「记一条日志失败」能把整个任务拖死。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/persistence_helpers.go",
+  "start": 44,
+  "end": 47,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH21][★核心] 这个执行 ID 必须「第一次生成一次、之后每次重放都读到同一个值」，因为它是 agent 记录与工具记录之间唯一的关联键。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/persistence_helpers.go",
+  "start": 82,
+  "end": 84,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH21][跳过] 此处到函数结束是把每条工具执行映射成落库入参，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH03][导读] 工具循环的重试边界不在工具里，也不在 Python 里，而在这个文件的 ActivityOptions。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+  "start": 9,
+  "end": 13,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH13][导读] 团队模式的实际执行器：逐个子任务派活、把前序结果塞进上下文、收集结果再合成；本章只关心它的派活循环，因为 agent 选择器只在这里被调用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+  "start": 194,
+  "end": 198,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH03][★核心] 10 分钟窗口覆盖的是整个 agent 任务，包括它内部所有工具调用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+  "start": 204,
+  "end": 208,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH03][!坑点] Activity 重试会重跑整轮工具调用，而工具侧没有任何幂等键。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+  "start": 896,
+  "end": 899,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH13][★核心] 选择器唯一的生产调用点在这里：每个子任务派活之前调一次，拿回一个 agent 名字。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+  "start": 954,
+  "end": 958,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH03][→下一站] 这一次 ExecuteActivity 把工具名字清单交给下一层。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/swarm_closing.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH15][导读] 整个文件两个函数，专门服务收尾：拼一份给 Lead 看的摘要，判断 Lead 的回复能不能直接当最终答案。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/swarm_closing.go",
+  "start": 26,
+  "end": 30,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH15][★核心] 摘要由两块拼成：agent 名单（编号、角色、成败、截断后的自述）与文件清单（路径、字符数、视来源决定是否附内容）。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/control/signals.go",
+  "start": 6,
+  "end": 10,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH21][导读] 这个文件只有一件事：把控制信号的三个名字、三种载荷和一份状态快照钉成对外契约。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/control/signals.go",
+  "start": 13,
+  "end": 15,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH21][→下一站] 这四个名字是协议的一半，另一半在发信号的那一侧：谁把 pause_v1 发进 Temporal，谁就要和这里的常量逐字对齐。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/control/signals.go",
+  "start": 29,
+  "end": 31,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH21][跳过] 此处到文件结束是三个形状相同的请求体，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/control/signals.go",
+  "start": 55,
+  "end": 59,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH21][★核心] 暂停状态是一份纯内存快照，只能通过查询接口读——这是「状态在哪一层」最直白的答案。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH28][导读] 这是本章的主战场：一个循环、两种提示词、四个判据，六百行里真正的逻辑不到一百行。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 70,
+  "end": 73,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH28][★核心] 这里和 ReAct 最大的差别是「一轮只叫一次 agent」：推理与动手在同一次调用里完成，不再先问模型想干什么、再拿答案去执行。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 90,
+  "end": 93,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH28][!避坑] 浏览器动作比普通工具慢一个量级：一次导航要等前端渲染，一次点击要等元素出现，默认的几十秒超时会把正常动作判成失败。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 140,
+  "end": 143,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH28][★核心] 循环的边界只有一个整数，没有任何基于 token、时间或进展的动态收缩。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 201,
+  "end": 205,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH28][★核心] 观测只带最近五条进上下文，这是整条链上最狠的一次压缩：更早的页面状态模型再也看不到。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 209,
+  "end": 212,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH28][★核心] 页面状态是以一个上下文字段的形式回灌的，不是以对话消息、也不是以图片的形式。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 231,
+  "end": 234,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH28][→下一站] 循环对工具的唯一约束是「只准用这一个」，具体有哪些动作、参数怎么填，全在下一站定义。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 280,
+  "end": 284,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH28][!避坑] 最省事的写法是 activity 一报错就终止整个任务，于是一次选择器没命中就浪费掉前面所有轮次。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 307,
+  "end": 311,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH28][★核心] 模型的响应在入历史之前先做一次清洗：把内联的图片数据整段剔掉，只留文字。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 326,
+  "end": 329,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH28][!避坑] 循环里的历史是有代价的：这些切片会随 workflow 一起进事件历史，每轮都在长，长到一定程度重放与快照都会变慢。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 368,
+  "end": 372,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH28][!避坑] 只靠轮次上限的循环，卡住时会安静地烧满十五轮；这里加了一道「最近两轮有没有真的动过手」的刹车。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 416,
+  "end": 418,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH28][跳过] 此处到该函数结束是第一版提示词，只有老任务重放时才会走到，线上新任务一律用第二版。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 501,
+  "end": 504,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH28][★核心] 这张分支表就是本仓的「页面状态模型」：每种动作折成一句固定描述，导航保留标题与地址，提取保留前五百字，其余只报成功。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 570,
+  "end": 573,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH28][!防学歪] 本仓判定「任务完成」的方式，是看模型这句话里有没有出现「已完成」之类的短语，而不是看页面是否真的到了目标状态。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/browser.go",
+  "start": 662,
+  "end": 664,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH28][跳过] 此处到文件末尾是截断与记账两个小函数，纯工具代码，不含任何浏览器语义。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/chain_of_thought.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH12][导读] 这是仓里唯一一份「显式分步推理」实现：它不调用任何 reasoning 接口，靠一段英文 prompt 要求模型自己输出箭头分步，再用字符串解析把步骤抠回来。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/chain_of_thought.go",
+  "start": 91,
+  "end": 95,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH12][!坑点] 最大步数只被当作切片初始容量，全函数没有一处拿它去限制或校验步数，配成 3 不会少解析，配成 50 也不会多解析。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/chain_of_thought.go",
+  "start": 121,
+  "end": 125,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH12][!坑点] Go 侧调模型时只传查询、模式、历史与父 workflow ID，没有任何推理强度或思考预算字段，显式分步与原生推理在这里彻底分岔。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/chain_of_thought.go",
+  "start": 204,
+  "end": 207,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH12][跳过] 此处到 if err == nil { 为 token 记账与澄清重问的非主线逻辑，阅读时直接跳过——它与 wrappers.go 的 reflection 分支逐行重复。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/chain_of_thought.go",
+  "start": 339,
+  "end": 341,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH12][→下一站] 函数交出的是五个字段：最终答案、步骤切片、token 总量、置信度、以及每步耗时；调用方怎么用它们决定了这条链是推理还是格式装饰。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/chain_of_thought.go",
+  "start": 355,
+  "end": 359,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH12][★核心] 提示词与解析器是两套各写各的约定：模板要求用「→」标记步骤、用「Therefore:」收尾，解析器却认六个步骤前缀和五个结论标记——两边只有一部分对得上。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/chain_of_thought.go",
+  "start": 386,
+  "end": 390,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH12][★核心] 步骤解析既不是正则也不是按分隔符 split：它逐行去空白后做前缀白名单匹配，命中「→」「Step」「1.」「2.」「3.」「•」之一才算一步。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/chain_of_thought.go",
+  "start": 432,
+  "end": 436,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH12][★核心] 最终答案靠标记词定位：按 Therefore:、Final Answer:、The answer is:、In conclusion:、Result: 的顺序找第一个命中，取标记之后到下一个空行为止。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/chain_of_thought.go",
+  "start": 482,
+  "end": 486,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH12][★核心] 置信度是本地词频启发式，四个加项全部可叠：步骤数不少于 3 加 0.2、逻辑连接词命中不少于 3 次加 0.15、出现 Step 或箭头加 0.1、出现 therefore 或 final answer 加 0.05",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH18][导读] 这个文件是辩论模式的全部实现：辩手、主持人、计票员三种角色都在这里，但只有辩手真的调了模型。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 110,
+  "end": 113,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH18][★核心] 整场辩论只有两处状态：立场表与辩论历史，都是 workflow 内存里的切片，没有任何外部存储参与。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 141,
+  "end": 145,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH18][★核心] 一个辩手就是一次普通的 agent 调用：这里只做三件事——把视角写进上下文、把「以某视角回答这个问题」拼成 query、给一个带视角后缀的标识。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 154,
+  "end": 157,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH18][★核心] 预算按除法分摊到每一次调用：立论阶段每人拿总预算除以人数，轮次阶段每人拿总预算除以「人数乘轮数」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 213,
+  "end": 217,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH18][!避坑] 平时写多 agent 最容易犯的错是一条一条串行调用：五个辩手排队的墙钟时间是五次模型延迟之和，而它们本来毫无依赖。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 241,
+  "end": 244,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH18][!避坑] 计费最容易出的错是双记账：预算活动内部已经写过一次用量，外层再补一次，同一笔钱进两次账，月底对不上。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 290,
+  "end": 293,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH18][★核心] 轮次的本质是把「别人上一轮说了什么」重新灌回每个辩手的 prompt，除此之外没有任何跨辩手通信。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 315,
+  "end": 319,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH18][★核心] 轮内 prompt 固定要求三件事：反驳对方、加强自己、找共同点——第三条不是为了好看，它是给下游的共识判定留的钩子。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 461,
+  "end": 464,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH18][★核心] 这是整场辩论唯一的提前结束开关，也是「谁判定收敛」的答案：Go 侧一次关键词比较，不看模型措辞之外的任何信号。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 477,
+  "end": 480,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH18][★核心] 收尾是三选一的优先级链：开了主持人就走主持人，否则开了投票就走投票，都没有才做字符串综合——前两个开关同时打开时，投票永远轮不到。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 510,
+  "end": 513,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH18][→下一站] 辩论结束前的最后一跳是「把结论变成可检索的记忆」：把问题与最终立场拼成一段文本，交给向量库做 embedding 后落盘。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 562,
+  "end": 564,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH18][跳过] 此处到 `func calculateArgumentStrength` 之前是默认视角表与论点抽取，阅读时直接跳到 `func calculateArgumentStrength`——它们只决定 prompt 里出现",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 625,
+  "end": 628,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH18][★核心] 置信度不是模型自评，是这里数关键词数出来的：从 0.5 起步，evidence/study/data 命中 +0.15，therefore/because/consequently +0.1，however/alth",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 710,
+  "end": 713,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH18][★核心] 投票在这里不是投票：没有任何辩手给别人投票，每个人按自己的置信度给自己记一笔，所谓票数就是置信度乘一百。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/debate.go",
+  "start": 746,
+  "end": 749,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH18][!防学歪] 结论不是辩出来的，是拼出来的：选置信度最高的那份立场原文，加上最多五条从各立场里抽出的要点，套一句「关于某问题的辩论结果」的抬头。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/degrade.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH17][导读] 这个文件回答「预算不够时 ToT 会变成什么」：一张阈值表加一条降级链，从最贵的策略一路往下走到装得下为止。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/degrade.go",
+  "start": 9,
+  "end": 13,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH18][导读] 这个文件只有两张表和一次循环，但它决定了「预算不够时辩论会被换成什么」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/degrade.go",
+  "start": 25,
+  "end": 28,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH17][★核心] 四档阈值里 ToT 拿的是最高的一档：低于八千 token 就不再尝试树探索。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/degrade.go",
+  "start": 31,
+  "end": 34,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH18][★核心] 这张表是辩论模式唯一的降级依据：预算低于六千 token 就不配跑辩论，先降到反思，再不够就降到 ReAct。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/degrade.go",
+  "start": 55,
+  "end": 56,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH17][跳过] 这个函数到文件结尾只是把全局阈值表复制一份返回，防止调用方改到共享 map，没有业务含义，直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/degrade.go",
+  "start": 69,
+  "end": 72,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH17][!避坑] 降级不是「降一档」，而是一个循环：当前这档装不下就换下一档，直到某一档的阈值低于预算，或者链走完。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/degrade.go",
+  "start": 75,
+  "end": 78,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH18][!避坑] 降级最容易写成一步查表：预算极低时降一档还是超，于是要么硬跑要么报错。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH02][导读] 全章主战场：一轮 = REASON + ACT 两次独立 Activity，observations 存在 workflow 内存里靠 Event History 重放。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 9,
+  "end": 13,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH07][导读] 循环里的上下文是每轮现拼的：底稿来自 baseContext，增量只有观测、思考、动作三个切片，窗口一截，早期证据就没了。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 64,
+  "end": 67,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH02][★核心] 一轮拆成 REASON 与 ACT 两次 Activity，中间隔着一次 Event History 落盘。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 70,
+  "end": 74,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH32][导读] 这是本仓的 harness 主循环，本章只看骨架：三阶段怎么转、观测怎么回灌、什么时候提前收。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 136,
+  "end": 139,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH02][★核心] 这是唯一的硬边界，而 iteration 在 ACT 之后统一自增，失败也照样加一。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 142,
+  "end": 146,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH32][★核心] 三阶段循环的全部控制流就是这一行 for，没有任何基于预算、耗时或进展的动态收缩。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 178,
+  "end": 181,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH02][★核心] 每轮都重建 context，跨轮只带 observations、thoughts、actions 三个切片。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 187,
+  "end": 191,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH07][★核心] 每轮的观测窗口默认 3 条（配置里是 5），更早的证据不是被摘要，是被直接丢掉——循环自己不知道丢过什么。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 202,
+  "end": 206,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH07][!坑点] 同一份观测在一轮里出现两次：一次作为 context 的 observations 字段，一次被格式化进查询串的结尾。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 217,
+  "end": 218,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH02][→下一站] 下一站：go/orchestrator/internal/activities/budget.go :: ExecuteAgentWithBudget | 跨边界字段变化：BudgetAgentMax -> Con",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 244,
+  "end": 250,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH07][→下一站] 推理这一步把两份上下文一起送出去：reasonContext 作为结构化字段，reasonQuery 作为用户消息，二者都进同一个 AgentExecutionInput。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 338,
+  "end": 341,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH02][★核心] 终止是「模型自述 + 代码复核」双闸，但复核用的是字符串匹配而不是结构化信号。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 357,
+  "end": 361,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH02][★核心] 研究模式下「没跑过工具就不许收工」，这是全仓少见的、真正的代码级否决权。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 400,
+  "end": 403,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH02][★核心] 工具清单是 Go 硬编码的，不是模型选的，也不是配置。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 586,
+  "end": 590,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH02][!坑点] ACT 的 .Get 返回 error 时，Activity 已按 MaximumAttempts: 3 重试过并最终失败，workflow 再把最终错误压成一条观测继续下一轮。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 593,
+  "end": 597,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH32][★核心] 回灌的载体是字符串，不是结构化消息——这一行是整条链上最关键的形状决定。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 643,
+  "end": 648,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH07][!坑点] 每条观测没有大小上限：工具返回两兆的网页正文，它就原样成为下一条观测，然后被塞进下一轮 prompt。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 661,
+  "end": 665,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH07][★核心] 观测总数卡在 100 条，超了就把最旧的一批换成一行「N 条更早的观测已截断」——保留计数，丢掉内容。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 715,
+  "end": 716,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH02][跳过] 此处为按工具记录成本的旁路调用（失败也不影响主链），属于计费埋点，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 731,
+  "end": 734,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH02][★核心] 提前收敛只有三条判据，且第 2 轮之前一律不判。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 760,
+  "end": 763,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH02][★核心] 收尾是第 2N+1 次 LLM 调用，把所有过程一次性塞进一个 prompt。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 881,
+  "end": 884,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH02][★核心] 返回给外层的只有汇总数字，这是内外层信息不对称的边界。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 906,
+  "end": 907,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH02][跳过] 此处到函数结束为 base64 图片截断工具，只影响截图类工具的输出体积，不影响循环逻辑，直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 916,
+  "end": 919,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH07][跳过] 这两行只是两个字面量模式，后面就是找键、找右引号、超过 500 字符才替换，读一眼即可。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 970,
+  "end": 974,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH02][!坑点] 完成判定是一张英文子串表，而 REASON 的提示词明确要求用用户的语言回答。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 1006,
+  "end": 1010,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH32][★核心] 无进展刹车：三条判据、纯字符串比较、不额外调一次模型。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 1060,
+  "end": 1064,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH32][!避坑] 「找到解了」被拆成两层：模型自述加代码复核，而不是只信模型。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 1094,
+  "end": 1098,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH02][!坑点] 「两轮相似」的判定是词重叠率，短文本与模板化输出都会误命中。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/react.go",
+  "start": 1149,
+  "end": 1150,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH32][→下一站] 刹车要靠「引用有没有增加」判断进展，而引用只可能来自工具结果。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/reflection.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH11][导读] 反思在本仓只有 178 行源码（不含批注），是一个「先让确定性打分器给结果打分、不达标就带着反馈重写一遍」的窄函数；它不管 agent 的迭代循环、也不判断 ReAct 该不该停——那两件事在 shouldStopRe",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/reflection.go",
+  "start": 48,
+  "end": 52,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH11][!坑点] Enabled 为 false 时函数直接返回初稿，但第二返回值固定是 0.5，而不是「没有分数」——一个从未被评估过的结果，对外长着「中等质量」的脸。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/reflection.go",
+  "start": 59,
+  "end": 63,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH11][★核心] 循环体是「先打分、再看分数、最后才重写」：第一轮评的是初稿，重写发生在 retryCount 自增且未用尽之后。于是 MaxRetries 数的是评估轮次，不是重写次数——实际重写次数最多是 MaxRetries-1",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/reflection.go",
+  "start": 83,
+  "end": 87,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH11][!坑点] 评估 activity 报错时直接 return finalResult, lastScore, totalTokens, nil——错误被吃掉，调用方永远看不到非 nil 的 error，只能看到「分数是 0.5 ",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/reflection.go",
+  "start": 102,
+  "end": 106,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH11][★核心] 阈值判定是唯一的质量门，它的输入是 EvaluateResult 返回的一个浮点数，输出是「立刻返回」——注意这里返回的是 evalResult.Score，不是重写后的分数。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/reflection.go",
+  "start": 130,
+  "end": 134,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH11][★核心] 反馈是靠往 context map 里塞三个键传下去的：reflection_feedback（文本）、previous_response（上一版全文）、improvement_needed（恒 true）。没有任何",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/reflection.go",
+  "start": 151,
+  "end": 154,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH11][跳过] 此处到 `err = workflow.ExecuteActivity(synthCtx, \"SynthesizeResultsLLM\",` 之前只是把 baseContext 里的 parent_workflow_i",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/reflection.go",
+  "start": 163,
+  "end": 167,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH11][★核心] 重写走的是 SynthesizeResultsLLM 这个 activity，而不是「再问一次 agent」：输入是原始的 agentResults 加上反馈 context，输出是一份全新的最终答案。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/reflection.go",
+  "start": 186,
+  "end": 189,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH11][→下一站] 重写成功后只做两件事：把 improvedSynthesis.FinalResult 赋给 finalResult，把 TokensUsed 累加进 totalTokens——答案在这里最后一次变形，之后就是原样返",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/reflection.go",
+  "start": 194,
+  "end": 198,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH11][!坑点] 重写的 token 记账是「始终记录、且明确不纳入预算」：注释写着该路径不纳入预算，意味着 Options.BudgetAgentMax 管不到这次调用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/registry.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH12][导读] 注册表把 pattern 名字映射到实现，五个内置 pattern 在这里登记，选择规则只有两条：请求里显式点名，或者取列表第一个。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/registry.go",
+  "start": 9,
+  "end": 13,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH11][导读] 这个文件定义 PatternType 常量与全局注册表；对本章而言它只有一个作用：把 reflection 注册成第一个 pattern。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/registry.go",
+  "start": 35,
+  "end": 39,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH17][导读] 对本章而言这个文件只有两件事：给 ToT 一个名字常量，并在启动时把包装器注册进去。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/registry.go",
+  "start": 133,
+  "end": 137,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH12][★核心] 选型不按任务特征打分：只有当上下文里的 pattern 键精确等于某个 pattern 名时才走显式指定，否则直接返回列表第一个。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/registry.go",
+  "start": 150,
+  "end": 154,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH11][!坑点] SelectForTask 全仓没有调用点：这套「按 context 提示挑 pattern」的默认选择逻辑是死代码，五个 strategy 根本不经过注册表，只有 template_workflow 用 regis",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/registry.go",
+  "start": 204,
+  "end": 206,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH12][跳过] 这一段（Get 的读锁与存在性判定）只是注册表的读外壳，阅读时可直接跳过——就是 map 加读写锁，没有业务判定。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/registry.go",
+  "start": 221,
+  "end": 225,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH12][!坑点] List 把 map 摊成切片，顺序不确定；而选择器把「第一个」当默认值，等于把随机结果当默认策略。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/registry.go",
+  "start": 235,
+  "end": 237,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH12][→下一站] 注册表本身不含推理逻辑，它只把名字翻译成实现；真正决定 CoT 参数的是调用方传进来的配置。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/registry.go",
+  "start": 264,
+  "end": 268,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH11][★核心] reflection 是第一个被注册的 pattern，但 SelectPattern 拿不到显式提示时返回的是 List()[0]，而 List() 遍历 map——「第一个注册」不等于「第一个返回」，默认策略并不",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/registry.go",
+  "start": 272,
+  "end": 274,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH11][→下一站] degrade 表里 reflection 的下一档是 react、阈值 3000：预算低于 3000 tokens 时，一个 reflection 节点会被静默换成 react 节点，而不是报错。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/registry.go",
+  "start": 280,
+  "end": 282,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH17][→下一站] 这是五个内置 pattern 里最后一个被注册的，注册顺序不影响取用，只决定 List 的候选集合。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH17][导读] 这个文件把「思维树」拆成两半：跟模型打交道的只有 generateBranches 一个函数，其余全是本地的排队、打分、剪枝、选路。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+  "start": 92,
+  "end": 95,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH17][★核心] 这一段决定树的形状从哪来：深度、广度、剪枝阈值、节点预算四项全部在这里兜底，调用方传零值就等于接受这套默认。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+  "start": 138,
+  "end": 141,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH17][★核心] 这里把「整个任务允许花的 token」除成「每个 thought 允许花的 token」，除数是节点预算而不是实际节点数。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+  "start": 155,
+  "end": 158,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH17][★核心] 主循环只有两个退出条件：队列空了，或者已生成的节点数达到预算。没有任何「找到好答案就提前收工」的分支。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+  "start": 164,
+  "end": 167,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH17][★核心] 每轮开头按分数从高到低排一次队，取队首展开——所以这是 best-first，不是逐层铺开。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+  "start": 205,
+  "end": 208,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH17][!避坑] 预算扣的是「生成出来的节点数」，不是「发出去的调用数」，这两个口径差了整整一个分支因子。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+  "start": 223,
+  "end": 227,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH17][!避坑] 剪枝阈值来自「一减去可接受置信度」，而分数是另一套刻度：基础 0.5、每深一层减 0.05。两个数不同源，条件又是严格小于，结果在两个调用点的默认参数下都刚好不触发。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+  "start": 263,
+  "end": 266,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH17][★核心] 选路是一次全树深度优先遍历：走到叶子或终态节点就结算这条路径的平均分，取最高的一条。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+  "start": 277,
+  "end": 280,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH17][!防学歪] 这行「找不到可行路径」的兜底其实永远走不到：findBestPath 对没有子节点的根也会返回一条只含根的路径，长度不为零。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+  "start": 289,
+  "end": 292,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH17][!避坑] 回溯在这里是「重新算一遍路径分数」，不是「重新探索」：取队列里剩下的前三个节点，顺着父指针拼路径、算平均分，比当前高就换掉。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+  "start": 326,
+  "end": 329,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH17][★核心] 一次节点展开只发一次模型调用，让模型自己在一条回复里给出 N 个不同方向，再用文本解析切成 N 个节点。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+  "start": 368,
+  "end": 370,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH17][→下一站] 分支生成在这里跨出进程：有预算走带预算的 activity，没预算走普通 activity，两条路最终都落到 agent-core 再到 Python 的单发接口。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+  "start": 485,
+  "end": 488,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH17][!防学歪] 这套打分是英文关键词匹配：基础 0.5，命中解题词加 0.2，因果词与步骤词各加 0.1，含糊词减 0.1，再按深度每层减 0.05。它判的是措辞，不是正确性。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+  "start": 719,
+  "end": 721,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH17][跳过] 从这里到文件结尾是解析与拼装工具：编号行切分、句子兜底切分、父指针回溯、最终文本拼接，阅读时可直接跳到文件末尾。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+  "start": 75,
+  "end": 79,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH12][★核心] 模板路径上 CoT 的全部行为由这三行默认值决定：MaxSteps 记 5、不要求解释、不在结果里展示中间步骤。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+  "start": 83,
+  "end": 87,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH12][!坑点] 配置的类型断言写成具体结构体，而模板路径传进来的是 map，断言必然失败，整套默认值静默生效。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+  "start": 119,
+  "end": 122,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH18][★核心] 适配层做了一次有损转换：辩论结果里的共识标志、票数、轮数、每个辩手的立场，全被压成一个字符串加一个写死的置信度。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+  "start": 187,
+  "end": 191,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH11][★核心] 模板路径下的反思是「先自己答一遍，再反思自己」：Execute 先调一次 ExecuteAgent 拿 initial，再把这份结果当 agentResults 传进 ReflectOnResult。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+  "start": 292,
+  "end": 296,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH11][!坑点] 默认值只在 type assert 失败时才生效，而模板路径传进来的 Config 是 map[string]any——断言永远失败，于是永远用 MaxRetries=1、阈值 0.7、超时 30s。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+  "start": 307,
+  "end": 311,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH11][!坑点] 反思失败时返回 Confidence 0.5，而且 TokensUsed 只算 initial——失败前已经花掉的重写 token 被丢掉，账单与返回值对不上。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go",
+  "start": 16,
+  "end": 17,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH30][→下一站] 任务进了 Stream 之后，工作流就地等一个信号，不再持有任何执行资源。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go",
+  "start": 61,
+  "end": 65,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH30][导读] 编排侧的最后一个动作：把任务塞进 Stream 就返回，不等结果。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go",
+  "start": 71,
+  "end": 75,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH30][!避坑] 依赖没配好时返回业务失败，而不是抛错误。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go",
+  "start": 110,
+  "end": 114,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH30][★核心] 派发和等待被拆成两层，是为了让长任务不占住 Temporal 的活动槽。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH21][导读] 定时任务的外壳：把一次计划执行包成独立子 workflow，并在派发之前决定走云端还是走已连接的 daemon。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+  "start": 59,
+  "end": 62,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH21][★核心] 子 workflow ID 由父 ID 加后缀推导，不随机也不带时间戳——这是把「重复触发」变成「同一次执行」的关键。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+  "start": 89,
+  "end": 92,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH21][★核心] 新分支必须包在版本号里，而且要包在「读配置、进分支」之前，这是重放兼容的入场券。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+  "start": 121,
+  "end": 123,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH21][→下一站] 交接前往上下文里塞两个标记：这次是定时触发、属于哪张计划表；下游据此区分「自动跑」与「用户让我建个计划」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+  "start": 153,
+  "end": 158,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH21][★核心] 为什么是子 workflow 而不是一个 activity：一次任务可能跑几十分钟，activity 的超时与心跳模型不适合承载这么长的业务过程。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+  "start": 273,
+  "end": 276,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH21][!避坑] 失败时先把结果写进任务表，再返回错误——顺序反了就会出现「Temporal 说失败过，表里查不到」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+  "start": 335,
+  "end": 338,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH21][★核心] daemon 路径把「派发」和「等待」拆成两层：派发是活动，快且可重试；等待是定时器加信号，长但不占资源。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/browser_use.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH28][导读] 这个文件是浏览器任务的外壳，真正的循环在下一个文件；这里只决定「跑多少轮、每轮等多久、跑完记什么」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/browser_use.go",
+  "start": 92,
+  "end": 95,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH28][★核心] 浏览器任务的模型档位被固定成中档，理由写在旁边：既要看懂页面描述，又要会按 schema 调工具。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/browser_use.go",
+  "start": 106,
+  "end": 110,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH28][★核心] 轮次上限与单动作超时在这里被写死成十五轮、每动作三分钟，不读配置文件，也不看请求里的预算字段。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/browser_use.go",
+  "start": 145,
+  "end": 147,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH28][→下一站] 外壳准备完就进循环，之后所有判断都在循环里发生，这里只等一个结果结构。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/browser_use.go",
+  "start": 162,
+  "end": 165,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH28][!避坑] 循环内部的工具失败会被吞掉继续跑，但循环整体返回错误时，这里选择让任务失败，而不是拿一段空结果冒充成功。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/browser_use.go",
+  "start": 180,
+  "end": 182,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH28][跳过] 此处到该 if 块结束是会话收尾：更新会话结果、写向量库、拼用量明细，形状与其他 strategy 一致。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/browser_use.go",
+  "start": 247,
+  "end": 250,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH28][★核心] 截图在这里被当成「路径清单」而不是「图片」来处理：从每轮 agent 结果里把落盘路径收集起来，汇总进任务元数据。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+  "start": 22,
+  "end": 26,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH17][导读] 这是 ToT 的主调用点，整条流水线是三段：树探索、置信度不足转辩论、再不足转反思。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+  "start": 83,
+  "end": 86,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH17][★核心] 这里做的是单位翻译，不是赋值：把「最大迭代次数」当深度、把「迭代乘分支」当节点预算、把「可接受置信度」取补数当剪枝阈值。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+  "start": 114,
+  "end": 116,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH17][跳过] 从这里到 ToT 调用之前是记忆注入与上下文压缩，占了文件近三分之一，读树搜索时可以直接翻过去。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+  "start": 226,
+  "end": 229,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH17][★核心] 调用点把 ToT 当普通函数用：一旦返回错误，整条 workflow 立刻失败并带回错误信息，没有退化成单次回答。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+  "start": 256,
+  "end": 259,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH17][!避坑] 只有置信度低于门槛才启动辩论，而不是每单都跑满三段；这是整条流水线最省钱的一行。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+  "start": 262,
+  "end": 266,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH18][导读] 探索流程里的辩论是补救措施，不是主菜：只有当树搜索给出的置信度不够时，才会拉几个辩手上场。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+  "start": 293,
+  "end": 296,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH18][★核心] 这里的辩论是有条件触发的：树搜索置信度低于阈值才进来，视角取自树的前三个分支，轮数写死两轮，投票关闭。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+  "start": 324,
+  "end": 332,
+  "tags": [
+   "→下一站",
+   "!避坑"
+  ],
+  "first": "[CH17][→下一站] 置信度不够时，树的结论被交给辩论：查询被改写成「基于探索发现，最好的答案是什么」，树的路径作为探索发现塞进上下文。",
+  "has_sg2": false,
+  "markers": 2,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+  "start": 348,
+  "end": 353,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH17][!避坑] 辩论成功后置信度直接写成 0.8，而不是让模型给自己打分：这一步要的是确定的流程推进，不是一次主观评分。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH02][导读] 这一层只做一次性准备与收尾，循环本身不在这里——先认清边界，才不会把超时和预算记在错的层上。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 33,
+  "end": 36,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH02][★核心] 外层 workflow 一行工具调用都没有，它只负责把输入备齐、把输出收口。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 39,
+  "end": 43,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH07][导读] 上下文在进入循环之前就被定型：先取记忆，再决定要不要压缩，最后把 history 整包交给 ReAct——循环里的每一轮都复用这份底稿。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 63,
+  "end": 67,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH02][!坑点] 这里的 3 分钟 / 2 次重试只管本层的辅助 activity，管不到模型调用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 113,
+  "end": 117,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH09][!坑点] 两次 maps.Copy 的先后决定了谁赢：先拷 input.Context（本次请求），再拷 input.SessionCtx（会话里存的），后者覆盖前者。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 155,
+  "end": 159,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH07][★核心] 记忆注入是二选一，不是叠加：分层记忆打开就永远不走会话记忆分支，哪怕分层一条都没取到。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 182,
+  "end": 186,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH07][★核心] 压缩的第一道闸是消息条数：少于等于 20 条历史，连估算都不做——一条五十万字的单条消息永远不会触发压缩。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 189,
+  "end": 191,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH09][跳过] 这段是压缩的闸门，不是压缩本身：历史条数大于 20、并且 session 非空，才会去问 CheckCompressionNeeded。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 218,
+  "end": 222,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH07][★核心] 压缩目标写死为窗口的 37.5%，触发线是 75%——先到四分之三才动手，一次压到八分之三。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 234,
+  "end": 238,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH07][!坑点] 压缩出来的摘要只被打了日志，没有写回本次请求的上下文——这一轮该发给模型的历史，一条都没少。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 289,
+  "end": 292,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH02][★核心] 循环上限有四个来源，这一处只是把配置读进来，读失败就静默用兜底值。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 295,
+  "end": 299,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH09][导读] React 策略的装配处：把 TaskInput 摊成 ReactLoop 要的六个参数，历史在这里从结构体数组变成字符串数组，之后就再也回不去了。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 333,
+  "end": 339,
+  "tags": [
+   "→下一站",
+   "→下一站"
+  ],
+  "first": "[CH02][→下一站] 下一站：go/orchestrator/internal/workflows/patterns/react.go :: ReactLoop | 跨边界字段变化：ReactConfig{MaxIterations,M",
+  "has_sg2": false,
+  "markers": 2,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 347,
+  "end": 351,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH09][★核心] 历史在这里被压成 []string：每条消息变成「role: content」一行，content 里的换行先被替换成字面量 \\n。结构化的 role 字段到此消失。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/react.go",
+  "start": 380,
+  "end": 383,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH02][★核心] 反思不是循环的一环，而是循环结束后按轮次决定要不要多付一次 LLM 调用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/scientific.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH12][导读] CoT 在全仓只有一个生产调用点，就是这个 700+ 行的科学推理 workflow：它把 CoT 当作假设生成器，而不是最终答案生成器。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/scientific.go",
+  "start": 31,
+  "end": 35,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH17][导读] 这里的 ToT 不是主角，是四阶段流水线的第三段：先用思维链生成假设，用辩论淘汰，再用树探索胜出假设的影响，最后反思。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/scientific.go",
+  "start": 38,
+  "end": 42,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH18][导读] 科学推理是辩论最完整的生产调用点：先让思维链生成若干假设，再让每个假设派一个辩护人上场，最后拿胜出的那个去做后续推演。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/scientific.go",
+  "start": 103,
+  "end": 107,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH12][★核心] 这里是 CoT 参数的唯一生产装配点：步数取自科学 workflow 的假设条数，解释与展示两个开关都打开——全仓只有这里打开它们。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/scientific.go",
+  "start": 192,
+  "end": 196,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH12][!坑点] 自定义模板里同时有 %s 与 %d 两个格式化占位符，而构建函数只做 {query} 的字符串替换，这两个符号会原样发给模型。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/scientific.go",
+  "start": 221,
+  "end": 224,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH12][★核心] 假设是第二次解析出来的：先在最终答案里按行找含 hypothesis 的行、按冒号切出内容，不够 3 条再去步骤集里找一遍。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/scientific.go",
+  "start": 246,
+  "end": 249,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH18][!避坑] 辩手数量完全由上游的字符串解析结果决定：从思维链的答案里按行抠出几条假设，就有几个辩手。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/scientific.go",
+  "start": 257,
+  "end": 260,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH18][★核心] 这里的配置决定了辩论的形态：辩手数等于上游解析出的假设条数，轮数取科学流程的最大迭代数，视角名是「第几个假设的辩护人」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/scientific.go",
+  "start": 329,
+  "end": 332,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH17][★核心] 这套参数是写死的：深度三、广度二、节点预算十、关掉回溯，只有剪枝阈值跟着配置走。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/scientific.go",
+  "start": 432,
+  "end": 435,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH17][!避坑] 树探索失败时，这里用辩论的最终立场顶替，并把置信度写成 0.7，让流水线继续走到反思与报告。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/scientific.go",
+  "start": 523,
+  "end": 526,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH12][→下一站] 三阶段跑完后 token 汇总写回会话，注意乘 3 是写死的估算——每个假设按三次调用记，与实际调用次数无关。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/scientific.go",
+  "start": 686,
+  "end": 688,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH12][跳过] 此处到文件末尾为报告拼装的非主线逻辑，阅读时直接跳过——它把假设、辩论文本、置信度按固定小标题排版成 Markdown。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/types.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH16][导读] 整个文件只有三个结构体，但它是交接的载荷清单：进子 workflow 的、在子 workflow 内部用的、回来的，各一个。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/types.go",
+  "start": 18,
+  "end": 21,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH16][★核心] 这个结构体就是全部交接载荷，里面没有为 handoff 单独设计的字段：没有交接原因、没有目标能力、没有回传地址。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/types.go",
+  "start": 61,
+  "end": 63,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH16][→下一站] 会话历史在这里只剩三个字段：角色、正文、时间。附件引用、单条 token、成本全都没了。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/strategies/types.go",
+  "start": 74,
+  "end": 77,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH16][!避坑] 交接回来的东西没有 schema：成功标志、正文、token 数之外，其余全部塞进一个自由格式的 metadata，由每个策略自己决定填什么。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH10][导读] 依赖图在这里被执行：谁等谁由 dependencies 决定，等待上限写死 360 秒，超出就当这个子任务失败。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+  "start": 84,
+  "end": 88,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH14][导读] 依赖图真正被执行的地方：每个子任务一个协程，先等依赖、再抢许可，谁先满足谁先跑。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+  "start": 134,
+  "end": 136,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH10][跳过] 此处到该 map 构建结束为 taskIndex 的非主线逻辑，建了但没有任何读者，不影响理解主链，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+  "start": 174,
+  "end": 178,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH14][★核心] 收集端固定收「任务数」条消息，不管成功还是失败：每个协程保证发且只发一条，收齐才继续往下走。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+  "start": 190,
+  "end": 194,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH14][★核心] 失败的子任务也被写进完成表——这一行是整张图不会整体挂死的关键，也是错误向下游扩散的起点。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+  "start": 261,
+  "end": 265,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH10][★核心] 依赖等待是一个谓词轮询，超时来自配置的 360 秒；等不到就把这个子任务判失败，而不是让整个任务失败。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+  "start": 290,
+  "end": 293,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH14][!避坑] 许可的获取放在依赖等待之后、释放用 defer 兜住所有退出路径——这两件事一起保证了等待中的任务不占并发额度。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+  "start": 363,
+  "end": 365,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH14][→下一站] 依赖在这里已经被消费完，交给并行执行器的是一个长度为一的任务列表，并发上限写成一——内层不再并行。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+  "start": 385,
+  "end": 387,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH10][→下一站] 混合执行并不自己调 activity，它把单个任务再交给并行执行器，这是全章最容易被忽略的一次内部转手。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+  "start": 451,
+  "end": 455,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH10][!坑点] 依赖了一个不存在的 ID，这个子任务会安静地等满 360 秒再失败。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+  "start": 466,
+  "end": 469,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH14][!避坑] 等依赖用的是一次带超时的谓词等待，而不是自己写循环加睡眠：完成表一变，运行时会立刻重新求值。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH10][导读] 没有依赖的子任务在这里并发跑：信号量限流，收集器统一收口，每个许可要等结果被收走才释放。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+  "start": 41,
+  "end": 45,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH10][!坑点] ParallelTask 上有 Dependencies 字段，但并行执行器从不读它——把带依赖的计划送进 parallel，依赖会被静默忽略。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+  "start": 74,
+  "end": 78,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH14][导读] 并行执行器是这一章的发动机：任务列表进来，协程按许可数放行，结果按完成顺序被收集、按原始位置被放回。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+  "start": 101,
+  "end": 105,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH10][★核心] 并发上限落成一个 Temporal 信号量的容量，而不是进程内 mutex 或 worker 池。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+  "start": 137,
+  "end": 141,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH14][★核心] 协程是一次性全开的：有几个子任务就起几个协程，真正限制同时干活的是许可，不是协程数。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+  "start": 279,
+  "end": 283,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH10][★核心] 许可不是在任务结束时释放的，而是在结果被收集器收走之后才释放——中间隔着一个 rel 通道。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+  "start": 295,
+  "end": 298,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH14][!防学歪] 并行执行器按任务数预分配结果数组、失败位留空；串行执行器只追加成功项、切片会变短；混合执行器失败项干脆没有键。三种形状交给同一套按下标取结果的上层，只有「并行且全部成功」才对得上。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+  "start": 308,
+  "end": 312,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH14][★核心] 结果收集用的是动态登记的选择器：每收到一条「已提交」消息，才把它的结果句柄注册进去，而不是一开始就把所有句柄都挂上。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+  "start": 335,
+  "end": 340,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH14][★核心] 单个 agent 失败在这里被就地消化：只把错误数加一、发一条错误事件，不向上返回错误，结果数组里那个位置留成零值。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+  "start": 379,
+  "end": 382,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH14][跳过] 此处到结果回填之后为 token 记账与成本归集，阅读时直接跳过——它只为账单服务，不影响调度。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+  "start": 538,
+  "end": 541,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH14][!避坑] 排空要数「结果已处理完的条数」，别数「消息已收到的条数」——这两个数在并发下并不相等。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+  "start": 563,
+  "end": 565,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH14][→下一站] 执行器交出的是一份与任务等长的结果数组、总 token 数和成功失败计数；失败节点的空位留在这里，由上层决定怎么处理。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+  "start": 578,
+  "end": 580,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH10][跳过] 此处到该函数结束为持久化辅助函数的本地副本，非主线逻辑，不影响理解主链，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/sequential.go",
+  "start": 57,
+  "end": 61,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH14][导读] 串行执行器最简单：一个普通循环，前一个 agent 返回了才发下一个，失败就跳过继续。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/sequential.go",
+  "start": 98,
+  "end": 102,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH14][★核心] 串行没有调度器，顺序就是代码顺序：一个活动同步等结果，返回后才进入下一次循环。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/sequential.go",
+  "start": 141,
+  "end": 145,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH14][★核心] 前序结果的传递不靠依赖标识，而是把「到目前为止所有成功的结果」整包塞进上下文，键是任务标识。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/sequential.go",
+  "start": 199,
+  "end": 202,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH14][!避坑] 带依赖的任务在发出前会把工具参数清空——上游那套搜索词、文件路径不该被下游原样复用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/sequential.go",
+  "start": 263,
+  "end": 267,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH31][!避坑] 这条站在非预算分支里：预算分支把档位放进了有名字段，轮到这边只剩上下文键可用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/sequential.go",
+  "start": 273,
+  "end": 277,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH31][导读] 串行执行器里与本章相关的一共四行：档位怎么被塞进活动入参。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/sequential.go",
+  "start": 283,
+  "end": 287,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH31][★核心] 同一个档位在两条分支上用了两种载体：一条塞进上下文映射，一条走结构化字段。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/sequential.go",
+  "start": 291,
+  "end": 293,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH31][→下一站] 档位在这里进入活动的上下文，下一步是跨进程的 JSON 序列化。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/sequential.go",
+  "start": 354,
+  "end": 357,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH14][跳过] 此处到循环结束为 token 记账与成本归集，阅读时直接跳过——与并行执行器那段逐行同构，只为账单服务。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/internal/workflows/patterns/execution/sequential.go",
+  "start": 477,
+  "end": 479,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH14][→下一站] 交出的结果切片只包含成功的任务，失败的直接没有位置——长度可能小于任务数。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+  "start": 40,
+  "end": 44,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH30][导读] daemon 接入网关的唯一入口，同时负责把回复翻译成 Temporal 信号。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+  "start": 48,
+  "end": 52,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH30][★核心] 连接的身份来自升级前的鉴权，不来自消息体。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+  "start": 77,
+  "end": 79,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH30][→下一站] 只有非合成流、且元数据里带工作流 ID 的回复才需要发信号。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+  "start": 141,
+  "end": 145,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH30][★核心] 回复不直接回给调用方，而是绕一圈变成 Temporal 信号。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+  "start": 265,
+  "end": 269,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH30][!避坑] 审批决定发不出去时，把审批放回池子，而不是当作已处理。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+  "start": 305,
+  "end": 306,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH30][跳过] 此处到文件末尾为状态查询与审批管理的辅助方法。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/skills.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH05][导读] 三个 GET、零个写操作——技能对外只能「看」，不能建、不能改、也不能让它跑起来。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/skills.go",
+  "start": 37,
+  "end": 41,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH05][★核心] 技能 API 是纯只读投影：没有 create/update/delete，更没有 execute——「执行」这件事只发生在任务提交路径上。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/skills.go",
+  "start": 64,
+  "end": 68,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "[CH05][!坑点] 详情端点把 source_path 绝对路径与全文一起返回，任何登录用户都能看到部署布局。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/skills.go",
+  "start": 97,
+  "end": 99,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH05][→下一站] 下一站：go/orchestrator/cmd/gateway/internal/handlers/task.go :: applyTaskContextAndLabels | 跨边界字段变化：SkillSumma",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/skills.go",
+  "start": 140,
+  "end": 142,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH05][跳过] 文件末尾的 sendError 是最后一个非 handler 函数：一行 writeJSON 调用，没有分支，也没有技能语义。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/middleware/tracing.go",
+  "start": 2,
+  "end": 6,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH22][导读] 名字叫 tracing，实际做的是「请求关联 ID 的分发与回显」，与 OTel 那套没有关系。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/middleware/tracing.go",
+  "start": 36,
+  "end": 39,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH22][★核心] 一次请求的可观测生命周期在这里起步：先定 ID，再写响应头，再打日志，最后才进业务。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/middleware/tracing.go",
+  "start": 59,
+  "end": 62,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH22][!防学歪] 这里拿到的只是一个「本地假 trace」：有 traceparent 就抄它的 trace-id，没有才现场生成 UUID，然后装进字符串键的上下文，只在响应头里露过一面。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "go/orchestrator/cmd/gateway/internal/middleware/tracing.go",
+  "start": 91,
+  "end": 93,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH22][→下一站] 中间件只负责入口；想知道 ID 怎么过 gRPC 这一跳，要去看 handler 组 metadata 的地方。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "python/llm-service/llm_provider/base.py",
+  "start": 11,
+  "end": 16,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH12][导读] 原生推理的两个入口字段就定义在这个一千二百多行的契约文件里：Anthropic 的扩展思考配置与 OpenAI 的推理强度，加上一个承载思考块顺序的响应字段。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_provider/base.py",
+  "start": 210,
+  "end": 215,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH12][★核心] 推理参数参与缓存键：思考配置与推理强度非空时会被塞进哈希输入，换一个预算就是一条新缓存，同一段对话不会跨预算复用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_provider/base.py",
+  "start": 288,
+  "end": 293,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH12][★核心] 响应侧的 content_blocks 是思考块回填的唯一载体：它保留 assistant 消息里每个块的原始顺序（思考、签名思考、文本、工具调用），不做合并也不做切分。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_provider/base.py",
+  "start": 791,
+  "end": 796,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH12][!坑点] 清理器会把连续同角色的消息合并成一条、只保留后一条，而思考块正是挂在 assistant 消息的 content 列表里的。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_provider/base.py",
+  "start": 983,
+  "end": 986,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "# [CH12][→下一站] 跨 provider 转换时只保留文本块：assistant 的块列表里只有 type 为 text 的会被拼进 content，思考块与签名思考在这里被丢掉。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_provider/manager.py",
+  "start": 1208,
+  "end": 1215,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "# [CH20][!防学歪] Python 侧默认不执行预算，注释写明「预算是 Go 编排层的职责」——所有权声明很清楚，但另一端只做到告警。",
+  "has_sg2": true,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/config.py",
+  "start": 7,
+  "end": 12,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH31][导读] 服务的全部环境变量入口，本章只关心模型那一小块，其余都是基础设施配置。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/config.py",
+  "start": 25,
+  "end": 29,
+  "tags": [
+   "跳过"
+  ],
+  "first": "# [CH31][跳过] 此处到模型配置之前为 redis、postgres、各家 API key 与区域设置，全是基础设施。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/config.py",
+  "start": 55,
+  "end": 62,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH31][★核心] 默认档位在这里有一个字段和一个环境变量，但它是本章最容易被误读的一处。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/config.py",
+  "start": 70,
+  "end": 76,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "# [CH31][!避坑] 阶段专用型号是对档位机制的合法逃生口，注释把优先级直接写在了配置里。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/events.py",
+  "start": 22,
+  "end": 27,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH06][导读] 全链路唯一一个发事件不用 await 的地方，代价是它也是唯一一个丢了事件连日志都不留的地方。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/events.py",
+  "start": 72,
+  "end": 77,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH06][!坑点] 这个格式串产出的字符串不是 RFC3339：没有时区后缀、没有小数秒，Go 侧的 time.Parse(time.RFC3339Nano) 必然失败。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/events.py",
+  "start": 83,
+  "end": 88,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH06][★核心] emit 永不阻塞、永不报错：队列满了就 put_nowait 抛 QueueFull，然后被一个 pass 吞掉——事件消失，调用方毫不知情。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/events.py",
+  "start": 120,
+  "end": 123,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "# [CH06][→下一站] 这里的 except Exception 把发送失败降级成睡 100 毫秒再来，而已经取出的那批数据不会再被放回队列。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/mcp_client.py",
+  "start": 4,
+  "end": 9,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH04][导读] 这个文件不是 MCP 客户端：它是一层 httpx 包装，把 {function, args} POST 出去、把 JSON 拿回来，MCP 的握手、能力协商、错误码一行都没有。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/mcp_client.py",
+  "start": 51,
+  "end": 58,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH04][!坑点] 熔断器的 half_open 字段写了三处、读了零处；打开期间每次失败还会把冷却期续满。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/mcp_client.py",
+  "start": 67,
+  "end": 72,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH04][★核心] 类名里的 Stateless 是这套实现最诚实的一行：没有会话，没有握手，每次调用自带全部上下文。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/mcp_client.py",
+  "start": 137,
+  "end": 142,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH04][★核心] 域名白名单是这套实现唯一的网络边界，语义是后缀匹配加通配符短路。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/mcp_client.py",
+  "start": 152,
+  "end": 157,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH04][!坑点] MCP_MAX_RESPONSE_BYTES 读了、存了、从未使用，10MB 上限实际不存在。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/mcp_client.py",
+  "start": 162,
+  "end": 167,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH04][★核心] 整个所谓 MCP 协议就只有这一行：{function, args} 进，JSON 出。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/mcp_client.py",
+  "start": 203,
+  "end": 207,
+  "tags": [
+   "跳过"
+  ],
+  "first": "# [CH04][跳过] 可观测只有两个 Prometheus 指标，细节不展开。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/mcp_client.py",
+  "start": 213,
+  "end": 216,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "# [CH04][→下一站] 下一站：python/llm-service/llm_service/tools/mcp.py :: create_mcp_tool_class | 跨边界字段变化：模型参数 dict -> Tool._exe",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "start": 76,
+  "end": 84,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH01][!坑点] 两个模块级常量之间的不变式靠 import 期 assert 维持，配错就是进程起不来。",
+  "has_sg2": true,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "start": 1207,
+  "end": 1214,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH17][导读] ToT 在 Python 侧没有专属端点：每个分支生成都是一次普通的 agent 查询，走的就是这个函数。",
+  "has_sg2": true,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "start": 1228,
+  "end": 1235,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH17][★核心] 这个函数每次只处理一个问题、返回一段文本，请求之间不共享任何东西——树的父子关系、分数、预算全都不在这里。",
+  "has_sg2": true,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "start": 1566,
+  "end": 1574,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH09][!坑点] 当前这句 query 在 messages 里出现两次：一次是历史的最后一条，一次是结尾这条新追加的 user 消息。",
+  "has_sg2": true,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "start": 2254,
+  "end": 2259,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH03][★核心] 工具循环的边界是三个计数器，全部落在 Python 进程内存里，Temporal 看不见。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "start": 2389,
+  "end": 2393,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH02][★核心] 「模型没给工具调用」是内层循环唯一的正常出口，也是唯一可控的结束方式。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "start": 2513,
+  "end": 2518,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH03][★核心] 循环把模型想调工具这件事，用一句伪造的 assistant 自然语言记进历史。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "start": 2526,
+  "end": 2532,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH03][!坑点] 工具结果以 user 文本回灌，而不是原生 tool_result——归属、配对、可信度三样都在这一步丢掉。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "start": 2539,
+  "end": 2544,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH02][!坑点] 熔断只统计「整批全失败」，部分成功的坏结果永远不会触发。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "start": 2557,
+  "end": 2561,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH02][★核心] 三重预算在工具执行之后才检查，也就是说越界那一轮的工具已经真跑完了。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "start": 6048,
+  "end": 6056,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH10][!坑点] 只要解析不出 JSON，这个端点就返回 503，把「模型没按格式答」报成了「服务不可用」。",
+  "has_sg2": true,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/completions.py",
+  "start": 2,
+  "end": 7,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH12][导读] 这是原生推理唯一能进门的 HTTP 入口：不到 300 行，不经过编排器、不选工具，把请求体原样翻译成一次 provider 调用。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/completions.py",
+  "start": 26,
+  "end": 31,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH31][导读] 请求数据模型就定下了档位的默认值与优先级：这一层给出的两个字段，决定了后面所有选择函数的入参。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/completions.py",
+  "start": 53,
+  "end": 58,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH12][★核心] 思考配置与推理强度在这里只做一次搬运：从请求体取出，原样交给 provider 管理器，服务层不解释、不校验、不换算预算。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/completions.py",
+  "start": 70,
+  "end": 73,
+  "tags": [
+   "跳过"
+  ],
+  "first": "# [CH12][跳过] 此处到消息清理之前为本地开发的 mock 分支，阅读时直接跳过——没有配置 provider 时返回一段固定英文和粗略 token 估算。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/completions.py",
+  "start": 115,
+  "end": 120,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH31][★核心] 档位在这行从字符串变成枚举，这是整条链上唯一一次真正做校验的转换。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/completions.py",
+  "start": 123,
+  "end": 128,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "# [CH31][!防学歪] 同一个非法档位，在这个入口是 400，在 agent 入口是静默降级，两套行为没有共享的归一化函数。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/completions.py",
+  "start": 138,
+  "end": 143,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH12][!坑点] 请求体在进入 provider 之前被原地改写，历史里看起来「畸形」的条目会被直接删除，只留一行条数变化的警告。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/completions.py",
+  "start": 152,
+  "end": 157,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH12][!坑点] 分支在这里分成流式与非流式两条路，两条都把思考配置往下传，但没有一条检查最大输出 token 与思考预算的大小关系。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/completions.py",
+  "start": 170,
+  "end": 173,
+  "tags": [
+   "跳过"
+  ],
+  "first": "# [CH31][跳过] 此处到指标上报那几行为计时与用量归集，是纯观测代码。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/completions.py",
+  "start": 219,
+  "end": 224,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "# [CH31][!避坑] 请求指标里记的档位是请求方写的那个，不是最终选中的那个。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/completions.py",
+  "start": 237,
+  "end": 242,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH12][★核心] 流式路径把文本增量逐条发成 content_delta，最后用一个 done 事件补上完整文本、用量与有序的 content_blocks。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/context.py",
+  "start": 2,
+  "end": 7,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH07][导读] 这是 /context/compress 的全部实现，90 行：一个请求模型、一次模型调用、一条兜底路径。它不认识 workflow，只认识消息与目标 token 数。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/context.py",
+  "start": 24,
+  "end": 29,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH07][!坑点] 目标大小被限制在 64 到 2000，而 Go 侧传的是「窗口乘 0.375」——最小的档位也有 3000，请求在进入函数之前就被 422 拒掉。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/context.py",
+  "start": 68,
+  "end": 73,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH07][★核心] 摘要只看最后 20 条消息，更早的历史连模型都看不到——所谓「压缩全部历史」，实际是「总结最近 20 条」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/mcp_mock.py",
+  "start": 7,
+  "end": 12,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH04][导读] 全仓唯一的 server 侧实现，二十五行，它证明「被叫作 MCP server」只要一个收 {function, args} 的 POST 端点。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/mcp_mock.py",
+  "start": 17,
+  "end": 20,
+  "tags": [
+   "跳过"
+  ],
+  "first": "# [CH04][跳过] 请求体模型与那段中英双语 docstring 都不必细读：字段只有 function 与 args 两个，客户端侧已经讲透。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/mcp_mock.py",
+  "start": 28,
+  "end": 31,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "# [CH04][→下一站] 下一站：python/llm-service/llm_service/api/agent.py :: 工具观察值拼接 | 跨边界字段变化：{\"ok\":true,\"echo\":{...}} -> ToolResu",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/mcp_mock.py",
+  "start": 43,
+  "end": 48,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH04][!坑点] 服务端对未知函数返回 400，客户端对 4xx 也打满 3 次尝试，还把熔断计数加了三次。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/memory.py",
+  "start": 29,
+  "end": 34,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH08][导读] 整个「该不该记」的产品决策，就是这 33 行英文 prompt；代码只负责把它发给一个小模型并解析 JSON。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/memory.py",
+  "start": 143,
+  "end": 148,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH08][!坑点] 三处失败路径全都返回 worth_remembering=False：没有 provider、JSON 解析不出来、模型调用抛异常——调用方看到的和「模型认为不值得记」完全一样。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/api/tools.py",
+  "start": 371,
+  "end": 378,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH03][★核心] 内置工具清单只在这里出现一次，是系统有哪些工具的唯一事实来源。",
+  "has_sg2": true,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/providers/__init__.py",
+  "start": 69,
+  "end": 74,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH31][导读] 选型门面：对外保留 provider 管理器的老接口，实际把一切判断转交给统一的 LLM 管理器。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/providers/__init__.py",
+  "start": 139,
+  "end": 144,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH31][★核心] 档位清单不是写死的常量表，而是启动时把所有 provider 的模型按各自配置的档位归类得到的。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/providers/__init__.py",
+  "start": 195,
+  "end": 200,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH31][★核心] 选中档位后取第一个别名，取不到就按小、中、大的顺序去借别的档位——宁可跑起来也别报错。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/providers/__init__.py",
+  "start": 219,
+  "end": 224,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH31][★核心] 档位在进入这一层之前已经被兜过一次，这里再兜第二次：空值一律当成最小档。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/providers/__init__.py",
+  "start": 322,
+  "end": 327,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "# [CH31][!避坑] 显式型号优先于档位，这是本仓对「越具体越优先」最直接的一次实现。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/providers/__init__.py",
+  "start": 336,
+  "end": 338,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "# [CH31][→下一站] 档位在这里离开门面，变成 manager 的入参，之后的映射与兜底都不在这个文件里。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/providers/__init__.py",
+  "start": 368,
+  "end": 371,
+  "tags": [
+   "跳过"
+  ],
+  "first": "# [CH31][跳过] 此处到本类结束为流式版本，与上面的非流式版本逐段同构，只是把返回改成逐块产出。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/base.py",
+  "start": 7,
+  "end": 12,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH03][导读] 工具契约的定义处：参数怎么声明、schema 怎么长出来、错误怎么变成观察值。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/base.py",
+  "start": 187,
+  "end": 192,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH03][★核心] 参数校验真实发生在这里，而不是在 Go 或 Rust；所有入口都汇到这一行。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/base.py",
+  "start": 294,
+  "end": 301,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH03][!坑点] 数值参数会被静默裁剪到 min/max，模型以为按原值执行。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/base.py",
+  "start": 385,
+  "end": 390,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH03][!坑点] 多传一个字段会让整次工具调用失败，而这个约束在 schema 里看不见。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/base.py",
+  "start": 495,
+  "end": 501,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH03][★核心] schema 是从参数声明生成的，不是手写的；这一步决定了模型眼里的工具长什么样。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/base.py",
+  "start": 543,
+  "end": 548,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "# [CH03][→下一站] schema 从这里出发，到模型手里要换三次形状。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/mcp.py",
+  "start": 2,
+  "end": 7,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH04][导读] 这是个模具不是工具：每来一条配置就现场造一个 Tool 子类，工具的能力上限在造类那一刻就被钉死。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/mcp.py",
+  "start": 19,
+  "end": 22,
+  "tags": [
+   "跳过"
+  ],
+  "first": "# [CH04][跳过] 六项类型映射表，扫一眼即可，不必记。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/mcp.py",
+  "start": 34,
+  "end": 40,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH04][★核心] 远端 schema 到这里被压成五个字段，压缩不可逆。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/mcp.py",
+  "start": 84,
+  "end": 89,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH04][★核心] 客户端在类体里实例化：工厂被调用那一刻就决定这个工具能不能存在。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/mcp.py",
+  "start": 112,
+  "end": 117,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH04][★核心] 一行 dangerous=False 决定了网关对 MCP 工具的全部授权结论：它永远不是危险工具。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/mcp.py",
+  "start": 141,
+  "end": 147,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH04][!坑点] 限流是一个进程内的 deque，60/min 只在单副本单进程内成立。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/mcp.py",
+  "start": 178,
+  "end": 181,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "# [CH04][→下一站] 下一站：python/llm-service/llm_service/api/tools.py :: _load_mcp_tools_from_config | 跨边界字段变化：yaml mcp_tools 条",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/registry.py",
+  "start": 238,
+  "end": 246,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH29][★核心] 危险标记只在一个地方被读：筛候选池的时候，默认把带标记的工具整个排除。",
+  "has_sg2": true,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/text_formatter.py",
+  "start": 22,
+  "end": 27,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH03][导读] 另一套工具结果文本化实现，只服务直连端点，与 agent 循环里那套不是同一份代码。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/text_formatter.py",
+  "start": 58,
+  "end": 63,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH29][导读] 工具跑完之后模型到底看到什么，由这个文件决定；本章只关心它对文件类结果的加工。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/text_formatter.py",
+  "start": 77,
+  "end": 82,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH03][★核心] 文本化策略是按工具名查表加通用回退，表里没有的工具自动获得一个合理默认。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/text_formatter.py",
+  "start": 87,
+  "end": 92,
+  "tags": [
+   "!坑点"
+  ],
+  "first": "# [CH03][!坑点] 两套文本化路径给出不同长度、不同字段的结果，取决于你从哪个门进来。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/text_formatter.py",
+  "start": 98,
+  "end": 102,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "# [CH29][!避坑] 文本化是展示层，它坏掉不应该让一次已经成功的工具调用变成失败。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/text_formatter.py",
+  "start": 194,
+  "end": 199,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH29][★核心] 有一批键在文本里被抹掉，但在结构化输出里还在——同一次调用因此存在两份不同的事实。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/text_formatter.py",
+  "start": 213,
+  "end": 218,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH29][★核心] 编辑成功的回执是一段确认片段，而这段片段在文本化时会按值截断。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+  "start": 22,
+  "end": 27,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH25][导读] 这是本章最需要警惕的一个文件：它执行任意命令，但跑在宿主机上，不在沙箱里。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+  "start": 51,
+  "end": 56,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "# [CH25][!避坑] 环境变量是白名单传递，不是整体继承；并且家目录被改写成了会话工作区。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+  "start": 142,
+  "end": 147,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "# [CH25][!防学歪] 这个工具的元数据写着「不在沙箱里」，同时标了危险——两个字段描述的是不同的事，别把它们当成同一层保证。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+  "start": 154,
+  "end": 158,
+  "tags": [
+   "跳过"
+  ],
+  "first": "# [CH25][跳过] 从参数定义到执行函数之前是工具的入参 schema，只是把命令与超时暴露给模型，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+  "start": 230,
+  "end": 235,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH25][★核心] 白名单匹配发生在切词之后、起进程之前：拿切出来的第一个词去比一个固定集合，不在里面就直接返回失败。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+  "start": 261,
+  "end": 265,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "# [CH25][→下一站] 工作目录拼出来之后，这个工具剩下的部分就是起进程、等结果、超时杀掉。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+  "start": 300,
+  "end": 305,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH25][★核心] 起进程这一步用了三个约束：不经过 shell、工作目录指向会话工作区、环境变量只保留白名单里的。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+  "start": 117,
+  "end": 123,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH28][★核心] 浏览器不在本进程里跑：这里只是一个 HTTP 客户端，把会话 id 与动作参数 POST 给一个独立部署的服务。",
+  "has_sg2": true,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+  "start": 59,
+  "end": 63,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "# [CH29][!避坑] 会话标识与用户标识会被直接拼进目录名，这里对它们做的是字符集白名单，不是转义。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+  "start": 167,
+  "end": 172,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH29][★核心] 允许目录不止会话工作区一个，用户级记忆目录是第二个，而且它跨会话共享。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+  "start": 215,
+  "end": 219,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "# [CH29][!避坑] 判断路径是否越界，最省事的写法是拼成字符串再比前缀，而那正是最容易漏的一种。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+  "start": 429,
+  "end": 434,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH29][★核心] 读回来的东西不是文件本身，这是整章「为什么不能整篇覆写」的第一块证据。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+  "start": 718,
+  "end": 721,
+  "tags": [
+   "跳过"
+  ],
+  "first": "# [CH29][跳过] 此处到搜索类结束是列表与搜索两个工具，非本章主线，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+  "start": 805,
+  "end": 808,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "# [CH29][→下一站] 走到这里本地实现结束，同一份参数被交给沙箱客户端再走一遍。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+  "start": 1449,
+  "end": 1454,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH29][★核心] 编辑工具的全部安全性压在这一行：数锚点在全文出现了几次。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+  "start": 1482,
+  "end": 1487,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "# [CH29][!防学歪] 这里把「并发安全」简化成了「不依赖行号」：靠字符串定位，就不会因为别人在前面插了几行而改错位置。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+  "start": 1647,
+  "end": 1651,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "# [CH29][!避坑] 删除工具单独加了一道记忆目录的硬拒绝，而写入与编辑没有这道。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/python_wasi_executor.py",
+  "start": 66,
+  "end": 71,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH25][导读] 同样是执行代码，这个工具走的是另一条路：把代码当数据送进 WASI 沙箱，而不是在宿主机起进程。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/python_wasi_executor.py",
+  "start": 135,
+  "end": 142,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "# [CH25][!避坑] 同样是「执行代码」，这个工具标了不危险，理由是 WASI 隔离——危险判定跟着执行位置走，而不是跟着能力走。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/python_wasi_executor.py",
+  "start": 180,
+  "end": 184,
+  "tags": [
+   "跳过"
+  ],
+  "first": "# [CH25][跳过] 从这里往下的解释器缓存加载、哈希校验、会话清理，都是性能与体验逻辑，不影响隔离结论。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/python_wasi_executor.py",
+  "start": 419,
+  "end": 424,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH25][★核心] 这一小段是整条链的枢纽：用户代码走标准输入，模块路径指向固定的解释器，argv 写死成「读标准输入并执行」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/python_wasi_executor.py",
+  "start": 478,
+  "end": 482,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "# [CH25][→下一站] 到这儿 Python 侧的事就结束了：它只负责组请求，真正的隔离在对面。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+  "start": 28,
+  "end": 33,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH29][导读] 这个文件是文件工具与 Rust 沙箱之间唯一的通道，也是「隔离到底开没开」这个问题的答案所在。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+  "start": 293,
+  "end": 298,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH29][★核心] 编辑请求过边界时只带五个字段：会话、路径、锚点、替换文本、是否全替换。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+  "start": 307,
+  "end": 311,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "# [CH29][!避坑] 跨进程调用失败是常态，这里每个方法都把网络异常收成返回值，而不是让它冒出去。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+  "start": 367,
+  "end": 370,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "# [CH29][→下一站] 命令执行是这条路线上唯一不经过文件工具的能力，也是本文件最后一个方法。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+  "start": 452,
+  "end": 457,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH29][★核心] 整个文件层的隔离强度由一个环境变量决定，而且两处的默认值不一样。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/session_file.py",
+  "start": 21,
+  "end": 26,
+  "tags": [
+   "导读"
+  ],
+  "first": "# [CH29][导读] 这是另一套写文件的工具，功能与主实现重叠，差别只在它顺手记了一笔「这次会话产出了哪些文件」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/session_file.py",
+  "start": 99,
+  "end": 104,
+  "tags": [
+   "★核心"
+  ],
+  "first": "# [CH29][★核心] 会话产物清单不是扫目录扫出来的，是写的时候顺手往上下文里追加的。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/session_file.py",
+  "start": 110,
+  "end": 114,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "# [CH29][!避坑] 想知道「这次会话产出了什么」，最容易想到的办法是遍历工作区目录看修改时间。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "python/llm-service/llm_service/tools/builtin/session_file.py",
+  "start": 195,
+  "end": 198,
+  "tags": [
+   "跳过"
+  ],
+  "first": "# [CH29][跳过] 此处到文件末尾是清单的展示逻辑，非主线，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "line"
+ },
+ {
+  "path": "rust/agent-core/src/llm_client.rs",
+  "start": 22,
+  "end": 26,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH01][★核心] 这里把三态彻底压成两态：Option 在 unwrap_or_default 之后只剩「有值」与「空」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/safe_commands.rs",
+  "start": 17,
+  "end": 22,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH25][导读] 这是「命令白名单」在 Rust 侧的全部实现：十四个命令，一个枚举，零次 fork。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/safe_commands.rs",
+  "start": 80,
+  "end": 84,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH25][!避坑] 元字符先拒、再切词，顺序反了就给注入留了窗口。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/safe_commands.rs",
+  "start": 91,
+  "end": 96,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH25][★核心] 白名单的匹配方式是「精确等于」：按空格切开，第一个词必须在十四个字面量里，其余参数交给各自的小解析器。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/safe_commands.rs",
+  "start": 352,
+  "end": 356,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH25][→下一站] 命令对象有了，接下来看谁在什么上下文里调用它、工作区从哪来。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/safe_commands.rs",
+  "start": 432,
+  "end": 437,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH25][★核心] 所有路径都必须经过这个函数，它做三件事：剥掉客人视角的前缀、拒绝绝对路径、规范化之后比前缀。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/safe_commands.rs",
+  "start": 459,
+  "end": 463,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH25][!避坑] 访问用户记忆目录必须有 user_id，没有就明确拒绝，而不是退回工作区或静默读空。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/safe_commands.rs",
+  "start": 546,
+  "end": 550,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH25][跳过] 从这里到文件末尾是十四个命令的具体实现和解析测试，形态完全一致，阅读时直接跳过。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/tools.rs",
+  "start": 24,
+  "end": 26,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH32][跳过] 此处到 ToolResult 定义之前是单元测试模块，里面塞了一段最小 wasm 用来验证沙箱执行。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/tools.rs",
+  "start": 145,
+  "end": 150,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH32][导读] 所有工具调用都从这里进，函数本体是一条长长的按名字分流，没有注册表。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/tools.rs",
+  "start": 162,
+  "end": 167,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH32][★核心] 执行前先做一次路由判断：这个工具该进微虚拟机，还是在进程内直接算。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/tools.rs",
+  "start": 175,
+  "end": 180,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH32][!避坑] 工具名到实现的映射是一串 if，不是一张表。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/tool_registry.rs",
+  "start": 65,
+  "end": 70,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH32][导读] 工具能力清单，三百多行里两百行是字面量定义，真正的逻辑只有「按条件筛出几个」。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/tool_registry.rs",
+  "start": 84,
+  "end": 87,
+  "tags": [
+   "跳过"
+  ],
+  "first": "[CH32][跳过] 此处到 impl 结束前是几个工具的能力字面量：名字、描述、输入输出 schema、示例、限流。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/tool_registry.rs",
+  "start": 282,
+  "end": 287,
+  "tags": [
+   "!防学歪"
+  ],
+  "first": "[CH32][!防学歪] 权限字段声明得很完整，但全仓没有一处读它。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/tool_registry.rs",
+  "start": 315,
+  "end": 320,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH32][★核心] 准入在这一层只有一个判据：要不要把危险工具剔掉。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/tracing.rs",
+  "start": 2,
+  "end": 7,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH22][导读] 这个文件是 Rust 侧的观测装配：日志订阅器怎么建、要不要挂 OTel 层、上下文怎么进怎么出。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/tracing.rs",
+  "start": 21,
+  "end": 25,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH22][★核心] 初始化做的是一个可选项拼装：日志层永远在，OTel 层取决于有没有配 endpoint，失败就整体降级而不是让进程起不来。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/tracing.rs",
+  "start": 97,
+  "end": 101,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH22][!避坑] 观测后端缺失不应该影响服务启动，这段就是那条退路：没有 collector 时只装一个纯日志订阅器，照常干活。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/tracing.rs",
+  "start": 128,
+  "end": 132,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH22][★核心] 这是「把上游链路接过来」的那一半，写法完全标准：用 W3C 传播器从头里取出上下文，之后新建的 span 就会挂到同一条链上。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/tracing.rs",
+  "start": 182,
+  "end": 185,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH22][→下一站] 注入这一半写好了却没人用，正好是本章要看的断点：链路在最后一跳消失。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/wasi_sandbox.rs",
+  "start": 169,
+  "end": 174,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH25][★核心] 这是沙箱唯一的执行入口，它把「校验—挂载—限额—运行—收尾」串成一条不能跳步的顺序。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/workspace.rs",
+  "start": 16,
+  "end": 21,
+  "tags": [
+   "导读"
+  ],
+  "first": "[CH25][导读] 这个文件决定「每个会话的文件放在哪」，是沙箱挂载点的来源，也是路径穿越的第一道闸。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/workspace.rs",
+  "start": 36,
+  "end": 40,
+  "tags": [
+   "→下一站"
+  ],
+  "first": "[CH25][→下一站] 根目录从环境变量来，默认落在临时目录下；这个变量名在 Python 侧也出现，两侧必须指同一个物理目录。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/workspace.rs",
+  "start": 56,
+  "end": 60,
+  "tags": [
+   "!避坑"
+  ],
+  "first": "[CH25][!避坑] 会话 ID 的校验是白名单式的：只允许字母数字、连字符、下划线、点，长度封顶，并且拒绝上跳与点开头。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ },
+ {
+  "path": "rust/agent-core/src/workspace.rs",
+  "start": 92,
+  "end": 97,
+  "tags": [
+   "★核心"
+  ],
+  "first": "[CH25][★核心] 这个函数的价值不在「拼路径」，在「拼完之后还要怀疑一次」：创建前比前缀，已存在时查软链，创建竞态时重查。",
+  "has_sg2": false,
+  "markers": 1,
+  "span_kind": "block"
+ }
+]

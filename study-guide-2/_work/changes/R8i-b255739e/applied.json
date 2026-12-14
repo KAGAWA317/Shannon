@@ -1,0 +1,49 @@
+{
+  "batch": "R8i-b255739e",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.coverage-evaluat.001",
+      "file": "go/orchestrator/internal/activities/coverage_evaluator.go",
+      "syntax": "go/parser",
+      "insert_at_line": 156,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "bf8fc54788a98c4ce4519101ad1ad2cf8006f348c0728db35c6cd49c3cf7e150",
+      "new_sha256": "87c687f5d03cd46e4000bff4c19dc7ea56510888a20b613b27b1d878adecdb48"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.coverage-evaluat.002",
+      "file": "go/orchestrator/internal/activities/coverage_evaluator.go",
+      "syntax": "go/parser",
+      "insert_at_line": 170,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "87c687f5d03cd46e4000bff4c19dc7ea56510888a20b613b27b1d878adecdb48",
+      "new_sha256": "bae6a4d2c2cb7c436e63d2b5a0713536028ca8317a2beadbd64938ff340e83b4"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "ch.coverage-evaluat.003",
+      "file": "go/orchestrator/internal/activities/coverage_evaluator.go",
+      "syntax": "go/parser",
+      "insert_at_line": 223,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "bae6a4d2c2cb7c436e63d2b5a0713536028ca8317a2beadbd64938ff340e83b4",
+      "new_sha256": "c04c695a886e4f33c7055850f09dcc71da0a465484cd0007d0392c03c20b2934"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/coverage_evaluator.go",
+      "before": "bf8fc54788a98c4ce4519101ad1ad2cf8006f348c0728db35c6cd49c3cf7e150",
+      "after": "c04c695a886e4f33c7055850f09dcc71da0a465484cd0007d0392c03c20b2934",
+      "status": "WRITTEN"
+    }
+  ]
+}

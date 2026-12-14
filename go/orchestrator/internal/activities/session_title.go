@@ -39,13 +39,6 @@ type GenerateSessionTitleResult struct {
 // Uses LLM to create a concise 3-5 word title, with fallback to query truncation
 // GenerateSessionTitle 基于首个 query 为 session 生成短标题。
 // 用 LLM 产出 3-5 个词的简洁标题，失败时回退为截断 query。
-/*
-[CH09][导读] 标题只在会话第一次跑任务时生成：有标题就直接返回，没有才调 LLM，失败就退化成 query 截断。全程尽力而为。
- 1. 角色：一次性的旁路 Activity。输入 session_id + 首个 query，输出标题字符串；副作用是同时写 Redis 的 session context 和 Postgres 的 sessions.context。
- 2. 必看：已存在标题的短路（第 92 行）、失败回落到 generateFallbackTitle（40 字符、按词边界断）、60 字符的 rune 截断、以及 Redis 写成功但 Postgres 写失败时的半状态。
- 3. 可跳过：generateTitleWithLLM 的 prompt 文本与响应清洗（去引号、识别错误信息），它只是把标题生成当一次普通的 /agent/query 调用。
- 4. 上下游：上游 orchestrator_router.go 的 workflow.Go 异步调用 → 本文件 → 下游 Redis session.context.title 与 Postgres sessions.context->>'title'。
-*/
 func (a *Activities) GenerateSessionTitle(ctx context.Context, input GenerateSessionTitleInput) (GenerateSessionTitleResult, error) {
 	a.logger.Info("Generating session title",
 		zap.String("session_id", input.SessionID),
@@ -70,6 +63,9 @@ func (a *Activities) GenerateSessionTitle(ctx context.Context, input GenerateSes
 
 	// Check if session exists and already has a title
 	// 检查 session 是否存在、是否已有 title。
+	// [SG2:go6.session.title.once] 标题只在首次任务时生成：context 里已有 title 就原样返回，没有才调模型，失败退化成 query 前 40 个 rune。
+	// 回退宽度与硬上限是两个数：generateFallbackTitle 取 40 个 rune、多行只取第一行、尽量在空格处断；maxTitleLength=60 只在模型返回过长时截断加省略号。
+	// 全程尽力而为：调用方给 15 秒超时与 MaximumAttempts=1 的 fire-and-forget，失败只留一行 Warn，错误被丢弃。
 	sess, err := a.sessionManager.GetSession(ctx, input.SessionID)
 	if err != nil {
 		a.logger.Error("Failed to get session for title generation",
@@ -96,13 +92,6 @@ func (a *Activities) GenerateSessionTitle(ctx context.Context, input GenerateSes
 	// Check if session already has a title
 	// 检查 session 是否已有 title。
 	if sess.Context != nil {
-		/*
-			[CH09][★核心] 「只生成一次」靠的是读 session context 里的 title 键：非空就原样返回，不再调模型。没有锁，也没有「生成中」标记。
-			 1. 机制：更新路径是 UpdateContext(sessionID, "title", title) —— 内部还是 GetSession + 设置 key + 整份写回。判空和写入之间隔着一次 LLM 调用（最长 15 秒），窗口很大。
-			 2. 并发后果：同一会话的两轮任务几乎同时启动时，两个 Activity 都读到空 title，都调模型，都写回；后写的赢，另一次白花钱。不会报错，标题只是变成了其中一版。
-			 3. 字段落点：title 不是 sessions 表的列，是 context JSONB 里的一个键。所以它和 external_id、force_research、first_task_mode 挤在同一个 JSON 里，谁写都得先读整份再覆盖——这正是下面那个坑的根。
-			 4. 判断依据：如果标题被用户手动改过（PATCH /sessions/{id} 写同一个键），这里会直接返回用户的版本，不会再覆盖。这个短路顺带保护了人工修改。
-		*/
 		if existingTitle, ok := sess.Context[sessionContextKeyTitle].(string); ok && existingTitle != "" {
 			a.logger.Info("Session already has a title, skipping generation",
 				zap.String("session_id", input.SessionID),
@@ -125,13 +114,6 @@ func (a *Activities) GenerateSessionTitle(ctx context.Context, input GenerateSes
 		)
 		// Fallback to truncated query
 		// 回退到截断后的 query。
-		/*
-			[CH09][!坑点] 回退标题是 query 的前 40 个字符（多行只取第一行、尽量在空格处断），而 60 字符的上限是另一段代码在管——两个数不一致，但都不会报错。
-			 1. 触发条件：LLM 服务超时（15 秒）、返回 success=false、返回空串、或者返回的内容命中「[Incomplete response:」「token limit」这类错误特征。日志只有一行 Warn。
-			 2. 后果：用户看到的第一条会话标题变成半句话，比如「帮我分析一下这份财报里的三个风」。不会重试（MaximumAttempts=1），也不会在下一轮补生成——因为 title 已经非空，短路逻辑认为它存在。
-			 3. 中文场景更明显：40 个 rune 对英文是六七个词，对中文是四十个字，切出来往往停在句中；按空格断词的逻辑对中文完全不生效。
-			 4. 规避：回退时也按句号/逗号断，或者干脆把标题写成「前 20 字…」并在 context 里标一个 title_source=fallback，让前端能提示用户手动改。
-		*/
 		title = generateFallbackTitle(input.Query)
 	}
 
@@ -146,13 +128,6 @@ func (a *Activities) GenerateSessionTitle(ctx context.Context, input GenerateSes
 	// First update Redis via session manager
 	// 把生成的 title 写入 session context。
 	// 先通过 session manager 更新 Redis。
-	/*
-		[CH09][★核心] 标题要写两处：先 Redis（UpdateContext），再 Postgres（UPDATE sessions SET context）。两处都是整份 context 覆盖，没有事务。
-		 1. 顺序：Redis 失败直接返回 error（本轮标题算失败）；Postgres 失败只 Warn，仍返回 Success=true。也就是说 Redis 成功、PG 失败时，接口对外是成功的，但前端读的是 PG，看不到标题。
-		 2. PG 那段的写法：先 SELECT 出已有 context，用 Redis 的 context 覆盖一遍（maps.Copy），再加上 title，最后整份 UPDATE。注释说明这是为了保住 external_id 等只存在于 DB 的字段。
-		 3. 竞态：SELECT 与 UPDATE 之间没有事务隔离，同一时刻另一条链路（网关改标题、或另一个任务的会话归档）改了 context，这次 UPDATE 会把它盖掉，external_id 有可能被写回旧值。
-		 4. 状态落点总结：Redis 是模型/后续任务读的那份，PG 是前端读的那份。同一份 context 两个副本，同步靠「记得两边都写」，没有任何补偿任务。
-	*/
 	if err := a.sessionManager.UpdateContext(ctx, input.SessionID, sessionContextKeyTitle, title); err != nil {
 		a.logger.Error("Failed to update session with title in Redis",
 			zap.Error(err),
@@ -167,11 +142,6 @@ func (a *Activities) GenerateSessionTitle(ctx context.Context, input GenerateSes
 
 	// Also update Postgres so HTTP APIs can see the title
 	// 同时更新 Postgres，让 HTTP API 能看到 title。
-	/*
-		[CH09][→下一站] 从这里开始是 PG 分支：GetGlobalDBClient 拿全局连接，先 SELECT context 再 UPDATE。DB 客户端为 nil 时整段跳过——单机/测试环境不配 PG 也能跑，只是前端永远看不到标题。
-		 1. 记住这个模式：所有「Redis 是主、PG 是副本」的地方，写法都是「先写 Redis（失败即失败），再尽力写 PG（失败只 Warn）」。会话标题、任务归档、token 统计都是这个形状。
-		 2. 下一站：go/orchestrator/cmd/gateway/internal/openai/session.go —— 换一层看。OpenAI 兼容接口有另一套 session（另一个前缀、另一个 TTL），它和原生 session 的关系只有一行字符串拼接。
-	*/
 	dbClient := GetGlobalDBClient()
 	if dbClient != nil {
 		db := dbClient.GetDB()
@@ -251,6 +221,17 @@ func (a *Activities) generateTitleWithLLM(ctx context.Context, query string) (st
 	// 准备发给 LLM service 的 request。
 	// Use language-aware prompt that respects the query's original language
 	// 用语言感知的 prompt，保持与 query 原始语言一致。
+	// [SG2:go6.session.title.race] 「只生成一次」靠读 context 的 title 键短路，没有锁也没有「生成中」标记，判空到写回之间隔着最长 15 秒的模型调用。
+	// 两轮任务几乎同时启动时两边都读到空标题、都调模型、都写回，后写的赢，另一次白花钱且不报错，标题只是变成其中一版。
+	// title 不是 sessions 表的列而是 context JSONB 的一个键，写前必须读整份再覆盖；用户手动改过标题时这里直接返回用户版本。
+	// [SG2:go6.session.title.fallback-width] 回退标题是 query 前 40 个 rune、多行只取第一行、尽量在空格处断，而 60 的上限由另一段代码管，两个数不一致且都不报错。
+	// 触发条件是超时、success=false、空串，或内容命中「[Incomplete response:」「token limit」这类错误特征；日志只有一行 Warn。
+	// 回退后不会补生成：title 已非空，下一轮短路直接返回这半句话；按空格断词对中文不生效，常停在句中。
+	// [SG2:go6.session.title.double-write] 标题写两处：先 Redis（UpdateContext，失败即返回 error），再 Postgres（整份 UPDATE context，失败只 Warn 仍返回 Success=true）。
+	// 于是 Redis 成功、PG 失败时接口对外成功，而前端读 PG，看不到标题；两处都是整份 context 覆盖，没有事务。
+	// PG 分支先 SELECT 出已有 context、用 Redis 那份覆盖再加 title，为的是保住只存在于 DB 的 external_id；SELECT 与 UPDATE 之间无隔离，期间别的写入会被盖掉。
+	// [SG2:go6.session.title.pg-optional] PG 分支先取全局连接，客户端为 nil 就整段跳过——单机或测试环境不配 PG 也能跑，只是前端永远看不到标题。
+	// 这是「Redis 为主、PG 为副本」的统一写法：主写失败即失败，副本写失败只 Warn；会话标题、任务归档、token 统计都是这个形状。
 	prompt := fmt.Sprintf(`Generate a chat session title from this user query.
 
 Rules:

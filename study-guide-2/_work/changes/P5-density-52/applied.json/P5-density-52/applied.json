@@ -1,0 +1,772 @@
+{
+ "batch": "P5-density-52",
+ "applied_at": "2026-12-12T23:02:36",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "gw2.ratelimit-utc-day",
+   "file": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+   "insert_at_line": 271,
+   "indent": "'\\t\\t'",
+   "lines_added": 3,
+   "orig_sha256": "2d6931655c03027f7f1fbd6d29756951d005053de56ba1f81489223083cc9d58",
+   "new_sha256": "9fa5ef10a69fdfa803adcd95622eb0d8ffaf6e580eb8b2b8ca6743343b4e0db8"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "gw2.auth-token-prefix",
+   "file": "go/orchestrator/cmd/gateway/internal/middleware/auth.go",
+   "insert_at_line": 238,
+   "indent": "'\\t'",
+   "lines_added": 3,
+   "orig_sha256": "fda026c26c6a6b3508f233be9db38cd3442c55d061c0ef71efaf08fe02f53868",
+   "new_sha256": "47a192c82faf59cf98ab37fa14c25e49484c9ec35431a60bd667905f817a5fe4"
+  },
+  {
+   "op": 2,
+   "status": "INSERT",
+   "note_id": "gw2.tool-raw-forward",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/tools.go",
+   "insert_at_line": 397,
+   "indent": "'\\t'",
+   "lines_added": 3,
+   "orig_sha256": "bda95f63f4bbac1fbc75eb8db3dff04c324164fa9af84884d972834719471ac3",
+   "new_sha256": "ebe92b44a39834f6d3d30f841ee4acc7032b37055c6178b3964137fb08f829e9"
+  },
+  {
+   "op": 3,
+   "status": "INSERT",
+   "note_id": "gw2.memory-default-dir",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/memory.go",
+   "insert_at_line": 26,
+   "indent": "'\\t\\t'",
+   "lines_added": 3,
+   "orig_sha256": "94f022fcef991a6c5a6f53f710239b09e347590e76434d237621eec871306466",
+   "new_sha256": "c185a484047fc7339391430f8e0e14a095f595d9abb3c562e18103ce2475bfcd"
+  },
+  {
+   "op": 4,
+   "status": "INSERT",
+   "note_id": "gw2.sessions-total-fallback",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/session.go",
+   "insert_at_line": 1252,
+   "indent": "'\\t\\t'",
+   "lines_added": 3,
+   "orig_sha256": "3d3c2374049ac3d30058eced707b39a570edc0443697d3645e8a9a21c472d564",
+   "new_sha256": "9e43a72af0d490da6eec9c11b617a8c68331fa24b0ab1c0c5fd2c53e436eeafa"
+  },
+  {
+   "op": 5,
+   "status": "INSERT",
+   "note_id": "gw2.list-limit-fallback",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "insert_at_line": 1026,
+   "indent": "'\\t'",
+   "lines_added": 3,
+   "orig_sha256": "454c5a8859c76d64a2b8e787a0658137b6d99c24707a6d4e71a784836d86f0ab",
+   "new_sha256": "1890b7e75e7cf950038f43b0e4e482b82b10630379fe3a3594bc3db59533bb89"
+  },
+  {
+   "op": 6,
+   "status": "INSERT",
+   "note_id": "gw2.openai-session-error-swallow",
+   "file": "go/orchestrator/cmd/gateway/internal/openai/session.go",
+   "insert_at_line": 167,
+   "indent": "'\\t\\t'",
+   "lines_added": 3,
+   "orig_sha256": "c923f3e530fe3902df7a75221f406002e1075da9fab8f0c326a5047c9c5137a1",
+   "new_sha256": "8de3ff53da82c53d5f5cda4694a4994185c7f8498cb006430971298c30d3cf8f"
+  },
+  {
+   "op": 7,
+   "status": "INSERT",
+   "note_id": "gw2.proxy-no-errorhandler",
+   "file": "go/orchestrator/cmd/gateway/internal/proxy/streaming.go",
+   "insert_at_line": 28,
+   "indent": "'\\t'",
+   "lines_added": 3,
+   "orig_sha256": "210c190161981886ee521c2109077d15d92eacdc2e3792f7a65773ab2d79bb47",
+   "new_sha256": "2c1b6f53d026e6441b0b51eba1af475a2a4e86a7a1af5b4a1aed19af6cecefcf"
+  },
+  {
+   "op": 8,
+   "status": "INSERT",
+   "note_id": "orch2.svc-start-error-codes",
+   "file": "go/orchestrator/internal/server/service.go",
+   "insert_at_line": 183,
+   "indent": "'\\t'",
+   "lines_added": 3,
+   "orig_sha256": "69a2db1ae1ed3a6c5aaf9fcda40efdcc62c33874673656fb20e4544bec64d5a3",
+   "new_sha256": "f5583eafa9b2b475fccd78badb72d97c1a008e51a2d0de75f46abcac567a27e7"
+  },
+  {
+   "op": 9,
+   "status": "INSERT",
+   "note_id": "orch2.svc-payload-trim",
+   "file": "go/orchestrator/internal/server/service.go",
+   "insert_at_line": 138,
+   "indent": "'\\t'",
+   "lines_added": 3,
+   "orig_sha256": "f5583eafa9b2b475fccd78badb72d97c1a008e51a2d0de75f46abcac567a27e7",
+   "new_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d"
+  },
+  {
+   "op": 10,
+   "status": "INSERT",
+   "note_id": "orch2.router.child-exec-id",
+   "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+   "insert_at_line": 217,
+   "indent": "'\\t\\t'",
+   "lines_added": 3,
+   "orig_sha256": "e6e92f42b9abcc2053e15d8f1c9b8ccf0d32cb28c391f98717826ebac0d23a35",
+   "new_sha256": "26e0c5675b7f986a64167a630e0bf657cfc1fd270db8390fc11f84191a640123"
+  },
+  {
+   "op": 11,
+   "status": "INSERT",
+   "note_id": "orch2.router.skip-synthesis-route",
+   "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+   "insert_at_line": 263,
+   "indent": "'\\t'",
+   "lines_added": 3,
+   "orig_sha256": "26e0c5675b7f986a64167a630e0bf657cfc1fd270db8390fc11f84191a640123",
+   "new_sha256": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189"
+  },
+  {
+   "op": 12,
+   "status": "INSERT",
+   "note_id": "orch2.simple.emit-budget",
+   "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+   "insert_at_line": 48,
+   "indent": "'\\t'",
+   "lines_added": 3,
+   "orig_sha256": "cc77991d3c9d55d2b8eb173079e49a7dd9127a5328dbbdb2896c6f53165f0700",
+   "new_sha256": "2da13da57d7d5e1e8715f09043fb3defb987fc053e64c82d6ae0af28c8ac166b"
+  },
+  {
+   "op": 13,
+   "status": "INSERT",
+   "note_id": "orch2.simple.side-effect-id",
+   "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+   "insert_at_line": 375,
+   "indent": "'\\t\\t'",
+   "lines_added": 3,
+   "orig_sha256": "2da13da57d7d5e1e8715f09043fb3defb987fc053e64c82d6ae0af28c8ac166b",
+   "new_sha256": "ee58a60ba5d7150a262ab469fea0bdf0f5f7e17999ba42124a36babae08ae8a2"
+  },
+  {
+   "op": 14,
+   "status": "INSERT",
+   "note_id": "orch2.control.child-slice-copy",
+   "file": "go/orchestrator/internal/workflows/control/handler.go",
+   "insert_at_line": 212,
+   "indent": "'\\t'",
+   "lines_added": 3,
+   "orig_sha256": "dfb83c367d70d2d16e6be4c5d21eb421cd6ecaa792ef277a40d8e0ea885e8805",
+   "new_sha256": "2a0005e0a96ac7f867ddb6ffa6d3e919abbe2333493319cac0f9f3263d94693b"
+  },
+  {
+   "op": 15,
+   "status": "INSERT",
+   "note_id": "orch2.registry.literal-names",
+   "file": "go/orchestrator/internal/registry/registry.go",
+   "insert_at_line": 299,
+   "indent": "'\\t'",
+   "lines_added": 3,
+   "orig_sha256": "f803d7c58996a747386853ead83e49d28d7a2ff4f9c90fa59c3ff2335973224a",
+   "new_sha256": "0f615d2fa3ba40353e1d74812ee5a7aa54b814726032677b89309a81cf415b4f"
+  },
+  {
+   "op": 16,
+   "status": "INSERT",
+   "note_id": "orch2.registry.enterprise-not-stub",
+   "file": "go/orchestrator/internal/registry/registry.go",
+   "insert_at_line": 385,
+   "indent": "'\\t'",
+   "lines_added": 3,
+   "orig_sha256": "0f615d2fa3ba40353e1d74812ee5a7aa54b814726032677b89309a81cf415b4f",
+   "new_sha256": "73b21f3212919f34dd2445fbd356e2272f5fbfad207d9a4bbc369434b58e26c6"
+  },
+  {
+   "op": 17,
+   "status": "INSERT",
+   "note_id": "orch2.stream.seq-ttl",
+   "file": "go/orchestrator/internal/streaming/manager.go",
+   "insert_at_line": 522,
+   "indent": "'\\t\\t'",
+   "lines_added": 3,
+   "orig_sha256": "eaacdce5fdc3d102011fc56a4167053f9f2c03e4e515e5a5906b2841b8d1dd1f",
+   "new_sha256": "20319720153842a7c14d895a57384a41cc71571a5bf7e26582d4cb6d9098245d"
+  },
+  {
+   "op": 18,
+   "status": "INSERT",
+   "note_id": "act2.agent.taskid-per-attempt",
+   "file": "go/orchestrator/internal/activities/agent.go",
+   "insert_at_line": 1483,
+   "indent": "'\\t'",
+   "lines_added": 3,
+   "orig_sha256": "7b4eb5f5544ad43dc854c6159bc11ed9bd6648e23d002b755c62fe77b4d95a30",
+   "new_sha256": "37972ebf1aa51f02c14d7e240255627d0811e0254d2cebdad7a1b39a429e3fb5"
+  },
+  {
+   "op": 19,
+   "status": "INSERT",
+   "note_id": "act2.agent.forced-fail-not-error",
+   "file": "go/orchestrator/internal/activities/agent.go",
+   "insert_at_line": 2488,
+   "indent": "'\\t\\t'",
+   "lines_added": 3,
+   "orig_sha256": "37972ebf1aa51f02c14d7e240255627d0811e0254d2cebdad7a1b39a429e3fb5",
+   "new_sha256": "2ea024068d689d9c07d9d7a5213bc4213bdfdba3aedc9803749657d86f60d42f"
+  },
+  {
+   "op": 20,
+   "status": "INSERT",
+   "note_id": "act2.budget.tool-cost-key",
+   "file": "go/orchestrator/internal/activities/budget.go",
+   "insert_at_line": 594,
+   "indent": "'\\t\\t\\t\\t\\t'",
+   "lines_added": 3,
+   "orig_sha256": "90dfb36cc44336e9951b476f0234ba2279c53c425447b0af5974a681c3f5b7bc",
+   "new_sha256": "83fc2562237e757982de4c860180c571596cc7d65a640738f6c46f34a7b16479"
+  },
+  {
+   "op": 21,
+   "status": "INSERT",
+   "note_id": "act2.budget.record-usage-swallowed",
+   "file": "go/orchestrator/internal/activities/budget.go",
+   "insert_at_line": 551,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "83fc2562237e757982de4c860180c571596cc7d65a640738f6c46f34a7b16479",
+   "new_sha256": "7d907094d148c942ad3b5abc91105dad40029f2e7af896f54541b880ce18d2d5"
+  },
+  {
+   "op": 22,
+   "status": "INSERT",
+   "note_id": "act2.persist.queue-full-not-error",
+   "file": "go/orchestrator/internal/activities/persistence.go",
+   "insert_at_line": 174,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "42278a9388f737d89594619c928c273409890bceab673788067529c857e26dbe",
+   "new_sha256": "0728e4f2b63094975e571d55c0fe0a18ebf8ffab92fcd5169cab7ff98f749c61"
+  },
+  {
+   "op": 23,
+   "status": "INSERT",
+   "note_id": "act2.memory.summary-needs-semantic",
+   "file": "go/orchestrator/internal/activities/semantic_memory.go",
+   "insert_at_line": 169,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "e117b04a5bd045405a904f77c4d9443e9d0dc9c8e864903efd9fab16e534657b",
+   "new_sha256": "3c152c0627ebdfa9edb82470d06e52e8c4d524924649bdac5efc9e2bd7e69c5b"
+  },
+  {
+   "op": 24,
+   "status": "INSERT",
+   "note_id": "act2.session.event-needs-workflow-id",
+   "file": "go/orchestrator/internal/activities/session_memory.go",
+   "insert_at_line": 76,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "261af58c5cf32c44dd02b70d8628fb4f25068b331ea00ddc237fb234e1b7a570",
+   "new_sha256": "acae5fb3b2b7545fe970c425968e6c815f867dd6ad0a39efcf96d23c8004d97a"
+  },
+  {
+   "op": 25,
+   "status": "INSERT",
+   "note_id": "act2.coverage.short-synthesis-bytes",
+   "file": "go/orchestrator/internal/activities/coverage_evaluator.go",
+   "insert_at_line": 225,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "e110b9bc033b0b8118972ba00ac11ddad32345707dae6ca0e65b3de41fb67aba",
+   "new_sha256": "082f47747f4a36b10ed60023cd4e95de884e0e60ed977231eaf7772a9642f385"
+  },
+  {
+   "op": 26,
+   "status": "INSERT",
+   "note_id": "act2.coverage.parse-fallback-0.6",
+   "file": "go/orchestrator/internal/activities/coverage_evaluator.go",
+   "insert_at_line": 167,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "082f47747f4a36b10ed60023cd4e95de884e0e60ed977231eaf7772a9642f385",
+   "new_sha256": "67cd44e1076214b49922ca4f1dd1acd92db0c26ba3bb127c8fca49d6aff670b9"
+  },
+  {
+   "op": 27,
+   "status": "INSERT",
+   "note_id": "act2.decompose.retry-replans",
+   "file": "go/orchestrator/internal/activities/decompose.go",
+   "insert_at_line": 130,
+   "indent": "'\\t\\t'",
+   "lines_added": 3,
+   "orig_sha256": "0d81524f1cab879633c8ef42c60c17314aad4c92c42afdade805d0d0a7be3d9e",
+   "new_sha256": "8a136703fd1391d8723abb64ad18b75f33a6d4a7d8117896c48a37e0ccbc40b3"
+  },
+  {
+   "op": 28,
+   "status": "INSERT",
+   "note_id": "act2.stream.empty-workflow-id",
+   "file": "go/orchestrator/internal/activities/stream_events.go",
+   "insert_at_line": 111,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "b0ebcb0c9a9c34f6eb7ffc86ffa9d72ef310129928e3e9ea1d301f309a6c37be",
+   "new_sha256": "b10d1f53bbd2dcbaea074d5ad6d5c0bf4cd074dc9ca5458c96a2c9f4dfbb2858"
+  },
+  {
+   "op": 29,
+   "status": "INSERT",
+   "note_id": "rs2.tool-parallelism-shadow",
+   "file": "rust/agent-core/src/grpc_server.rs",
+   "insert_at_line": 566,
+   "indent": "'        '",
+   "lines_added": 3,
+   "orig_sha256": "eef02e2233c1aef6cd86e29ee3c3e0ebf997b1cb9caf219b145ad99d1dcb27d0",
+   "new_sha256": "95fc0ed3acd9e425a3300f42e59a070144346aaaac2d147e923f8545d0d1a876"
+  },
+  {
+   "op": 30,
+   "status": "INSERT",
+   "note_id": "rs2.status-flattened",
+   "file": "rust/agent-core/src/grpc_server.rs",
+   "insert_at_line": 1307,
+   "indent": "'                            '",
+   "lines_added": 3,
+   "orig_sha256": "95fc0ed3acd9e425a3300f42e59a070144346aaaac2d147e923f8545d0d1a876",
+   "new_sha256": "7f959168a85b2333fb0ca70ac2467b057849e209fe316fdc77a5f439662e92f7"
+  },
+  {
+   "op": 31,
+   "status": "INSERT",
+   "note_id": "rs2.stream-1mb-cap",
+   "file": "rust/agent-core/src/grpc_server.rs",
+   "insert_at_line": 59,
+   "indent": "''",
+   "lines_added": 3,
+   "orig_sha256": "7f959168a85b2333fb0ca70ac2467b057849e209fe316fdc77a5f439662e92f7",
+   "new_sha256": "f557d94c965945bbef6638fa6b954bc76d69b2591082a618cf2478d50d2390d9"
+  },
+  {
+   "op": 32,
+   "status": "INSERT",
+   "note_id": "rs2.http-no-retry",
+   "file": "rust/agent-core/src/llm_client.rs",
+   "insert_at_line": 133,
+   "indent": "'        '",
+   "lines_added": 3,
+   "orig_sha256": "51fdefee955fafef949efa116a762a1fdd7dbafbd0feb1f0bbcaf9849a846393",
+   "new_sha256": "40e6beb395bedc60dd6ddac6e9b85e44b9ca456ebb1be72c16ce4bc4fb36621f"
+  },
+  {
+   "op": 33,
+   "status": "INSERT",
+   "note_id": "rs2.success-false-as-ok",
+   "file": "rust/agent-core/src/llm_client.rs",
+   "insert_at_line": 266,
+   "indent": "'        '",
+   "lines_added": 3,
+   "orig_sha256": "40e6beb395bedc60dd6ddac6e9b85e44b9ca456ebb1be72c16ce4bc4fb36621f",
+   "new_sha256": "5cc7249308c036303d1e58621e7cb9abef524f71f78e264e1c1d9e17853b4a44"
+  },
+  {
+   "op": 34,
+   "status": "INSERT",
+   "note_id": "rs2.token-split-fabricated",
+   "file": "rust/agent-core/src/llm_client.rs",
+   "insert_at_line": 489,
+   "indent": "''",
+   "lines_added": 3,
+   "orig_sha256": "5cc7249308c036303d1e58621e7cb9abef524f71f78e264e1c1d9e17853b4a44",
+   "new_sha256": "7e12cfb8e4b76a315719cd036385e6e21779f968a14b3121d8501a2f94634ee0"
+  },
+  {
+   "op": 35,
+   "status": "INSERT",
+   "note_id": "rs2.redis-fail-closed",
+   "file": "rust/agent-core/src/enforcement.rs",
+   "insert_at_line": 56,
+   "indent": "'        '",
+   "lines_added": 3,
+   "orig_sha256": "756af5575760b7c140d3117cd51bc413553d5fcc2651200d7d066d9c300830ff",
+   "new_sha256": "2ca77eb689f22c148415962801dc69c877e0dbde734b454f7a1e0bab28615478"
+  },
+  {
+   "op": 36,
+   "status": "INSERT",
+   "note_id": "rs2.epoch-shared-clock",
+   "file": "rust/agent-core/src/wasi_sandbox.rs",
+   "insert_at_line": 573,
+   "indent": "'            '",
+   "lines_added": 3,
+   "orig_sha256": "42e6c4a0911875d4e075e5beb714b21c40bd0e751312fd10742dd8a769de661a",
+   "new_sha256": "9f17631f35410df511386066cadd8a9618b9a48ff6efa36b04f87a75f54d48c9"
+  },
+  {
+   "op": 37,
+   "status": "INSERT",
+   "note_id": "rs2.module-compiled-twice",
+   "file": "rust/agent-core/src/wasi_sandbox.rs",
+   "insert_at_line": 232,
+   "indent": "'            '",
+   "lines_added": 3,
+   "orig_sha256": "9f17631f35410df511386066cadd8a9618b9a48ff6efa36b04f87a75f54d48c9",
+   "new_sha256": "dfb3fc98609905998ee6d99e052b277d318777042cc42d6a9a42bf86271bcae0"
+  },
+  {
+   "op": 38,
+   "status": "INSERT",
+   "note_id": "rs2.grpc-addr-hardcoded",
+   "file": "rust/agent-core/src/main.rs",
+   "insert_at_line": 36,
+   "indent": "'    '",
+   "lines_added": 3,
+   "orig_sha256": "74c4a7891f438be78f19bfc7aa3d16c8acb04d07a6dc62ba3a9b1f938ceafe64",
+   "new_sha256": "8cd2a3ede3d68878c259d2d837196939da8102a80632c7fce544607a82e397a6"
+  },
+  {
+   "op": 39,
+   "status": "INSERT",
+   "note_id": "rs2.port-no-auth-sandbox",
+   "file": "rust/agent-core/src/main.rs",
+   "insert_at_line": 55,
+   "indent": "'    '",
+   "lines_added": 3,
+   "orig_sha256": "8cd2a3ede3d68878c259d2d837196939da8102a80632c7fce544607a82e397a6",
+   "new_sha256": "43c5dc2d223c0f8a368398ccf265ac19473669ede8cf5491e006515e52361f56"
+  },
+  {
+   "op": 40,
+   "status": "INSERT",
+   "note_id": "py2.stream-503-vs-mock",
+   "file": "python/llm-service/llm_service/api/agent.py",
+   "insert_at_line": 2178,
+   "indent": "'                '",
+   "lines_added": 2,
+   "orig_sha256": "9bc72f22b5f3bfde73b0d6cdacf63f4629c625526e16900a5f04a3e50bfebc7e",
+   "new_sha256": "0a9fc77bf86da47d60d81a683132bf4d6b05825f24d63226bf4c7e6343403371"
+  },
+  {
+   "op": 41,
+   "status": "INSERT",
+   "note_id": "py2.forced-400",
+   "file": "python/llm-service/llm_service/api/agent.py",
+   "insert_at_line": 2013,
+   "indent": "'            '",
+   "lines_added": 2,
+   "orig_sha256": "0a9fc77bf86da47d60d81a683132bf4d6b05825f24d63226bf4c7e6343403371",
+   "new_sha256": "1bb163b85a4b865c00895cd605482e4c2e4675ba54a28857f28ade0125e376d2"
+  },
+  {
+   "op": 42,
+   "status": "INSERT",
+   "note_id": "py2.function-call-any",
+   "file": "python/llm-service/llm_service/api/agent.py",
+   "insert_at_line": 2172,
+   "indent": "'            '",
+   "lines_added": 2,
+   "orig_sha256": "1bb163b85a4b865c00895cd605482e4c2e4675ba54a28857f28ade0125e376d2",
+   "new_sha256": "ecd01fd3848a2420453ff6c11cadfaab928b4b5b0df290b29e16a23dba88e4c0"
+  },
+  {
+   "op": 43,
+   "status": "INSERT",
+   "note_id": "py2.browser-gate-import",
+   "file": "python/llm-service/llm_service/api/tools.py",
+   "insert_at_line": 459,
+   "indent": "'    '",
+   "lines_added": 2,
+   "orig_sha256": "a858c8881a9caa9ca31a9d8a74533e7b0b62e83ccb016882b8eecaaa9a191652",
+   "new_sha256": "e39a9a35e734b3a9376aa0709a94cc95d264bb20cce8601f7748c0cf6a28ee48"
+  },
+  {
+   "op": 44,
+   "status": "INSERT",
+   "note_id": "py2.list-danger-default",
+   "file": "python/llm-service/llm_service/api/tools.py",
+   "insert_at_line": 498,
+   "indent": "'    '",
+   "lines_added": 2,
+   "orig_sha256": "e39a9a35e734b3a9376aa0709a94cc95d264bb20cce8601f7748c0cf6a28ee48",
+   "new_sha256": "175e36b93fa5d715b9500e0f410d50ad81b2d8a6bc61e93660955a74b271d6bf"
+  },
+  {
+   "op": 45,
+   "status": "INSERT",
+   "note_id": "py2.redis-lazy-silent",
+   "file": "python/llm-service/main.py",
+   "insert_at_line": 129,
+   "indent": "'    '",
+   "lines_added": 2,
+   "orig_sha256": "2ad52e3cffd874cf1e61ee9ea07239f9b8db28c8368adaf74ffa8396524f24aa",
+   "new_sha256": "413f3c358c78a5bcc8972fa8ee8d6c47339f3774fc51dc092471767d932565fd"
+  },
+  {
+   "op": 46,
+   "status": "INSERT",
+   "note_id": "py2.provider-init-mapping",
+   "file": "python/llm-service/main.py",
+   "insert_at_line": 119,
+   "indent": "'    '",
+   "lines_added": 2,
+   "orig_sha256": "413f3c358c78a5bcc8972fa8ee8d6c47339f3774fc51dc092471767d932565fd",
+   "new_sha256": "46a3e193157d025c00dfd4b610ea7653d7a6917d8116914700e31d2546ee101b"
+  },
+  {
+   "op": 47,
+   "status": "INSERT",
+   "note_id": "py2.browser-anon-session",
+   "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+   "insert_at_line": 192,
+   "indent": "'    '",
+   "lines_added": 2,
+   "orig_sha256": "c614ee57b71ab826d17aa6fb027ee059a35b84b86b9f9d6457d1f1db934d2dbd",
+   "new_sha256": "754844fedabb9a7462027a139d0b6f80d6772b4144314e6646b7fba2fca5e9a8"
+  },
+  {
+   "op": 48,
+   "status": "INSERT",
+   "note_id": "py2.browser-no-url",
+   "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+   "insert_at_line": 132,
+   "indent": "'    '",
+   "lines_added": 2,
+   "orig_sha256": "754844fedabb9a7462027a139d0b6f80d6772b4144314e6646b7fba2fca5e9a8",
+   "new_sha256": "9c425a1d49f74e588a647439d20da91d90b57036a8dd58aed92816e91f8981ed"
+  },
+  {
+   "op": 49,
+   "status": "INSERT",
+   "note_id": "py2.anthropic-no-timeout",
+   "file": "python/llm-service/llm_provider/anthropic_provider.py",
+   "insert_at_line": 526,
+   "indent": "'        '",
+   "lines_added": 2,
+   "orig_sha256": "dad0fc4fbfa6d6ccba8403091877dd7f054b5c2ffaf15b98f62262ae6277540c",
+   "new_sha256": "1e76fea7062dca77d6cee3cd420e7877e3a78632704d093c441082a64f3ceb93"
+  },
+  {
+   "op": 50,
+   "status": "INSERT",
+   "note_id": "py2.anthropic-max-nonstream",
+   "file": "python/llm-service/llm_provider/anthropic_provider.py",
+   "insert_at_line": 1105,
+   "indent": "'        '",
+   "lines_added": 2,
+   "orig_sha256": "1e76fea7062dca77d6cee3cd420e7877e3a78632704d093c441082a64f3ceb93",
+   "new_sha256": "ff162e9b6340641bd3e4b026cfe3a32944ddce235ad0fda3c3aac6d6266d1c1c"
+  },
+  {
+   "op": 51,
+   "status": "INSERT",
+   "note_id": "py2.anthropic-headroom-raise",
+   "file": "python/llm-service/llm_provider/anthropic_provider.py",
+   "insert_at_line": 1090,
+   "indent": "'        '",
+   "lines_added": 2,
+   "orig_sha256": "ff162e9b6340641bd3e4b026cfe3a32944ddce235ad0fda3c3aac6d6266d1c1c",
+   "new_sha256": "a2af05df83ffe9d7a885a5df2a92105111951a0e74df26515d9a4039ee07348d"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+   "before": "2d6931655c03027f7f1fbd6d29756951d005053de56ba1f81489223083cc9d58",
+   "after": "9fa5ef10a69fdfa803adcd95622eb0d8ffaf6e580eb8b2b8ca6743343b4e0db8",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/cmd/gateway/internal/middleware/auth.go",
+   "before": "fda026c26c6a6b3508f233be9db38cd3442c55d061c0ef71efaf08fe02f53868",
+   "after": "47a192c82faf59cf98ab37fa14c25e49484c9ec35431a60bd667905f817a5fe4",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/tools.go",
+   "before": "bda95f63f4bbac1fbc75eb8db3dff04c324164fa9af84884d972834719471ac3",
+   "after": "ebe92b44a39834f6d3d30f841ee4acc7032b37055c6178b3964137fb08f829e9",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/memory.go",
+   "before": "94f022fcef991a6c5a6f53f710239b09e347590e76434d237621eec871306466",
+   "after": "c185a484047fc7339391430f8e0e14a095f595d9abb3c562e18103ce2475bfcd",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/session.go",
+   "before": "3d3c2374049ac3d30058eced707b39a570edc0443697d3645e8a9a21c472d564",
+   "after": "9e43a72af0d490da6eec9c11b617a8c68331fa24b0ab1c0c5fd2c53e436eeafa",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "before": "454c5a8859c76d64a2b8e787a0658137b6d99c24707a6d4e71a784836d86f0ab",
+   "after": "1890b7e75e7cf950038f43b0e4e482b82b10630379fe3a3594bc3db59533bb89",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/cmd/gateway/internal/openai/session.go",
+   "before": "c923f3e530fe3902df7a75221f406002e1075da9fab8f0c326a5047c9c5137a1",
+   "after": "8de3ff53da82c53d5f5cda4694a4994185c7f8498cb006430971298c30d3cf8f",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/cmd/gateway/internal/proxy/streaming.go",
+   "before": "210c190161981886ee521c2109077d15d92eacdc2e3792f7a65773ab2d79bb47",
+   "after": "2c1b6f53d026e6441b0b51eba1af475a2a4e86a7a1af5b4a1aed19af6cecefcf",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/server/service.go",
+   "before": "69a2db1ae1ed3a6c5aaf9fcda40efdcc62c33874673656fb20e4544bec64d5a3",
+   "after": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+   "before": "e6e92f42b9abcc2053e15d8f1c9b8ccf0d32cb28c391f98717826ebac0d23a35",
+   "after": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+   "before": "cc77991d3c9d55d2b8eb173079e49a7dd9127a5328dbbdb2896c6f53165f0700",
+   "after": "ee58a60ba5d7150a262ab469fea0bdf0f5f7e17999ba42124a36babae08ae8a2",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/control/handler.go",
+   "before": "dfb83c367d70d2d16e6be4c5d21eb421cd6ecaa792ef277a40d8e0ea885e8805",
+   "after": "2a0005e0a96ac7f867ddb6ffa6d3e919abbe2333493319cac0f9f3263d94693b",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/registry/registry.go",
+   "before": "f803d7c58996a747386853ead83e49d28d7a2ff4f9c90fa59c3ff2335973224a",
+   "after": "73b21f3212919f34dd2445fbd356e2272f5fbfad207d9a4bbc369434b58e26c6",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/streaming/manager.go",
+   "before": "eaacdce5fdc3d102011fc56a4167053f9f2c03e4e515e5a5906b2841b8d1dd1f",
+   "after": "20319720153842a7c14d895a57384a41cc71571a5bf7e26582d4cb6d9098245d",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/agent.go",
+   "before": "7b4eb5f5544ad43dc854c6159bc11ed9bd6648e23d002b755c62fe77b4d95a30",
+   "after": "2ea024068d689d9c07d9d7a5213bc4213bdfdba3aedc9803749657d86f60d42f",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/budget.go",
+   "before": "90dfb36cc44336e9951b476f0234ba2279c53c425447b0af5974a681c3f5b7bc",
+   "after": "7d907094d148c942ad3b5abc91105dad40029f2e7af896f54541b880ce18d2d5",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/persistence.go",
+   "before": "42278a9388f737d89594619c928c273409890bceab673788067529c857e26dbe",
+   "after": "0728e4f2b63094975e571d55c0fe0a18ebf8ffab92fcd5169cab7ff98f749c61",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/semantic_memory.go",
+   "before": "e117b04a5bd045405a904f77c4d9443e9d0dc9c8e864903efd9fab16e534657b",
+   "after": "3c152c0627ebdfa9edb82470d06e52e8c4d524924649bdac5efc9e2bd7e69c5b",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/session_memory.go",
+   "before": "261af58c5cf32c44dd02b70d8628fb4f25068b331ea00ddc237fb234e1b7a570",
+   "after": "acae5fb3b2b7545fe970c425968e6c815f867dd6ad0a39efcf96d23c8004d97a",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/coverage_evaluator.go",
+   "before": "e110b9bc033b0b8118972ba00ac11ddad32345707dae6ca0e65b3de41fb67aba",
+   "after": "67cd44e1076214b49922ca4f1dd1acd92db0c26ba3bb127c8fca49d6aff670b9",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/decompose.go",
+   "before": "0d81524f1cab879633c8ef42c60c17314aad4c92c42afdade805d0d0a7be3d9e",
+   "after": "8a136703fd1391d8723abb64ad18b75f33a6d4a7d8117896c48a37e0ccbc40b3",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/stream_events.go",
+   "before": "b0ebcb0c9a9c34f6eb7ffc86ffa9d72ef310129928e3e9ea1d301f309a6c37be",
+   "after": "b10d1f53bbd2dcbaea074d5ad6d5c0bf4cd074dc9ca5458c96a2c9f4dfbb2858",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "rust/agent-core/src/grpc_server.rs",
+   "before": "eef02e2233c1aef6cd86e29ee3c3e0ebf997b1cb9caf219b145ad99d1dcb27d0",
+   "after": "f557d94c965945bbef6638fa6b954bc76d69b2591082a618cf2478d50d2390d9",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "rust/agent-core/src/llm_client.rs",
+   "before": "51fdefee955fafef949efa116a762a1fdd7dbafbd0feb1f0bbcaf9849a846393",
+   "after": "7e12cfb8e4b76a315719cd036385e6e21779f968a14b3121d8501a2f94634ee0",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "rust/agent-core/src/enforcement.rs",
+   "before": "756af5575760b7c140d3117cd51bc413553d5fcc2651200d7d066d9c300830ff",
+   "after": "2ca77eb689f22c148415962801dc69c877e0dbde734b454f7a1e0bab28615478",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "rust/agent-core/src/wasi_sandbox.rs",
+   "before": "42e6c4a0911875d4e075e5beb714b21c40bd0e751312fd10742dd8a769de661a",
+   "after": "dfb3fc98609905998ee6d99e052b277d318777042cc42d6a9a42bf86271bcae0",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "rust/agent-core/src/main.rs",
+   "before": "74c4a7891f438be78f19bfc7aa3d16c8acb04d07a6dc62ba3a9b1f938ceafe64",
+   "after": "43c5dc2d223c0f8a368398ccf265ac19473669ede8cf5491e006515e52361f56",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "python/llm-service/llm_service/api/agent.py",
+   "before": "9bc72f22b5f3bfde73b0d6cdacf63f4629c625526e16900a5f04a3e50bfebc7e",
+   "after": "ecd01fd3848a2420453ff6c11cadfaab928b4b5b0df290b29e16a23dba88e4c0",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "python/llm-service/llm_service/api/tools.py",
+   "before": "a858c8881a9caa9ca31a9d8a74533e7b0b62e83ccb016882b8eecaaa9a191652",
+   "after": "175e36b93fa5d715b9500e0f410d50ad81b2d8a6bc61e93660955a74b271d6bf",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "python/llm-service/main.py",
+   "before": "2ad52e3cffd874cf1e61ee9ea07239f9b8db28c8368adaf74ffa8396524f24aa",
+   "after": "46a3e193157d025c00dfd4b610ea7653d7a6917d8116914700e31d2546ee101b",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+   "before": "c614ee57b71ab826d17aa6fb027ee059a35b84b86b9f9d6457d1f1db934d2dbd",
+   "after": "9c425a1d49f74e588a647439d20da91d90b57036a8dd58aed92816e91f8981ed",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "python/llm-service/llm_provider/anthropic_provider.py",
+   "before": "dad0fc4fbfa6d6ccba8403091877dd7f054b5c2ffaf15b98f62262ae6277540c",
+   "after": "a2af05df83ffe9d7a885a5df2a92105111951a0e74df26515d9a4039ee07348d",
+   "status": "WRITTEN"
+  }
+ ]
+}

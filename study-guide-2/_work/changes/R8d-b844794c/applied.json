@@ -1,0 +1,23 @@
+{
+  "batch": "R8d-b844794c",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/llm_client.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 631,
+      "offset": 596,
+      "orig_sha256": "e027b06f04ab9be205960a9eae32ee9c2d94e90c6a5bc5390eb109a1fa050dd3",
+      "new_sha256": "bd82c1c88b87ce971b749255637755d5a97f819919f1507412060a16198693bd"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/llm_client.rs",
+      "before": "e027b06f04ab9be205960a9eae32ee9c2d94e90c6a5bc5390eb109a1fa050dd3",
+      "after": "bd82c1c88b87ce971b749255637755d5a97f819919f1507412060a16198693bd",
+      "status": "WRITTEN"
+    }
+  ]
+}

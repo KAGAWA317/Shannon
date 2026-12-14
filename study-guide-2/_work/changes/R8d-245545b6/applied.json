@@ -1,0 +1,23 @@
+{
+  "batch": "R8d-245545b6",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/proxy/streaming.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1091,
+      "offset": 3767,
+      "orig_sha256": "cc8ea5a51ba56bf98aa6733073bf062650780f80d0518084bc491e5db5113b83",
+      "new_sha256": "2f61d77bb31ba929ad3c3320180f88cb4038feadc38a88e20b1d0d7b09e84b65"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/proxy/streaming.go",
+      "before": "cc8ea5a51ba56bf98aa6733073bf062650780f80d0518084bc491e5db5113b83",
+      "after": "2f61d77bb31ba929ad3c3320180f88cb4038feadc38a88e20b1d0d7b09e84b65",
+      "status": "WRITTEN"
+    }
+  ]
+}

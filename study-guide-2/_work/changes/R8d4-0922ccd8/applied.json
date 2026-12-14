@@ -1,0 +1,73 @@
+{
+  "batch": "R8d4-0922ccd8",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 676,
+      "offset": 2094,
+      "orig_sha256": "305a63008b364f48b14e48a2a558420947dcb93700f4fae11bb4b95d75b612a4",
+      "new_sha256": "cb54746dc5c10913c6febbcf12409283e23cbb31e4c95c9cf27ef21bbe22650a"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 596,
+      "offset": 11698,
+      "orig_sha256": "cb54746dc5c10913c6febbcf12409283e23cbb31e4c95c9cf27ef21bbe22650a",
+      "new_sha256": "4d3dbc85cf013d99bfced2ec31eb24d714093bd948ac43dce0349e7a061aa8f4"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 668,
+      "offset": 13371,
+      "orig_sha256": "4d3dbc85cf013d99bfced2ec31eb24d714093bd948ac43dce0349e7a061aa8f4",
+      "new_sha256": "b2b4ab5edddff06c1d2828e8d370e85a22be20753a49a1ea46333fca7c860708"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 924,
+      "offset": 19730,
+      "orig_sha256": "b2b4ab5edddff06c1d2828e8d370e85a22be20753a49a1ea46333fca7c860708",
+      "new_sha256": "3e651aea696a8833b906bd1712704c516c74457ccad4a9214047c424d7bfd38a"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 684,
+      "offset": 23802,
+      "orig_sha256": "3e651aea696a8833b906bd1712704c516c74457ccad4a9214047c424d7bfd38a",
+      "new_sha256": "27f8598002abd6562ece80297344176332bdd28b1ee9ca991ec2decff7f9232c"
+    },
+    {
+      "op": 5,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 638,
+      "offset": 25182,
+      "orig_sha256": "27f8598002abd6562ece80297344176332bdd28b1ee9ca991ec2decff7f9232c",
+      "new_sha256": "52d44348490af65de2ce559d63c8682794d8cbd433323ba72ac8fe5b747b37a0"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "before": "305a63008b364f48b14e48a2a558420947dcb93700f4fae11bb4b95d75b612a4",
+      "after": "52d44348490af65de2ce559d63c8682794d8cbd433323ba72ac8fe5b747b37a0",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -43,6 +43,9 @@ func (m *AuthMiddleware) Middleware(next http.Handler) http.Handler {
 		env := strings.TrimSpace(os.Getenv("ENVIRONMENT"))
 		skipAuth := strings.TrimSpace(os.Getenv("GATEWAY_SKIP_AUTH"))
 
+		// [SG2:gw.auth-skip-header-identity] GATEWAY_SKIP_AUTH 为 "1" 时整段跳过 token 校验：请求头 x-user-id / x-tenant-id 能解析成 UUID 就直接当身份，解析不出来才用写死的默认用户。
+		// 构造的 UserContext 固定是 admin 角色、AuthBypassed 置 true；只有 ENVIRONMENT 不是 development/dev/test 时才在这里回 401，所以这个开关一旦留在生产，任何调用方自带这两个头就能冒充任意用户和租户。
+		// 排查越权先看这个环境变量，别去翻 token 校验：这条路径上 token 根本没被读过，日志里只留一行 Authentication bypassed。
 		if skipAuth == "1" {
 			// Only allow auth skip in development environment
 			// 仅允许在开发环境跳过 authentication。
@@ -167,6 +170,8 @@ func (m *AuthMiddleware) extractToken(r *http.Request) string {
 	// 安全警告：query 参数会出现在服务端日志、浏览器历史和 referrer 头中；
 	// 之所以支持，只是因为浏览器 EventSource 无法自定义 request 头。生产部署应尽量使用 request 头。
 	path := r.URL.Path
+	// [SG2:gw.query-token-scope] query 里的 api_key/token 只有这两个前缀认：/api/v1/stream/ 与 /v1/ws/；浏览器 EventSource 不能设置请求头，所以它只能连这两个前缀。
+	// /api/v1/tasks/{id}/stream 不在此列，带 ?api_key= 直接连会被当成没带凭证，401 在到达那个只做 307 的 handler 之前就返回了。
 	isStreamingEndpoint := r.Method == http.MethodGet && (strings.HasPrefix(path, "/api/v1/stream/") || strings.HasPrefix(path, "/v1/ws/"))
 
 	if isStreamingEndpoint {
@@ -233,6 +238,9 @@ func normalizePotentialAPIKey(token string) string {
 // getTokenPrefix returns the first few characters of a token for logging.
 // getTokenPrefix 返回 token 的前几个字符，用于日志。
 func (m *AuthMiddleware) getTokenPrefix(token string) string {
+	// [SG2:gw2.auth-token-prefix] 日志里留的前缀是 token 前 8 个字符：归一化后的 key 形如 sk_xxxxx，8 个字符里有 5 个是密钥本体，不只是「sk_」。
+	// 校验失败的 Debug 日志和 query 认证的 Warn 都走这个函数；Debug 一旦打开或日志外送，等于交出一批可用的密钥片段。
+	// 只有长度不超过 8 的 token 才落到 ***，真实 key 都超过 8，这条分支实际不生效。
 	if len(token) > 8 {
 		return token[:8] + "..."
 	}

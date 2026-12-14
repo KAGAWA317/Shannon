@@ -1,0 +1,37 @@
+{
+  "batch": "R8i-f22223d3",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.session.001",
+      "file": "go/orchestrator/cmd/gateway/internal/openai/session.go",
+      "syntax": "go/parser",
+      "insert_at_line": 243,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "d3f2a78a25d8982d1d88f69daeb885712b94b2edc2323372f5e106cf6c096974",
+      "new_sha256": "5fcf7eb22471330630ce8099e7d6c747b9e54e194c4385dae317f67159765b38"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.session.002",
+      "file": "go/orchestrator/cmd/gateway/internal/openai/session.go",
+      "syntax": "go/parser",
+      "insert_at_line": 302,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "5fcf7eb22471330630ce8099e7d6c747b9e54e194c4385dae317f67159765b38",
+      "new_sha256": "26ce279aaafa927ed4abd3cc7b986e026816b77ce54f71837aeb0f1e752e6d5d"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/openai/session.go",
+      "before": "d3f2a78a25d8982d1d88f69daeb885712b94b2edc2323372f5e106cf6c096974",
+      "after": "26ce279aaafa927ed4abd3cc7b986e026816b77ce54f71837aeb0f1e752e6d5d",
+      "status": "WRITTEN"
+    }
+  ]
+}

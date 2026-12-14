@@ -1,0 +1,33 @@
+{
+  "batch": "R8d4-876e99f3",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/session.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1111,
+      "offset": 16375,
+      "orig_sha256": "a81fccbe641d9ecab4106fa3cb41fcd04b220cc2f40a11d066bf2467d9e7ad1e",
+      "new_sha256": "6a131470efdebe540fe509eadadc2dd9330229f8f07e659912de67428fea1bba"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/session.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1071,
+      "offset": 32855,
+      "orig_sha256": "6a131470efdebe540fe509eadadc2dd9330229f8f07e659912de67428fea1bba",
+      "new_sha256": "e5fba305e8ef91058da700fde7b05ea9e626483aab883abf43449f2b81dc4e9c"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/session.go",
+      "before": "a81fccbe641d9ecab4106fa3cb41fcd04b220cc2f40a11d066bf2467d9e7ad1e",
+      "after": "e5fba305e8ef91058da700fde7b05ea9e626483aab883abf43449f2b81dc4e9c",
+      "status": "WRITTEN"
+    }
+  ]
+}

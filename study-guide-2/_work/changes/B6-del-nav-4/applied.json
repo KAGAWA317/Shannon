@@ -1,0 +1,357 @@
+{
+  "batch": "B6-del-nav-4",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/control/signals.go",
+      "syntax": "go/parser",
+      "bytes_removed": 286,
+      "offset": 1402,
+      "orig_sha256": "44b7731039006a7ea706a2d58e5d0510e63afa3c37a2dff8499c0f237f4b0cc4",
+      "new_sha256": "5dc66de4f0733d84ca1453a223e5b51e1bb9748003b5dde295e37735fc5d199d"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/middleware_approval.go",
+      "syntax": "go/parser",
+      "bytes_removed": 354,
+      "offset": 1130,
+      "orig_sha256": "91078f646ba24598825dea5b2314d8307c40bceb22be9d48de086af69732678e",
+      "new_sha256": "8200899048d0f7b337bb3c813789a9034cc137b3e1ef87e10d358b7042b8dc11"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/middleware_budget.go",
+      "syntax": "go/parser",
+      "bytes_removed": 762,
+      "offset": 5178,
+      "orig_sha256": "66c988091c244d01cf96e83c862506b9eaa8244a65f3e91b52e6b0695840cece",
+      "new_sha256": "b129f412ce269ff543b0aff75187b1a79494f0597957d412a9faa80cbac5262b"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/middleware_budget.go",
+      "syntax": "go/parser",
+      "bytes_removed": 563,
+      "offset": 7375,
+      "orig_sha256": "b129f412ce269ff543b0aff75187b1a79494f0597957d412a9faa80cbac5262b",
+      "new_sha256": "dac127dfdef5bc914fba0e87562a320caf875f8e5f9aed4dd8e6187df175c5c8"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/browser.go",
+      "syntax": "go/parser",
+      "bytes_removed": 355,
+      "offset": 18280,
+      "orig_sha256": "8be43b6b0c82b318deaeddc274cf0caa5b4d34da3c5b7274ff63cac716faaa53",
+      "new_sha256": "7c4697f9028d94a7a8e0957358b9661cb60768e38c82d2ecebcf067f7967c567"
+    },
+    {
+      "op": 5,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/browser.go",
+      "syntax": "go/parser",
+      "bytes_removed": 310,
+      "offset": 28380,
+      "orig_sha256": "7c4697f9028d94a7a8e0957358b9661cb60768e38c82d2ecebcf067f7967c567",
+      "new_sha256": "837318994cca694a92053c3ade97eda2a20568283199dd2684abc7aec41488c9"
+    },
+    {
+      "op": 6,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+      "syntax": "go/parser",
+      "bytes_removed": 683,
+      "offset": 4103,
+      "orig_sha256": "541a4669e2030e9051bb6100207a2dd9deb65bf179bbebaf2991430d4b5a56f6",
+      "new_sha256": "e3e2836cdeb26615363b23811320474d587335b2b1eea319444943007bef0065"
+    },
+    {
+      "op": 7,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+      "syntax": "go/parser",
+      "bytes_removed": 689,
+      "offset": 2480,
+      "orig_sha256": "766eb18476a2b03fe1e38f0d0b5c49a8d3ccc6d5e88cf651644d69fc12d412cf",
+      "new_sha256": "f9d326502fe55f7fd27bd172451cb119004da6ca66c271d37462ef93fe33085b"
+    },
+    {
+      "op": 8,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/execution/sequential.go",
+      "syntax": "go/parser",
+      "bytes_removed": 523,
+      "offset": 10107,
+      "orig_sha256": "c1c66f5fcebde199038e0e05293969a1c1a5199267fa41d9f1812b6a8a7089f5",
+      "new_sha256": "7d1ac12fa1d3f3b9b7c8dd4383f93b3d6a74e816c7c6f36487b84f25e7524328"
+    },
+    {
+      "op": 9,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/react.go",
+      "syntax": "go/parser",
+      "bytes_removed": 654,
+      "offset": 2167,
+      "orig_sha256": "3542de8389ae305d84a3fb3d6af22674c0c0c80d60873325001ae43b4ec36548",
+      "new_sha256": "e8627601fcb15c14ffc3361e079224405ab30f08bf5d94608e71c0b36dca5372"
+    },
+    {
+      "op": 10,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/react.go",
+      "syntax": "go/parser",
+      "bytes_removed": 161,
+      "offset": 32036,
+      "orig_sha256": "e8627601fcb15c14ffc3361e079224405ab30f08bf5d94608e71c0b36dca5372",
+      "new_sha256": "7341761ac9c6104cd7f3983042b67df6dfbbd2a00a99f938efb971c5684910f5"
+    },
+    {
+      "op": 11,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/react.go",
+      "syntax": "go/parser",
+      "bytes_removed": 159,
+      "offset": 38574,
+      "orig_sha256": "7341761ac9c6104cd7f3983042b67df6dfbbd2a00a99f938efb971c5684910f5",
+      "new_sha256": "14061ec138c936fac6e624081cf221810280ea0df6887bbcdf93e0c498dd19f0"
+    },
+    {
+      "op": 12,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/persistence_helpers.go",
+      "syntax": "go/parser",
+      "bytes_removed": 355,
+      "offset": 3785,
+      "orig_sha256": "722ffbca3912552fabeb86132ab282d81c10e5bb73adb17b03e3925822714943",
+      "new_sha256": "27eba5356767f0a1fe5ead352a0ac5f0a7655ddd7e8f258fa5430edcff6eac38"
+    },
+    {
+      "op": 13,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go",
+      "syntax": "go/parser",
+      "bytes_removed": 443,
+      "offset": 2739,
+      "orig_sha256": "91439d6d475db21ba7c237912756314c43ba17d7fc26e668ef118b9e076b5425",
+      "new_sha256": "33e9467bd08543a6e3fc760d7f0acf9a1ad397d8ac8f4d8cd31bde8851b3c234"
+    },
+    {
+      "op": 14,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+      "syntax": "go/parser",
+      "bytes_removed": 621,
+      "offset": 10907,
+      "orig_sha256": "0cb9fc555c0f256f70b7ad1996eb53f41829283cee13d4bb87a542d05e0f8289",
+      "new_sha256": "2315cbdff0abd152535311cde99084abecd619fbbcdc4df71086148f30e3d136"
+    },
+    {
+      "op": 15,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "bytes_removed": 810,
+      "offset": 938,
+      "orig_sha256": "b08cb91be0934e87dbe45c3a77f03c336313a36c5ab08e66d5cd53a36aa1fad9",
+      "new_sha256": "7d8bc3dd77807ae8efde940607edad8482555eaeac39c6d02198495947a4fad8"
+    },
+    {
+      "op": 16,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "bytes_removed": 589,
+      "offset": 7651,
+      "orig_sha256": "7d8bc3dd77807ae8efde940607edad8482555eaeac39c6d02198495947a4fad8",
+      "new_sha256": "e75d50c55c57919a5ce2b05e7ae31f97d2ac78ab22cd1928aac423c63b5bb218"
+    },
+    {
+      "op": 17,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "bytes_removed": 946,
+      "offset": 12629,
+      "orig_sha256": "e75d50c55c57919a5ce2b05e7ae31f97d2ac78ab22cd1928aac423c63b5bb218",
+      "new_sha256": "8a8c4785bde2e6083b26fb65664d2cc0c00775c8097df26cd90fde17beb522d3"
+    },
+    {
+      "op": 18,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+      "syntax": "go/parser",
+      "bytes_removed": 665,
+      "offset": 0,
+      "orig_sha256": "569ede2e58ead26ebc43cce0330b45ad64e5e66e294d5ba80d6f2c2359420a03",
+      "new_sha256": "837a0f3daf64949a754d5ebde34514012699752575b1f8523eabf769bab6ae1d"
+    },
+    {
+      "op": 19,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+      "syntax": "go/parser",
+      "bytes_removed": 711,
+      "offset": 0,
+      "orig_sha256": "837a0f3daf64949a754d5ebde34514012699752575b1f8523eabf769bab6ae1d",
+      "new_sha256": "a662b5c989fc46d9b462555b0bb0072a5f03dacc61f25a2a2d66cc6ef67b37b5"
+    },
+    {
+      "op": 20,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_provider/manager.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1320,
+      "offset": 54171,
+      "orig_sha256": "59ad5b7742f56f6b5f74e6cf89998869352b42b7a0388206950d11729a078c66",
+      "new_sha256": "709da2196136e690146720378d9c6595dffa97dced4d2c61a947026b038b79d1"
+    },
+    {
+      "op": 21,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1773,
+      "offset": 3251,
+      "orig_sha256": "91ff39f771d97f53923a1407f52ed361841dc616c96ee684cb7a934698bb7b9f",
+      "new_sha256": "975825d3c46515b2969cff26375ce5b6dcbaad4227bafbd15ce2b25688c4038e"
+    },
+    {
+      "op": 22,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1067,
+      "offset": 54013,
+      "orig_sha256": "975825d3c46515b2969cff26375ce5b6dcbaad4227bafbd15ce2b25688c4038e",
+      "new_sha256": "0cf6a6ab4d6b8756b29c87360d988806e7acc33e2d0d97ae0fd2275216caa9f0"
+    },
+    {
+      "op": 23,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1241,
+      "offset": 54678,
+      "orig_sha256": "0cf6a6ab4d6b8756b29c87360d988806e7acc33e2d0d97ae0fd2275216caa9f0",
+      "new_sha256": "6183d67bf0211ecd2445aff39f28441ffc581d48f5f7ba487e25f1d5d1ab29ae"
+    },
+    {
+      "op": 24,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1633,
+      "offset": 81438,
+      "orig_sha256": "6183d67bf0211ecd2445aff39f28441ffc581d48f5f7ba487e25f1d5d1ab29ae",
+      "new_sha256": "7a5e0f63f75266a02debe09bd5944a173cf3ad1eae38e0776ed72fbaa3be83e0"
+    },
+    {
+      "op": 25,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1351,
+      "offset": 329238,
+      "orig_sha256": "7a5e0f63f75266a02debe09bd5944a173cf3ad1eae38e0776ed72fbaa3be83e0",
+      "new_sha256": "c14854605cc11457f8342b3824333519269bb18908e9c9f428440ef9f7200c6d"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/control/signals.go",
+      "before": "44b7731039006a7ea706a2d58e5d0510e63afa3c37a2dff8499c0f237f4b0cc4",
+      "after": "5dc66de4f0733d84ca1453a223e5b51e1bb9748003b5dde295e37735fc5d199d",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/middleware_approval.go",
+      "before": "91078f646ba24598825dea5b2314d8307c40bceb22be9d48de086af69732678e",
+      "after": "8200899048d0f7b337bb3c813789a9034cc137b3e1ef87e10d358b7042b8dc11",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/middleware_budget.go",
+      "before": "66c988091c244d01cf96e83c862506b9eaa8244a65f3e91b52e6b0695840cece",
+      "after": "dac127dfdef5bc914fba0e87562a320caf875f8e5f9aed4dd8e6187df175c5c8",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/browser.go",
+      "before": "8be43b6b0c82b318deaeddc274cf0caa5b4d34da3c5b7274ff63cac716faaa53",
+      "after": "837318994cca694a92053c3ade97eda2a20568283199dd2684abc7aec41488c9",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+      "before": "541a4669e2030e9051bb6100207a2dd9deb65bf179bbebaf2991430d4b5a56f6",
+      "after": "e3e2836cdeb26615363b23811320474d587335b2b1eea319444943007bef0065",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/execution/parallel.go",
+      "before": "766eb18476a2b03fe1e38f0d0b5c49a8d3ccc6d5e88cf651644d69fc12d412cf",
+      "after": "f9d326502fe55f7fd27bd172451cb119004da6ca66c271d37462ef93fe33085b",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/execution/sequential.go",
+      "before": "c1c66f5fcebde199038e0e05293969a1c1a5199267fa41d9f1812b6a8a7089f5",
+      "after": "7d1ac12fa1d3f3b9b7c8dd4383f93b3d6a74e816c7c6f36487b84f25e7524328",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/react.go",
+      "before": "3542de8389ae305d84a3fb3d6af22674c0c0c80d60873325001ae43b4ec36548",
+      "after": "14061ec138c936fac6e624081cf221810280ea0df6887bbcdf93e0c498dd19f0",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/persistence_helpers.go",
+      "before": "722ffbca3912552fabeb86132ab282d81c10e5bb73adb17b03e3925822714943",
+      "after": "27eba5356767f0a1fe5ead352a0ac5f0a7655ddd7e8f258fa5430edcff6eac38",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go",
+      "before": "91439d6d475db21ba7c237912756314c43ba17d7fc26e668ef118b9e076b5425",
+      "after": "33e9467bd08543a6e3fc760d7f0acf9a1ad397d8ac8f4d8cd31bde8851b3c234",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+      "before": "0cb9fc555c0f256f70b7ad1996eb53f41829283cee13d4bb87a542d05e0f8289",
+      "after": "2315cbdff0abd152535311cde99084abecd619fbbcdc4df71086148f30e3d136",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "before": "b08cb91be0934e87dbe45c3a77f03c336313a36c5ab08e66d5cd53a36aa1fad9",
+      "after": "8a8c4785bde2e6083b26fb65664d2cc0c00775c8097df26cd90fde17beb522d3",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+      "before": "569ede2e58ead26ebc43cce0330b45ad64e5e66e294d5ba80d6f2c2359420a03",
+      "after": "a662b5c989fc46d9b462555b0bb0072a5f03dacc61f25a2a2d66cc6ef67b37b5",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_provider/manager.py",
+      "before": "59ad5b7742f56f6b5f74e6cf89998869352b42b7a0388206950d11729a078c66",
+      "after": "709da2196136e690146720378d9c6595dffa97dced4d2c61a947026b038b79d1",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "before": "91ff39f771d97f53923a1407f52ed361841dc616c96ee684cb7a934698bb7b9f",
+      "after": "c14854605cc11457f8342b3824333519269bb18908e9c9f428440ef9f7200c6d",
+      "status": "WRITTEN"
+    }
+  ]
+}

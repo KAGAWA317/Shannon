@@ -1,0 +1,36 @@
+{
+ "batch": "P4-swarm",
+ "applied_at": "2026-12-12T20:43:24",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "swarm.spawn-cap",
+   "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+   "insert_at_line": 2397,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "305c1a9c16291b7200622fd2d6aa1189add21bc0f0404cbfdc306fd556be52d0",
+   "new_sha256": "37e0d3f2c8725400ea0a16856218f2c406cc39c5657b7451a76fed0818b4434e"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "swarm.terminal",
+   "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+   "insert_at_line": 3103,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "37e0d3f2c8725400ea0a16856218f2c406cc39c5657b7451a76fed0818b4434e",
+   "new_sha256": "693f0bc80935ab122a42efb8afb50650231bc01b9b6b3991954999c132637ed2"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+   "before": "305c1a9c16291b7200622fd2d6aa1189add21bc0f0404cbfdc306fd556be52d0",
+   "after": "693f0bc80935ab122a42efb8afb50650231bc01b9b6b3991954999c132637ed2",
+   "status": "WRITTEN"
+  }
+ ]
+}

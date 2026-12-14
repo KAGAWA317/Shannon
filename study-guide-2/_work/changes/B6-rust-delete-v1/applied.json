@@ -1,0 +1,71 @@
+{
+  "batch": "B6-rust-delete-v1",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 581,
+      "offset": 24197,
+      "orig_sha256": "4cb114057a77640353395202c3f51a42bddd66ce159372a79ed121cbee670919",
+      "new_sha256": "7e8eb72f2319a6848d021cdd98fa8b8f03273185190e609684ad8e9fb3ecf3ef"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/tools.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 246,
+      "offset": 593,
+      "orig_sha256": "d9365db28007c00afb9a15b2779fb6cec85bbd72f1e9d482952b8afb8964943c",
+      "new_sha256": "09236ca2f86f6635b35e0059b5c89e9729b10e4db1bead98c6c4cb12354f4041"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/tracing.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 704,
+      "offset": 0,
+      "orig_sha256": "41f75ea6824423f2023f11c0da6dfdb218cf40b036794faa5570bcc8ff354ae7",
+      "new_sha256": "773e4e23e0f95591a215395d1c988c17d7586cff30284ab09137dfcbded332d9"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/workspace.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 573,
+      "offset": 538,
+      "orig_sha256": "b39a4e7dc136fbdad15d36abb6a5c0331692105fc307f439d1a24ec9ea083a5e",
+      "new_sha256": "024bd4b12f24d1f953f79b42a6bad66197f64a98e93d57ddbe6bb516fca5c21e"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "before": "4cb114057a77640353395202c3f51a42bddd66ce159372a79ed121cbee670919",
+      "after": "7e8eb72f2319a6848d021cdd98fa8b8f03273185190e609684ad8e9fb3ecf3ef",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/tools.rs",
+      "before": "d9365db28007c00afb9a15b2779fb6cec85bbd72f1e9d482952b8afb8964943c",
+      "after": "09236ca2f86f6635b35e0059b5c89e9729b10e4db1bead98c6c4cb12354f4041",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/tracing.rs",
+      "before": "41f75ea6824423f2023f11c0da6dfdb218cf40b036794faa5570bcc8ff354ae7",
+      "after": "773e4e23e0f95591a215395d1c988c17d7586cff30284ab09137dfcbded332d9",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/workspace.rs",
+      "before": "b39a4e7dc136fbdad15d36abb6a5c0331692105fc307f439d1a24ec9ea083a5e",
+      "after": "024bd4b12f24d1f953f79b42a6bad66197f64a98e93d57ddbe6bb516fca5c21e",
+      "status": "WRITTEN"
+    }
+  ]
+}

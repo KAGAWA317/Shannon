@@ -1,0 +1,37 @@
+{
+  "batch": "R8i2-273c6e8a",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.session.001",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/session.go",
+      "syntax": "go/parser",
+      "insert_at_line": 420,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "a4877fb410eff4c74d965e00f53dcf958d8e3a835a23c6e9e1345c49a9f03885",
+      "new_sha256": "817b82b4ba4141112b216289fadce85e45dd1d702348d9ee00068a05a395a349"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.session.002",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/session.go",
+      "syntax": "go/parser",
+      "insert_at_line": 858,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "817b82b4ba4141112b216289fadce85e45dd1d702348d9ee00068a05a395a349",
+      "new_sha256": "a81fccbe641d9ecab4106fa3cb41fcd04b220cc2f40a11d066bf2467d9e7ad1e"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/session.go",
+      "before": "a4877fb410eff4c74d965e00f53dcf958d8e3a835a23c6e9e1345c49a9f03885",
+      "after": "a81fccbe641d9ecab4106fa3cb41fcd04b220cc2f40a11d066bf2467d9e7ad1e",
+      "status": "WRITTEN"
+    }
+  ]
+}

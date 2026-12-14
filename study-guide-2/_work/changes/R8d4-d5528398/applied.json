@@ -1,0 +1,43 @@
+{
+  "batch": "R8d4-d5528398",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 904,
+      "offset": 8732,
+      "orig_sha256": "25d30703fcd65b2de1466202d8f5678973514820df67bf10397c75a62870ad06",
+      "new_sha256": "b13295d13e2a57b43654d71fb4c69cac744aec716e8f581448f6a0a9dabf8684"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 680,
+      "offset": 54787,
+      "orig_sha256": "b13295d13e2a57b43654d71fb4c69cac744aec716e8f581448f6a0a9dabf8684",
+      "new_sha256": "c04366d6d789a38bbbb0a78b57872d8c39358e8704ca3e009f4e08efbb511caa"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 662,
+      "offset": 64829,
+      "orig_sha256": "c04366d6d789a38bbbb0a78b57872d8c39358e8704ca3e009f4e08efbb511caa",
+      "new_sha256": "c01b5b7119bb906d110a05f6c669d27466d0d38209bc50e097e4f20307b33d16"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "before": "25d30703fcd65b2de1466202d8f5678973514820df67bf10397c75a62870ad06",
+      "after": "c01b5b7119bb906d110a05f6c669d27466d0d38209bc50e097e4f20307b33d16",
+      "status": "WRITTEN"
+    }
+  ]
+}

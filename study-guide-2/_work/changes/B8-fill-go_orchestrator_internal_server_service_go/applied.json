@@ -1,0 +1,85 @@
+{
+  "batch": "B8-fill-go_orchestrator_internal_server_service_go",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "orch.dev-user-metadata-override",
+      "file": "go/orchestrator/internal/server/service.go",
+      "syntax": "go/parser",
+      "insert_at_line": 425,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "new_sha256": "ad9fc9137e046830fc7306f25d8c8b36b162b020d02bbfd9fd719edde1955789"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "orch.getstatus-tenant-conditional",
+      "file": "go/orchestrator/internal/server/service.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1232,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "ad9fc9137e046830fc7306f25d8c8b36b162b020d02bbfd9fd719edde1955789",
+      "new_sha256": "626c370063366dbaba3bcec4e5a65ec2029ed97f0cd8b7638e00de0434697450"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "orch.getstatus-write-on-read",
+      "file": "go/orchestrator/internal/server/service.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1976,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "626c370063366dbaba3bcec4e5a65ec2029ed97f0cd8b7638e00de0434697450",
+      "new_sha256": "343b7077c8078e44112b708bd7ea45d48fa94a09eeada4e48c0e02fffd8e1357"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "orch.listtasks-count-zero",
+      "file": "go/orchestrator/internal/server/service.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2461,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "343b7077c8078e44112b708bd7ea45d48fa94a09eeada4e48c0e02fffd8e1357",
+      "new_sha256": "45cc1f0f7bf4e1eb2a785e47508e246bfde663d7490528b0de5cc730d5a4109b"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "orch.listtasks-tenant-optional",
+      "file": "go/orchestrator/internal/server/service.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2405,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "45cc1f0f7bf4e1eb2a785e47508e246bfde663d7490528b0de5cc730d5a4109b",
+      "new_sha256": "7071c80bdb0c3fac3ff27cd35ede5241bd3cbf34353f3554bec994557d99cfd4"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "orch.session-fork-silent",
+      "file": "go/orchestrator/internal/server/service.go",
+      "syntax": "go/parser",
+      "insert_at_line": 490,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "7071c80bdb0c3fac3ff27cd35ede5241bd3cbf34353f3554bec994557d99cfd4",
+      "new_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/server/service.go",
+      "before": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "after": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
+      "status": "WRITTEN"
+    }
+  ]
+}

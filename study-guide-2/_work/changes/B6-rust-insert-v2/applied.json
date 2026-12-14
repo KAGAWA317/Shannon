@@ -1,0 +1,313 @@
+{
+  "batch": "B6-rust-insert-v2",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "rs3.metachar-before-split",
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 102,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "e8ce1d634aa8fc55b57e9e7644356c66d4b0991ed3b34f9cfa75b88aacbaa40d",
+      "new_sha256": "5a068028dbb23e34da012cf8b2d9d77bd1e369a25cb4d500b8d2144c03d08dc5"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "rs3.whitelist-exact-first-token",
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 114,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "5a068028dbb23e34da012cf8b2d9d77bd1e369a25cb4d500b8d2144c03d08dc5",
+      "new_sha256": "215c3cde6659f309c533fabc1eef6bf80385321c785d41409756df15d125d4e4"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "rs3.command-fail-not-grpc-error",
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 364,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "215c3cde6659f309c533fabc1eef6bf80385321c785d41409756df15d125d4e4",
+      "new_sha256": "11cc729a23cde960ca3cf0c9581ff260478a8aeedbc18fa506654729a9ee42af"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "rs3.path-normalize-then-prefix",
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 453,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "11cc729a23cde960ca3cf0c9581ff260478a8aeedbc18fa506654729a9ee42af",
+      "new_sha256": "2a891e54f709c309b113d4a8ed157442689621e15802bc9d1d1867b994e1b084"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "rs3.memory-dir-needs-user",
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 477,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "2a891e54f709c309b113d4a8ed157442689621e15802bc9d1d1867b994e1b084",
+      "new_sha256": "938b63883e9cd864e7ddfaa488dab7140dff796415bc72566938a5294f18bef5"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "rs3.route-by-tool-name",
+      "file": "rust/agent-core/src/tools.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 169,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "f6d57223ee022e4a3b6207ff80fce10165c008d86d0bf9016cb51d0671418871",
+      "new_sha256": "afa6fb7e8fef14c276bcd6cf816d40dc09f6fb095f9b45da351578cd233aa3c9"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "rs3.if-chain-not-registry",
+      "file": "rust/agent-core/src/tools.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 185,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "afa6fb7e8fef14c276bcd6cf816d40dc09f6fb095f9b45da351578cd233aa3c9",
+      "new_sha256": "6f6d74076a8d538d4268ee6077c2e52bdc4ea7d15cc302babafc5a2faf93f22f"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "rs3.registry-is-namecard",
+      "file": "rust/agent-core/src/tool_registry.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 79,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "6299a712d305083c16c615f9735b497cd95a3abcf2b5d929cec141acc05b8fa5",
+      "new_sha256": "ac71874495b616b420437ffd0b18034d88d2c424e5557a1f1853ad72549cfa3d"
+    },
+    {
+      "op": 8,
+      "status": "INSERT",
+      "note_id": "rs3.permissions-never-read",
+      "file": "rust/agent-core/src/tool_registry.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 292,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "ac71874495b616b420437ffd0b18034d88d2c424e5557a1f1853ad72549cfa3d",
+      "new_sha256": "68aa0edd1142e4b83ed6717aa164d2d9d5bbaa9671e692873006485e0ed8622d"
+    },
+    {
+      "op": 9,
+      "status": "INSERT",
+      "note_id": "rs3.admission-one-boolean",
+      "file": "rust/agent-core/src/tool_registry.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 329,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "68aa0edd1142e4b83ed6717aa164d2d9d5bbaa9671e692873006485e0ed8622d",
+      "new_sha256": "caa842c03b033a1bdf60e4e68e558afa3c2f68d404f4bd0499256d9e72a2861e"
+    },
+    {
+      "op": 10,
+      "status": "INSERT",
+      "note_id": "rs3.tracing-optional-layer",
+      "file": "rust/agent-core/src/tracing.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 29,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "8be6bba4e1e3dcb48252bd4ca6ec0f1cb9d8c30b289e9d79b4656c60b4fb8c15",
+      "new_sha256": "d74873dd021c9edc0339ce7bf1903a307d7a54c454f798390b4b421ed199ca1e"
+    },
+    {
+      "op": 11,
+      "status": "INSERT",
+      "note_id": "rs3.log-format-only-fallback",
+      "file": "rust/agent-core/src/tracing.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 106,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "d74873dd021c9edc0339ce7bf1903a307d7a54c454f798390b4b421ed199ca1e",
+      "new_sha256": "7e1d5b42342dfd5b96b8af370420ac0febf01a6be40f5990aa6c741c2af6677c"
+    },
+    {
+      "op": 12,
+      "status": "INSERT",
+      "note_id": "rs3.extract-ctx-unused",
+      "file": "rust/agent-core/src/tracing.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 156,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "7e1d5b42342dfd5b96b8af370420ac0febf01a6be40f5990aa6c741c2af6677c",
+      "new_sha256": "9eb0438e98b283c040cffb808543a509cef95447be4957d19877a0866ac31409"
+    },
+    {
+      "op": 13,
+      "status": "INSERT",
+      "note_id": "rs3.inject-commented-out",
+      "file": "rust/agent-core/src/tracing.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 218,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "9eb0438e98b283c040cffb808543a509cef95447be4957d19877a0866ac31409",
+      "new_sha256": "41f75ea6824423f2023f11c0da6dfdb218cf40b036794faa5570bcc8ff354ae7"
+    },
+    {
+      "op": 14,
+      "status": "INSERT",
+      "note_id": "rs3.sandbox-gate-order",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 184,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "ebcdd1f1ed00b23337b508b9e9e76f0fe9257e54bd942e4182f7eab5c9da293a",
+      "new_sha256": "2c65017f83cfaae54f772cd72319909a5fb4fda441ce2f1adb2479c689b72263"
+    },
+    {
+      "op": 15,
+      "status": "INSERT",
+      "note_id": "rs3.workspace-root-envvar",
+      "file": "rust/agent-core/src/workspace.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 42,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "8cd3f7a97ae4336f27240e35f146ca8c3247965b3cefec48bdad4970e4348ab6",
+      "new_sha256": "0f3edc4003e1f3abe4bde0efb882bee70a784a846b1ad54b48d2057811ad1805"
+    },
+    {
+      "op": 16,
+      "status": "INSERT",
+      "note_id": "rs3.session-id-whitelist",
+      "file": "rust/agent-core/src/workspace.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 66,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "0f3edc4003e1f3abe4bde0efb882bee70a784a846b1ad54b48d2057811ad1805",
+      "new_sha256": "d2b3d5e3b1afab92fb58ac4cba37a5792c2a549b748a7a72f3aba023cf597813"
+    },
+    {
+      "op": 17,
+      "status": "INSERT",
+      "note_id": "rs3.workspace-recheck",
+      "file": "rust/agent-core/src/workspace.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 112,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "d2b3d5e3b1afab92fb58ac4cba37a5792c2a549b748a7a72f3aba023cf597813",
+      "new_sha256": "b39a4e7dc136fbdad15d36abb6a5c0331692105fc307f439d1a24ec9ea083a5e"
+    },
+    {
+      "op": 18,
+      "status": "INSERT",
+      "note_id": "rs3.execute-tool-entry",
+      "file": "rust/agent-core/src/tools.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 168,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "6f6d74076a8d538d4268ee6077c2e52bdc4ea7d15cc302babafc5a2faf93f22f",
+      "new_sha256": "d9365db28007c00afb9a15b2779fb6cec85bbd72f1e9d482952b8afb8964943c"
+    },
+    {
+      "op": 19,
+      "status": "INSERT",
+      "note_id": "rs3.danger-flag-scope",
+      "file": "rust/agent-core/src/tool_registry.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 94,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "caa842c03b033a1bdf60e4e68e558afa3c2f68d404f4bd0499256d9e72a2861e",
+      "new_sha256": "1e65621a8830b8ed057b05b7c8787cc1531d551723de05e884c79ea825a139ad"
+    },
+    {
+      "op": 20,
+      "status": "INSERT",
+      "note_id": "rs3.tools-none-collapse",
+      "file": "rust/agent-core/src/llm_client.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 154,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "e027b06f04ab9be205960a9eae32ee9c2d94e90c6a5bc5390eb109a1fa050dd3",
+      "new_sha256": "d223ab3bbaba7cec2d16dfffafb73bbab1768c08801b671145331c67ccb3f552"
+    },
+    {
+      "op": 21,
+      "status": "INSERT",
+      "note_id": "rs3.command-enum-no-shell",
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 109,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "938b63883e9cd864e7ddfaa488dab7140dff796415bc72566938a5294f18bef5",
+      "new_sha256": "4cb114057a77640353395202c3f51a42bddd66ce159372a79ed121cbee670919"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "before": "e8ce1d634aa8fc55b57e9e7644356c66d4b0991ed3b34f9cfa75b88aacbaa40d",
+      "after": "4cb114057a77640353395202c3f51a42bddd66ce159372a79ed121cbee670919",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/tools.rs",
+      "before": "f6d57223ee022e4a3b6207ff80fce10165c008d86d0bf9016cb51d0671418871",
+      "after": "d9365db28007c00afb9a15b2779fb6cec85bbd72f1e9d482952b8afb8964943c",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/tool_registry.rs",
+      "before": "6299a712d305083c16c615f9735b497cd95a3abcf2b5d929cec141acc05b8fa5",
+      "after": "1e65621a8830b8ed057b05b7c8787cc1531d551723de05e884c79ea825a139ad",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/tracing.rs",
+      "before": "8be6bba4e1e3dcb48252bd4ca6ec0f1cb9d8c30b289e9d79b4656c60b4fb8c15",
+      "after": "41f75ea6824423f2023f11c0da6dfdb218cf40b036794faa5570bcc8ff354ae7",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "before": "ebcdd1f1ed00b23337b508b9e9e76f0fe9257e54bd942e4182f7eab5c9da293a",
+      "after": "2c65017f83cfaae54f772cd72319909a5fb4fda441ce2f1adb2479c689b72263",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/workspace.rs",
+      "before": "8cd3f7a97ae4336f27240e35f146ca8c3247965b3cefec48bdad4970e4348ab6",
+      "after": "b39a4e7dc136fbdad15d36abb6a5c0331692105fc307f439d1a24ec9ea083a5e",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/llm_client.rs",
+      "before": "e027b06f04ab9be205960a9eae32ee9c2d94e90c6a5bc5390eb109a1fa050dd3",
+      "after": "d223ab3bbaba7cec2d16dfffafb73bbab1768c08801b671145331c67ccb3f552",
+      "status": "WRITTEN"
+    }
+  ]
+}

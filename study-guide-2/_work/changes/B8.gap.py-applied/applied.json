@@ -1,0 +1,37 @@
+{
+  "batch": "B8.gap.py-applied",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py.tool-result-flattened-per-branch",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 3360,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "de88adf0f52f226d50ef5695800b945225f0ce5a7cc85760cdc21e3ae556d565",
+      "new_sha256": "476fb530615e720f9e15a97151efb8004152ac35d98c47c464b75df2beb29e98"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py.unknown-tool-silent-skip",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 3152,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "476fb530615e720f9e15a97151efb8004152ac35d98c47c464b75df2beb29e98",
+      "new_sha256": "cbe1930a1f0ba77751304ee3784d10dd1b0baa23041d3273eb2b2e96f39c2639"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "before": "de88adf0f52f226d50ef5695800b945225f0ce5a7cc85760cdc21e3ae556d565",
+      "after": "cbe1930a1f0ba77751304ee3784d10dd1b0baa23041d3273eb2b2e96f39c2639",
+      "status": "WRITTEN"
+    }
+  ]
+}

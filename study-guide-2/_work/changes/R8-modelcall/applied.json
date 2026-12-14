@@ -1,0 +1,61 @@
+{
+  "batch": "R8-modelcall",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py.model-dispatch",
+      "file": "python/llm-service/llm_provider/manager.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 1110,
+      "indent": "'            '",
+      "lines_added": 2,
+      "orig_sha256": "8480ef6849809ad28b0fa7e67585f110f0fe7939b744f051595fd0c3fccace32",
+      "new_sha256": "b2d3eb2384a314b7c3ec95680e8c17e15c7bcd9a1bca2a1f4f49b28a3227e173"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py.provider-send",
+      "file": "python/llm-service/llm_provider/anthropic_provider.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 1342,
+      "indent": "'            '",
+      "lines_added": 2,
+      "orig_sha256": "a2af05df83ffe9d7a885a5df2a92105111951a0e74df26515d9a4039ee07348d",
+      "new_sha256": "1fb65c840219afc659fe70352c948b4b2b703c7f5427fce64c6e017969a13441"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "py.response-consume",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 2405,
+      "indent": "'                '",
+      "lines_added": 2,
+      "orig_sha256": "ecd01fd3848a2420453ff6c11cadfaab928b4b5b0df290b29e16a23dba88e4c0",
+      "new_sha256": "c7916e66c1e9807ef5dd8377e2d80c1333b01a56a0a353ed260b9176d10d59d6"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_provider/manager.py",
+      "before": "8480ef6849809ad28b0fa7e67585f110f0fe7939b744f051595fd0c3fccace32",
+      "after": "b2d3eb2384a314b7c3ec95680e8c17e15c7bcd9a1bca2a1f4f49b28a3227e173",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_provider/anthropic_provider.py",
+      "before": "a2af05df83ffe9d7a885a5df2a92105111951a0e74df26515d9a4039ee07348d",
+      "after": "1fb65c840219afc659fe70352c948b4b2b703c7f5427fce64c6e017969a13441",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "before": "ecd01fd3848a2420453ff6c11cadfaab928b4b5b0df290b29e16a23dba88e4c0",
+      "after": "c7916e66c1e9807ef5dd8377e2d80c1333b01a56a0a353ed260b9176d10d59d6",
+      "status": "WRITTEN"
+    }
+  ]
+}

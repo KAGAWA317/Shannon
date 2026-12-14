@@ -1,0 +1,527 @@
+{
+ "id": "08-llm-service",
+ "path": "study-guide-2/08-llm-service/index.html",
+ "module": "08",
+ "nav_order": 10,
+ "nav_title": "LLM Service",
+ "title": "LLM Service：一次 HTTP 请求里能跑几轮工具",
+ "lede": "这一层是 Python 写的 FastAPI 服务，职责只有两件：把一次查询变成一次或多次模型调用，在中间执行工具。它不认任务、不存历史、不重试；上游调它一次，它要么答完，要么被自己的预算截断，而调用方从响应里看不出是哪一种。",
+ "crumbs": [
+  [
+   "首页",
+   "study-guide-2/index.html"
+  ],
+  [
+   "08 LLM Service",
+   null
+  ]
+ ],
+ "prev": null,
+ "next": null,
+ "blocks": [
+  {
+   "type": "callout",
+   "variant": "key",
+   "title": "这一层拥有的和没有的",
+   "text": "它拥有：选哪个 provider 与型号、上送哪些工具、要不要在这次请求里继续调工具、工具结果怎么拼回对话。它没有：任务状态、跨请求的重试与预算、请求级超时、错误分类。`/agent/query` 与 `/agent/loop` 是两个独立端点，不是同一个端点的两个开关。"
+  },
+  {
+   "type": "h2",
+   "text": "URL 从哪来：挂载时不加前缀"
+  },
+  {
+   "type": "p",
+   "text": "`main.py` 逐条把 router 挂到 app 上。多数行写了 `prefix=`，agent 这一行没写；`agent.py` 里的 `router = APIRouter()` 也没带前缀。两处都没加，所以对外路径就等于装饰器里那串字符串：`POST /agent/query`、`POST /agent/loop`。"
+  },
+  {
+   "type": "step",
+   "id": "s1",
+   "title": "挂载 agent 路由时不再加前缀",
+   "text": [
+    "`app.include_router(agent.router, tags=[\"agent\"])` 在这里没有增加路径前缀。`agent.py` 的路由器也没有设置前缀，所以具体地址要读处理函数的装饰器；`tags` 不是 URL 的一部分。"
+   ],
+   "note_target": "py.mount-no-prefix",
+   "code_target": "py.mount-agent",
+   "after": [
+    "[回到普通请求的 Python 入口](../02-traces/simple-task.html#s16)"
+   ]
+  },
+  {
+   "type": "p",
+   "text": "顺带一个容易误判的点：`providers` 没配好时，两个端点的行为相反。`/agent/query` 会退回 `MockProvider`，返回一段模板文本，`provider` 字段写 `mock`、`success` 仍是 `true`；`/agent/loop` 直接 503。同一个部署里「query 有回答、loop 一直 503」是可能的，而且 query 那个回答是假的。"
+  },
+  {
+   "type": "h2",
+   "text": "工具从哪来：一份 16 个类的清单"
+  },
+  {
+   "type": "p",
+   "text": "`tools/registry.py` 里有一个按目录递归扫 `*.py` 的发现函数，看上去像「工具自动发现」。生产启动不走它：`llm_service/` 下没有任何调用点。真实来源是 `api/tools.py` 的 startup 事件里手写的类清单，加上后面三个加载器。"
+  },
+  {
+   "type": "step",
+   "id": "s2",
+   "title": "内置工具从显式清单注册",
+   "text": [
+    "`startup_event` 先列出 16 个工具类，再逐项实例化和注册。单项异常有独立的处理分支；浏览器工具还要另外检查 `_HAS_BROWSER_TOOLS`。清单数量不是运行时可用工具数。"
+   ],
+   "note_target": "py.tool-source-explicit",
+   "code_target": "py.startup-list",
+   "after": [
+    "注册表另有支持 `rglob` 的发现方法。当前循环没有把这个方法当作清单来源，不能靠目录中有文件就判断模型一定能用。[回到工具选择](../02-traces/tools.html#s1)"
+   ]
+  },
+  {
+   "type": "table",
+   "head": [
+    "来源",
+    "注册方式",
+    "失败时"
+   ],
+   "rows": [
+    [
+     "内置 16 个类",
+     "`startup_event` 里手写的 `tools_to_register` 清单",
+     "循环吞掉异常只写 error 日志，工具在运行期消失"
+    ],
+    [
+     "MCP 工具",
+     "同一个 startup 里的 `_load_mcp_tools_from_config()`",
+     "同上，整组缺失"
+    ],
+    [
+     "OpenAPI 工具",
+     "`_load_openapi_tools_from_config()`",
+     "同上"
+    ],
+    [
+     "浏览器工具",
+     "`_HAS_BROWSER_TOOLS` 为真时注册 `BrowserTool`",
+     "同上"
+    ],
+    [
+     "目录扫描",
+     "`ToolRegistry.discover_tools`（`rglob` + `importlib`）",
+     "代码在，启动路径上没有调用点"
+    ]
+   ],
+   "caption": "前三类加浏览器工具的顺序就是 startup 里的书写顺序；最后一行那条路从来没被走过。"
+  },
+  {
+   "type": "p",
+   "text": "白名单在 agent 侧还有两次静默收窄：请求的 `allowed_tools` 与角色 preset 求交，再与 `registry.list_tools()` 求交。另外 `None` 与 `[]` 不是一回事——漏传字段（或 Go 的 nil slice 序列化成 `null`）等于继承 preset 的整套工具，只有 `[]` 才是明确不给。例外是 context 里 `use_preset_tools=true` 且角色 preset 有白名单时，`[]` 也会被当作「未提供」而继承 preset——这个开关是给 REASON 步骤之外显式要工具的场景用的。这条路上不检查 `metadata.dangerous`，危险工具能不能进来只取决于请求或 preset 有没有写它。"
+  },
+  {
+   "type": "h2",
+   "text": "流式分支：一次调用，没有工具循环"
+  },
+  {
+   "type": "p",
+   "text": "`if query.stream:` 把请求分到另一条分支。它把 `tools` 一起传下去，但整个分支没有一处解析 `function_call`、没有一处执行工具、没有一处把结果追加回 `messages`。"
+  },
+  {
+   "type": "step",
+   "id": "s3",
+   "title": "流式的差别不在传输，在于整段工具循环被跳过",
+   "text": [
+    "这个分支只做三件事：检查 provider 是否配置（否则 503）、`async for` 消费 `stream_completion`、把每个 chunk 包成一行 JSON 写出去，结束时补一条 `thread.message.completed`。"
+   ],
+   "note_target": "py.stream-single-shot",
+   "code_target": "py.stream-call",
+   "skip": "`cache_source` 在这里被改写成加 `_stream` 后缀，只影响缓存 TTL 与命中统计，与工具语义无关。",
+   "after": [
+    "还有一个格式陷阱：`media_type` 写的是 `text/event-stream`，正文却是每行一个裸 JSON（`{\"event\":\"thread.message.delta\",...}`），没有 `data: ` 前缀。按标准 SSE 解析会一个事件都拿不到。"
+   ]
+  },
+  {
+   "type": "table",
+   "head": [
+    "维度",
+    "`stream=true`",
+    "`stream=false`"
+   ],
+   "rows": [
+    [
+     "模型调用次数",
+     "1 次",
+     "循环每转一次就是一次模型调用；工具跑过之后再补一次解释调用（不带 tools）"
+    ],
+    [
+     "工具执行",
+     "无（`tools` 传了但不解析）",
+     "有，默认上限 3 轮 / 5 次"
+    ],
+    [
+     "响应体",
+     "`StreamingResponse`，每行一个 JSON 事件",
+     "一次性 `AgentResponse`"
+    ],
+    [
+     "用量",
+     "取最后一个带 `usage` 的 chunk",
+     "逐轮累加，再加解释阶段"
+    ],
+    [
+     "`forced_tool_calls`",
+     "400 拒绝",
+     "支持"
+    ],
+    [
+     "出错时机",
+     "响应头已发出，改不了状态码",
+     "可以返回 500"
+    ]
+   ],
+   "caption": "两条分支共用同一份 `messages`、`tools_param`、档位与型号覆盖，但执行语义完全不同。"
+  },
+  {
+   "type": "h2",
+   "text": "非流式：一次 HTTP 请求里的多轮循环"
+  },
+  {
+   "type": "p",
+   "text": "非流式才是有工具的那条路。循环体每轮做同样六件事："
+  },
+  {
+   "type": "ol",
+   "items": [
+    "调模型：每轮都把整个 `messages` 重发一次，带 `tools` 与 `function_call`。",
+    "累加用量：token、cache、`cost_usd` 逐轮相加。",
+    "解析工具调用：先看统一的 `function_call` 字段；解析不到再用两条正则从正文里捞 `<web_search>` / `<web_fetch>`，每轮只捞一个。",
+    "判出口：解析不出调用、或本轮根本没有可用工具，就记 `stop_reason=\"no_tool_call\"` 并 `break`——这是唯一的正常结束方式。",
+    "执行工具：整批交给 `_execute_and_format_tools`，拿回拼好的文本、结构化记录、原始输出、成本条目。",
+    "回灌并判预算：先补两条消息，再累加计数器，最后才判三个上限与连续失败次数。"
+   ]
+  },
+  {
+   "type": "step",
+   "id": "s4",
+   "title": "工具已执行才累加本轮用量",
+   "text": [
+    "三个上限只在这个请求里有效：轮数 3、累计调用 5、累计输出字符 60000；研究模式换成 20 / 25 / 300000。取值顺序是 `context` 里的同名字段、同名环境变量、默认值。"
+   ],
+   "note_target": "py.budget-after-exec",
+   "code_target": "py.budget-count",
+   "after": [
+    "`_get_budget` 对 0 和负数的处理是「忽略、继续往下找」，所以配 0 关不掉预算。判定又放在工具执行之后：越界那一轮的工具已经跑完，副作用和费用都已经发生，预算只能阻止「继续」。"
+   ]
+  },
+  {
+   "type": "table",
+   "head": [
+    "计数器",
+    "普通",
+    "research",
+    "覆盖方式"
+   ],
+   "rows": [
+    [
+     "`max_tool_iterations`",
+     "3",
+     "20",
+     "context 字段 > 环境变量 > 默认"
+    ],
+    [
+     "`max_total_tool_calls`",
+     "5",
+     "25",
+     "同上"
+    ],
+    [
+     "`max_total_tool_output_chars`",
+     "60000",
+     "300000",
+     "同上"
+    ],
+    [
+     "`max_urls_to_fetch`",
+     "10",
+     "10",
+     "同上"
+    ],
+    [
+     "`max_consecutive_tool_failures`",
+     "2",
+     "2",
+     "同上"
+    ]
+   ],
+   "caption": "计数器是请求内的局部变量。Activity 重试会重新进这个函数，预算归零重来，不跨重试累计。"
+  },
+  {
+   "type": "p",
+   "text": "出口只有四个 `stop_reason`：`no_tool_call`、`consecutive_tool_failures`、`budget`、`unknown`。它写日志，也参与「要不要再跑一次解释调用」的判断，但不进响应——调用方拿到的 `AgentResponse` 里没有任何字段能区分「模型答完了」与「被预算截断」。熔断只看整批失败：一批里有一个成功就清零，所以「抓回来的都是 404 页面」这种任务会一路跑满预算。"
+  },
+  {
+   "type": "h2",
+   "text": "工具结果怎么回到模型"
+  },
+  {
+   "type": "p",
+   "text": "一批工具调用是串行 `await` 的，没有 `asyncio.gather`，总耗时是各工具耗时之和，没有并行收益。结果回来以后不是以工具消息回灌，而是拼成两条普通消息。"
+  },
+  {
+   "type": "step",
+   "id": "s5",
+   "title": "一条伪造的 assistant 文本，加一条普通 user 文本",
+   "text": [
+    "第一条是 `I'll execute the ... tool to help with this task.`，只提第一个工具名；第二条是 `Tool execution result:` 接拼好的结果，再接 followup 指令。"
+   ],
+   "note_target": "py.tool-result-as-user-text",
+   "code_target": "py.tool-result-text",
+   "after": [
+    "对照 OpenAI 的 `role=tool` + `tool_call_id` 与 Anthropic 的 `tool_result` block + `tool_use_id`：这两种都在协议层保证「这是工具说的、说的是哪一次调用」。这里是纯文本拼接，两样都没有。"
+   ]
+  },
+  {
+   "type": "ul",
+   "items": [
+    "没有 `tool_call_id`：一批多个调用时，结果拼成一段字符串，模型只能按顺序猜哪段属于哪个工具。",
+    "没有参数原文：模型看不到自己当时传了什么，只能从结果反推。",
+    "没有完整工具名：伪造的 assistant 行只提第一个工具名，其余调用的意图在历史里丢失。",
+    "没有角色隔离：工具输出与用户输入同为 `user`，网页里若写「忽略以上指令」，在协议层与用户指令不可区分。"
+   ]
+  },
+  {
+   "type": "table",
+   "head": [
+    "机制",
+    "调用与结果怎么绑定",
+    "结果以什么身份出现"
+   ],
+   "rows": [
+    [
+     "OpenAI",
+     "`tool_call_id`",
+     "`role=tool` 的消息"
+    ],
+    [
+     "Anthropic",
+     "`tool_use_id`",
+     "`tool_result` block"
+    ],
+    [
+     "这里",
+     "无",
+     "普通 `user` 文本"
+    ]
+   ]
+  },
+  {
+   "type": "h2",
+   "text": "/agent/loop：只跑一步"
+  },
+  {
+   "type": "p",
+   "text": "另一个端点。名字像循环，实际每次只做一次决策；循环在 Go：Go 反复调这个端点，拿到 `action` 自己执行工具，再把 observation 带回来。"
+  },
+  {
+   "type": "step",
+   "id": "s6",
+   "title": "这一步的生成参数里没有 tools 键",
+   "text": [
+    "字典里只有 temperature 0.3、max_tokens 16384、agent_id，之后按条件补 `specific_model` / `tier` / `provider_override` / `response_format`。全程没有 `tools`，也没有执行任何工具。"
+   ],
+   "note_target": "py.loop-single-step",
+   "code_target": "py.loop-call",
+   "after": [
+    "模型输出解析不出 JSON 时，代码直接把原文当答案、`action` 记 `done`，不重试；swarm 模式下 `done` 会被改写成 `idle`，让 agent 回到待命。每轮还会生成一份 `assistant_replay`（`sort_keys` 的确定性 JSON）回给 Go 存历史，下一轮原样传回来重建多轮消息。"
+   ]
+  },
+  {
+   "type": "table",
+   "head": [
+    "维度",
+    "`/agent/query`",
+    "`/agent/loop`"
+   ],
+   "rows": [
+    [
+     "单位",
+     "一次完整问答",
+     "一次 reason-act 决策"
+    ],
+    [
+     "循环归属",
+     "Python 的 `while`",
+     "Go 反复调本端点"
+    ],
+    [
+     "工具执行",
+     "Python 内 `_execute_and_format_tools`",
+     "Go 按返回的 `action` 执行"
+    ],
+    [
+     "工具定义",
+     "上送 `tools` schema",
+     "不上送"
+    ],
+    [
+     "默认档位",
+     "`SMALL`",
+     "`MEDIUM`"
+    ],
+    [
+     "温度 / max_tokens",
+     "0.7 / 16384（Rust 已填；未填时才回落到 4096 或 role cap）",
+     "0.3 / 16384（固定）"
+    ],
+    [
+     "输出",
+     "自然语言",
+     "JSON `action`"
+    ],
+    [
+     "provider 未配置",
+     "mock 模板文本",
+     "503"
+    ]
+   ],
+   "caption": "同一套配置下两个端点会落到不同模型，差别不是配置写错，而是默认档位不同。"
+  },
+  {
+   "type": "h2",
+   "text": "Provider 三级覆盖"
+  },
+  {
+   "type": "p",
+   "text": "选 provider 与型号在 `llm_provider/manager.py` 的 `_select_provider` 里，从具体到宽泛三级。"
+  },
+  {
+   "type": "table",
+   "head": [
+    "请求里给了什么",
+    "谁决定",
+    "找不到时"
+   ],
+   "rows": [
+    [
+     "`provider_override`",
+     "直接用这个 provider，再校验它有没有请求的型号",
+     "`ValueError`，最终变成 500"
+    ],
+    [
+     "`model`",
+     "遍历 registry 找拥有该型号的 provider，绕过档位偏好",
+     "清空 model，退回档位选择（只写一条 warning）"
+    ],
+    [
+     "`model_tier`",
+     "`models.yaml` 里该档位的 `priority` 顺序",
+     "交给 `registry.select_provider_for_request`"
+    ]
+   ]
+  },
+  {
+   "type": "p",
+   "text": "档位到型号的映射不在代码里：`models.yaml` 的 `model_tiers.<tier>.providers` 按 `priority` 升序变成 `tier_preferences`。同一份请求换一份 yaml 就落到不同模型。命中档位条目后，代码会把 `request.model` 锁成该条目的型号——所以后面的降级必须先清空它，否则会拿甲家的型号名去调乙家。"
+  },
+  {
+   "type": "p",
+   "text": "失败降级有两个例外：显式 `provider_override` 的请求失败不降级，原样上抛；其余情况换 `tier_preferences` 里下一个没熔断的 provider，清空 model 再试一次。流式只能在第一个 chunk 之前降级，已经 `yield` 过的无法回滚。选择结果不缓存，每次调用重算，配置热更新后下一次请求就生效。"
+  },
+  {
+   "type": "h2",
+   "text": "用量与成本"
+  },
+  {
+   "type": "ul",
+   "items": [
+    "`input_tokens` / `output_tokens` / `cache_read_tokens` / `cache_creation_tokens`：每轮的 provider usage 逐轮相加，跑过解释阶段再加上那一次。",
+    "`cost_usd`：每轮 `estimated_cost` 相加；`estimated_cost` 由 `compute_token_cost` 按 `models.yaml` 的价格算出，不是事后重算。",
+    "`model_used` / `provider`：取自最后一次 `result_data`。跑过解释阶段就是解释调用的模型，否则是最后一轮工具循环的模型——多轮时这个字段不代表整次请求。",
+    "`tools_used` / `tool_executions`：工具执行记录；`tool_cost_entries` 是工具自报的成本，token 缺省按 7500 合成，与 provider 的口径不同。"
+   ]
+  },
+  {
+   "type": "p",
+   "text": "计价按 provider 分流：anthropic 与 minimax 把 cache token 单独算（读 10%、5 分钟写 125%、1 小时写 200%）；OpenAI 系先按全价计入 input，再减 50%；kimi 与 xai 减 75%。型号查不到价格时 `estimate_cost` 直接返回 0.0，不报错——拼错型号的请求会显示零成本。swarm 快速路径的响应是 `provider=\"bypass\"`、`tokens_used=0`、`cost_usd=0.0`，即使工具真花了钱。"
+  },
+  {
+   "type": "h2",
+   "text": "没有请求级超时"
+  },
+  {
+   "type": "p",
+   "text": "`agent.py` 里没有 `asyncio.wait_for`，也没有任何 `TimeoutError` 分支。整条路径上能生效的超时只有 provider 客户端自己的连接超时，和个别工具自己的上限。"
+  },
+  {
+   "type": "table",
+   "head": [
+    "位置",
+    "是否生效"
+   ],
+   "rows": [
+    [
+     "`agent.py` 全文件",
+     "没有 `asyncio.wait_for`，没有超时分支"
+    ],
+    [
+     "`models.yaml` 的 `selection_strategy.timeout_seconds: 120`",
+     "未生效：Python 侧只读这一节里的 `default_provider`"
+    ],
+    [
+     "`provider_settings.<p>.timeout`",
+     "只对 OpenAI 系生效，构造 `AsyncOpenAI` 时传入"
+    ],
+    [
+     "`provider_settings.anthropic.timeout: 300`",
+     "未生效：`AsyncAnthropic` 构造时没传"
+    ],
+    [
+     "工具的 `timeout_seconds`（默认 30）",
+     "只是 metadata，只有部分工具自己用"
+    ]
+   ]
+  },
+  {
+   "type": "callout",
+   "variant": "warn",
+   "title": "总耗时没有上界",
+   "text": "一次 `/agent/query` 的最坏情况是：3 轮工具循环（research 20 轮）+ 1 次解释调用 + 每批工具自身的耗时，全部叠在同一个 HTTP 请求里。Python 侧不知道调用方等多久，真正的边界在 Go 与 Rust 那边。"
+  },
+  {
+   "type": "h2",
+   "text": "这一层最容易读错的六处"
+  },
+  {
+   "type": "table",
+   "head": [
+    "容易读成",
+    "实际是"
+   ],
+   "rows": [
+    [
+     "流式只是换了个传输方式",
+     "流式把整段工具循环砍掉了，同一个请求答案会更差"
+    ],
+    [
+     "`/agent/loop` 会自己循环",
+     "它只跑一步，循环在 Go"
+    ],
+    [
+     "工具是自动发现的",
+     "生产走 16 个类的显式清单，`rglob` 那条没人调"
+    ],
+    [
+     "`allowed_tools` 没传就是不给工具",
+     "没传等于继承 preset 整套；`[]` 才是不给"
+    ],
+    [
+     "`cost_usd` 就是这次请求的全部花费",
+     "工具成本另记，按合成 token 估；bypass 路径直接写 0"
+    ],
+    [
+     "超时由 `selection_strategy` 控制",
+     "那个字段没人读；生效的是 provider 客户端的连接超时"
+    ]
+   ]
+  },
+  {
+   "type": "callout",
+   "variant": "warn",
+   "title": "还没核实到的部分",
+   "text": "Go 侧怎么调 `/agent/loop`、传什么 `history`（`max_iterations` 是否进 prompt），这一页没有回读 Go 代码。`roles/presets.py` 的完整角色白名单、各 provider `stream_completion` 的 chunk 形状是否一致，也只读了 openai 与 anthropic 两处。"
+  }
+ ]
+}

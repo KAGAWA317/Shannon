@@ -1,0 +1,145 @@
+{
+  "batch": "B6-rw-act4-12",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.supervisor.no-write-soft-fail",
+      "file": "go/orchestrator/internal/activities/supervisor_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 255,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "727ed94211820e27947c8f01d69ac247ee42b65be611a3979d44c4b4ed524bdd",
+      "new_sha256": "eccae35de49e562421375d7db1c4e215aa36e8f49289b054a422ef4e0895c271"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.supervisor.tier-divergence",
+      "file": "go/orchestrator/internal/activities/supervisor_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 258,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "eccae35de49e562421375d7db1c4e215aa36e8f49289b054a422ef4e0895c271",
+      "new_sha256": "cb1512ea04e8a29274cb10d58396380917229114f049c33fabd0270450cb00ea"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.supervisor.ucb-score",
+      "file": "go/orchestrator/internal/activities/supervisor_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 646,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "cb1512ea04e8a29274cb10d58396380917229114f049c33fabd0270450cb00ea",
+      "new_sha256": "a54f84dd86de3e4a65311f37f09552376c8440cd5f27a7613dfe86a9bd58c8a6"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "go6.supervisor.similarity-word-overlap",
+      "file": "go/orchestrator/internal/activities/supervisor_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 879,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "a54f84dd86de3e4a65311f37f09552376c8440cd5f27a7613dfe86a9bd58c8a6",
+      "new_sha256": "46bf9bb71006856d927c5da4e472fdbe650270d0e791ed8eb272f33de804eaee"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "go6.supervisor.record-decomposition",
+      "file": "go/orchestrator/internal/activities/supervisor_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 946,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "46bf9bb71006856d927c5da4e472fdbe650270d0e791ed8eb272f33de804eaee",
+      "new_sha256": "fec62349e9986968c198f1e5b6e52d6f5b6fc85d1fb3550bd5bb74b9e9ecdb5b"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "go6.supervisor.fake-ttl-cleanup",
+      "file": "go/orchestrator/internal/activities/supervisor_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1030,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "fec62349e9986968c198f1e5b6e52d6f5b6fc85d1fb3550bd5bb74b9e9ecdb5b",
+      "new_sha256": "8145d5624f3f15bba57524e4f5db5033ad78c73ecc20118a6b2a761df203e459"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "go6.synth.template-ladder",
+      "file": "go/orchestrator/internal/activities/synthesis_templates.go",
+      "syntax": "go/parser",
+      "insert_at_line": 235,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "ae921caa5e583f926bf0dee6991e5754578f82e9a6a12486638ca1de99f78109",
+      "new_sha256": "347e249b3be453ef5ad8b9eb4c969b18605a710be4ac777d4d9aad838ac216e1"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "go6.synth.research-areas-fallback",
+      "file": "go/orchestrator/internal/activities/synthesis_templates.go",
+      "syntax": "go/parser",
+      "insert_at_line": 273,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "347e249b3be453ef5ad8b9eb4c969b18605a710be4ac777d4d9aad838ac216e1",
+      "new_sha256": "bed7e7dd48cf28d84932f378f746a231df825e6e8fbabb95dde035b1526aecbb"
+    },
+    {
+      "op": 8,
+      "status": "INSERT",
+      "note_id": "go6.eventlog.only-writer",
+      "file": "go/orchestrator/internal/db/event_log.go",
+      "syntax": "go/parser",
+      "insert_at_line": 35,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "127dedc149d09df7ed56eb6b30a7423104246d9677f9fbed8406372c2ce91d93",
+      "new_sha256": "085ce936d18a472bd9cc101e0e07d999fb94ebcf3b1ec5b30a53bc6a984c0daf"
+    },
+    {
+      "op": 9,
+      "status": "INSERT",
+      "note_id": "go6.eventlog.null-if-empty",
+      "file": "go/orchestrator/internal/db/event_log.go",
+      "syntax": "go/parser",
+      "insert_at_line": 76,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "085ce936d18a472bd9cc101e0e07d999fb94ebcf3b1ec5b30a53bc6a984c0daf",
+      "new_sha256": "0943beb1670bb9614f4bd8869e1af319c3c7e9da7c5722a5bc01bff058705119"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/supervisor_memory.go",
+      "before": "727ed94211820e27947c8f01d69ac247ee42b65be611a3979d44c4b4ed524bdd",
+      "after": "8145d5624f3f15bba57524e4f5db5033ad78c73ecc20118a6b2a761df203e459",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/synthesis_templates.go",
+      "before": "ae921caa5e583f926bf0dee6991e5754578f82e9a6a12486638ca1de99f78109",
+      "after": "bed7e7dd48cf28d84932f378f746a231df825e6e8fbabb95dde035b1526aecbb",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/db/event_log.go",
+      "before": "127dedc149d09df7ed56eb6b30a7423104246d9677f9fbed8406372c2ce91d93",
+      "after": "0943beb1670bb9614f4bd8869e1af319c3c7e9da7c5722a5bc01bff058705119",
+      "status": "WRITTEN"
+    }
+  ]
+}

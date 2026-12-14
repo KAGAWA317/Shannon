@@ -1,0 +1,25 @@
+{
+ "batch": "P2d-router-annotation",
+ "applied_at": "2026-12-12T19:01:03",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "router.simple-branch",
+   "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+   "insert_at_line": 1347,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "7bfbf08561244a5ab75078b2758a4204f0825ec515b06f1f4633fcba64507e93",
+   "new_sha256": "4e4f7831232a818e562c01295ce971b01239b195aeb74ddc38dcb45b78d946c2"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+   "before": "7bfbf08561244a5ab75078b2758a4204f0825ec515b06f1f4633fcba64507e93",
+   "after": "4e4f7831232a818e562c01295ce971b01239b195aeb74ddc38dcb45b78d946c2",
+   "status": "WRITTEN"
+  }
+ ]
+}

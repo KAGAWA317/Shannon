@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>怎么读这套导读 · Shannon 源码研读</title>
+<style>
+  :root{
+    --bg:#f7f7f5; --fg:#1c1c1a; --muted:#5f5f58; --line:#dcdcd4;
+    --card:#ffffff; --accent:#3b4cca; --accent-soft:#eef0ff;
+    --warn:#8a4b00; --warn-soft:#fff3e0; --ok:#1f6b3a; --ok-soft:#eaf6ee;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#141413; --fg:#e8e8e2; --muted:#9a9a92; --line:#2e2e2b;
+      --card:#1c1c1a; --accent:#9aa6ff; --accent-soft:#1e2140;
+      --warn:#ffc078; --warn-soft:#2b2114; --ok:#8fd6a6; --ok-soft:#152a1d;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    line-height:1.75; font-size:16px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:48px 24px 96px}
+  header.hero{border-bottom:2px solid var(--fg);padding-bottom:28px;margin-bottom:40px}
+  .kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+  h1{font-size:34px;line-height:1.3;margin:0 0 14px;letter-spacing:-.01em}
+  .lede{font-size:17px;color:var(--muted);margin:0;max-width:62ch}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0;padding:0;list-style:none}
+  .stats li{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13.5px;color:var(--muted)}
+  .stats b{color:var(--fg);font-variant-numeric:tabular-nums}
+
+  nav.toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:0 0 44px}
+  nav.toc h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+  nav.toc ol{margin:0;padding-left:22px;columns:2;column-gap:36px}
+  @media (max-width:720px){nav.toc ol{columns:1}}
+  nav.toc li{margin:5px 0}
+  nav.toc a{color:var(--fg);text-decoration:none;border-bottom:1px solid transparent}
+  nav.toc a:hover{border-bottom-color:var(--accent);color:var(--accent)}
+
+  section{margin:0 0 56px;scroll-margin-top:24px}
+  h2.sec{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  h3{font-size:25px;line-height:1.4;margin:0 0 18px;letter-spacing:-.01em}
+  h4{font-size:17px;margin:30px 0 10px}
+  p{margin:0 0 14px;max-width:74ch}
+  ul,ol{margin:0 0 16px;padding-left:24px;max-width:74ch}
+  li{margin:6px 0}
+  a{color:var(--accent)}
+  code,.path{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);padding:.12em .4em;border-radius:4px;word-break:break-all}
+  strong{font-weight:650}
+
+  .table-wrap{overflow-x:auto;margin:18px 0 22px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+  table{border-collapse:collapse;width:100%;font-size:14.5px}
+  th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line)}
+  th{background:var(--accent-soft);font-weight:650;font-size:13px;letter-spacing:.02em;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td.n{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:18px 0}
+  .card h4{margin-top:0}
+  .card p:last-child,.card ul:last-child{margin-bottom:0}
+
+  .callout{border-left:4px solid var(--accent);background:var(--accent-soft);padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0}
+  .callout.warn{border-left-color:var(--warn);background:var(--warn-soft)}
+  .callout.ok{border-left-color:var(--ok);background:var(--ok-soft)}
+  .callout p:last-child{margin-bottom:0}
+  .callout b{display:block;margin-bottom:4px}
+
+  .ladder{display:grid;gap:12px;margin:20px 0}
+  .rung{display:grid;grid-template-columns:64px 1fr;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .rung .num{font-family:var(--mono);font-size:22px;color:var(--accent);font-weight:600;line-height:1.2}
+  .rung h4{margin:0 0 6px;font-size:17px}
+  .rung .steps{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin:0 0 8px}
+  .rung .steps a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent)}
+  .rung p{margin:0 0 6px;font-size:15px}
+  .rung .trap{font-size:13.5px;color:var(--warn)}
+  @media (max-width:620px){.rung{grid-template-columns:1fr}.rung .num{font-size:16px}}
+
+  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:20px 0}
+  .plan{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .plan .t{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+  .plan .h{font-size:20px;font-weight:650;margin:0 0 10px}
+  .plan ol{margin:0;padding-left:20px;font-size:14.5px}
+
+  footer{border-top:1px solid var(--line);padding-top:22px;color:var(--muted);font-size:13.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <p class="kicker">Shannon 源码研读 · 阅读指南（独立文档）</p>
+  <h1>怎么读这套导读</h1>
+  <p class="lede">这不是目录，是一份读法。下面按“先建立哪层认识、再去哪一页、读的时候要防什么误判”组织，你可以按手上时间挑一条路线直接开。</p>
+  <ul class="stats">
+    <li><b>18</b> 页</li>
+    <li><b>101</b> 个阅读步骤</li>
+    <li><b>202</b> 个双入口</li>
+    <li><b>850+</b> 条源码批注</li>
+    <li><b>45</b> 章原书反查</li>
+  </ul>
+  <p class="lede" style="margin-top:18px;font-size:14px">本文件放在仓库根目录，与 <code>study-guide-2/</code> 平级，<strong>不属于 SG2 交付物</strong>，也不由它的构建工具生成；改名或移动不影响导读站点的构建与校验。</p>
+</header>
+
+<nav class="toc">
+  <h2>目录</h2>
+  <ol>
+    <li><a href="#plans">按时间选路线</a></li>
+    <li><a href="#layer">这套材料的四层结构</a></li>
+    <li><a href="#ladder">第一遍：骨架 29 步的 7 个台阶</a></li>
+    <li><a href="#buttons">两个按钮怎么用</a></li>
+    <li><a href="#routes">五条支线什么时候读</a></li>
+    <li><a href="#cross">第三遍：八条横切线</a></li>
+    <li><a href="#fake">六处“看起来 vs 实际是”</a></li>
+    <li><a href="#modules">模块页当字典用</a></li>
+    <li><a href="#book">45 章反查怎么用</a></li>
+    <li><a href="#tradeoffs">15 处取舍当自问清单</a></li>
+    <li><a href="#checks">四道自检</a></li>
+    <li><a href="#practice">从“读懂”到“能改”</a></li>
+    <li><a href="#limits">这套材料不覆盖什么</a></li>
+    <li><a href="#traps">四条禁忌读法</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<section id="plans">
+  <h2 class="sec">01 · 起点</h2>
+  <h3>按你手上的时间选一条</h3>
+  <div class="plans">
+
+    <div class="plan">
+      <p class="t">只有 2 小时</p>
+      <p class="h">够把这项目讲清楚</p>
+      <ol>
+        <li><a href="study-guide-2/02-traces/simple-task.html">simple-task</a> 全 29 步，只点“阅读源码批注”</li>
+        <li><a href="study-guide-2/09-cross-cutting/index.html">09 跨层机制</a> 八条线看一遍，重点记“失败时会怎样”</li>
+      </ol>
+    </div>
+
+    <div class="plan">
+      <p class="t">3 小时</p>
+      <p class="h">带上自检</p>
+      <ol>
+        <li>90 分钟：骨架 29 步，分 7 段读</li>
+        <li>40 分钟：八条横切线</li>
+        <li>50 分钟：自检 3（自己 grep 三个调用点）+ 自检 4 第一题</li>
+      </ol>
+    </div>
+
+    <div class="plan">
+      <p class="t">6–8 小时</p>
+      <p class="h">四遍，读到能动手</p>
+      <ol>
+        <li>骨架（只读批注）</li>
+        <li>同页双按钮对照</li>
+        <li>五条支线各挑相关的几步</li>
+        <li>模块页 + 横切 + 书章反查 + 四道自检</li>
+      </ol>
+    </div>
+
+  </div>
+
+  <div class="callout">
+    <b>一句话路线</b>
+    <p>先把 <a href="study-guide-2/02-traces/simple-task.html">simple-task</a> 的 29 步走完（只读批注），再用同一页把两个按钮都点一遍，然后按 <a href="study-guide-2/02-traces/index.html">02 总览</a> 的表挑支线，最后用 <a href="study-guide-2/01-architecture/index.html">01</a> + <a href="study-guide-2/09-cross-cutting/index.html">09</a> 补全局；<a href="study-guide-2/11-book-index/index.html">11 书章索引</a> 留给“书上那章到底对应哪”这种具体问题。</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="layer">
+  <h2 class="sec">02 · 结构</h2>
+  <h3>四层，各有各的用处</h3>
+  <p>这套材料不是并列的 18 篇文章，而是四种不同用途的层。读错顺序会得到一堆互不相干的细节。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>层</th><th>页面</th><th>步数</th><th>它回答的问题</th></tr></thead>
+      <tbody>
+        <tr><td><strong>骨架</strong></td><td><a href="study-guide-2/02-traces/simple-task.html">02-traces/simple-task</a></td><td class="n">29</td><td>一句话请求从 HTTP 到模型再到答案，究竟经过谁</td></tr>
+        <tr><td><strong>支线</strong></td><td>tools / dag / research / swarm / streaming</td><td class="n">6·5·5·3·5</td><td>不是简单任务时，分叉成什么样</td></tr>
+        <tr><td><strong>模块</strong></td><td>01、03–09</td><td class="n">3·6·6·6·6·6·6</td><td>每一层内部到底怎么写的</td></tr>
+        <tr><td><strong>收口</strong></td><td><a href="study-guide-2/10-tradeoffs/index.html">10 权衡</a> · <a href="study-guide-2/11-book-index/index.html">11 书章</a></td><td class="n">3 · —</td><td>为什么这么设计、代价是什么、书里那章落在哪</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <b>顺序错了会怎样</b>
+    <p>先啃 03→04→05→06，你会看到一堆实现细节，但不知道它们在整条链路里的位置，读完记不住，也没法判断哪段重要。<strong>骨架必须在前。</strong></p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="ladder">
+  <h2 class="sec">03 · 第一遍</h2>
+  <h3>骨架 29 步，其实在爬 7 个台阶</h3>
+  <p>每爬一层，你脑子里的模型就该变一次。如果读完某一段，你的理解没变，那这一段基本白读了——回去点那两步的批注按钮。</p>
+
+  <div class="ladder">
+
+    <div class="rung">
+      <div class="num">①</div>
+      <div>
+        <h4>请求已经出门，答案还没生</h4>
+        <p class="steps"><a href="study-guide-2/02-traces/simple-task.html#s1">s1</a> · <a href="study-guide-2/02-traces/simple-task.html#s2">s2</a> · <a href="study-guide-2/02-traces/simple-task.html#s3">s3</a></p>
+        <p>五层中间件怎么套起来；网关交给编排服务的到底是哪些字段；<code>task-&lt;userID&gt;-&lt;unix秒&gt;</code> 这个 ID 同时就是 Temporal 的 workflow ID。</p>
+        <p class="trap">最容易读错：以为 HTTP 200 就代表任务开始执行了。</p>
+      </div>
+    </div>
+
+    <div class="rung">
+      <div class="num">②</div>
+      <div>
+        <h4>启动 ≠ 完成，写库 ≠ 成功</h4>
+        <p class="steps"><a href="study-guide-2/02-traces/simple-task.html#root-choice">root-choice</a> · <a href="study-guide-2/02-traces/simple-task.html#s4">s4</a> · <a href="study-guide-2/02-traces/simple-task.html#db-identity">db-identity</a></p>
+        <p><code>ExecuteWorkflow</code> 返回只代表“已接受启动”；同步写库失败只记 Warn，不中止；数据库主键是另一个 UUID，和 task_id 不是一个东西。</p>
+        <p class="trap">最容易读错：看到几个 ID 就以为它们指向同一条记录。</p>
+      </div>
+    </div>
+
+    <div class="rung">
+      <div class="num">③</div>
+      <div>
+        <h4>两条时间线并行跑</h4>
+        <p class="steps"><a href="study-guide-2/02-traces/simple-task.html#s6">s6</a> · <a href="study-guide-2/02-traces/simple-task.html#s5">s5</a> · <a href="study-guide-2/02-traces/simple-task.html#http-receipt">http-receipt</a> · <a href="study-guide-2/02-traces/simple-task.html#worker">worker</a> · <a href="study-guide-2/02-traces/simple-task.html#s18">s18</a></p>
+        <p>提交函数还没返回，<code>go watchAndPersist</code> 已经开始盯执行；HTTP 200 的 body 只有四个字段，<code>workflow_id</code> 只在响应头；Worker 是靠注册名认出 <code>ExecuteSimpleTask</code> 的。</p>
+        <p class="trap">最容易读错：把“给用户回包”和“任务开始执行”当成先后因果。</p>
+      </div>
+    </div>
+
+    <div class="rung">
+      <div class="num">④</div>
+      <div>
+        <h4>“简单”是有判据的</h4>
+        <p class="steps"><a href="study-guide-2/02-traces/simple-task.html#shape">shape</a> · <a href="study-guide-2/02-traces/simple-task.html#s7">s7</a> · <a href="study-guide-2/02-traces/simple-task.html#s8">s8</a></p>
+        <p>复杂度低于阈值 <strong>且</strong>（零子任务 <strong>或</strong> 一个子任务且不需要工具）；还要先排除 <code>force_p2p</code>；事件挂在 <code>ParentWorkflowID</code> 上，所以查任务时看到的是根 ID。</p>
+        <p class="trap">最容易读错：把“看起来简单”当成“就会走 Simple”。</p>
+      </div>
+    </div>
+
+    <div class="rung">
+      <div class="num">⑤</div>
+      <div>
+        <h4>真正干活的是 Activity</h4>
+        <p class="steps"><a href="study-guide-2/02-traces/simple-task.html#activity-start">activity-start</a> · <a href="study-guide-2/02-traces/simple-task.html#s9">s9</a> · <a href="study-guide-2/02-traces/simple-task.html#s10">s10</a> · <a href="study-guide-2/02-traces/simple-task.html#s11">s11</a> · <a href="study-guide-2/02-traces/simple-task.html#s12">s12</a></p>
+        <p>只有 Activity 有重试语义（这里 2 次）；context 在 Activity 里合并，不在 workflow 里；预构造参数和交给模型是两条不同分支。</p>
+        <p class="trap">最容易读错：以为 workflow 自己调模型。</p>
+      </div>
+    </div>
+
+    <div class="rung">
+      <div class="num">⑥</div>
+      <div>
+        <h4>跨语言只发生一次</h4>
+        <p class="steps"><a href="study-guide-2/02-traces/simple-task.html#s15">s15</a> · <a href="study-guide-2/02-traces/simple-task.html#s16">s16</a> · <a href="study-guide-2/02-traces/simple-task.html#model-dispatch">model-dispatch</a> · <a href="study-guide-2/02-traces/simple-task.html#provider-send">provider-send</a></p>
+        <p>Go→Rust 走 gRPC；Rust→Python 走 <code>/agent/query</code>；真正发 HTTP 的是 Python 的 provider。Rust 不做模型输出的解析。</p>
+        <p class="trap">最容易读错：以为 Rust 那层会处理 function_call。</p>
+      </div>
+    </div>
+
+    <div class="rung">
+      <div class="num">⑦</div>
+      <div>
+        <h4>回来的路和去的路不一样</h4>
+        <p class="steps"><a href="study-guide-2/02-traces/simple-task.html#response-consume">response-consume</a> · <a href="study-guide-2/02-traces/simple-task.html#s13">s13</a> · <a href="study-guide-2/02-traces/simple-task.html#s14">s14</a> · <a href="study-guide-2/02-traces/simple-task.html#s17">s17</a></p>
+        <p>用量在 Python 侧接住并回传；什么失败会让 Activity 重试；没有 error 时 <code>Success</code> 可能是写死的；查询先问 Temporal，查不到才回退数据库。</p>
+        <p class="trap">最容易读错：以为“没报错”就等于“真的成功”。</p>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="callout">
+    <b>读法</b>
+    <p>每爬完一个台阶，停下来用一句话复述“谁在什么条件下做了什么”。<strong>复述不出来，就回去点那两步的批注按钮</strong>，不要靠猜往下走。</p>
+  </div>
+
+  <div class="callout warn">
+    <b>步骤编号不连续是正常的</b>
+    <p>同一页里会出现 <code>s6</code> 排在 <code>s5</code> 前面、编号从 <code>s18</code> 跳回 <code>shape</code> 的情况：编号跟着源码里的事件顺序走，页面按阅读顺序排。<strong>按页面顺序读，不要按编号找。</strong></p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="buttons">
+  <h2 class="sec">04 · 机制</h2>
+  <h3>两个按钮，分工不同</h3>
+  <p>每个步骤给两个入口，它们<strong>永远落在不同的行</strong>——生成页面时校验过，不会出现两个按钮跳到同一处。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>按钮</th><th>跳到哪</th><th>什么时候点</th></tr></thead>
+      <tbody>
+        <tr><td><strong>阅读源码批注</strong></td><td>该步骤对应 <code>[SG2:…]</code> 批注的第一行</td><td>第一遍读流程时，只点这个。批注回答“这段在干什么、为什么这么写”</td></tr>
+        <tr><td><strong>直达关键代码</strong></td><td>这一步真正讨论的语句（条件、调用、赋值、返回或等待）</td><td>第二遍对照时点。它回答“具体那一句长什么样”</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4>跳不动怎么办</h4>
+  <p>按钮旁边还印着一行 <code>仓库相对路径:行号</code>。浏览器拦截协议、脚本被禁用、或者编辑器没注册 <code>zed://</code> 时，复制这行文本到编辑器里同样能定位——这条路永远可用，不依赖任何外部条件。</p>
+
+  <div class="callout ok">
+    <b>行号是算出来的，不是手写的</b>
+    <p>所有行号都由工具从最终源码解析得出，源码一改就重算。所以遇到 <code>if err != nil</code> 这种遍地都是的语句，别在文件里上下翻——直接用按钮跳。</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="routes">
+  <h2 class="sec">05 · 支线</h2>
+  <h3>五条支线，只读“和骨架不一样的那段”</h3>
+  <p><a href="study-guide-2/02-traces/index.html">02 总览</a> 给了一张“什么时候走哪条”的表。读支线的原则是：<strong>骨架已经讲过的部分快速过，只抓这条路线独有的判断。</strong></p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>路线</th><th>什么时候走</th><th>这页真正要抓的</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><a href="study-guide-2/02-traces/tools.html">工具调用</a><br><span class="n">6 步</span></td>
+          <td>模型要用工具，或调用方预构造了工具参数</td>
+          <td>s3 预构造参数时 Rust <strong>直接执行、不问模型</strong>；s4 一批结果怎么回灌；s6 流式路径根本不执行工具</td>
+        </tr>
+        <tr>
+          <td><a href="study-guide-2/02-traces/dag.html">DAG 调度</a><br><span class="n">5 步</span></td>
+          <td>分解出多个子任务，可能带依赖</td>
+          <td>s2 <strong>只要一个子任务带依赖，hybrid 就赢</strong>，计划里写的策略失效；s4 成功标记不是子任务统计</td>
+        </tr>
+        <tr>
+          <td><a href="study-guide-2/02-traces/research.html">Research</a><br><span class="n">5 步</span></td>
+          <td>研究策略或研究类角色</td>
+          <td>s3 分解失败就结束、不兜底；s4 覆盖度评估决定要不要再补一轮；s5 首轮合成失败与补查失败的区别</td>
+        </tr>
+        <tr>
+          <td><a href="study-guide-2/02-traces/swarm.html">Swarm</a><br><span class="n">3 步</span></td>
+          <td>显式要求 swarm 或角色路由到 swarm</td>
+          <td>s1 每轮只推进“一步”，循环在 workflow 里不在 Activity 里；s2 起人上限是<strong>累计值</strong>不是并发数</td>
+        </tr>
+        <tr>
+          <td><a href="study-guide-2/02-traces/streaming.html">流式</a><br><span class="n">5 步</span></td>
+          <td>走 <code>/tasks/stream</code> 或订阅 SSE</td>
+          <td>s2 事件发送不看成败；s3 流式只有一次模型调用；s4 usage 伪装成工具结果；s5 最终结果要另查一次</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <b>同名函数很多，别拿一条路线的结论套另一条</b>
+    <p><code>SimpleTaskWorkflow</code> 既能被直接启动，也能被父流程当子流程拉起来；<code>ExecuteSimpleTask</code> 在三个文件里都有调用点。路线页写的是“<strong>这次走的是哪一条</strong>”，不是“它总是这样”。</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="cross">
+  <h2 class="sec">06 · 横切</h2>
+  <h3>八条线，穿过所有模块</h3>
+  <p><a href="study-guide-2/09-cross-cutting/index.html">09 跨层机制</a> 是全套信息密度最高的一页。它把“到处都在、但不属于任何一层”的东西单独拎出来，每条线都给三样：<strong>在哪产生、谁消费、失败时会怎样</strong>。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>线</th><th>产生点</th><th>失败时会发生什么</th></tr></thead>
+      <tbody>
+        <tr><td><strong>上下文与历史</strong></td><td>提交时按窗口切 session 历史，压成字符串数组塞进 TaskInput</td><td>历史取不到 → 入口直接失败；role 不是 user/assistant 的条目<strong>静默丢掉</strong></td></tr>
+        <tr><td><strong>记忆读写</strong></td><td>查询后往向量库写；读取时三路（近期 / 语义 / 摘要）合并</td><td>读取错误被吞掉，返回<strong>和“没有记忆”一模一样的空列表</strong></td></tr>
+        <tr><td><strong>存储与缓存</strong></td><td>事件队列容量 400、业务写队列容量 1000</td><td>事件队列满 → <strong>丢</strong>；业务写队列满 → 调用方<strong>同步写</strong></td></tr>
+        <tr><td><strong>预算</strong></td><td>Activity 侧与 workflow 侧各自记账</td><td>换 attempt、换副本都<strong>重新入账</strong>；超预算时记的是预算值，不是实际值</td></tr>
+        <tr><td><strong>流式事件</strong></td><td><code>EmitTaskUpdate</code> → <code>Manager.Publish</code></td><td><code>Publish</code> 不返回错误；顺序号归零、队列满、channel 满<strong>都会丢</strong></td></tr>
+        <tr><td><strong>控制信号</strong></td><td>暂停 / 取消向 Temporal 发 signal</td><td>检查点之间不生效；库里先写 PAUSED，<strong>任务可能还在跑</strong></td></tr>
+        <tr><td><strong>超时与重试</strong></td><td>workflow 侧的 ActivityOptions</td><td>重试会<strong>重跑模型、重复计费</strong>；事件发送只有 1 次</td></tr>
+        <tr><td><strong>可观测性</strong></td><td>各层写指标、用量表、日志</td><td>硬编码值、估算值、实测值<strong>同形</strong>，报表分不出来</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <b>这页的正确用法</b>
+    <p>不是“读一遍记住”，而是<strong>当字典</strong>。你在别的页看到 <code>latency_ms</code>、<code>agent_usages</code>、<code>PAUSED</code>、<code>seq</code> 这些字段时，回来查它们是真的还是假的。</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="fake">
+  <h2 class="sec">07 · 假象</h2>
+  <h3>六处“看起来是，实际不是”</h3>
+  <p>这些是读这套代码最容易上当的地方。它们都在 <a href="study-guide-2/09-cross-cutting/index.html">09</a> 的可观测性一节里有原表。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>看起来</th><th>实际是</th></tr></thead>
+      <tbody>
+        <tr><td>Rust 的 <code>latency_ms</code> 是实测耗时</td><td><strong>常量 100，三处硬编码</strong></td></tr>
+        <tr><td>多工具路径的 <code>latency_ms</code> 是墙钟时间</td><td>各工具耗时<strong>之和</strong>，不是端到端</td></tr>
+        <tr><td><code>prompt_tokens</code> / <code>completion_tokens</code> 是供应商拆分</td><td>没有拆分时按 <strong>6:4 估算</strong>，写库后与实测无法区分</td></tr>
+        <tr><td><code>metadata.agent_usages</code> 是权威用量</td><td>legacy 辅助函数的产物</td></tr>
+        <tr><td><code>UpdateBudgetPolicy</code> 表示策略已更新</td><td>只打一条日志就 <code>return nil</code>，<strong>没落库也没应用</strong></td></tr>
+        <tr><td><code>RecordPatternMetrics</code> 报 0 表示用了 0</td><td>零值不上报，<strong>“没采集”与“真是 0”同形</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="modules">
+  <h2 class="sec">08 · 字典</h2>
+  <h3>模块页不是用来顺序读的</h3>
+  <p>读到这里你已经知道流程长什么样，模块页是用来回答“这一层内部怎么实现的”。<strong>按问题查，不要按编号啃。</strong></p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>你有这个问题</th><th>去这页</th><th>步数</th></tr></thead>
+      <tbody>
+        <tr><td>一次任务跨过哪些进程，谁调谁</td><td><a href="study-guide-2/01-architecture/index.html">01 全局架构</a></td><td class="n">3</td></tr>
+        <tr><td>请求进来先过哪几道关，路由怎么注册</td><td><a href="study-guide-2/03-gateway/index.html">03 网关</a></td><td class="n">6</td></tr>
+        <tr><td>接单之后怎么启动 workflow、怎么写库、谁在盯</td><td><a href="study-guide-2/04-orchestrator/index.html">04 Orchestrator</a></td><td class="n">6</td></tr>
+        <tr><td>请求在编排层被谁拿走，闸门和优先级怎么排</td><td><a href="study-guide-2/05-workflows/index.html">05 Workflows</a></td><td class="n">6</td></tr>
+        <tr><td>Activity 里到底做了什么，重试和预算怎么算</td><td><a href="study-guide-2/06-activities/index.html">06 Activities</a></td><td class="n">6</td></tr>
+        <tr><td>Rust 那层为什么只调一次模型</td><td><a href="study-guide-2/07-agent-core/index.html">07 Agent Core</a></td><td class="n">6</td></tr>
+        <tr><td>一次 HTTP 请求里能跑几轮工具，工具从哪来</td><td><a href="study-guide-2/08-llm-service/index.html">08 LLM Service</a></td><td class="n">6</td></tr>
+        <tr><td>事件、记忆、预算、流式怎么穿过所有层</td><td><a href="study-guide-2/09-cross-cutting/index.html">09 跨层机制</a></td><td class="n">6</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <b>如果只读一页模块页</b>
+    <p>读 <a href="study-guide-2/09-cross-cutting/index.html">09</a>。它不重复任何一层的实现细节，只讲“穿过所有层的那几条线”，是理解这个系统最容易拿到全局感的一页。</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="book">
+  <h2 class="sec">09 · 反查</h2>
+  <h3>45 章索引是查的，不是读的</h3>
+  <p>你已经通读原书，所以这页对你价值很大：<strong>拿书里的章号换代码里的落点</strong>。</p>
+  <ul>
+    <li>45 章全部唯一编号，01–45 无缺。</li>
+    <li>其中 <strong>44 条已经能直接跳到具体阅读步骤</strong>，点过去就是那一步，不用自己在模块页里翻。</li>
+    <li>每章都标了“对应程度”：有直接实现 / 部分对应 / 仅概念相关 / 当前检索范围未发现 / 仓库范围外。</li>
+  </ul>
+
+  <div class="callout warn">
+    <b>别强行把书里的机制套到代码上</b>
+    <p>标了“部分对应”的章，差异就写在同行那一列里；标了“仓库范围外”的，本仓库真的没有实现。<strong>把书当索引，不当事实来源</strong>——事实以代码为准。</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="tradeoffs">
+  <h2 class="sec">10 · 收口</h2>
+  <h3>15 处取舍，当自问清单</h3>
+  <p><a href="study-guide-2/10-tradeoffs/index.html">10 权衡</a> 里每一处都写了“换来了什么、代价是什么”。读法：<strong>只看标题，先自己答一遍，再翻原文对</strong>。</p>
+
+  <div class="card">
+    <h4>值得保留的设计</h4>
+    <ol>
+      <li>选路与执行分层，计划当输入传下去</li>
+      <li>已经知道调哪个工具时，不让模型再选一次</li>
+      <li>事件与持久化都放在旁路，失败不改成败</li>
+      <li>跨语言只承认自己实现得了的字段</li>
+      <li>用 <code>GetVersion</code> 让老执行按原路重放</li>
+      <li>提交即返回，收尾交给一个进程内协程</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h4>现实妥协</h4>
+    <ol start="7">
+      <li>重试单位是整个 activity，副作用跟着重来</li>
+      <li>有工具就没有 token 级流式</li>
+      <li>预算账本与成本流水是两套数</li>
+      <li>成败只认 error，<code>Success</code> 字段不参与判定</li>
+      <li>注册名由函数名生成</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h4>改动影响面</h4>
+    <ol start="12">
+      <li>路由优先级与角色预设</li>
+      <li>模板、Swarm、Research 是三套执行器</li>
+      <li>上下文合并顺序与 10 条记忆上限</li>
+      <li>网关中间件逐条手写，幂等只在最后做事后回放</li>
+    </ol>
+  </div>
+
+  <p>这 15 条能一条条说清“它换来了什么、代价是什么”，你就到了<strong>能改这个项目的门槛</strong>。</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="checks">
+  <h2 class="sec">11 · 自检</h2>
+  <h3>四道自检，都能自己判分</h3>
+
+  <div class="card">
+    <h4>自检 1 · 不看页面复述链路（30 分钟）</h4>
+    <p>合上浏览器，从 <code>POST /api/v1/tasks</code> 开始，口头讲到“用户查到结果”。讲到卡住的地方，就是你没吃透的那一步——回去只读那一步。</p>
+  </div>
+
+  <div class="card">
+    <h4>自检 2 · 预测行号（20 分钟）</h4>
+    <p>挑 10 个步骤，先看批注猜“关键代码大概在哪一行”，再点<strong>直达关键代码</strong>对答案。连续 5 个偏差在 ±5 行内，说明你对文件结构有感觉了。</p>
+  </div>
+
+  <div class="card">
+    <h4>自检 3 · 找调用点（30 分钟）</h4>
+    <p><code>ExecuteSimpleTask</code> 在三个文件里都有调用点。不看页面，自己 <code>grep</code> 出来，并说清三者分别是谁、在什么条件下调的。</p>
+    <p>说得清，说明你分得清“<strong>入口</strong>”和“<strong>调用点</strong>”——这是读这套代码最容易混的地方。</p>
+  </div>
+
+  <div class="card">
+    <h4>自检 4 · 判断改动影响（40 分钟）</h4>
+    <p>拿三个真实改法，先猜影响面，再回页面验证：</p>
+    <div class="table-wrap" style="margin-bottom:0">
+      <table>
+        <thead><tr><th>改动</th><th>你要预判的</th></tr></thead>
+        <tbody>
+          <tr><td>把简单任务的复杂度阈值调高</td><td>哪些请求会从 Simple 掉出去？DAG 那边会接手吗？</td></tr>
+          <tr><td>给 SimpleTaskWorkflow 的 Activity 加一次重试</td><td>计费会多记一次吗？事件会重复发吗？session 会多一条吗？</td></tr>
+          <tr><td>把流式路径改成“也执行工具”</td><td>现在流式为什么只调一次模型？改了会撞上哪条线？</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:14px">猜完对照 <a href="study-guide-2/02-traces/dag.html">dag</a>、<a href="study-guide-2/09-cross-cutting/index.html">09</a>（预算 / 重试 / 事件三行）、<a href="study-guide-2/02-traces/streaming.html">streaming</a> 的 s3、s4。</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="practice">
+  <h2 class="sec">12 · 动手</h2>
+  <h3>三个小改法，从读到改</h3>
+  <p>这三个都能在本地做完，不需要起服务、不需要真模型：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>改什么</th><th>怎么改</th><th>怎么算做对了</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>加一个工具</strong></td>
+          <td>在 Python 侧注册一个新工具，让模型能选到它</td>
+          <td>能说清它从哪个清单进注册表、谁决定它可见、结果怎么回灌到下一轮</td>
+        </tr>
+        <tr>
+          <td><strong>改一个阈值</strong></td>
+          <td>调整“简单任务”的复杂度判据</td>
+          <td>能预判哪些请求改走 DAG，且知道 watchAndPersist 与事件会受什么影响</td>
+        </tr>
+        <tr>
+          <td><strong>加一条事件</strong></td>
+          <td>在 Activity 里多发一种事件</td>
+          <td>能说清它会写进哪几条流、丢了会怎样、顺序号从哪来</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>做这三个改法时，<strong>动手前先回页面确认两件事</strong>：这段代码在哪一步被讲过、它的失败路径是什么。这一步比写代码本身更值钱。</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="limits">
+  <h2 class="sec">13 · 边界</h2>
+  <h3>这套材料不覆盖什么</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>没覆盖</th><th>去哪补</th></tr></thead>
+      <tbody>
+        <tr><td>前端 / Desktop / SDK</td><td>仓库里另有目录，本导读不涉及</td></tr>
+        <tr><td>部署、容器编排、集群配置</td><td><code>docs/</code> 里的 quickstart</td></tr>
+        <tr><td>真实运行期行为（延迟、内存、连接池）</td><td>只能自己起服务测。页面全部是<strong>读代码推断</strong>，无法离线确认的地方已注明</td></tr>
+        <tr><td>测试怎么写的</td><td><code>tests/</code> 目录，本导读不接手</td></tr>
+        <tr><td>历史版本怎么演进的</td><td><code>CHANGELOG.md</code>、<code>git log</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="traps">
+  <h2 class="sec">14 · 禁忌</h2>
+  <h3>四条会让你白读的读法</h3>
+
+  <div class="callout warn">
+    <b>① 按 03→04→05→06 顺序啃模块页</b>
+    <p>你会先看到一堆实现细节，却不知道它们在整条链路里的位置。骨架必须在前。</p>
+  </div>
+
+  <div class="callout warn">
+    <b>② 把 45 章索引当目录读</b>
+    <p>它是反查表。顺序读只会得到 45 段碎片，读完记不住任何一条完整链路。</p>
+  </div>
+
+  <div class="callout warn">
+    <b>③ 只点“直达关键代码”</b>
+    <p>你会看到 101 行互不相干的语句，读不出因果关系。批注才是主线，代码是证据。</p>
+  </div>
+
+  <div class="callout warn">
+    <b>④ 追求一次读完</b>
+    <p>850 多条批注、202 个入口，一次读完只会记住开头。<strong>按台阶分段，每段复述一次</strong>，效果好得多。</p>
+  </div>
+</section>
+
+<footer>
+  <p>这份指南只讲“怎么读”，不讲“读到什么”。真正的解释在 <a href="study-guide-2/02-traces/simple-task.html">02-traces/simple-task</a> 与各模块页的批注里。</p>
+  <p>所有行号由工具从当前源码算出；源码改动后行号会变，页面会重建，指南本身不需要改。</p>
+  <p>独立文档：位于仓库根，与 <code>study-guide-2/</code> 平级。删除或移动它不影响导读站点的构建、校验与验收。</p>
+</footer>
+
+</div>
+</body>
+</html>

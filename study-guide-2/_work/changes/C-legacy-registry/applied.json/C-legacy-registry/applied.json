@@ -1,0 +1,46 @@
+{
+ "batch": "C-legacy-registry",
+ "applied_at": "2026-12-12T21:54:31",
+ "steps": [
+  {
+   "op": 0,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/registry/registry.go",
+   "bytes_removed": 637,
+   "orig_sha256": "13d256ae88c87386b59cb239fc82f78353164397290376023607d179acb521dd",
+   "new_sha256": "05415610974da4e840b8ec88d4c1a89d9abb3cc5d9f004fefb567cd614fd4588"
+  },
+  {
+   "op": 1,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/registry/registry.go",
+   "bytes_removed": 844,
+   "orig_sha256": "05415610974da4e840b8ec88d4c1a89d9abb3cc5d9f004fefb567cd614fd4588",
+   "new_sha256": "5e6356f2e07993846df049ca1558436abcd844c2102232b85566b4c45b452b7d"
+  },
+  {
+   "op": 2,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/registry/registry.go",
+   "bytes_removed": 741,
+   "orig_sha256": "5e6356f2e07993846df049ca1558436abcd844c2102232b85566b4c45b452b7d",
+   "new_sha256": "25a5b4a9b4472ff785f3920ef16b85151f8ebc8f064ee51be34b8ddc18e8ae01"
+  },
+  {
+   "op": 3,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/registry/registry.go",
+   "bytes_removed": 439,
+   "orig_sha256": "25a5b4a9b4472ff785f3920ef16b85151f8ebc8f064ee51be34b8ddc18e8ae01",
+   "new_sha256": "f803d7c58996a747386853ead83e49d28d7a2ff4f9c90fa59c3ff2335973224a"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/registry/registry.go",
+   "before": "13d256ae88c87386b59cb239fc82f78353164397290376023607d179acb521dd",
+   "after": "f803d7c58996a747386853ead83e49d28d7a2ff4f9c90fa59c3ff2335973224a",
+   "status": "WRITTEN"
+  }
+ ]
+}

@@ -1,0 +1,289 @@
+{
+  "batch": "B6-rw-wfr-10",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.exec.sequential-tier-context",
+      "file": "go/orchestrator/internal/workflows/patterns/execution/sequential.go",
+      "syntax": "go/parser",
+      "insert_at_line": 274,
+      "indent": "'\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "72cc16f3e081090c822423edf960930eae7fd057a7ea03f6c3acb05272025ac0",
+      "new_sha256": "cc0589d346f73a3e3bbbcd3ee259b63a60ae332ac1ed084a3bae4c5b4dbcab29"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.react.observations-double-fed",
+      "file": "go/orchestrator/internal/workflows/patterns/react.go",
+      "syntax": "go/parser",
+      "insert_at_line": 232,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "4fe107560408d9d00dcf58ae248a87c36b904d39f5c8d4383b102b94f616e355",
+      "new_sha256": "35b4cc6dc5f68b429215e890910ae9cfdb54d878bb31b10af8ff9d5179850c9b"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.react.budget-is-per-call",
+      "file": "go/orchestrator/internal/workflows/patterns/react.go",
+      "syntax": "go/parser",
+      "insert_at_line": 234,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "35b4cc6dc5f68b429215e890910ae9cfdb54d878bb31b10af8ff9d5179850c9b",
+      "new_sha256": "f04aee440e91f937a19a23135e5f3762d8f03e5650144b1880745d9c34fc9925"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "go6.react.synthesis-once-at-end",
+      "file": "go/orchestrator/internal/workflows/patterns/react.go",
+      "syntax": "go/parser",
+      "insert_at_line": 780,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "f04aee440e91f937a19a23135e5f3762d8f03e5650144b1880745d9c34fc9925",
+      "new_sha256": "ddc5409600c9b4e27d0d579b398dc6c65987316e769f6060a7a576099f0d7cf8"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "go6.reflect.disabled-half-score",
+      "file": "go/orchestrator/internal/workflows/patterns/reflection.go",
+      "syntax": "go/parser",
+      "insert_at_line": 84,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "c878518bdeccc4527320bbcd375ae13c7783dfc595bd4003f341ea42842671da",
+      "new_sha256": "5661a76e7e924ed781b6c23ce8248e9d0197482a2520772da1130b8f17b874df"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "go6.reg.file-name-to-impl",
+      "file": "go/orchestrator/internal/workflows/patterns/registry.go",
+      "syntax": "go/parser",
+      "insert_at_line": 131,
+      "indent": "'\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "ac9b3a946424b07c8654381e4d0faefbf4c49b9053ed764f6ce763c1de5590a0",
+      "new_sha256": "9786354b15c2e8f0e80a71c5cb4c8dc5d1d79c968387c5e6572d6dbf2578ca5c"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "go6.reg.name-is-wire-contract",
+      "file": "go/orchestrator/internal/workflows/patterns/registry.go",
+      "syntax": "go/parser",
+      "insert_at_line": 134,
+      "indent": "'\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "9786354b15c2e8f0e80a71c5cb4c8dc5d1d79c968387c5e6572d6dbf2578ca5c",
+      "new_sha256": "8600b0b0cb7111dc13b9d0e06edf611d68964ced659da3256d10e80631ee5220"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "go6.wrap.reflect-self-answer",
+      "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+      "syntax": "go/parser",
+      "insert_at_line": 229,
+      "indent": "'\\t\\t\\t\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "8f187869af7c28fa56d7e0e8c4c94050c3970647dc62250f71a9809170208dff",
+      "new_sha256": "d324195cfffef491187e734948d22abe178a4467884f7fda8ad50c9a881ac8ee"
+    },
+    {
+      "op": 8,
+      "status": "INSERT",
+      "note_id": "go6.strat.react.config-fallback-zero",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "insert_at_line": 321,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "467fcccb9b22dab721babac4903650e465c67b3597f4d92f077f413185390a51",
+      "new_sha256": "6937515803992448543d14e2b956b08d9e30e33ac81642f96ec7a2db4df14568"
+    },
+    {
+      "op": 9,
+      "status": "INSERT",
+      "note_id": "go6.sci.report-not-verdict",
+      "file": "go/orchestrator/internal/workflows/strategies/scientific.go",
+      "syntax": "go/parser",
+      "insert_at_line": 45,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "752cf31bc364cc5b4512445b2717abbb9f674ece79a363842ad20a4f60e4845a",
+      "new_sha256": "b537d76c709887827137ac204040161bd20a9fd3e47c89fdf4c37ddd0716e280"
+    },
+    {
+      "op": 10,
+      "status": "INSERT",
+      "note_id": "go6.sci.tot-query-rewritten",
+      "file": "go/orchestrator/internal/workflows/strategies/scientific.go",
+      "syntax": "go/parser",
+      "insert_at_line": 48,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "b537d76c709887827137ac204040161bd20a9fd3e47c89fdf4c37ddd0716e280",
+      "new_sha256": "f5c09e76e33003d5ebe9328e4ae4f96406dee61ccfd8c503ea0a2b4fe7edfb75"
+    },
+    {
+      "op": 11,
+      "status": "INSERT",
+      "note_id": "go6.sci.cot-config-effects",
+      "file": "go/orchestrator/internal/workflows/strategies/scientific.go",
+      "syntax": "go/parser",
+      "insert_at_line": 639,
+      "indent": "'\\t'",
+      "lines_added": 4,
+      "orig_sha256": "f5c09e76e33003d5ebe9328e4ae4f96406dee61ccfd8c503ea0a2b4fe7edfb75",
+      "new_sha256": "1225879a468b5fb32bbf958fb9377517a05c3acd3088158b6f7762b4f075d839"
+    },
+    {
+      "op": 12,
+      "status": "INSERT",
+      "note_id": "go6.sci.template-literal-percent",
+      "file": "go/orchestrator/internal/workflows/strategies/scientific.go",
+      "syntax": "go/parser",
+      "insert_at_line": 643,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "1225879a468b5fb32bbf958fb9377517a05c3acd3088158b6f7762b4f075d839",
+      "new_sha256": "3137eaa66bb1ebe7dae0f6f18c087b55756a9ed9f066845ae9ac0ce732c1df51"
+    },
+    {
+      "op": 13,
+      "status": "INSERT",
+      "note_id": "go6.sci.hypothesis-parse-threshold",
+      "file": "go/orchestrator/internal/workflows/strategies/scientific.go",
+      "syntax": "go/parser",
+      "insert_at_line": 646,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "3137eaa66bb1ebe7dae0f6f18c087b55756a9ed9f066845ae9ac0ce732c1df51",
+      "new_sha256": "de9609598eb0f1fcbb91af1a0d772dacfa66b4e41b5ab3af596fb7f485602beb"
+    },
+    {
+      "op": 14,
+      "status": "INSERT",
+      "note_id": "go6.sci.debaters-capped-at-five",
+      "file": "go/orchestrator/internal/workflows/strategies/scientific.go",
+      "syntax": "go/parser",
+      "insert_at_line": 649,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "de9609598eb0f1fcbb91af1a0d772dacfa66b4e41b5ab3af596fb7f485602beb",
+      "new_sha256": "533d3f841be442ea259e6cd8c2b8aacd47bacfc2c5718d490cc717e3deee96f3"
+    },
+    {
+      "op": 15,
+      "status": "INSERT",
+      "note_id": "go6.sci.debate-switches",
+      "file": "go/orchestrator/internal/workflows/strategies/scientific.go",
+      "syntax": "go/parser",
+      "insert_at_line": 652,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "533d3f841be442ea259e6cd8c2b8aacd47bacfc2c5718d490cc717e3deee96f3",
+      "new_sha256": "3a1062cd1167937007338f87197ba5f83f7f398d07d7d3d679b9f20749ab67ee"
+    },
+    {
+      "op": 16,
+      "status": "INSERT",
+      "note_id": "go6.sci.tot-params-hardcoded",
+      "file": "go/orchestrator/internal/workflows/strategies/scientific.go",
+      "syntax": "go/parser",
+      "insert_at_line": 655,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "3a1062cd1167937007338f87197ba5f83f7f398d07d7d3d679b9f20749ab67ee",
+      "new_sha256": "935ce1629670a8fd3a724db2da9fd6aa6a70cb0f03f2d2e682f11d433ac0891d"
+    },
+    {
+      "op": 17,
+      "status": "INSERT",
+      "note_id": "go6.sci.tot-fallback-unreachable",
+      "file": "go/orchestrator/internal/workflows/strategies/scientific.go",
+      "syntax": "go/parser",
+      "insert_at_line": 658,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "935ce1629670a8fd3a724db2da9fd6aa6a70cb0f03f2d2e682f11d433ac0891d",
+      "new_sha256": "931508083a76b4c967bfb3032cee21a8b5c0f0dd97f811ed166730f19c55aca6"
+    },
+    {
+      "op": 18,
+      "status": "INSERT",
+      "note_id": "go6.sci.agents-count-fabricated",
+      "file": "go/orchestrator/internal/workflows/strategies/scientific.go",
+      "syntax": "go/parser",
+      "insert_at_line": 661,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "931508083a76b4c967bfb3032cee21a8b5c0f0dd97f811ed166730f19c55aca6",
+      "new_sha256": "f3f8318ae074c7957950c5b3ae0dd8c47d849ec080f0f2f315b144037207cac0"
+    },
+    {
+      "op": 19,
+      "status": "INSERT",
+      "note_id": "go6.sci.report-fields",
+      "file": "go/orchestrator/internal/workflows/strategies/scientific.go",
+      "syntax": "go/parser",
+      "insert_at_line": 731,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "f3f8318ae074c7957950c5b3ae0dd8c47d849ec080f0f2f315b144037207cac0",
+      "new_sha256": "60bbce1b101edc82bbc4f727f56ca724d2274a33d58c159d8e8d7f4311cfe17f"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/execution/sequential.go",
+      "before": "72cc16f3e081090c822423edf960930eae7fd057a7ea03f6c3acb05272025ac0",
+      "after": "cc0589d346f73a3e3bbbcd3ee259b63a60ae332ac1ed084a3bae4c5b4dbcab29",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/react.go",
+      "before": "4fe107560408d9d00dcf58ae248a87c36b904d39f5c8d4383b102b94f616e355",
+      "after": "ddc5409600c9b4e27d0d579b398dc6c65987316e769f6060a7a576099f0d7cf8",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/reflection.go",
+      "before": "c878518bdeccc4527320bbcd375ae13c7783dfc595bd4003f341ea42842671da",
+      "after": "5661a76e7e924ed781b6c23ce8248e9d0197482a2520772da1130b8f17b874df",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/registry.go",
+      "before": "ac9b3a946424b07c8654381e4d0faefbf4c49b9053ed764f6ce763c1de5590a0",
+      "after": "8600b0b0cb7111dc13b9d0e06edf611d68964ced659da3256d10e80631ee5220",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+      "before": "8f187869af7c28fa56d7e0e8c4c94050c3970647dc62250f71a9809170208dff",
+      "after": "d324195cfffef491187e734948d22abe178a4467884f7fda8ad50c9a881ac8ee",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "before": "467fcccb9b22dab721babac4903650e465c67b3597f4d92f077f413185390a51",
+      "after": "6937515803992448543d14e2b956b08d9e30e33ac81642f96ec7a2db4df14568",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/scientific.go",
+      "before": "752cf31bc364cc5b4512445b2717abbb9f674ece79a363842ad20a4f60e4845a",
+      "after": "60bbce1b101edc82bbc4f727f56ca724d2274a33d58c159d8e8d7f4311cfe17f",
+      "status": "WRITTEN"
+    }
+  ]
+}

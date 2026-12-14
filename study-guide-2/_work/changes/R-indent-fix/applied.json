@@ -1,0 +1,215 @@
+{
+  "batch": "R-indent-fix",
+  "what": "批注缩进与所注语句对齐（仅改行首空白）",
+  "files": {
+    "go/orchestrator/internal/workflows/patterns/wrappers.go": {
+      "before": "1f5813f2b62b650ae1a6566cd26f3fce31ec88f1c2e7f6f892c9cde7a34b9931",
+      "after": "b296a0d217cfb1afaa4c2c34a95a2b853d3f3629443c281c419767458927c711",
+      "lines": 4
+    },
+    "go/orchestrator/internal/workflows/strategies/dag.go": {
+      "before": "f5b3665349c46a45b7f4908d04a3d4931e034e3281e146862f48aa01301d8d7e",
+      "after": "be45b3799d6418f7405b64b1a865e2882b3f78741d1516d1029220d439efa22c",
+      "lines": 4
+    },
+    "go/orchestrator/internal/workflows/strategies/research.go": {
+      "before": "772f2bd814d02407f13affa7f3c4351753f88f6c205d299f181eae2e5af74b77",
+      "after": "aa1d74de63215110c4cf93cab4f5bb8c74520a2d8b2872d0d81d9ad0a1f35db1",
+      "lines": 8
+    },
+    "go/orchestrator/internal/workflows/swarm_workflow.go": {
+      "before": "14e78358806e96b3fa4c048ffed6709a0852d0dab7415320460095536f91311b",
+      "after": "92c56d1cfebe99d1fd81779547ca2c95f7a3dde62af67cdf3c47b25307a49b9e",
+      "lines": 6
+    },
+    "go/orchestrator/internal/workflows/template_workflow.go": {
+      "before": "8bc3baa0656f9d62a4c129b4d286a91071039860db2c194e375f7c4dc4348e53",
+      "after": "88bbd5c193ae4f0fcb9032600a8a9784157ef6624d3e9632e13cef4c53bdbeb3",
+      "lines": 4
+    }
+  },
+  "lines": [
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+      "line": 345,
+      "note": "wf2.wrap-reflection-budget",
+      "from": "\t\t// [SG2:wf2.wrap-refle",
+      "to": "\t// [SG2:wf2.wrap-reflec"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+      "line": 346,
+      "note": "wf2.wrap-reflection-budget",
+      "from": "\t\t// MaxRetries=1 的真实语义是",
+      "to": "\t// MaxRetries=1 的真实语义是「"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+      "line": 364,
+      "note": "wf2.wrap-reflection-swallow",
+      "from": "\t\t\t\t// [SG2:wf2.wrap-ref",
+      "to": "\t\t// [SG2:wf2.wrap-refle"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+      "line": 365,
+      "note": "wf2.wrap-reflection-swallow",
+      "from": "\t\t\t\t// 模板侧因此只看到 0.5 这个常量",
+      "to": "\t\t// 模板侧因此只看到 0.5 这个常量，与"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "line": 361,
+      "note": "wf2.dag-strategy-failopen",
+      "from": "\t\t// [SG2:wf2.dag-strate",
+      "to": "\t// [SG2:wf2.dag-strateg"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "line": 362,
+      "note": "wf2.dag-strategy-failopen",
+      "from": "\t\t// 所以 execution_strate",
+      "to": "\t// 所以 execution_strateg"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "line": 1090,
+      "note": "wf2.dag-success-despite-failure",
+      "from": "\t\t// [SG2:wf2.dag-succes",
+      "to": "\t// [SG2:wf2.dag-success"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "line": 1091,
+      "note": "wf2.dag-success-despite-failure",
+      "from": "\t\t// 「工作流成功」只说明主流程跑完；部分失",
+      "to": "\t// 「工作流成功」只说明主流程跑完；部分失败"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "line": 2803,
+      "note": "research.decompose-hard-fail",
+      "from": "\t\t\t\t// [SG2:research.dec",
+      "to": "\t\t// [SG2:research.decom"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "line": 2804,
+      "note": "research.decompose-hard-fail",
+      "from": "\t\t\t\t// 所以同一句查询走 Research",
+      "to": "\t\t// 所以同一句查询走 Research 还"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "line": 5371,
+      "note": "research.synthesize-fail",
+      "from": "\t\t\t\t// [SG2:research.syn",
+      "to": "\t\t// [SG2:research.synth"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "line": 5372,
+      "note": "research.synthesize-fail",
+      "from": "\t\t\t\t// 合成是这条路线唯一的出口，没有「先",
+      "to": "\t\t// 合成是这条路线唯一的出口，没有「先返回"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "line": 5600,
+      "note": "wf2.research-early-exit",
+      "from": "\t\t\t\t\t\t\t\t\t\t// [SG2:wf2.re",
+      "to": "\t\t\t\t\t// [SG2:wf2.researc"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "line": 5601,
+      "note": "wf2.research-early-exit",
+      "from": "\t\t\t\t\t\t\t\t\t\t// 这个分数来自刚写完摘要",
+      "to": "\t\t\t\t\t// 这个分数来自刚写完摘要的同一次调"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "line": 5709,
+      "note": "wf2.research-subquery-budget",
+      "from": "\t\t\t\t\t\t// [SG2:wf2.resear",
+      "to": "\t\t\t// [SG2:wf2.research-"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "line": 5710,
+      "note": "wf2.research-subquery-budget",
+      "from": "\t\t\t\t\t\t// 每条补查都要再走一次检索与模型",
+      "to": "\t\t\t// 每条补查都要再走一次检索与模型调用，"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "line": 2835,
+      "note": "wf2.swarm-failed-counted",
+      "from": "\t\t\t\t\t\t// [SG2:wf2.swarm-",
+      "to": "\t\t\t// [SG2:wf2.swarm-fai"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "line": 2836,
+      "note": "wf2.swarm-failed-counted",
+      "from": "\t\t\t\t\t\t// 于是收口数的是「有回音的 ag",
+      "to": "\t\t\t// 于是收口数的是「有回音的 agent"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "line": 3511,
+      "note": "wf2.swarm-target-grows",
+      "from": "\t\t\t\t\t\t\t\t\t\t// [SG2:wf2.sw",
+      "to": "\t\t\t\t\t// [SG2:wf2.swarm-t"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "line": 3512,
+      "note": "wf2.swarm-target-grows",
+      "from": "\t\t\t\t\t\t\t\t\t\t// 被依赖检查或容量上限挡",
+      "to": "\t\t\t\t\t// 被依赖检查或容量上限挡下的 sp"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "line": 3953,
+      "note": "wf2.swarm-sweep-complete",
+      "from": "\t\t\t\t\t\t// [SG2:wf2.swarm-",
+      "to": "\t\t\t// [SG2:wf2.swarm-swe"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "line": 3954,
+      "note": "wf2.swarm-sweep-complete",
+      "from": "\t\t\t\t\t\t// 目的是不让 Redis 里留下",
+      "to": "\t\t\t// 目的是不让 Redis 里留下残留条"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/template_workflow.go",
+      "line": 265,
+      "note": "wf2.template-last-node",
+      "from": "\t\t// [SG2:wf2.template-l",
+      "to": "\t// [SG2:wf2.template-la"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/template_workflow.go",
+      "line": 266,
+      "note": "wf2.template-last-node",
+      "from": "\t\t// 给模板末尾加一个节点等于换掉答案；把 ",
+      "to": "\t// 给模板末尾加一个节点等于换掉答案；把 t"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/template_workflow.go",
+      "line": 331,
+      "note": "wf2.template-simple-node",
+      "from": "\t\t// [SG2:wf2.template-s",
+      "to": "\t// [SG2:wf2.template-si"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/template_workflow.go",
+      "line": 332,
+      "note": "wf2.template-simple-node",
+      "from": "\t\t// 相邻的 cognitive 节点走 p",
+      "to": "\t// 相邻的 cognitive 节点走 pa"
+    }
+  ]
+}

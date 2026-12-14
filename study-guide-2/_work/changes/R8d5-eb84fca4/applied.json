@@ -1,0 +1,23 @@
+{
+  "batch": "R8d5-eb84fca4",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 752,
+      "offset": 32251,
+      "orig_sha256": "e58c3ce5a4fd8abbc5c2e688204cc5320468eb3784a1b0b2ca5553eae73ee7f9",
+      "new_sha256": "6225e18a286b2aa6d993d9c373786d7f89df00e339f2c8b3b6821c7c2da1d4a1"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "before": "e58c3ce5a4fd8abbc5c2e688204cc5320468eb3784a1b0b2ca5553eae73ee7f9",
+      "after": "6225e18a286b2aa6d993d9c373786d7f89df00e339f2c8b3b6821c7c2da1d4a1",
+      "status": "WRITTEN"
+    }
+  ]
+}

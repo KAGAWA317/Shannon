@@ -1,0 +1,63 @@
+{
+  "status": "complete",
+  "recorded_at": "2026-12-14T13:09:37+08:00",
+  "branch": "study/reading-guide",
+  "head": "cf77a039fd4c518fc33950b223c6e4b4c070d99c",
+  "gates": {
+    "legacy_blocks": {
+      "total": 659,
+      "pending": 0,
+      "unexplained_delete": 0,
+      "incomplete_migration": 0
+    },
+    "decision_coverage": {
+      "total": 143,
+      "closed": 143,
+      "gap": 0,
+      "unreviewed": 0
+    }
+  },
+  "artifacts": {
+    "pages": 18,
+    "steps": 101,
+    "targets": 202,
+    "sg2_ids": 907,
+    "sha256": {
+      "index.html": "2e084822a23fc27cad92d5c1ecbfd1689fe38d0046356fa962c998245f15b211",
+      "VERIFICATION.md": "0b63c9f18995216573427132f59834e824bc4e547e39b336b5bb0fbf4a9650af",
+      "README.md": "320b75d22d997ed251b728a2abacce839d7bf83b21d0d7879a4a3a0eea49d54a"
+    },
+    "pages_sha256": "0021a61382ad77953fb83a064e830f92…（18 页排序拼接，两次构建一致）"
+  },
+  "source_protection": {
+    "files_changed": 140,
+    "insertions": 2465,
+    "deletions": 6513,
+    "comment_only": "140/140",
+    "eol_consistent": true,
+    "receipts": "140/140"
+  },
+  "checks": {
+    "go_build": "rc=0",
+    "python_ast": "0 error",
+    "rust_check": "Finished",
+    "guide_test": "61/61",
+    "check_html": "0 error 0 warning",
+    "zed_click": "21/21 PASS",
+    "independent_review": "I.reverify 3/3 PASS",
+    "browser_visual": "6/6",
+    "annotation_rules": "907 条：BAD_ID/超长/单分句/禁用词/导航/空/重复/超3行/续行SG2 全 0",
+    "cross_module_review": "A 无冲突 / B 1 处 / C 2 处 / 复查再补 3 处措辞，共 6 处已修",
+    "build_stability": "两次 build 字节相同",
+    "regression_9_3": "七类全覆盖；新增 61_zed_path_roundtrip（真实 guide.js 走 node，四类破坏负向对照全部被抓出）",
+    "tools_test_dep": "61 号用例依赖 node；无 node 时明确失败并标未测，不静默通过"
+  },
+  "documented_residuals": {
+    "protected_ch_markers": 9,
+    "unclicked_links": 181,
+    "batch_level_landing": 496,
+    "runtime_behavior": "not_observed",
+    "cross_review_fixed": 6
+  },
+  "note": "9 处同形标记经字节级证据判为误报（§7.2），位置与最小待决问题见 VERIFICATION §2.4；此标志只代表两项闸门与七项前置检查全过，不代表上述四项残留已消除。行尾说明：仓库 core.autocrlf=true 且无 .gitattributes，索引 i/lf、工作区 w/crlf 属正常。"
+}

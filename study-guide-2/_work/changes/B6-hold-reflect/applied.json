@@ -1,0 +1,23 @@
+{
+  "batch": "B6-hold-reflect",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/reflection.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1364,
+      "offset": 0,
+      "orig_sha256": "c30b4e1df5632d0688f5f18a4cf19ed38fc0d566f74887ee1daff28c2fba3aa5",
+      "new_sha256": "76da99b6ce7702909e37ee6d926ff53315ca720173ac446d0364ec222e21f160"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/reflection.go",
+      "before": "c30b4e1df5632d0688f5f18a4cf19ed38fc0d566f74887ee1daff28c2fba3aa5",
+      "after": "76da99b6ce7702909e37ee6d926ff53315ca720173ac446d0364ec222e21f160",
+      "status": "WRITTEN"
+    }
+  ]
+}

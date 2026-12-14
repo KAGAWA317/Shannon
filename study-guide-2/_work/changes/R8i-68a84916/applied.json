@@ -1,0 +1,37 @@
+{
+  "batch": "R8i-68a84916",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.session-memory.001",
+      "file": "go/orchestrator/internal/activities/session_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 35,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "a0af3d8a99b3d7b7c57f2832263f9dfecb5f1a2e410ea2f40633e44997dc09b0",
+      "new_sha256": "65004eead0f9f2fac9ad24b86451615c35192edccdc0a56f06c6807c5b2b2741"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.session-memory.002",
+      "file": "go/orchestrator/internal/activities/session_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 60,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "65004eead0f9f2fac9ad24b86451615c35192edccdc0a56f06c6807c5b2b2741",
+      "new_sha256": "f0d4b5959dc79eb1651cbfad66c6ba727825e53af1323c5d61debedea93956a2"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/session_memory.go",
+      "before": "a0af3d8a99b3d7b7c57f2832263f9dfecb5f1a2e410ea2f40633e44997dc09b0",
+      "after": "f0d4b5959dc79eb1651cbfad66c6ba727825e53af1323c5d61debedea93956a2",
+      "status": "WRITTEN"
+    }
+  ]
+}

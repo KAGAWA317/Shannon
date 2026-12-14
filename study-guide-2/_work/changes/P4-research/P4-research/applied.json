@@ -1,0 +1,36 @@
+{
+ "batch": "P4-research",
+ "applied_at": "2026-12-12T20:40:42",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "research.refine-fallback",
+   "file": "go/orchestrator/internal/workflows/strategies/research.go",
+   "insert_at_line": 2604,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "b799fb3f843941c6cc84b37289afe945e7e914aa015798bd059438fe4b7ee920",
+   "new_sha256": "97608a6226d4e73a96188e49c45c9aa479ce8334e6232b77ac8651c8bffebdda"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "research.coverage-gate",
+   "file": "go/orchestrator/internal/workflows/strategies/research.go",
+   "insert_at_line": 5618,
+   "indent": "'\\t\\t\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "97608a6226d4e73a96188e49c45c9aa479ce8334e6232b77ac8651c8bffebdda",
+   "new_sha256": "5824bdc0369c3c0ae541573acd73be742aaa88486e08ea9276ad7cf125efa395"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/workflows/strategies/research.go",
+   "before": "b799fb3f843941c6cc84b37289afe945e7e914aa015798bd059438fe4b7ee920",
+   "after": "5824bdc0369c3c0ae541573acd73be742aaa88486e08ea9276ad7cf125efa395",
+   "status": "WRITTEN"
+  }
+ ]
+}

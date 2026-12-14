@@ -1,0 +1,23 @@
+{
+  "batch": "R8d5-62bd8baa",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/tools.go",
+      "syntax": "go/parser",
+      "bytes_removed": 792,
+      "offset": 9466,
+      "orig_sha256": "d6538d80136914d21de20c0d5b392c2c804938bc1623fa8baffcc2efab205702",
+      "new_sha256": "2a087a24b53127aa2bed565383e3d1d31111287ab8f0ef0f3c4ac1bd1147bb4d"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/tools.go",
+      "before": "d6538d80136914d21de20c0d5b392c2c804938bc1623fa8baffcc2efab205702",
+      "after": "2a087a24b53127aa2bed565383e3d1d31111287ab8f0ef0f3c4ac1bd1147bb4d",
+      "status": "WRITTEN"
+    }
+  ]
+}

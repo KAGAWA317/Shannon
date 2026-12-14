@@ -150,11 +150,16 @@ func TemplateWorkflow(ctx workflow.Context, input TemplateWorkflowInput) (TaskRe
 		return TaskResult{Success: false, ErrorMessage: err.Error()}, err
 	}
 
+	// [SG2:template.serial-fail-fast] 节点按编译出的顺序一个一个跑，任一节点返回 error 就整体 return：不并行，也不产出部分结果。
+	// 已花的 token 只留在返回值的 metadata 里；和 DAG 失败后仍合成、仍报成功相反，这里失败就是失败。
 	for _, nodeID := range plan.Order {
 		node, ok := plan.Nodes[nodeID]
 		if !ok {
 			return TaskResult{Success: false, ErrorMessage: fmt.Sprintf("node %s missing", nodeID)}, fmt.Errorf("node %s missing", nodeID)
 		}
+		// [SG2:wf.template-serial-failfast] 循环体一次只跑一个节点，顺序是模板编译时拓扑排序的结果，运行时不会重排；任一节点 err 非空就整体 return，不产出部分结果。
+		// 已跑完节点的 token 留在 summaryMetadata 里，失败结果本身的 TokensUsed 是零值——账面上这次执行没有消耗，实际已经花掉。
+		// 节点声明的 on_fail（retry / degrade_to / escalate_to）只在编译与校验阶段被读到，执行循环从不查它，配了也不会把中止改成降级。
 		result, err := executeTemplateNode(activityCtx, runtime, node)
 		if err != nil {
 			logger.Error("Template node execution failed",
@@ -262,6 +267,8 @@ func (rt *templateRuntime) FinalResult() string {
 	if len(rt.Plan.Order) == 0 {
 		return ""
 	}
+	// [SG2:wf2.template-last-node] 模板的最终答案就是执行顺序里最后一个节点的输出，中间没有汇总或改写步骤：其他节点的结果只进 metadata 和下游占位符，不进最终正文。
+	// 给模板末尾加一个节点等于换掉答案；把 template 当「多节点结果汇总」会误判它的输出契约——这是它与 DAG（末尾必过合成）最实质的差别。
 	lastID := rt.Plan.Order[len(rt.Plan.Order)-1]
 	if res, ok := rt.NodeResults[lastID]; ok {
 		return stripMarkdownJSONWrapper(res.Result)
@@ -326,9 +333,13 @@ func executeSimpleTemplateNode(ctx workflow.Context, rt *templateRuntime, node t
 	}
 
 	var result activities.ExecuteSimpleTaskResult
+	// [SG2:wf2.template-simple-node] 模板里的 simple 节点就是一次 ExecuteSimpleTask 调用：不分解、不选 pattern，工具白名单由节点声明直接传下去。
+	// 下面那道 if !result.Success 挡不住业务失败：ExecuteSimpleTask 把 Success 写死 true，策略拒绝、下游非 2xx 只留下空 Response，模板既不中止也不重试；相邻 cognitive 节点走 pattern 注册表、可能被预算降级，两者别当同一种。
 	if err := workflow.ExecuteActivity(ctx, activities.ExecuteSimpleTask, input).Get(ctx, &result); err != nil {
 		return TemplateNodeResult{}, err
 	}
+	// [SG2:wf.template-simple-node-dead-guard] 这道闸门走不到：ExecuteSimpleTask 只在返回 error 时才把 Success 置假，非 error 路径上 Success 写死为 true；err 非空时函数在调用处已经返回，轮不到这个判断。
+	// 结果里的 Error 字段也只在失败路径被填，所以「simple node ... failed」这句文案永远不会出现；真失败一律表现为 activity 的 Temporal error。
 	if !result.Success {
 		return TemplateNodeResult{}, fmt.Errorf("simple node %s failed: %s", node.ID, result.Error)
 	}
@@ -727,8 +738,12 @@ func determineNodeQuery(defaultQuery string, metadata map[string]any, nodeOutput
 }
 
 func mergeContext(base map[string]any, overlay map[string]any) map[string]any {
+	// [SG2:wf.template-node-metadata-overrides] 节点上下文是 task.Context 与节点 YAML metadata 的浅合并：先拷 base 再拷 overlay，同名键一律取节点声明，嵌套 map 不递归合并、整块替换。
+	// 合并结果随后又被写入 template_node_id / template_node_type / template_results，这三个键连节点 metadata 也覆盖不了；model_tier 与 query 另由节点 metadata 直接决定，不走这份合并结果。
 	result := make(map[string]any, len(base)+len(overlay))
 	maps.Copy(result, base)
+	// [SG2:template.node-metadata-overrides] 两个 map 浅合并，overlay 是节点 YAML 的 metadata，后拷贝，同名键一律以节点声明为准。
+	// 用户或上游传进来的同名 context（比如 model_tier）会被节点盖掉，节点选模型读的也是合并后的 metadata；查「这个节点为什么换了模型」要回到模板 YAML。
 	maps.Copy(result, overlay)
 	return result
 }

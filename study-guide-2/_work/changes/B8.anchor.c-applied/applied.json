@@ -1,0 +1,25 @@
+{
+  "batch": "B8.anchor.c-applied",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "rs.tools-client-no-timeout",
+      "file": "rust/agent-core/src/tools.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 324,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "31d7f894b608fc8c81011f7bf14a9560b1bc00942363f90a796c1dc068ad18b1",
+      "new_sha256": "97d85fa2fc57f857533ab742cc44935b7a9a426059b3a361db1957c82f687cf8"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/tools.rs",
+      "before": "31d7f894b608fc8c81011f7bf14a9560b1bc00942363f90a796c1dc068ad18b1",
+      "after": "97d85fa2fc57f857533ab742cc44935b7a9a426059b3a361db1957c82f687cf8",
+      "status": "WRITTEN"
+    }
+  ]
+}

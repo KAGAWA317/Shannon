@@ -1,0 +1,541 @@
+{
+  "snapshot": "92a625ce318c3d4b394990a764c14028961f7b7f4d9af6a34af26c8c500842cc",
+  "head": "cf77a039fd4c518fc33950b223c6e4b4c070d99c",
+  "applied": [
+    {
+      "path": "python/llm-service/llm_provider/manager.py",
+      "baseline": [
+        808,
+        809
+      ],
+      "insert_at": 796,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/api/agent.py",
+      "baseline": [
+        6008,
+        6009
+      ],
+      "insert_at": 5852,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/api/agent.py",
+      "baseline": [
+        4144,
+        4145
+      ],
+      "insert_at": 3992,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/api/agent.py",
+      "baseline": [
+        1841,
+        1846
+      ],
+      "insert_at": 1771,
+      "lines": 6
+    },
+    {
+      "path": "python/llm-service/llm_service/api/agent.py",
+      "baseline": [
+        93,
+        102
+      ],
+      "insert_at": 65,
+      "lines": 10
+    },
+    {
+      "path": "python/llm-service/llm_service/api/context.py",
+      "baseline": [
+        65,
+        66
+      ],
+      "insert_at": 51,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/api/tools.py",
+      "baseline": [
+        884,
+        887
+      ],
+      "insert_at": 820,
+      "lines": 4
+    },
+    {
+      "path": "python/llm-service/llm_service/api/tools.py",
+      "baseline": [
+        610,
+        611
+      ],
+      "insert_at": 555,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/api/tools.py",
+      "baseline": [
+        442,
+        443
+      ],
+      "insert_at": 397,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/api/tools.py",
+      "baseline": [
+        407,
+        408
+      ],
+      "insert_at": 368,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/config.py",
+      "baseline": [
+        76,
+        76
+      ],
+      "insert_at": 44,
+      "lines": 1
+    },
+    {
+      "path": "python/llm-service/llm_service/config.py",
+      "baseline": [
+        61,
+        62
+      ],
+      "insert_at": 41,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/config.py",
+      "baseline": [
+        28,
+        29
+      ],
+      "insert_at": 17,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/mcp_client.py",
+      "baseline": [
+        149,
+        150
+      ],
+      "insert_at": 123,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/mcp_client.py",
+      "baseline": [
+        134,
+        135
+      ],
+      "insert_at": 117,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/tools/base.py",
+      "baseline": [
+        300,
+        301
+      ],
+      "insert_at": 280,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/tools/base.py",
+      "baseline": [
+        184,
+        185
+      ],
+      "insert_at": 177,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "baseline": [
+        379,
+        380
+      ],
+      "insert_at": 356,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "baseline": [
+        87,
+        88
+      ],
+      "insert_at": 82,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "baseline": [
+        42,
+        43
+      ],
+      "insert_at": 42,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+      "baseline": [
+        1642,
+        1645
+      ],
+      "insert_at": 1593,
+      "lines": 4
+    },
+    {
+      "path": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+      "baseline": [
+        1446,
+        1447
+      ],
+      "insert_at": 1407,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+      "baseline": [
+        426,
+        427
+      ],
+      "insert_at": 403,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+      "baseline": [
+        54,
+        57
+      ],
+      "insert_at": 54,
+      "lines": 4
+    },
+    {
+      "path": "python/llm-service/llm_service/tools/builtin/python_wasi_executor.py",
+      "baseline": [
+        412,
+        417
+      ],
+      "insert_at": 402,
+      "lines": 6
+    },
+    {
+      "path": "python/llm-service/llm_service/tools/builtin/session_file.py",
+      "baseline": [
+        107,
+        108
+      ],
+      "insert_at": 96,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/tools/registry.py",
+      "baseline": [
+        273,
+        274
+      ],
+      "insert_at": 235,
+      "lines": 2
+    },
+    {
+      "path": "python/llm-service/llm_service/tools/registry.py",
+      "baseline": [
+        190,
+        191
+      ],
+      "insert_at": 159,
+      "lines": 2
+    }
+  ],
+  "when": "2026-12-13T19:18:52+08:00",
+  "before": {
+    "go/orchestrator/cmd/gateway/internal/handlers/daemon.go": "2d81ff2d372adcfad5f4b4993a8575a7010a29b779f2cd5d1e7d501a4e8cec85",
+    "go/orchestrator/cmd/gateway/internal/handlers/memory.go": "94f022fcef991a6c5a6f53f710239b09e347590e76434d237621eec871306466",
+    "go/orchestrator/cmd/gateway/internal/handlers/session.go": "3d3c2374049ac3d30058eced707b39a570edc0443697d3645e8a9a21c472d564",
+    "go/orchestrator/cmd/gateway/internal/handlers/skills.go": "8b4f1f91ebfa26cf7ff31a1312b96425debc892a16e0f62614ebc8dce49bbd5c",
+    "go/orchestrator/cmd/gateway/internal/handlers/task.go": "c0ab63c199a62ab7647ec07cbef266bd228c08457299a7a1a19092bf1edb6ee7",
+    "go/orchestrator/cmd/gateway/internal/handlers/tools.go": "bda95f63f4bbac1fbc75eb8db3dff04c324164fa9af84884d972834719471ac3",
+    "go/orchestrator/cmd/gateway/internal/middleware/auth.go": "ce4040761d24bcde1eb18fa04a54a9133068f6acbfd1899f753e26e69ab3cb08",
+    "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go": "2d6931655c03027f7f1fbd6d29756951d005053de56ba1f81489223083cc9d58",
+    "go/orchestrator/cmd/gateway/internal/middleware/tracing.go": "f73f72c686ddab915aa74b57cf49860b2a6dc02beefcf6e98a9c3e43e10b1503",
+    "go/orchestrator/cmd/gateway/internal/openai/session.go": "c923f3e530fe3902df7a75221f406002e1075da9fab8f0c326a5047c9c5137a1",
+    "go/orchestrator/cmd/gateway/internal/proxy/streaming.go": "673b03dbd2d89e592ea810666a3c2c4ae16e225a4f0149faab022bfffe9e681c",
+    "go/orchestrator/cmd/gateway/main.go": "f20c2ba897095a121c57d5f32ec643998d97df6b1c67124ad6eef5cee1746d37",
+    "go/orchestrator/internal/activities/agent.go": "07150ce73ba941623dca2b496d735be56ea975c68ce0f83c9004399d5d7ff46b",
+    "go/orchestrator/internal/activities/budget.go": "76e691ef10b24fee27938efba7fed21bf90a53d8d3ed3dd6453bd6c712001918",
+    "go/orchestrator/internal/activities/citation_agent.go": "5f0d49b346928cc633bed3b7fdd7ff4c741e6cca6eeab7b0d03c4e1768542ad5",
+    "go/orchestrator/internal/activities/compression_activities.go": "2e5880a8f4338e4a5778814d64c184ba7eafa84f4ceb8ecc314819f8b6ed7122",
+    "go/orchestrator/internal/activities/consensus_memory.go": "6aaf7673a1b9f95d4c3d33de344e510b7e439cb1f770bac42f77c2349fe38503",
+    "go/orchestrator/internal/activities/context_compress.go": "801521b876492eefc0abe95c5682c9850ed138749a8f926176442f45202ea923",
+    "go/orchestrator/internal/activities/coverage_evaluator.go": "e110b9bc033b0b8118972ba00ac11ddad32345707dae6ca0e65b3de41fb67aba",
+    "go/orchestrator/internal/activities/decompose.go": "0d81524f1cab879633c8ef42c60c17314aad4c92c42afdade805d0d0a7be3d9e",
+    "go/orchestrator/internal/activities/evaluate.go": "d72909ecd8fcbe164661d5faaa179324959f68046a676596ee5dc7259e827100",
+    "go/orchestrator/internal/activities/intermediate_synthesis.go": "b79df64a331b20b7758af4371d7c9f7cfaf7d591f78d598cefe846151f37ba0d",
+    "go/orchestrator/internal/activities/memory_extract.go": "b962e5f3714ae7ea1701a4e40e4b4f53b0f99732d3ea382031959ff17a7cfbc6",
+    "go/orchestrator/internal/activities/p2p.go": "c3296e9db032f62445dbe8fd0af2803adc8117985cc85e3362256c9a8b3187f1",
+    "go/orchestrator/internal/activities/persistence.go": "7b3bf558cabbdaa568f1da51f78aebdc59f8b6632dc61fa6b2ca04d1cdeba094",
+    "go/orchestrator/internal/activities/research_plan.go": "b7babfe67b8401a0549704c63ed743f8b7b69fc017b52dae64515f807ae2ba48",
+    "go/orchestrator/internal/activities/research_refine.go": "a9c65a5184c97fdac53d49c1778d5959884f0083b3f2c45739ae3872ea911e67",
+    "go/orchestrator/internal/activities/semantic_memory.go": "a159b634a363604d064a2284c4490c2dde69a838d42fd0c0652efb591e3faa5a",
+    "go/orchestrator/internal/activities/session.go": "60434fb17acee97498548183aedcd0705659ad99f54e761890d117036a76d801",
+    "go/orchestrator/internal/activities/session_memory.go": "261af58c5cf32c44dd02b70d8628fb4f25068b331ea00ddc237fb234e1b7a570",
+    "go/orchestrator/internal/activities/session_title.go": "02e231a5ea627b11c23e89bbba801b6c36b2eaa2aa3458ac1fd2e1dc67e31a14",
+    "go/orchestrator/internal/activities/simple_task.go": "e7b05ce857fdd588ccdf8aa86295c6f235d61774a93ca8c3c8b30e550ae7362c",
+    "go/orchestrator/internal/activities/stream_events.go": "d48655372be5d411af7e3c0128bc920ec7801b0200ff7f5fe2df10242ee93933",
+    "go/orchestrator/internal/activities/stream_messages.go": "a111104512bd78ffb2daaab44a82c9696d1b0c27e1964da1b540d026632bfd0b",
+    "go/orchestrator/internal/activities/subquery_generator.go": "22acbdf266ee94cfafba88da2e830384c5c71eb394e008977e1d3723f607696a",
+    "go/orchestrator/internal/activities/supervisor_memory.go": "78f05da1f9f34e69815f0caa6eaea875ecd56e4d5e2a6508a3f0e77c067be59b",
+    "go/orchestrator/internal/activities/synthesis.go": "b367263f34c211f4ae1f4309ecf0a438aa62773aebc862be77cd8839f8751ef1",
+    "go/orchestrator/internal/activities/synthesis_templates.go": "315e9a753a97828d4c998be3e8a38f393f3b6974a9608f4c229a3721ae30ac9d",
+    "go/orchestrator/internal/agents/names.go": "9de6bc5166650887578ac7487a09b472cdfb5dce1290190cfeabd4eee1bdcde2",
+    "go/orchestrator/internal/auth/jwt.go": "f5b443973e77f8b125eb24b9de9ffabe37c100501b8ab9b1dea65d458d7e31e0",
+    "go/orchestrator/internal/auth/middleware.go": "ba36b9cdafafda82deec34bb9109ee5d4d74408b344ec8fb8dc6f2075e4117e9",
+    "go/orchestrator/internal/budget/manager.go": "43b6d88ae63781522bb9a17f594229eeab80d7a264c48cde9b2e1677f589137a",
+    "go/orchestrator/internal/circuitbreaker/circuit_breaker.go": "82b1b100e407f524b59418513a159953ef33b8761247fe18078df11ee0aebc14",
+    "go/orchestrator/internal/daemon/approvals.go": "a1a04edb60010cde1497246027148293a9a3ab939acb8c26555954114426a329",
+    "go/orchestrator/internal/daemon/claims.go": "c1fb3c172a7acaa2e62063d6c2bb76a7f001b511c8aca09932d25fda92b931f2",
+    "go/orchestrator/internal/daemon/conn_handler.go": "2c14a5a2537f8ea46611c6869014bc15e0cd3a351316192de7e0aab44ae44d44",
+    "go/orchestrator/internal/daemon/dispatch_bridge.go": "7a299133702babb6eecb05af2d3b0c1ea52f080b0f6b9a7f753c573826519e9b",
+    "go/orchestrator/internal/daemon/hub.go": "bfa970d8c1775b17fe520b319b63d42ba5d8a14d176010504ef4caba1e491dcc",
+    "go/orchestrator/internal/db/event_log.go": "5b1d9a6c8c4caf76673bf869761a7dcdfad1d97c69b224851f527de7737d315f",
+    "go/orchestrator/internal/db/task_writer.go": "585d93506afbbc24786aaba55d55eeaa13bd31a427b064e8d2bd7ec006f1e804",
+    "go/orchestrator/internal/degradation/manager.go": "87c5158db5d6125b83467dc3ea7c43d2bf055126c86280f6776ea0beb58d4afc",
+    "go/orchestrator/internal/degradation/strategy.go": "64a693f76a20b67d5366ff586d11a64b8bb12b29deaf89a6655749362e25e551",
+    "go/orchestrator/internal/httpapi/streaming.go": "16e98876d15c53d7656bef1ba9db9ff25777768ed893bc844f9e7f707c9bb6f2",
+    "go/orchestrator/internal/interceptors/workflow_interceptor.go": "b9d7d494567be3fc26a5e14f404e50e20594e83321aa485011885c4e461f30c1",
+    "go/orchestrator/internal/metrics/metrics.go": "b645400eedfe92a18e0d4f1794a40a5ac88f9b2c258f22a3b96998d9e75dd8e7",
+    "go/orchestrator/internal/policy/engine.go": "72452f26dd2a63e154d74088334140b06315e9095a4c6791d6511c0b9c4f7927",
+    "go/orchestrator/internal/registry/registry.go": "cfbd1ee66246abd328a9a07c7bc3a787b33521721c54f72f1b1119a54c7f5214",
+    "go/orchestrator/internal/server/service.go": "e68c50f60f6ce8f2221922556e12609d6417ea792471ffc07f1fe5699ae6bc5b",
+    "go/orchestrator/internal/server/session_service.go": "3919579717a6d198de6d388e4fbb6101d8ffcc547fd99ae57ac9088856d411bb",
+    "go/orchestrator/internal/session/manager.go": "bbeea781b79db41296b13dbf99018a87225f27775e246c6b34f9efbe1e1e6024",
+    "go/orchestrator/internal/skills/loader.go": "9bba70315418bddbeb53604ef4717be268c126dc690bea4ac76efa1e75974b4b",
+    "go/orchestrator/internal/skills/models.go": "ba437b87dc1850252a7c956efe222b1bce2afdab1c08a659218f4dfa247236b3",
+    "go/orchestrator/internal/skills/paths.go": "8cc5ba19515cd2008f2a82460f4c7ecc42ccf8f204885a9f7fd4587ca1d0fd07",
+    "go/orchestrator/internal/skills/registry.go": "1ba4a76f6f643945f7d74612adec2c6579481e5fc58570cdfbd2bae7aea1c42c",
+    "go/orchestrator/internal/streaming/manager.go": "9d3a79fe000ef31e0d7efc9da1c1e24e756506e47cc1b76b71a4b89840ecf7ed",
+    "go/orchestrator/internal/tracing/tracing.go": "d93fb7f056010f1554d9a548a582753a5dedf764d772d9cb254aa8c44ad004ed",
+    "go/orchestrator/internal/vectordb/client.go": "d2aa6d6b1b880fcfa101fd1e4ac4d3fada39f47a35511aa0e670d743630ec464",
+    "go/orchestrator/internal/vectordb/search.go": "46cce46535f54b38311b1f0f3e9c9c5903ca1c395c06fc8658c8cdf6f962d380",
+    "go/orchestrator/internal/vectordb/validation.go": "b41cd98898a91adb6ddeb69ce0f1c46ed6869f822402a57d678220683a9fb878",
+    "go/orchestrator/internal/workflows/agent_selection.go": "de52f6583a78ebbf9f36d83401580decddceaa2a31977d315e6a32e8cd8f7527",
+    "go/orchestrator/internal/workflows/agent_workflow.go": "0fa7ce90e862dbd047b55cdb21aeca0c6a41cd8dee6cb4b46ce1680b1f82ae80",
+    "go/orchestrator/internal/workflows/control/handler.go": "8e853b48ae757130287be2cedd17e38dbbc92dda1a0715bc1ea165f039ed7ae1",
+    "go/orchestrator/internal/workflows/control/signals.go": "61b2dc83d3b6472a460fd4069c0aaa2e5cd9c67529e0d73a7f6f1ebc5635ec29",
+    "go/orchestrator/internal/workflows/middleware_approval.go": "19fc2584908e51a314bd1f39844e7f55468a289b4a8508be5cf29e1a5d843b22",
+    "go/orchestrator/internal/workflows/middleware_budget.go": "a6f3e7156eaf9b62f4de7bda5edb3d357ca59a29aa2555693b87d99b5cbd1334",
+    "go/orchestrator/internal/workflows/orchestrator_router.go": "7bfbf08561244a5ab75078b2758a4204f0825ec515b06f1f4633fcba64507e93",
+    "go/orchestrator/internal/workflows/patterns/browser.go": "4c5dc8ec2505b23e1eb563c9ee859450bd5b8e0cdd9690d88143c06ca16c31a9",
+    "go/orchestrator/internal/workflows/patterns/chain_of_thought.go": "38c586521544cd70a621533cd30631bae3d7382dcf1b397375c752b0ef59bf26",
+    "go/orchestrator/internal/workflows/patterns/debate.go": "06ee5915b6649ade3be1a2cf521618ab755312f5ec076b24f647b1dabfe51897",
+    "go/orchestrator/internal/workflows/patterns/degrade.go": "2b15082059142587c9890f0b905401282559ee7a73688191f30bbddfba7a8a0d",
+    "go/orchestrator/internal/workflows/patterns/execution/hybrid.go": "78bc1c88cc199a5d0f4f242a939c4ff258c85cdce1c2c1f7292e9f6ed1cd9d9e",
+    "go/orchestrator/internal/workflows/patterns/execution/parallel.go": "3531c2b5cd2291c38f3bf6386ae2ae052df4e61f798cfc7c3729b54dfccbeae6",
+    "go/orchestrator/internal/workflows/patterns/execution/sequential.go": "7db17d99f8493a976e4e322377a3d3b3ac305c165e40bd80233c0dc2023bc9aa",
+    "go/orchestrator/internal/workflows/patterns/react.go": "9bfbbda3843ce1b361bc67d5d1db131262968ec309328ac895503e8dd0d3db8e",
+    "go/orchestrator/internal/workflows/patterns/reflection.go": "2813cfd6594ddc544d67a45827574069ed4cef530555b2f84a9132053b452ced",
+    "go/orchestrator/internal/workflows/patterns/registry.go": "ee7745a3dd091b7b41df26127f290415fb0e2b3b42f1ccc0d6f6ddb9dd0e6b11",
+    "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go": "ee78319bd0311ee796692d7bc52bd50ff3e3bb2d94a5914addae0ee1b9fa042c",
+    "go/orchestrator/internal/workflows/patterns/wrappers.go": "af96c61da3ab45aa8d00b9d6818bfa6b2856a54a4e88a902c1b49a643729a1b9",
+    "go/orchestrator/internal/workflows/persistence_helpers.go": "b843977b23f03aa711e44adb45e2650a9177e77fc274fa1e8c6272f6fac80810",
+    "go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go": "df16ca9a7b2bcb07d4dafee952636edeb76c7f5dfaf348e70c0644c057125091",
+    "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go": "171ec36274f35096a8222f6e9e2dcfef8e90fc583b077f84d6377aeaf699732b",
+    "go/orchestrator/internal/workflows/simple_workflow.go": "b336445709325f8c08f4819de20e753465a74d09ae65b62f69197136c8de7024",
+    "go/orchestrator/internal/workflows/strategies/browser_use.go": "389e1229a6f1d18e8ff6ecf64aa539cc758b307f7e721710157a61352c341a0d",
+    "go/orchestrator/internal/workflows/strategies/dag.go": "755120aeaeaf7ce3c9d48e662718bd2fd0bb33d9a162d6cc1681e97ed40696e7",
+    "go/orchestrator/internal/workflows/strategies/exploratory.go": "2e15dec0e159f375766bd64fa58d6837e1bc647eed17a4facad6487b3ed564cc",
+    "go/orchestrator/internal/workflows/strategies/react.go": "5f6c1c2227104cb17520c3ff10394e6b172d2d22cef5f8dd8d06d3748d754fa3",
+    "go/orchestrator/internal/workflows/strategies/research.go": "13ce0ad0c02922ecb901173aaaf26e28217449d18c1240a2b53399c96f87d394",
+    "go/orchestrator/internal/workflows/strategies/scientific.go": "752cf31bc364cc5b4512445b2717abbb9f674ece79a363842ad20a4f60e4845a",
+    "go/orchestrator/internal/workflows/strategies/types.go": "f1ef1c7b44e5b17d863bf654a96f3513fd04d1d5ca130bb6d41a226bb9e5222e",
+    "go/orchestrator/internal/workflows/supervisor_workflow.go": "e6876ef3df449cb02c57344588646644b7a7c8903145182c2628ba0bf8bd433d",
+    "go/orchestrator/internal/workflows/swarm_closing.go": "be89c99758eb3658005ee7c8d9ad8ee545e699d63c8c78f7463718c6bcf6d08f",
+    "go/orchestrator/internal/workflows/swarm_workflow.go": "fcc5938cd62d0f33dbf8a17558ca51390c63533238ca9b9e50dfc1cf12ac552c",
+    "go/orchestrator/internal/workflows/template_workflow.go": "043d35b0cb7cb20453984d32ac040d6f52434b826cac7caa0cef7948bb34b0ed",
+    "go/orchestrator/main.go": "76ada682789b25491c5d5dbf77833119197504e158f28a5bf9ae9443fde66f6d",
+    "python/llm-service/llm_provider/anthropic_provider.py": "dad0fc4fbfa6d6ccba8403091877dd7f054b5c2ffaf15b98f62262ae6277540c",
+    "python/llm-service/llm_provider/base.py": "1696ed9d0931400155827517bb2d7c90ebf00123c93377e07e5979a4c66a29db",
+    "python/llm-service/llm_provider/manager.py": "8480ef6849809ad28b0fa7e67585f110f0fe7939b744f051595fd0c3fccace32",
+    "python/llm-service/llm_service/api/agent.py": "ee764a3c75bde8abc7955406b2c5c37f74759b32c4da4a0b3168a2c397635b35",
+    "python/llm-service/llm_service/api/completions.py": "96c92e2d40491b6d20cd6915a30c41e5febd96fc6f0e8529944d5e27e553c497",
+    "python/llm-service/llm_service/api/context.py": "2860d55061264cb7df8569532341c8e5620473e16bfd93ecf5f4dace303e0746",
+    "python/llm-service/llm_service/api/mcp_mock.py": "abb7862579719ff348c2220e2ab288b96ce246ef5d950b9fe095b23839e18adc",
+    "python/llm-service/llm_service/api/memory.py": "50d4f3e6b3733edfdd11ed2301e9b330f873f9e0fc8a357a5e219cd0d8dd449c",
+    "python/llm-service/llm_service/api/tools.py": "05c9793e5556ec6b0ff79cd0ba8fb8548d9ac8324b0618f17810926fc169d4a8",
+    "python/llm-service/llm_service/config.py": "d6fd184aba7de413cfca2fc62d5f1cbfc376fb3d64a4cfc16d2834ea35c5956a",
+    "python/llm-service/llm_service/events.py": "a6f012307429d2b192c5759984d0c24393cfeb89a043e64c47055ae16a914629",
+    "python/llm-service/llm_service/mcp_client.py": "b7be5f76896a7201ed52ae86c41ea12c316417dff19c2b19217e35699bd982f8",
+    "python/llm-service/llm_service/providers/__init__.py": "9e232e0237698fb3b2759bbed2de3105724cc57309f93eaf61ca7095a79dc7f9",
+    "python/llm-service/llm_service/roles/swarm/lead_protocol.py": "2c4f085afa64f3fb282463db85faed2732c17f77a706bd4363c5235f04cadd93",
+    "python/llm-service/llm_service/tools/base.py": "95b3afb3ab3c2e6778df23884515204d6c6d9734419515e94b286229aaeaafd6",
+    "python/llm-service/llm_service/tools/builtin/bash_executor.py": "47d80bb99315e454b549a36469d2453f5a7d283eed784f6e19841701797269bd",
+    "python/llm-service/llm_service/tools/builtin/browser_use.py": "c614ee57b71ab826d17aa6fb027ee059a35b84b86b9f9d6457d1f1db934d2dbd",
+    "python/llm-service/llm_service/tools/builtin/file_ops.py": "9bd0941e8006e77ad33e85c08642878c11f257d4070426aa4bcc795fbd954195",
+    "python/llm-service/llm_service/tools/builtin/python_wasi_executor.py": "a26829f449a2ee4c5ea36af669e3d0a26a9e67fe84c813b426e9d207a9e95af6",
+    "python/llm-service/llm_service/tools/builtin/sandbox_client.py": "4fd8cc91bbfb1d278914f8250bbdd9e48213009225e7437a4d2a8616c361113f",
+    "python/llm-service/llm_service/tools/builtin/session_file.py": "1532dce78f4ad5acc9d522baca923865578d3108e5185a477dccfc864ee98905",
+    "python/llm-service/llm_service/tools/mcp.py": "5e4e3fec7c575d4735340c7fa3e46168d429c5a6b4959850e9aaf2fca1a3efcc",
+    "python/llm-service/llm_service/tools/registry.py": "264dd9c6803304b07054f90a6d07a4137958a8f95e9c9b3e3b71fb77134535ee",
+    "python/llm-service/llm_service/tools/text_formatter.py": "2ed34bd6cff10d51671bf0face8558a7af4773dd79240fa967ead5ae32ddaa7d",
+    "python/llm-service/main.py": "298abf6d9c784433114ccfe59dde8a67d9ce16db50dddf069d4875314a69152a",
+    "rust/agent-core/src/enforcement.rs": "d7bc9655343f9f54941f42049acf425a5734f85e3b493b895d56eb5c729ecf79",
+    "rust/agent-core/src/grpc_server.rs": "4f4e21af7a70f97fca8e1e25943fd42f5aca332cb13911feaec69485038141c8",
+    "rust/agent-core/src/llm_client.rs": "818256d5209b7e7c1b110eda892ecca89cc85eef893ff1b45b375fc096a363a3",
+    "rust/agent-core/src/main.rs": "74c4a7891f438be78f19bfc7aa3d16c8acb04d07a6dc62ba3a9b1f938ceafe64",
+    "rust/agent-core/src/safe_commands.rs": "e8ce1d634aa8fc55b57e9e7644356c66d4b0991ed3b34f9cfa75b88aacbaa40d",
+    "rust/agent-core/src/tool_registry.rs": "6299a712d305083c16c615f9735b497cd95a3abcf2b5d929cec141acc05b8fa5",
+    "rust/agent-core/src/tools.rs": "f6d57223ee022e4a3b6207ff80fce10165c008d86d0bf9016cb51d0671418871",
+    "rust/agent-core/src/tracing.rs": "8be6bba4e1e3dcb48252bd4ca6ec0f1cb9d8c30b289e9d79b4656c60b4fb8c15",
+    "rust/agent-core/src/wasi_sandbox.rs": "42e6c4a0911875d4e075e5beb714b21c40bd0e751312fd10742dd8a769de661a",
+    "rust/agent-core/src/workspace.rs": "8cd3f7a97ae4336f27240e35f146ca8c3247965b3cefec48bdad4970e4348ab6"
+  },
+  "after": {
+    "go/orchestrator/cmd/gateway/internal/handlers/daemon.go": "249faed134ca44040e5760d5282a2843551d94767fa075813134fae614b1b70d",
+    "go/orchestrator/cmd/gateway/internal/handlers/memory.go": "db04b9798c994446fc4abd08359d6bf6e52ed33de6ea5a7a28b5eca3e4d743ca",
+    "go/orchestrator/cmd/gateway/internal/handlers/session.go": "d8d65cc79c536ab847a2da36795fe73f1b7660ef5348c180bb20c452af50eded",
+    "go/orchestrator/cmd/gateway/internal/handlers/skills.go": "238fcd459cb80fef15f157da68c0c53139e369fd9e2e9e6900fe01c3eee5d4d6",
+    "go/orchestrator/cmd/gateway/internal/handlers/task.go": "93f52170e47dfd3a3b12d968b40a61fcd2074f2ee4e97bc5305ebc86f05be57b",
+    "go/orchestrator/cmd/gateway/internal/handlers/tools.go": "2a087a24b53127aa2bed565383e3d1d31111287ab8f0ef0f3c4ac1bd1147bb4d",
+    "go/orchestrator/cmd/gateway/internal/middleware/auth.go": "47a192c82faf59cf98ab37fa14c25e49484c9ec35431a60bd667905f817a5fe4",
+    "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go": "74b78b0e128d166c80f3785ce7a3df8b0f6aabad8ba9eb43c23cd8104503774a",
+    "go/orchestrator/cmd/gateway/internal/middleware/tracing.go": "c7adf83792c14dcef4a9cb6676195b6ed08893e1219f90170820d4f645f9f2aa",
+    "go/orchestrator/cmd/gateway/internal/openai/session.go": "608ed5752aa213f1f0d0b7e5719ea502ebe9ef02f4fec2728c23ca61569035a8",
+    "go/orchestrator/cmd/gateway/internal/proxy/streaming.go": "6222b282a924f63dbc004116c96ff2486622f2c22e8e3527898e7b0d4381c17a",
+    "go/orchestrator/cmd/gateway/main.go": "1bbbf023a2bdd3fc92715b8209bc06db9a1e28bd8126f1e665ed17f5d66aef70",
+    "go/orchestrator/internal/activities/agent.go": "f64de38fcf8b3630f61cd7f91d7d371c18d2cdaee639534ba93cb923c8dc29e6",
+    "go/orchestrator/internal/activities/budget.go": "658418889398608790a7ccaf7fc7bb86922002563dba7ce0b3e941359ce20107",
+    "go/orchestrator/internal/activities/citation_agent.go": "acfe7702d6ab0b41ed0e04dfc6ca9b5031497b90ef9e566308f96a7c7c580eb1",
+    "go/orchestrator/internal/activities/compression_activities.go": "ef38b61a6491d32bfda0df75c3ba0cc626d5ae65661d6a47d854a524b8b8a8d1",
+    "go/orchestrator/internal/activities/consensus_memory.go": "f98fa02606e28082ee17dbe230049829622e6684aa41fea64ce2cee14f979cdc",
+    "go/orchestrator/internal/activities/context_compress.go": "332a65aad99513896027a714ae5b7c97fbf3d1bfe315ab1ccc039a714a49a6ad",
+    "go/orchestrator/internal/activities/coverage_evaluator.go": "cba22561ee0a2b30053b8221ed2fef6c4c3e1cc4d8921c0bb52b5ace7130d74b",
+    "go/orchestrator/internal/activities/decompose.go": "75e921e39eef97a2fbd2e32e9677e0ec9793722dfea5ba99e502836fec4ace05",
+    "go/orchestrator/internal/activities/evaluate.go": "e41ebef3e37f8a95028d2e46331d910a04cb7cc884259c40276c790e48a12cf3",
+    "go/orchestrator/internal/activities/intermediate_synthesis.go": "bf0d01ef692e7d79df126fb52f4788f1e68194a353e0f0fa63528182999d8a81",
+    "go/orchestrator/internal/activities/memory_extract.go": "da2f26d2196cde86e74e4a215450d87ccc8ea0713206f74d6de80b180322ca28",
+    "go/orchestrator/internal/activities/p2p.go": "c47b9198ce09e5afbd1154581c92e1c85896f159ea0e8995bef7b863d12ead37",
+    "go/orchestrator/internal/activities/persistence.go": "0728e4f2b63094975e571d55c0fe0a18ebf8ffab92fcd5169cab7ff98f749c61",
+    "go/orchestrator/internal/activities/research_plan.go": "b7b370ef7ed94c556f96c85e672e341e5f05531cebef9603b8eeff505bd7d1de",
+    "go/orchestrator/internal/activities/research_refine.go": "b08b14ed452666924efe0dea37c5b78993736eaad35296a5ed0ba56c57383383",
+    "go/orchestrator/internal/activities/semantic_memory.go": "b4867c1f73b1ca6894c9ab221b8f8f0c40f67957a6790a59d0bf7678c8320f3e",
+    "go/orchestrator/internal/activities/session.go": "668536c5ee5ed702b2f7ace19ae51bf011a58c324c1db5cd8229755f11a74fb9",
+    "go/orchestrator/internal/activities/session_memory.go": "f0d4b5959dc79eb1651cbfad66c6ba727825e53af1323c5d61debedea93956a2",
+    "go/orchestrator/internal/activities/session_title.go": "07988c385b2acc0c1effc458dadb3e44ff9011ac7bbe891aafe57c99f417c4b8",
+    "go/orchestrator/internal/activities/simple_task.go": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+    "go/orchestrator/internal/activities/stream_events.go": "20fc70eb8edab32b7ed9c670c0f0e20109a37b4785c7b75a9b079bd56fc47209",
+    "go/orchestrator/internal/activities/stream_messages.go": "19afba2c6d86d68ca0916657c615de06787512e3353075b6713842f1648457c3",
+    "go/orchestrator/internal/activities/subquery_generator.go": "7e9460f3b1b4c209a438d147cbd582c61e6deb319e728ac1f8ec16cb923f38d2",
+    "go/orchestrator/internal/activities/supervisor_memory.go": "dc80a0bbb9085c74041cb5500b1e5ad72990104363d7d6031d3e7f51db222f9a",
+    "go/orchestrator/internal/activities/synthesis.go": "e645790e8b5e25f1b76cf2386246e6fce4277e9afeb5dec9c04cee2345fd5b2b",
+    "go/orchestrator/internal/activities/synthesis_templates.go": "c6fbeb20030e5db3fce3c74c1d544685bd5bcc0ee74e6ff4c22ac34fa9ccc004",
+    "go/orchestrator/internal/agents/names.go": "ace49564dc002b54c91c3486020af383606ae9507f877c464778bf9247c93973",
+    "go/orchestrator/internal/auth/jwt.go": "6d381d6678dbea3551b8ed0194387dcaf5e445be5d8652d5e3879b38394d15c6",
+    "go/orchestrator/internal/auth/middleware.go": "a03c20a0447617568a23873b8b6f7713f7e536f79fc5488fd4ab6e7aeea81177",
+    "go/orchestrator/internal/budget/manager.go": "fe209ac9bbdbc1d06b85133d222790cdadec9cb73ffc4dd1cb718a899e86bf2a",
+    "go/orchestrator/internal/circuitbreaker/circuit_breaker.go": "a85ccc7d025cf3a4e411c92bc77578e140c651f0c90054e51cef43db1acac416",
+    "go/orchestrator/internal/daemon/approvals.go": "32f94de4bb3745f3d47b5030da40f2fdf07fd5dd28e1ce7ba756603d8b0200d0",
+    "go/orchestrator/internal/daemon/claims.go": "06f73d18580311d8912335d7d50e82520d21db7fb112c4347584e6c2bd009bd2",
+    "go/orchestrator/internal/daemon/conn_handler.go": "6b8355e4f98cd65b82ee94dd1b4214e0c63b4b8d03d096c1e5384c3d7ce5dbc1",
+    "go/orchestrator/internal/daemon/dispatch_bridge.go": "6ab3971d8f2aeb1976e3fcd0c61b41889d8d40a052ad7b3744f6f578cf2f45a8",
+    "go/orchestrator/internal/daemon/hub.go": "bbd36394ba0fcd9e57ab1ced05a833bb137729ee6ebc687dc18c921b6bee406a",
+    "go/orchestrator/internal/db/event_log.go": "00312d6bdab2643b4f0fd8168818addbee18fdaa9ddf7a0b2ec59d005177549a",
+    "go/orchestrator/internal/db/task_writer.go": "c1f9cd126c06aa486ee1241bef0312d312bfb11f85e45b5f07ecc8f93a674a27",
+    "go/orchestrator/internal/degradation/manager.go": "679c647be3a3b2f676619218cbc0deb4a47cece72ee6dd2182dc2adbf7673427",
+    "go/orchestrator/internal/degradation/strategy.go": "c496e919cfa49b44ca518f1125a2efc3863b87494760fa18d95bda39a289bcaf",
+    "go/orchestrator/internal/httpapi/streaming.go": "917d023bbae05efcf14a23c467dd7e8442193402338e4245e611bfdce8143b89",
+    "go/orchestrator/internal/interceptors/workflow_interceptor.go": "c3d6025040298fdd5890c1b6999b74244295f405b0e77ad942a4fc60ebd0292e",
+    "go/orchestrator/internal/metrics/metrics.go": "ae63b8e5142434371bf30dccc3c1991490ebd63b2f097d2786ac3a0ba3e31ecb",
+    "go/orchestrator/internal/policy/engine.go": "3f2d8ff9bfea0602fe9f4272d64d3e0c0976fdfe3ad9a89665efc8fbe794dbe8",
+    "go/orchestrator/internal/registry/registry.go": "73b21f3212919f34dd2445fbd356e2272f5fbfad207d9a4bbc369434b58e26c6",
+    "go/orchestrator/internal/server/service.go": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+    "go/orchestrator/internal/server/session_service.go": "54bb4d3d546a3b037adeaa603def75547ad5f0e6d028ac3d276c05d3ea513833",
+    "go/orchestrator/internal/session/manager.go": "e868884c6f1f502131eead108c2461a46421cee35ddbc24dbaec8981eade31c4",
+    "go/orchestrator/internal/skills/loader.go": "3f20dbe50ff07438cec2b54501e3c573149eb1ce7278b6326a3fc75e94773667",
+    "go/orchestrator/internal/skills/models.go": "dd087b09936c0d47a68d87d6eaaa94dd6e4fa9e3c0f72bb74dd47aa8d69ee27a",
+    "go/orchestrator/internal/skills/paths.go": "2f0606c3932624fd88c52d3bd49049b4c64a508d5f1405313f761996b30ea607",
+    "go/orchestrator/internal/skills/registry.go": "7d0a373a2ca3d38311da7b26d8280be7b5e3fd1b23fa3d46b2284b2dfcd27709",
+    "go/orchestrator/internal/streaming/manager.go": "6f5d6ac0ed873aa0fa38098671451494ac64d823c982e80d8a151a773c18fda7",
+    "go/orchestrator/internal/tracing/tracing.go": "c5c19d21a1291dec76fd0930695b867fbf63cb50a013c161a922885680e722b5",
+    "go/orchestrator/internal/vectordb/client.go": "9f56ab26352759582bcce13f056bdb76812a6ac5fd4bcd5dc3770ccc217a94cb",
+    "go/orchestrator/internal/vectordb/search.go": "a428084b3079f75a498c8d0af754720cc626eb3f6a54234ad64e6fe9cee714da",
+    "go/orchestrator/internal/vectordb/validation.go": "30b6bd80b2b8df2ed25a3a6ac6bcf1c15f3f9c6dc7c91c1d82f22c27eb893a83",
+    "go/orchestrator/internal/workflows/agent_selection.go": "8632a742b88870fd04adc9b51a466ff54c19c264d5d3de329737287849f78283",
+    "go/orchestrator/internal/workflows/agent_workflow.go": "61e9e907046c9ba18d0119aa6d97c3df7c418773a41fdecdeeff23edc4264884",
+    "go/orchestrator/internal/workflows/control/handler.go": "9e957cbbe8bcfb9655389b5b553e402baad75e2f514344305abfb2729e7ac032",
+    "go/orchestrator/internal/workflows/control/signals.go": "5dc66de4f0733d84ca1453a223e5b51e1bb9748003b5dde295e37735fc5d199d",
+    "go/orchestrator/internal/workflows/middleware_approval.go": "8200899048d0f7b337bb3c813789a9034cc137b3e1ef87e10d358b7042b8dc11",
+    "go/orchestrator/internal/workflows/middleware_budget.go": "dac127dfdef5bc914fba0e87562a320caf875f8e5f9aed4dd8e6187df175c5c8",
+    "go/orchestrator/internal/workflows/orchestrator_router.go": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+    "go/orchestrator/internal/workflows/patterns/browser.go": "837318994cca694a92053c3ade97eda2a20568283199dd2684abc7aec41488c9",
+    "go/orchestrator/internal/workflows/patterns/chain_of_thought.go": "0451d2d201a9e9859300d5862f0a5d92b20cfd951db3e1b0a1aff7208981ef72",
+    "go/orchestrator/internal/workflows/patterns/debate.go": "0d945b9d8cb4afa0e4c8de11b7f086c10d143e2d130290ce0a093b9c59f5f938",
+    "go/orchestrator/internal/workflows/patterns/degrade.go": "b6d03bb4fd13b5a847747c32382c4309ab3c6b2de0c65351cd6986a17891d4e1",
+    "go/orchestrator/internal/workflows/patterns/execution/hybrid.go": "e3e2836cdeb26615363b23811320474d587335b2b1eea319444943007bef0065",
+    "go/orchestrator/internal/workflows/patterns/execution/parallel.go": "f9d326502fe55f7fd27bd172451cb119004da6ca66c271d37462ef93fe33085b",
+    "go/orchestrator/internal/workflows/patterns/execution/sequential.go": "7d1ac12fa1d3f3b9b7c8dd4383f93b3d6a74e816c7c6f36487b84f25e7524328",
+    "go/orchestrator/internal/workflows/patterns/react.go": "14061ec138c936fac6e624081cf221810280ea0df6887bbcdf93e0c498dd19f0",
+    "go/orchestrator/internal/workflows/patterns/reflection.go": "76da99b6ce7702909e37ee6d926ff53315ca720173ac446d0364ec222e21f160",
+    "go/orchestrator/internal/workflows/patterns/registry.go": "3ca49f0567de0502ceb3be7ee016c8e37975dd913ec6eeb81810c4936f2b71e7",
+    "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go": "9c708507c9fc6c63d250ef5e31a7c9beab92d772aa4f88f8c866776708b1aa30",
+    "go/orchestrator/internal/workflows/patterns/wrappers.go": "f801681200a1eb18f2bada7d0ac5562c1775e81e5e44e629508e8f1af839c465",
+    "go/orchestrator/internal/workflows/persistence_helpers.go": "27eba5356767f0a1fe5ead352a0ac5f0a7655ddd7e8f258fa5430edcff6eac38",
+    "go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go": "33e9467bd08543a6e3fc760d7f0acf9a1ad397d8ac8f4d8cd31bde8851b3c234",
+    "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go": "1fe79fd2c402348efdccbb96bfe366e9df161ab7305cf06dfcd76d0b9cb7534c",
+    "go/orchestrator/internal/workflows/simple_workflow.go": "7f3e8d4b719942e76294a2afd46466a4a4c9dc596ce433a885794e33fab21f03",
+    "go/orchestrator/internal/workflows/strategies/browser_use.go": "b88e1c01bac87837416e25ad284c830dd85af380b8dc468624255a10eadf0aeb",
+    "go/orchestrator/internal/workflows/strategies/dag.go": "35ac30b5f15a558030135ac41fcc185312f813762ac26ae0c5bec07058448995",
+    "go/orchestrator/internal/workflows/strategies/exploratory.go": "a6cd3bd5fa1448cb78fba44f474028fb1f6d08320cc145bc1f8ade6f2409b82f",
+    "go/orchestrator/internal/workflows/strategies/react.go": "88144fdfe5c08fa7bddcb26908e86d2e2d36b67beca781eb99761a1890b4bfdc",
+    "go/orchestrator/internal/workflows/strategies/research.go": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7",
+    "go/orchestrator/internal/workflows/strategies/scientific.go": "704291422a0465f138b76337586fabc65ceb56ff4c03e9984ee29ba8d999b0d4",
+    "go/orchestrator/internal/workflows/strategies/types.go": "f10d80e4e34968051755069d879bdaa539b13a507dc1c40863f396abfeff26cb",
+    "go/orchestrator/internal/workflows/supervisor_workflow.go": "a662b5c989fc46d9b462555b0bb0072a5f03dacc61f25a2a2d66cc6ef67b37b5",
+    "go/orchestrator/internal/workflows/swarm_closing.go": "9ab58e2155169c8bc4036ff1ee30ac6016d86c560062205985c4e4f0b79f3b40",
+    "go/orchestrator/internal/workflows/swarm_workflow.go": "84a493801334e3e317e1b78aa84562f878cfc026706d78ce2e27cfe4fca6a9d7",
+    "go/orchestrator/internal/workflows/template_workflow.go": "88bbd5c193ae4f0fcb9032600a8a9784157ef6624d3e9632e13cef4c53bdbeb3",
+    "go/orchestrator/main.go": "c1f008da71b0a2df73e95b8ee69f3c56092c5aa7b154c76eac70efc146e65586",
+    "python/llm-service/llm_provider/anthropic_provider.py": "1fb65c840219afc659fe70352c948b4b2b703c7f5427fce64c6e017969a13441",
+    "python/llm-service/llm_provider/base.py": "4539d7d6d634cdeef387b4c0cd36186fce2aa57d5f2a0416bc500af55d5b935b",
+    "python/llm-service/llm_provider/manager.py": "28a1367c7e8de24bb6dc86184adffaa9fd038d6ec331b23c1af26b9a450a603a",
+    "python/llm-service/llm_service/api/agent.py": "fc3e9297568dbd1b50502cb721ddb9e1637091bd81bb448257c661022805764e",
+    "python/llm-service/llm_service/api/completions.py": "b55c5f0d5c9102f32696948812ca87d96f11a1ec8e334ef64330ae519da36ee0",
+    "python/llm-service/llm_service/api/context.py": "68a2642deeccd3f7c4352908ad0ea2af6e5c3faacf98d262c81a232a62d370e3",
+    "python/llm-service/llm_service/api/mcp_mock.py": "dec55bb1d9cbc13e8509b7b057913c4cdf2dfeb6fc78aec294a1e27ea1ff6648",
+    "python/llm-service/llm_service/api/memory.py": "5cb8d811c2d3453134c1da0a44653343c26e0fd03f00a71472aa15bd1ede662f",
+    "python/llm-service/llm_service/api/tools.py": "b07c2b95aab54e3f005d1a9f9d5146d717a1681d75075398c9af59a655bdea1b",
+    "python/llm-service/llm_service/config.py": "0f04373551f66d16daa9a7ca8c2faaf16aee7c25f37af8d5c2ab5ff81533a9cd",
+    "python/llm-service/llm_service/events.py": "284199de8375975b1870c59a182dc6d76dc1966a62c0385d83372c7a7f99cc0a",
+    "python/llm-service/llm_service/mcp_client.py": "f5392f8ba06c376b18689a011be25f4e7b1394aa442493741711d3e806930ec7",
+    "python/llm-service/llm_service/providers/__init__.py": "e543f8a9fa6e8293358d7bf3a3aa2e99240dde36295f0a549e437ed30322c102",
+    "python/llm-service/llm_service/roles/swarm/lead_protocol.py": "9b0a42a2fd0b2664dd92ba046b5b6be84bcebed402cb1b8f053182cf2611ca9a",
+    "python/llm-service/llm_service/tools/base.py": "7322ef4cbea711b401af9892ffba506ebe4c0eac7f4b31dd53bc46d330fb4ace",
+    "python/llm-service/llm_service/tools/builtin/bash_executor.py": "9d449a44c21c78eca06011964e9f0dbdcc0ed25e0ac06f5e4e53fedabaebaa14",
+    "python/llm-service/llm_service/tools/builtin/browser_use.py": "1373fa8ef59f031480de10cbde777c811095dad05cc69851f87c743731673aed",
+    "python/llm-service/llm_service/tools/builtin/file_ops.py": "d093d30d9d3da524ab22eca85597eee44b031b5e89ceb5415bb766b75b968eac",
+    "python/llm-service/llm_service/tools/builtin/python_wasi_executor.py": "cb15ab92f54362c70b5caf95c3b90dfc79d2671a8726c9b90c035c868fe74a40",
+    "python/llm-service/llm_service/tools/builtin/sandbox_client.py": "c90ddcae05ae4af5924c5685b723cbdd29da53233776c3a2993bcfaf276f4dff",
+    "python/llm-service/llm_service/tools/builtin/session_file.py": "3a601cd8fd03dd312772beacb2d1b121e26ce9a7e3b1d12efbcbda54412eaefb",
+    "python/llm-service/llm_service/tools/mcp.py": "34c36ad3947a0763bd83ce14d35672607f13e418b1c81361a8d4ee428f8385b8",
+    "python/llm-service/llm_service/tools/registry.py": "a7af2879932b8e8166a68cd50c19a5880a13476119250a2197552e97af51d18b",
+    "python/llm-service/llm_service/tools/text_formatter.py": "615b9cc7ded142f4eef3f1e6c2d92e81a991ebf26c5a873ad66a8f25687ba150",
+    "python/llm-service/main.py": "46a3e193157d025c00dfd4b610ea7653d7a6917d8116914700e31d2546ee101b",
+    "rust/agent-core/src/enforcement.rs": "f7fa6acfd7ee5a89cdc1c7805d991d9ba795319345c3f2eab05ebf702a51329b",
+    "rust/agent-core/src/grpc_server.rs": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
+    "rust/agent-core/src/llm_client.rs": "779c0cc943330a6cc12192bc01dc82947c6bbef9c69bf2312e93c4ec0e1fd46c",
+    "rust/agent-core/src/main.rs": "43c5dc2d223c0f8a368398ccf265ac19473669ede8cf5491e006515e52361f56",
+    "rust/agent-core/src/safe_commands.rs": "3ee4eab84df7339a00f318e2f36a5e70079fc02ae6ac5b31cb4accfb4d819139",
+    "rust/agent-core/src/tool_registry.rs": "ba6fd8ebe06d4be80ae12c1fd8535b483818f8f5b2f93bb14b2e465a91b5fbc6",
+    "rust/agent-core/src/tools.rs": "f9d71df50cab83c48ae0e382722314cb7ee6dadb30530c64a124799f4201a2a3",
+    "rust/agent-core/src/tracing.rs": "e9f066ac505cc74cd4825994ba0b30ecacac505cbb53e0db6487788231ff3235",
+    "rust/agent-core/src/wasi_sandbox.rs": "589bc2d05f3f29a3943bcbee0eafec36fdbe294176d4ca967a03b8f0c237142f",
+    "rust/agent-core/src/workspace.rs": "2b6b4128ece63158e87a5cdecdf12d5ff935aa1b24c35bbfc719925d42847bce"
+  }
+}

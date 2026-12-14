@@ -1,0 +1,174 @@
+{
+ "id": "02-tools",
+ "path": "study-guide-2/02-traces/tools.html",
+ "module": "02",
+ "nav_order": 20,
+ "nav_title": "工具调用",
+ "title": "工具调用：谁提供、谁选、谁执行、结果去哪",
+ "lede": "这条路线回答一个具体问题：模型说要用工具之后，名字从哪来、参数谁填、代码在哪执行、结果怎么回到下一轮。",
+ "crumbs": [
+  [
+   "首页",
+   "study-guide-2/index.html"
+  ],
+  [
+   "执行链路",
+   "study-guide-2/02-traces/index.html"
+  ],
+  [
+   "工具调用",
+   null
+  ]
+ ],
+ "prev": {
+  "path": "study-guide-2/02-traces/simple-task.html",
+  "label": "普通任务"
+ },
+ "next": {
+  "path": "study-guide-2/02-traces/dag.html",
+  "label": "DAG 调度"
+ },
+ "blocks": [
+  {
+   "type": "callout",
+   "variant": "key",
+   "title": "先确定你问的是哪一段",
+   "text": "工具链有四段：来源（有哪些工具）、选择（这次给模型哪些）、执行（谁真正跑）、回灌（结果怎样进入下一轮）。四段分布在不同语言里，混在一起看最容易得出错误结论。"
+  },
+  {
+   "type": "h2",
+   "text": "四段分别在哪儿"
+  },
+  {
+   "type": "table",
+   "head": [
+    "段",
+    "代码位置",
+    "实际动作",
+    "失败会怎样"
+   ],
+   "rows": [
+    [
+     "来源",
+     "Python `api/tools.py` 的 `startup_event` 从三处装载：内置显式清单 `tools_to_register`、`_load_mcp_tools_from_config()`、`_load_openapi_tools_from_config()`（`registry.discover_tools` 的目录扫描没有调用点）",
+     "把工具类实例化、登记 schema",
+     "工具不在列表里，模型看不到，也不会被调用"
+    ],
+    [
+     "选择",
+     "Go `selectToolsForQuery` 调 Python `/tools/select`；或路由层直接给 `SuggestedTools`（指定 role 时跳过这一步）",
+     "按 query 挑名字，或沿用计划里的白名单",
+     "选择接口失败时按调用点降级：退回原生 function calling 或给全量工具"
+    ],
+    [
+     "执行",
+     "Rust `execute_direct_tool`（预构造参数）或 Rust `execute_tool_calls`（模型选出的调用，gRPC 路径）；其余请求只要 `available_tools` 非空，Rust 就把它随 `query_agent` 一起送到 Python `/agent/query`，工具循环在 Python 的 `_execute_and_format_tools` 里跑——与调用方是不是 Go 直连无关",
+     "真正跑工具、拿输出",
+     "工具内部错误变成工具结果里的失败标记，不一定让任务失败"
+    ],
+    [
+     "回灌",
+     "Python `_execute_and_format_tools` 把结果拼成文本",
+     "放进下一次模型请求",
+     "丢了 `tool_call_id` 与参数原文；顺序和工具名还在"
+    ]
+   ]
+  },
+  {
+   "type": "step",
+   "id": "s1",
+   "title": "工具从启动时登记的清单进入注册表",
+   "text": [
+    "`startup_event` 逐个创建并注册清单中的工具。某一项抛出异常会留下日志，不能只凭类出现在列表里就断言它已可用。浏览器工具还要经过单独的可用性判断。"
+   ],
+   "note_target": "py.tool-source-explicit",
+   "code_target": "py.startup-list",
+   "after": [
+    "`discover_tools` 另有目录扫描逻辑；这里的循环遍历的是 `tools_to_register`，不是扫描结果。见 [Python 注册入口](../08-llm-service/index.html#s2)。"
+   ]
+  },
+  {
+   "type": "step",
+   "id": "s2",
+   "title": "没给工具时，默认塞一个执行器",
+   "text": [
+    "Go 侧进入执行前，如果没有建议工具，白名单会被填成只含 `python_executor` 的一项，而不是留空。这一步受 `DISABLE_DEFAULT_TOOLS` 控制：代码默认 0（注入），compose 默认 1（不注入）。"
+   ],
+   "note_target": "agent.default-python-tool",
+   "code_target": "act.default-tool",
+   "after": [
+    "这一步还会顺手关掉流式路径（集合非空）。排查「今天没有流式」时要想到它。"
+   ]
+  },
+  {
+   "type": "step",
+   "id": "s3",
+   "title": "预构造参数时，Rust 直接执行、不问模型",
+   "text": [
+    "`tool_parameters` 非空时走 `execute_direct_tool`：参数已经由上游算好，Rust 只负责执行并返回。"
+   ],
+   "note_target": "rs.exit-tool-params",
+   "code_target": "rs.exit-tool-params",
+   "after": [
+    "这条路径没有模型参与，所以不会产生新的工具选择，也不会有「模型决定再调一次」。"
+   ]
+  },
+  {
+   "type": "step",
+   "id": "s4",
+   "title": "一批工具返回后，下一轮拿到什么",
+   "text": [
+    "这条普通查询路径把工具执行后的文本存入 `last_tool_results`，执行记录、原始结果和成本则分别累加。模型接收的下一条消息不等于存储的完整执行记录。"
+   ],
+   "note_target": "py.tool-result-as-user-text",
+   "code_target": "py.record-results",
+   "after": [
+    "若继续同一轮对话，[结果怎样放入消息](../08-llm-service/index.html#s5) 决定了下一次请求能看到什么。"
+   ]
+  },
+  {
+   "type": "step",
+   "id": "s5",
+   "title": "Simple Task 的强制工具入口是另一条路",
+   "text": [
+    "`ExecuteSimpleTask` 里，工具名与参数都非空才走 `ExecuteAgentWithForcedTools`；只给其中一个都不会进。"
+   ],
+   "note_target": "simple.choose-forced-tools",
+   "code_target": "simple.choose-forced-tools",
+   "after": [
+    "`ExecuteAgentWithForcedTools` 绕过 gRPC 直连 Python `/agent/query`，失败返回 nil error，所以不会触发 Temporal 重试。"
+   ]
+  },
+  {
+   "type": "step",
+   "id": "s6",
+   "title": "流式路径不执行工具",
+   "text": [
+    "流式分支只调一次模型，`tools` 照样传下去，但没有一处解析 function_call，也没有一处执行工具。"
+   ],
+   "note_target": "py.stream-single-shot",
+   "code_target": "py.stream-call",
+   "after": [
+    "所以「流式下工具不生效」不是 bug，是这条路径本来就没有工具循环。需要工具时得走非流式。"
+   ]
+  },
+  {
+   "type": "h2",
+   "text": "这条路线最容易读错的地方"
+  },
+  {
+   "type": "ul",
+   "items": [
+    "把「工具清单里有」当成「这次模型能看到」：还要过角色白名单与选择逻辑。",
+    "把「工具执行成功」当成「任务成功」：工具结果只是一个字符串，模型仍可能给出失败答案。",
+    "把流式和非流式当成同一套循环：流式没有工具执行，非流式才有。"
+   ]
+  },
+  {
+   "type": "callout",
+   "variant": "warn",
+   "title": "一批调用是串行跑的，顺序可以当配对依据",
+   "text": "一次返回多个工具调用时是逐条 `await`、没有 `gather`，所以总耗时是各工具耗时之和，没有并行收益。结果按调用顺序拼成一段文本，每段带工具名（`{tool_name} result:`，web_search 与 calculator 另有专属前缀）。真正缺的是 `tool_call_id` 和参数原文——模型看得到顺序和工具名，看不到自己当时传了什么。"
+  }
+ ]
+}

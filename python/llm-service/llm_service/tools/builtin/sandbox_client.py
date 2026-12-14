@@ -24,19 +24,15 @@ except ImportError:
     _PROTO_AVAILABLE = False
 
 
-# ══════════════════════════════════════════════════════════════════
-# [CH29][导读] 这个文件是文件工具与 Rust 沙箱之间唯一的通道，也是「隔离到底开没开」这个问题的答案所在。
-#   1. 角色：把每个文件操作翻译成一次 gRPC 调用，再把四元组结果翻回 Python 的返回值。
-#   2. 必看：开关函数、编辑请求带了哪些字段、以及调用失败时它返回什么。
-#   3. 可跳过：连接建立与关闭、单例获取，属于接线细节。
-#   4. 上下游：上游是四个文件工具，下游是 agent-core 的沙箱服务。
-# ══════════════════════════════════════════════════════════════════
 class SandboxClient:
     """Client for agent-core SandboxService.
     agent-core SandboxService 的 client。"""
 
     # Default timeout for gRPC calls (seconds)
     # gRPC 调用的默认 timeout（秒）
+    # [SG2:py6.sandbox.channel] 这个文件把 file_ops 的六个文件工具翻译成 7 个 gRPC 方法，是 Python 侧唯一自建 SandboxServiceStub 的地方；把它当进程内实现读，会去 file_ops 里找隔离逻辑，永远找不到。
+    # 上游是 file_ops.py 的 FileRead/Write/List/Search/Edit/Delete 六个工具，各自在入口判一次 is_sandbox_enabled()，为假就整段改走本地分支。
+    # 回程除 execute_command 的六元组外都是四元组，payload 按方法换型（读是文本、写是字节数、列表是数组），file_delete 只用 (success, count, paths, error) 四位；开关判定在模块级 is_sandbox_enabled 里，要改隔离行为得改那里和环境变量。
     DEFAULT_TIMEOUT = 30
     # Maximum allowed command timeout (prevents DoS via unbounded waits)
     # 允许的最大命令 timeout（防止通过无界等待造成 DoS）
@@ -289,13 +285,6 @@ class SandboxClient:
             return (False, "", "Sandbox proto not available", {})
 
         try:
-            # ══════════════════════════════════════════════════════════════════
-            # [CH29][★核心] 编辑请求过边界时只带五个字段：会话、路径、锚点、替换文本、是否全替换。
-            #   1. 对比读与写两个请求都额外带了用户标识，编辑没有——同一个工具集里身份字段并不齐，归属在这条路上只能靠会话推。
-            #   2. 收益是协议极简：沙箱侧不需要理解用户、租户、任务，只要按会话找到工作区就能干活。
-            #   3. 代价是所有隔离语义都被压进一个会话字符串，谁伪造了它谁就换了一个工作区；而校验这件事在 Python 侧只发生在拼路径那一步。
-            #   4. 回程也只有片段与替换次数，沙箱不返回整个文件，所以调用方无法据此判断文件其它部分有没有被动过。
-            # ══════════════════════════════════════════════════════════════════
             request = sandbox_pb2.FileEditRequest(
                 session_id=session_id,
                 path=path,
@@ -303,12 +292,12 @@ class SandboxClient:
                 new_text=new_text,
                 replace_all=replace_all,
             )
-            # ══════════════════════════════════════════════════════════════════
-            # [CH29][!避坑] 跨进程调用失败是常态，这里每个方法都把网络异常收成返回值，而不是让它冒出去。
-            #   1. gRPC 报错被接住、转成「失败加错误详情」的四元组，调用方不用包异常处理，也不会因为一次抖动打断整个工具循环。
-            #   2. 避开的是错误类型泄漏：上层只认成功与失败两种结果，换成异常就会让每个工具各写一套错误处理。
-            #   3. 代价是堆栈没了，排障只能靠错误详情与那条结构化日志——所以每次调用都记了会话、操作名与成败三个字段。
-            # ══════════════════════════════════════════════════════════════════
+            # [SG2:py6.sandbox.edit-five-fields] 编辑请求过 gRPC 边界只带 session_id/path/old_text/new_text/replace_all 五个字段（:299-305），没有 user_id；以为编辑和读写一样带用户身份，会在沙箱侧按 user 归属或审计，永远拿到空。
+            # 身份字段本就不齐：file_read、file_write、file_list、execute_command 的请求体都有 user_id（:85、:131、:177、:394），file_search、file_edit、file_delete 三个都没有；代价是隔离语义全压进 session_id 一个字符串，伪造它就等于换工作区。
+            # 回程只有 snippet 与 replacements/file_size_after（:314-322），不返回整个文件，调用方无法判断文件其它部分有没有被动过。
+            # [SG2:py6.sandbox.error-sink] 七个方法各自 except grpc.RpcError 后把错误折成失败返回值、不向上抛；以为调用方要包 try/except，会给每个工具多写一套永不触发的错误处理。
+            # 七处 except 在 :101/148/204/266/323/362/421，都先 logger.info 记 session_id、operation、success=False 再返回；返回长度随方法不同，execute_command 是六元组，解包不能照抄。
+            # 更早还有 proto 短路：_PROTO_AVAILABLE 为假或 stub 为空时直接返回 "Sandbox proto not available"（七处，:79/:125/:171/:228/:288/:344/:388），一次 gRPC 都不发；排障只剩 e.details() 与那条结构化日志，没有 traceback。
             response = await self._stub.FileEdit(request, timeout=self.timeout)
             logger.info("Sandbox gRPC file_edit completed", extra={"session_id": session_id, "operation": "file_edit", "success": response.success})
             return (
@@ -363,11 +352,6 @@ class SandboxClient:
             logger.info("Sandbox gRPC file_delete completed", extra={"session_id": session_id, "operation": "file_delete", "success": False})
             return (False, 0, [], f"gRPC error: {e.details()}")
 
-    # ══════════════════════════════════════════════════════════════════
-    # [CH29][→下一站] 命令执行是这条路线上唯一不经过文件工具的能力，也是本文件最后一个方法。
-    #   1. 下一站：python/llm-service/llm_service/tools/text_formatter.py :: format_tool_text ｜ 跨边界字段变化：success / output / error 三个字段过去，回来的是拼进下一轮 user 消息的一段文本。
-    #   2. 观察点：文件类调用回来的是结构化三元组，文本化时每个值超五百字符就截且不打标记——模型分不清原文就这么短还是被截了。
-    # ══════════════════════════════════════════════════════════════════
     async def execute_command(
         self,
         session_id: str,
@@ -382,6 +366,9 @@ class SandboxClient:
         Returns:
             (success, stdout, stderr, exit_code, error, metadata)
         """
+        # [SG2:py6.sandbox.exec] execute_command 是这条通道上唯一不走文件语义的能力：带 user_id、返回六元组、超时另有上限；按文件类的四元组解包会错位。
+        # 返回 (success, stdout, stderr, exit_code, error, {execution_time_ms})，失败分支也凑满六位、exit_code 填 1。
+        # 调用超时 = min(timeout_seconds, MAX_COMMAND_TIMEOUT=60) + 5 秒 gRPC 缓冲；timeout_seconds<=0 才回落到 DEFAULT_TIMEOUT=30，close() 是另一个方法、不在 execute_command 里收尾。
         logger.debug("Sandbox gRPC execute_command request", extra={"session_id": session_id, "command": command, "timeout_seconds": timeout_seconds})
         await self._ensure_connected()
 
@@ -448,11 +435,7 @@ def get_sandbox_client() -> SandboxClient:
 def is_sandbox_enabled() -> bool:
     """Check if WASI sandbox is enabled.
     检查是否启用了 WASI sandbox。"""
-    # ══════════════════════════════════════════════════════════════════
-    # [CH29][★核心] 整个文件层的隔离强度由一个环境变量决定，而且两处的默认值不一样。
-    #   1. 代码里的兜底是关：读不到这个变量就按本地实现走，文件直接落在宿主机上，只剩路径白名单这一道。
-    #   2. 发布用的编排文件把它显式设成一，所以线上默认走沙箱；本地裸跑与线上行为因此不同，排查时不能互相引用。
-    #   3. 这个开关每次调用现读环境变量，进程内没有缓存，也没有中间态——不存在「一部分工具走沙箱」的情况。
-    #   4. 判断影响面要看部署方式：只跑 Python 服务不启 agent-core 时，沙箱分支会因为连不上而整体失败，而不是悄悄退回本地。
-    # ══════════════════════════════════════════════════════════════════
+    # [SG2:py6.sandbox.toggle] 文件工具走沙箱还是走宿主机，只由 is_sandbox_enabled 现读的 SHANNON_USE_WASI_SANDBOX 决定，代码默认是关；拿本地裸跑的行为推线上隔离会反——编排文件默认把它设成开。
+    # 真值只有三个：读到 1/true/yes 才算开（:458），其它一律当关；每次调用现读环境变量，进程内不缓存，不存在「一部分工具走沙箱」。
+    # 部署侧默认相反：docker-compose.yml:102/352 与 docker-compose.release.yml:109/311 都写 ${SHANNON_USE_WASI_SANDBOX:-1}；关掉时文件落在宿主机、只剩路径白名单，开着但 agent-core 没起则沙箱分支整体失败返回 gRPC error，不会悄悄退回本地。
     return os.getenv("SHANNON_USE_WASI_SANDBOX", "0") in ("1", "true", "yes")

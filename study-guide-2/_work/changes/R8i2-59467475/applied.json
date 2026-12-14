@@ -1,0 +1,37 @@
+{
+  "batch": "R8i2-59467475",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.memory.001",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 58,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "53953f15236c65e6e0df1bfb7957a012a8fb88ddd444f54edaba85bade129f95",
+      "new_sha256": "be4b3be7565d472d47f7de31e0e547a6225d2efd0dd4345c1179fe88b4aab955"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.memory.002",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 182,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "be4b3be7565d472d47f7de31e0e547a6225d2efd0dd4345c1179fe88b4aab955",
+      "new_sha256": "e22d7a723bc84974917a2cee53e512914f507c5968d2c947b90953989e2eb43d"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/memory.go",
+      "before": "53953f15236c65e6e0df1bfb7957a012a8fb88ddd444f54edaba85bade129f95",
+      "after": "e22d7a723bc84974917a2cee53e512914f507c5968d2c947b90953989e2eb43d",
+      "status": "WRITTEN"
+    }
+  ]
+}

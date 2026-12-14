@@ -1,10 +1,3 @@
-/*
-[CH01][导读] 这里是编排面的真正入口：gRPC 进门后，任务在这一层被登记、启动、再交给 Temporal 接管。
- 1. 角色：把 SubmitTaskRequest 变成一条 task_executions 记录 + 一个 Temporal workflow；之后所有读写都以 workflowID 为主键。
- 2. 必看：SubmitTask（身份与租户来源、workflow 选项）、watchAndPersist（终态落库）、GetTaskStatus（读路径的真源在 Temporal）、getTaskStatusFromDB（保留期过期后的兜底）。
- 3. 可跳过：开头的 metrics 计时、cron_schedule 解析、附件缩略图与 sanitize 系列，它们与主链无关。
- 4. 上下游：上游是 gateway handlers/task.go 转好的 proto；下游是 workflows.OrchestratorWorkflow 以及 task_executions 表。
-*/
 package server
 
 import (
@@ -58,11 +51,6 @@ import (
 // validateCronSchedule 校验 cron 表达式，支持标准 5 段格式
 // 或 Temporal 兼容描述符（如 @every 1h、@hourly、@daily）。
 // 表达式非法时返回错误。
-/*
-[CH20][跳过] 从这里到该函数结束是定时任务的 cron 表达式校验，与一次提交的主链无关，直接跳到 `SubmitTask`。
- 1. 它服务的是排期 RPC，校验规则是「五段或六段、每段字符合法」，看完也不会对编排多一分理解。
- 2. 真正需要记住的是：排期只是把同一份提交参数存成模板，触发时走的还是 `SubmitTask` 这条路。
-*/
 func validateCronSchedule(cronExpr string) error {
 	cronExpr = strings.TrimSpace(cronExpr)
 	if cronExpr == "" {
@@ -130,12 +118,6 @@ func estimateTaskInputPayloadSizeBytes(input workflows.TaskInput) (int, error) {
 	return proto.Size(payloads), nil
 }
 
-/*
-[CH20][★核心] 这是全链唯一一次「量体积」：把将要写进 workflow 的输入序列化一遍，超限先裁历史，裁不下才报错。
- 1. 为什么必须在启动前做：Temporal 的每条事件有大小上限，超了不是慢，是根本写不进去，报错还会指向 workflow 启动那一步。
- 2. 裁剪策略是丢最老的、留最近的，因为交接真正需要的是「刚聊到哪」，不是会话开头。
- 3. 状态：裁的只是这一次的输入，会话里仍是全量；下一轮上下文变小，历史会自动变长回来。
-*/
 func enforceTaskInputPayloadLimit(input *workflows.TaskInput, limitBytes int) (taskInputPreflightResult, error) {
 	var result taskInputPreflightResult
 	if input == nil {
@@ -153,6 +135,9 @@ func enforceTaskInputPayloadLimit(input *workflows.TaskInput, limitBytes int) (t
 		return result, nil
 	}
 
+	// [SG2:orch2.svc-payload-trim] 超过 preflight 字节上限时，这段不报错、不截断字段，而是从最老的一条开始丢历史，每丢一条把整份 TaskInput 重新序列化一次来量大小，直到装得下。
+	// 被丢的条数只进 result.TrimmedMessages 和一条服务端 Warn，接口照样返回成功；workflow 收到的 History 已经变短，模型看到的对话开头就是断的，调用方拿不到任何提示。
+	// 成本也在这里：每轮全量重算，历史条数多时是 O(n²) 次编码，而且发生在提交请求的同步路径上——表现为提交变慢，不是报错。
 	originalHistory := input.History
 	trimmedHistory := originalHistory
 
@@ -184,12 +169,6 @@ func enforceTaskInputPayloadLimit(input *workflows.TaskInput, limitBytes int) (t
 	return result, nil
 }
 
-/*
-[CH20][★核心] 启动失败要区分「重试有用」和「重试没用」：这个函数把 Temporal 的错误码翻成 gRPC 状态，再往上翻成 HTTP。
- 1. 同名 workflow 已存在、参数非法这类是永久错误，翻成参数错误；服务不可用、超时这类才允许调用方退避重试。
- 2. 中间层不做二次包装——错误码在这一层定，网关只做一次映射，避免最后只剩一句「内部错误」。
- 3. 后果：客户端能据此决策，限流期间不会把重试放大成雪崩。
-*/
 func workflowStartStatusError(err error) error {
 	if err == nil {
 		return nil
@@ -204,6 +183,9 @@ func workflowStartStatusError(err error) error {
 		return status.Error(codes.Canceled, message)
 	}
 
+	// [SG2:orch2.svc-start-error-codes] 走到这里，说明错误既不是 context 超时也不是取消；status 错误保留原 code，Temporal 的 serviceerror 只认 InvalidArgument、DeadlineExceeded、ResourceExhausted 三种，其余一律落到最后的 Internal。
+	// 顺序是有意的：context 的两个错误不是 gRPC status，如果放到这一行之后判，就会被当成未知错误压成 500，客户端看到的是服务端崩了。
+	// 漏网的是 serviceerror.NotFound、AlreadyStarted 这类：客户端收到 500 而不是 404/409，重试也不会好转，因为原因不是暂时性的。
 	if st, ok := status.FromError(err); ok {
 		return status.Error(st.Code(), message)
 	}
@@ -336,13 +318,6 @@ func (s *OrchestratorService) ListTemplates(ctx context.Context, _ *pb.ListTempl
 // Pass nil for sessionCfg to use default configuration
 // NewOrchestratorService 创建 orchestrator 服务
 // sessionCfg 传 nil 以使用默认配置
-/*
-[CH20][导读] 编排层的依赖表就是它的能力边界：Temporal 客户端、数据库、日志、会话管理器——没有沙箱、没有模型客户端、没有工具注册表。
- 1. 角色：把一次 gRPC 提交变成一条业务记录加一个 workflow，之后所有推进都发生在 Temporal 里，这个进程只负责启停与查询。
- 2. 必看：`SubmitTask`（入口）、`enforceTaskInputPayloadLimit`（进 workflow 前的裁剪）、`workflowStartStatusError`（启动失败的语义翻译）。
- 3. 可跳过：模板列表、排期、审批这些旁路 RPC，它们复用同一套依赖但不影响主链。
- 4. 上下游：上游是网关的 gRPC 调用，下游是 Temporal 与 Postgres；它从不直接调用 Rust 或 Python，那两步发生在 activity 里。
-*/
 func NewOrchestratorService(temporalClient client.Client, dbClient *db.Client, logger *zap.Logger, sessionCfg *session.ManagerConfig) (*OrchestratorService, error) {
 	// Initialize session manager with retry (handles startup races)
 	// 带 retry 地初始化 session 管理器（应对启动期竞态）
@@ -424,27 +399,14 @@ func NewOrchestratorService(temporalClient client.Client, dbClient *db.Client, l
 
 // SubmitTask submits a new task for orchestration
 // SubmitTask 提交新的 task 进行编排
-/*
-[CH01][★核心] 身份有两套来源，代码优先信 auth ctx，metadata 只是跳过鉴权时的补丁。
- 1. 顺序：auth.GetUserContext 成功就用它；只有默认 dev 用户（末尾 0002）这一种情况才回落到请求里的 userId，方便本地换身份测试。
- 2. 后果：同一个请求头在 skipAuth 开启与关闭时归属不同租户——上线前必须确认网关注入的 ctx 一定存在，否则租户隔离形同虚设。
- 3. 状态：session 在这里先从 Redis 取（GetSession），取不到才建；因此会话是进程外状态，重启不丢，但 session 与 task 的一致性是两次独立写。
-*/
 func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTaskRequest) (*pb.SubmitTaskResponse, error) {
 	if s.temporalClient == nil {
 		return nil, status.Error(codes.Unavailable, "Temporal not ready")
 	}
 	// gRPC metrics timing
 	// gRPC 指标计时
-	/*
-		[CH26][跳过] 此处到延迟函数结束是 gRPC 耗时打点，纯监控噪音，与租户无关，阅读时直接跳过。
-		 1. 值得注意的只有一点：这里的指标标签里没有租户，所以从监控上永远看不出「哪个租户在打爆服务」——这正是下一章配额话题缺的那块观测。
-	*/
 	grpcStart := time.Now()
 	defer func() {
-		/*
-			[CH01][跳过] 此处到 defer 结束为 gRPC 指标打点，纯监控噪音，不影响主链，阅读时直接跳过。
-		*/
 		ometrics.RecordGRPCMetrics("orchestrator", "SubmitTask", "OK", time.Since(grpcStart).Seconds())
 	}()
 	s.logger.Info("Received SubmitTask request",
@@ -460,6 +422,8 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 	if userCtx, err := auth.GetUserContext(ctx); err == nil {
 		// Check if this is the default dev user (indicates skipAuth mode)
 		// 判断是否为默认 dev 用户（表示处于 skipAuth 模式）
+		// [SG2:orch.dev-user-metadata-override] 身份优先取认证上下文；只有当上下文里的 UserID 正好是默认 dev UUID（00000000-0000-0000-0000-000000000002）且请求 metadata 带 user_id 时，才改用客户端自报的 user_id。
+		// tenant_id 不参与这个替换，始终来自上下文；这个分支没有编译期开关，靠一个魔法 UUID 识别 skipAuth。
 		if userCtx.UserID.String() == "00000000-0000-0000-0000-000000000002" && req.Metadata.GetUserId() != "" {
 			// In dev/demo mode with skipAuth, prefer the userId from request metadata
 			// This allows testing with different user identities
@@ -469,32 +433,14 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 		} else {
 			userID = userCtx.UserID.String()
 		}
-		/*
-			[CH26][★核心] 这是全链唯一一次「身份 → 业务载荷」的转换：租户从已验证的上下文里取出，变成一个普通字符串，之后就以数据的形式往下走。
-			 1. 收益是下游全部解耦：workflow、activity、持久化层都不需要认证库，只处理一个字段；重放时也不需要重新认证。
-			 2. 代价是从这一行之后，租户的可信度降级了：它不再是「签名验证过的声明」，而是一个可能为空、可能被上游覆盖、可能没被写入的普通值——后面所有校验都只能假设它是对的。
-			 3. 状态归属：这一行之前租户属于凭据，之后属于请求载荷；前者过期即失效，后者会永久留在事件历史与数据库里。
-		*/
 		tenantID = userCtx.TenantID.String()
 	} else {
 		// Fallback to request metadata for backward compatibility
 		// 为向后兼容回退到 request metadata
 		userID = req.Metadata.GetUserId()
-		/*
-			[CH26][→下一站] 这一行是租户身份的第二个来源：当上下文里没有认证结果时，直接采信请求元数据里的租户字段。
-			 1. 下一站：go/orchestrator/cmd/gateway/internal/handlers/grpcmeta.go :: withGRPCMetadata ｜ 跨边界字段变化：HTTP 头 x-tenant-id → gRPC metadata → 这里的元数据字段。
-			 2. 关键在于谁有资格填这个字段：网关正常路径会填认证后的租户，但同一段代码在取不到认证上下文时会回落到客户端自带的头——所以这条回落链是否安全，完全取决于网关有没有把口子堵上。
-		*/
 		tenantID = req.Metadata.GetTenantId()
 	}
 
-	/*
-		[CH16][导读] 这个文件是交接的起点：把一次 gRPC 提交变成一份完整的 workflow 输入，会话上下文就在这一段被重新装配。
-		 1. 角色：上下文装配厂。会话 ID 从元数据取出后，取会话、算历史窗口、补默认值、做载荷预检，全部发生在起 workflow 之前。
-		 2. 必看：会话取回与归属校验、历史窗口的取值链、输入结构体的组装、载荷上限的裁剪。
-		 3. 可跳过：模板标签解析、压缩比例默认值、事件元数据那几段，它们只影响单次请求的参数。
-		 4. 上下游：上游是网关的 gRPC 提交；下游是 OrchestratorWorkflow 的输入。
-	*/
 	sessionID := req.Metadata.GetSessionId()
 	dbSessionID := sessionID // Use the requested ID for DB persistence/metrics 注：使用 request 中的 ID 做 DB 持久化/指标
 	runtimeSessionID := sessionID // Session ID used for Redis/session manager/history 注：用于 Redis/session 管理器/历史的 session ID
@@ -541,12 +487,8 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 
 		// SECURITY: Validate session ownership
 		// SECURITY：校验 session 归属
-		/*
-			[CH16][!避坑] 会话 ID 是外部传进来的，最省事的写法是取到就用——那等于把别人的会话上下文交给这次请求当输入。
-			 1. 这里的处理是把会话当成不存在：置空、强制新建，并且不返回错误，避免通过错误码探测某个 session 是否存在。
-			 2. 后果是攻击者拿不到别人的历史，只能得到一个空的新会话；代价是合法用户传错 ID 时也不会收到提示，表现为「上下文丢了」。
-			 3. 这类校验必须放在装配输入之前：一旦历史已经拷进输入，后面再拦就是拦一个已经带着数据的请求。
-		*/
+		// [SG2:orch.session-fork-silent] 请求的会话属于另一个用户时，这里不报错，而是把 sess 置 nil，让后面的分支用同一个 session ID 新建一条会话（CreateSessionWithID），归属改成当前 user。
+		// 客户端以为在续写旧会话，实际拿到一条空上下文的新会话，响应里没有任何区别；日志里只有一条 Warn。
 		if sess != nil && sess.UserID != userID {
 			s.logger.Warn("User attempted to access another user's session",
 				zap.String("requesting_user", userID),
@@ -572,12 +514,6 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 
 		// Build initial session context with task context for first task
 		// 为第一个 task 构建带 task context 的初始 session context
-		/*
-			[CH16][★核心] 新会话用请求里带的 ID 创建，而不是另生成一个再回写：这个 ID 是调用方后续所有轮次的连接键，服务端不能替它改。
-			 1. 首次任务的部分 context 会被抽出来存进会话（角色、研究开关、首个任务的完整 context），下一轮不必再传，交接因此可以跨请求。
-			 2. 代价是写入是单向的：会话里存的是第一轮的快照，后续轮次改这些键不会同步回去，读到的是旧值。
-			 3. 状态：Redis 会话写失败才算失败；Postgres 那一行只为外键完整性，写不进去只记一条警告，不阻断任务。
-		*/
 		sessionContext = map[string]any{
 			"created_from": "orchestrator",
 		}
@@ -620,12 +556,6 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 			sess, createErr = s.sessionManager.CreateSession(ctx, userID, tenantID, sessionContext)
 			sessionID = sess.ID
 		}
-		/*
-			[CH16][★核心] 跨轮延续不靠上一个 agent 的记忆，靠会话 ID：每次提交都按它把会话取回来，再重新装配成输入。
-			 1. 所以「交接」在会话维度上是无状态的：谁执行上一轮不重要，重要的是同一个会话 ID 能取到同一份历史与持久 context。
-			 2. 取不到就新建，且优先用请求里带的 ID 创建——调用方给的 ID 就是后续所有轮次的连接键，这一行把它规范成运行期用的那个。
-			 3. 状态落在 Redis 会话对象与 Postgres 会话表两处，workflow 内存里没有会话；进程重启不影响续接，除非两处都过期。
-		*/
 		runtimeSessionID = sess.ID
 		dbSessionID = runtimeSessionID
 		if createErr != nil {
@@ -737,6 +667,8 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 
 	// Create workflow ID
 	// 创建 workflow ID
+	// [SG2:submit.workflow-id-expr] 这个字符串同时是 Temporal 的 workflow ID 和稍后返回给客户端的 task_id。
+	// 它由 userID 加秒级时间戳拼成：同一用户同一秒提交两次，会撞到同一个 ID；只要第一次仍在运行或已经成功，Temporal 就拒绝第二次启动（第一次已失败时允许重试）。
 	workflowID := fmt.Sprintf("task-%s-%d", userID, time.Now().Unix())
 
 	// Build session context for workflow
@@ -808,11 +740,6 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 		}
 	}
 
-	/*
-		[CH16][跳过] 此处到模板与禁用 AI 开关解析结束，是「标签里没写就去 context 里找」的兼容逻辑，阅读时直接跳过。
-		 1. 只有一条值得记：同一个开关有三个来源（标签、context、环境），优先级固定，改的时候三处都要看。
-		 2. 结论：与交接无关，它只决定这一次请求带不带模板名。
-	*/
 	if templateName == "" {
 		if v, ok := ctxMap["template"].(string); ok {
 			templateName = strings.TrimSpace(v)
@@ -883,12 +810,8 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 	}
 	historySize := clamp(desiredWindow, 5, 200)
 
-	/*
-		[CH16][★核心] 跟着交接走的历史是一个窗口，不是全量：条数由请求、预设、环境变量、配置逐级兜底，最后硬裁到五到两百之间。
-		 1. 逐级兜底的意义是不同入口可以给不同默认值：调试预设给更大的窗口，普通请求给五十条，谁都没设才用配置。
-		 2. 裁到上限是保护：历史随会话线性增长，不封顶的话长会话会在某一天突然撞上 payload 上限，表现为「聊久了就报错」。
-		 3. 状态：窗口在每次提交时重算，不写回会话；会话里存的仍是全量，取多少是这一跳的决定。
-	*/
+	// [SG2:cross.history-window] 多轮历史在这里唯一一次被读进执行：先按条数切出窗口，再压成字符串数组塞进 TaskInput；从这行往下，workflow 和 activity 都不再回 Redis 读 session。
+	// 会话里存的是全量，窗口不写回；下一轮重新算、重新切，所以「这次看到多少条」只是这一跳的决定。
 	history := sess.GetRecentHistory(historySize)
 
 	if _, ok := ctxMap["primers_count"]; !ok {
@@ -916,11 +839,6 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 		}
 	}
 
-	/*
-		[CH16][→下一站] context 在这里从 Go 的映射转成 protobuf 结构，因为下一步要进 workflow 输入，而 workflow 的输入必须可序列化。
-		 1. 转换会改类型：数字变成浮点、布尔可能变成字符串，所以下游读这些键时全部走带默认值的取值函数，而不是直接断言。
-		 2. 下一站：go/orchestrator/internal/workflows/orchestrator_router.go :: OrchestratorWorkflow | 跨边界字段变化：context 映射 → protobuf Struct → workflow 输入里的映射，键名不变，值的类型可能变。
-	*/
 	st, _ := structpb.NewStruct(ctxMap)
 	req.Context = st
 
@@ -938,12 +856,8 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 
 	// Prepare workflow input with session context
 	// 用 session context 准备 workflow input
-	/*
-		[CH16][★核心] 交接载荷在这里一次成型：查询、身份、会话 ID、context、历史、持久 context、审批开关，之后整条链只读这份结构。
-		 1. 把装配集中在一处的收益是可重放：workflow 内部不再查库、不再读环境变量，重跑时拿到的是同一份输入。
-		 2. 也正因为如此，运行期想改上下文只能改这份结构体的副本，改动不会回流到会话——下一轮又会从 Redis 重新装配一次。
-		 3. 状态：这份结构随后被序列化进 workflow 的事件历史，成为这一次执行的唯一输入来源。
-	*/
+	// [SG2:orch.taskinput-build] 这次执行需要的字段在这一处全部装好；workflow 里不会再查库、不会再读环境变量，重放读到的是同一份输入。
+	// 反过来说，运行期改上下文只改这份副本，不会回写会话；下一轮仍从 Redis 重新装配。
 	input := workflows.TaskInput{
 		Query:           req.Query,
 		UserID:          userID,
@@ -969,12 +883,6 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 		input.BypassSingleResult = s.getWorkflowDefaults()
 	}
 
-	/*
-		[CH16][★核心] 交接前先量一次载荷大小，超了就裁历史并记一条警告；裁不下才拒绝，返回参数错误而不是内部错误。
-		 1. 放在入口的好处是全链只有一处规则：所有策略、所有子 workflow 看到的历史长度上限一致，不会出现简单路径能跑、DAG 路径超限的错位。
-		 2. 裁的是最老的消息，保留最近的——因为交接真正需要的是「刚聊到哪」，而不是会话开头。
-		 3. 状态：裁剪只影响这一次的输入，会话里仍是全量；下一轮如果上下文变小，历史会重新变长。
-	*/
 	preflight, err := enforceTaskInputPayloadLimit(&input, taskInputPreflightLimitBytes)
 	if err != nil {
 		s.logger.Warn("Task input failed payload preflight",
@@ -1020,12 +928,6 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 
 	// Store metadata in workflow memo for retrieval later
 	// 把 metadata 存入 workflow memo 以便后续读取
-	/*
-		[CH26][★核心] 租户在这里被复制进 Temporal 的 memo，从此它有两个副本：一份在 workflow 输入里给执行用，一份在 memo 里给查询用。
-		 1. 为什么要两份：输入是不可变的执行参数，只有 workflow 自己能读；memo 是执行之外的索引，任何知道 workflow id 的人都能查到——读接口靠它做归属校验，省掉一次查库。
-		 2. 收益是读路径可以完全绕开业务库：查状态先看 memo，命中就直接判断租户，数据库挂了也不影响鉴权。
-		 3. 代价是这两份副本没有一致性保证：memo 只在启动时写一次，运行期不会更新；如果租户在任务执行中被迁移，输入与 memo 会各自停留在旧值，而库里可能已经写成新值。
-	*/
 	memo := map[string]any{
 		"user_id":    userID,
 		"session_id": runtimeSessionID,
@@ -1094,6 +996,8 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 			}
 			// Optional workflow override: labels["workflow"] = "supervisor" | "dag"
 			// 可选的 workflow 覆盖：labels["workflow"] = "supervisor" | "dag"
+			// [SG2:orch.mode-precedence] workflow 标签优先于 mode：两个都传时只看 workflow，mode 不参与覆盖。
+			// 网关普通提交只写 mode；workflow 标签留给直接调用 gRPC 或模板/调度器这类入口。
 			if wf, ok := labels["workflow"]; ok {
 				workflowOverride = strings.ToLower(wf)
 			} else if wf2, ok := labels["mode"]; ok {
@@ -1118,12 +1022,6 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 			zap.String("priority", priority))
 	}
 
-	/*
-		[CH01][★核心] 这三行把控制权从 Orchestrator 进程交给 Temporal，之后编排只剩 Event History。
-		 1. workflowID 是 task-<userID>-<秒级时间戳> 拼出来的，不是客户端重试键：同一秒重提会撞上 Temporal 的唯一性约束，跨秒重提则变成两个互不相干的任务。
-		 2. Memo 不是业务数据而是索引：tenant_id 与 mode 塞进 memo，GetTaskStatus 靠它做归属校验，省掉一次查库。
-		 3. 分批语义：TaskQueue 决定哪批 worker 消费，优先级队列换的是 queue 名而不是加参数——灰度靠换队列实现。
-	*/
 	workflowOptions := client.StartWorkflowOptions{
 		ID:        workflowID,
 		TaskQueue: queue,
@@ -1192,9 +1090,8 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 		workflowType = "OrchestratorWorkflow"
 	}
 
-	/*
-		[CH01][→下一站] 下一站：go/orchestrator/internal/workflows/orchestrator_router.go :: OrchestratorWorkflow | 跨边界字段变化：TaskInput{Query,Mode,Context,SessionID} -> workflow input（Context 内层 map 原样透传，proto Struct 已抹平类型）
-	*/
+	// [SG2:submit.execute-workflow] 走到这里，执行已经交给 Temporal 了，但这只表示「启动请求被接受」。
+	// 后面还有一次数据库写入；那次写入失败只记警告，不会撤销这次启动，所以「库里有行」和「任务在跑」是两件事。
 	workflowExecution, err = s.temporalClient.ExecuteWorkflow(ctx, workflowOptions, wfFn, input)
 
 	if err != nil {
@@ -1223,6 +1120,8 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 
 		// Generate task ID to ensure it exists for foreign key references
 		// 生成 task ID，确保外键引用时已存在
+		// [SG2:orch.db-pk] 这是数据库自己的主键，和返回给客户端的 task_id 不是一个值；后者来自 Temporal 的执行句柄。
+		// 行里的 workflow_id 列才是两者对上的地方，查询与去重都走它。
 		taskID := uuid.New()
 		initial := &db.TaskExecution{
 			ID:         taskID,
@@ -1251,13 +1150,6 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 		// This prevents foreign key violations when token_usage tries to reference the task
 		// 同步保存到 task_executions，确保 workflow activity 执行前 task 已存在
 		// 这可避免 token_usage 引用 task 时出现外键冲突
-		/*
-			[CH01][!坑点] 初始行是在 workflow 启动之后才补写的，而写失败只降级成一条 Warn。
-			 1. 触发条件：迁移未跑完、连接池耗尽、DB 主从切换的那几秒；此时 workflow 已经在跑，因为 ExecuteWorkflow 在写行之前。
-			 2. 静默后果：行不存在，随后 token_usage 的外键引用失败，该任务的用量与成本丢失，账单里出现无主消耗；进程在两步之间崩溃则连补偿机会都没有。
-			 3. 业界做法：接单与落库应在同一前置步骤完成（事务 + outbox），让「登记成功」成为启动 workflow 的前提，而不是事后补写。
-			 4. 规避：按「先落库、后启 workflow」重排；要支持重试必须由客户端带幂等键，而不是复用秒级时间戳生成的 ID。
-		*/
 		if err := s.dbClient.SaveTaskExecution(ctx, initial); err != nil {
 			// Log the error but don't fail the workflow - task will be saved again on completion
 			// 记录错误但不让 workflow 失败——task 完成时会再次保存
@@ -1273,17 +1165,15 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 
 		// Start async finalizer to persist terminal state regardless of status polling
 		// 启动异步终结器，使终态不依赖状态轮询也能持久化
-		/*
-			[CH01][★核心] 终态持久化不在 workflow 里，而挂在 Orchestrator gRPC 进程的一个 goroutine 上。
-			 1. 为什么：workflow 一旦 return，就没有任何代码会被执行，写库只能由外部看门狗代劳。
-			 2. 代价：goroutine 随进程死亡，没有持久化、没有重试队列、没有补偿——这是本章最脆弱的环节。
-			 3. 影响面：status 停在 RUNNING 的行会让报表、SLA、配额回收失真，而 API 侧因为读的是 Temporal，仍然显示成功——两个视图长期不一致。
-		*/
+		// [SG2:svc.watch-persist] 这一行起的 goroutine 属于 orchestrator 进程，不属于 workflow。进程重启它就没了，不会自动恢复。
+		// 它用 Run ID 盯着这一次执行，负责把终态补写进库；如果它先退出，库里的状态就得靠后来有人查询才补上。
 		go s.watchAndPersist(workflowExecution.GetID(), workflowExecution.GetRunID())
 	}
 
 	// Create response with session info
 	// 创建带 session 信息的 response
+	// [SG2:submit.response-build] 响应里 task_id 直接取执行句柄的 ID，workflow_id 取刚才拼出来的那个字符串。
+	// 两者能对上，是因为启动时传的 ID 就来自同一个变量；session_id 不在这里返回，只在 message 文本里提了一句。
 	response := &pb.SubmitTaskResponse{
 		WorkflowId: workflowID,
 		TaskId:     workflowExecution.GetID(),
@@ -1312,13 +1202,6 @@ func (s *OrchestratorService) SubmitTask(ctx context.Context, req *pb.SubmitTask
 
 // GetTaskStatus gets the status of a submitted task
 // GetTaskStatus 获取已提交 task 的状态
-/*
-[CH26][导读] 这个文件很大，本章只切三段：租户从上下文取出并定型、租户随 memo 与输入进入 Temporal、读路径按租户做归属校验。
- 1. 角色：编排服务的 gRPC 实现，本章关心的是它作为「租户的搬运工与守门人」的那一面。
- 2. 必看：身份分支里租户的取值优先级、memo 的组装、以及每个读接口开头那段归属判断。
- 3. 可跳过：工作流启动参数、模板解析、载荷裁剪、终态回写之外的持久化细节，前几章已经讲过。
- 4. 上下游：上游是认证中间件写进上下文的身份，下游是 Temporal（memo 与输入）与 Postgres（tenant_id 列）。
-*/
 func (s *OrchestratorService) GetTaskStatus(ctx context.Context, req *pb.GetTaskStatusRequest) (*pb.GetTaskStatusResponse, error) {
 	grpcStart := time.Now()
 	defer func() {
@@ -1328,12 +1211,8 @@ func (s *OrchestratorService) GetTaskStatus(ctx context.Context, req *pb.GetTask
 
 	// Describe workflow for non-blocking status
 	// Describe workflow 以非阻塞地获取状态
-	/*
-		[CH01][★核心] 读路径的真源是 Temporal，数据库只在保留期过期之后才被查询。
-		 1. 判断：只有 serviceerror.NotFound 才回落到 getTaskStatusFromDB；超时、权限、内部错误一律向上抛，避免把故障伪装成 404。
-		 2. 后果：同一条任务，API 说 COMPLETED、DB 说 RUNNING 是允许出现的组合，排查时必须先问清看的是哪一侧。
-		 3. 归属：memo 里的 tenant_id 与 ctx 租户不一致时直接返回 NotFound，用不泄漏存在性换取不泄漏他人任务。
-	*/
+	// [SG2:svc.status-temporal-first] 查询先问 Temporal，把路径里的 task_id 直接当 workflow ID 用——这两个值在提交时就是同一个。
+	// 只有 Temporal 说找不到，才回头查数据库；所以数据库里的状态可能比这里看到的旧，它不是这条查询的第一来源。
 	desc, err := s.temporalClient.DescribeWorkflowExecution(ctx, req.TaskId, "")
 	if err != nil || desc == nil || desc.WorkflowExecutionInfo == nil {
 		// Only fallback to DB for NotFound errors (Temporal retention expired)
@@ -1352,14 +1231,10 @@ func (s *OrchestratorService) GetTaskStatus(ctx context.Context, req *pb.GetTask
 
 	// Enforce tenant ownership using memo if available
 	// 若 memo 可用，按 memo 强制校验租户归属
+	// [SG2:orch.getstatus-tenant-conditional] 租户校验要同时满足三件事：Temporal memo 非空、memo 里有 tenant_id 字段、ctx 里取得到 UserContext；任一不满足就整段跳过，直接按状态返回。
+	// 也就是说没有 memo（早期或别处启动的 workflow）或内部调用不带身份时，这条路径没有租户比较；比较失败统一回 NotFound，不区分「不存在」和「不是你的」。
 	if desc.WorkflowExecutionInfo.Memo != nil {
 		dataConverter := converter.GetDefaultDataConverter()
-		/*
-			[CH26][★核心] 读路径的第一道跨租户闸门在这里，但它是一道「有条件的闸门」：只有 memo 里确实存在租户字段时才比较。
-			 1. 命中时的行为是对的：不一致直接当作任务不存在，连错误文案都不区分，避免用错误码探测别人的任务是否存在。
-			 2. 漏掉时的后果是静默放行：任何没有写进 memo 租户的执行（旧版本创建的任务、旁路启动的 workflow、手工补的数据）都会跳过这一步，继续往下走流程。
-			 3. 状态归属：判断依据不是数据库，而是 Temporal 自己持有的执行描述——这意味着它不受业务库回滚、迁移、删除的影响，但也意味着它只能反映「启动那一刻」的事实。
-		*/
 		if tenantField, ok := desc.WorkflowExecutionInfo.Memo.Fields["tenant_id"]; ok && tenantField != nil {
 			var memoTenant string
 			_ = dataConverter.FromPayload(tenantField, &memoTenant)
@@ -2100,6 +1975,8 @@ func (s *OrchestratorService) GetTaskStatus(ctx context.Context, req *pb.GetTask
 
 		// Queue async write to database
 		// 把异步写入排入队列
+		// [SG2:orch.getstatus-write-on-read] 这是读接口里的写：只有终态（isTerminal）才进入这个分支，用 result、memo 和 DB 聚合重新拼一行 task_executions 再 QueueWrite。
+		// 队列没满时是异步写；队列满时 QueueWrite 在调用方同步执行 processWrite，GetTaskStatus 会在这里等一次数据库写。
 		err := s.dbClient.QueueWrite(db.WriteTypeTaskExecution, taskExecution, func(err error) {
 			if err != nil {
 				s.logger.Error("Failed to persist task execution",
@@ -2527,6 +2404,8 @@ func (s *OrchestratorService) ListTasks(ctx context.Context, req *pb.ListTasksRe
 	// Enforce tenant scoping when available
 	// 可用时强制 tenant 范围
 	var tenantFilter *uuid.UUID
+	// [SG2:orch.listtasks-tenant-optional] 只有 ctx 里取得到 UserContext 时才加 tenant_id 条件；取不到时 WHERE 里没有租户过滤，只剩可选的 user_id。
+	// user_id 的条件是 (user_id = $n OR user_id IS NULL)，属于该用户的行和没有归属的行都会返回；网关总是带身份，直连 gRPC 的内部调用不带。
 	if uc, err := auth.GetUserContext(ctx); err == nil && uc != nil {
 		t := uc.TenantID
 		tenantFilter = &t
@@ -2583,6 +2462,8 @@ func (s *OrchestratorService) ListTasks(ctx context.Context, req *pb.ListTasksRe
 	// 总数统计查询
 	countQuery := fmt.Sprintf("SELECT COUNT(*) FROM task_executions WHERE %s", strings.Join(where, " AND "))
 	var total int32
+	// [SG2:orch.listtasks-count-zero] 总数查询失败只记一条 Warn，total 置 0 后继续返回这一页的行：请求仍 200，前端看到 total=0 会以为没有数据。
+	// 同一个失败在网关的会话列表里被写成「当页条数」，两处假值不同，分页行为相反。
 	if err := s.dbClient.Wrapper().QueryRowContext(ctx, countQuery, args...).Scan(&total); err != nil {
 		s.logger.Warn("ListTasks count failed", zap.Error(err))
 		total = 0
@@ -2931,12 +2812,6 @@ func mapProtoStatusToDB(st pb.TaskStatus) string {
 // watchAndPersist 等待 workflow 完成并把终态持久化到 DB。
 // 它循环直到 workflow 进入终态（不设硬 timeout），以支持
 // SupervisorWorkflow 这类可能运行数小时甚至数天的 workflow。
-/*
-[CH01][★核心] 看门狗用 GetWorkflow 阻塞等待 + Describe 判定终态，靠 UPDATE 的 WHERE 子句实现幂等。
- 1. 节奏：单次 Get 上限 5 分钟，超时就 Describe 一次看状态；连续 12 次 Describe 失败才放弃（约 1 小时）。
- 2. 幂等手法：UPDATE 带 status NOT IN ('COMPLETED','FAILED')，重复写不会覆盖已定终态，也不会把 CANCELLED 改回 COMPLETED。
- 3. 双写现实：Temporal 是真相，Postgres 是读模型；两者不一致时没有对账任务，只有人工排查。
-*/
 func (s *OrchestratorService) watchAndPersist(workflowID, runID string) {
 	if s.temporalClient == nil || s.dbClient == nil {
 		return
@@ -2947,13 +2822,6 @@ func (s *OrchestratorService) watchAndPersist(workflowID, runID string) {
 	// 循环直到 workflow 进入终态。每次迭代设置 timeout，
 	// 但不设总期限——workflow 合法地可能运行数小时/数天。
 	const pollInterval = 5 * time.Minute
-	/*
-		[CH01][!坑点] 只要那 1 小时的容错窗口被跨过，这条记录就再没人把它改成终态。
-		 1. 触发条件：发布时的 pod 驱逐、Temporal 前端抖动超过一小时、或者 describe 权限被临时收回。
-		 2. 静默后果：goroutine 静默 return，不报错、不重试、不告警；task_executions.status 停在 RUNNING，直到有人手工对账才会被发现。
-		 3. 业界做法：终态由 workflow 内部的 activity 落库（Temporal 官方推荐把副作用写成 activity），或者用 outbox + 定时对账，而不是靠客户端进程的 goroutine。
-		 4. 规避：启动时补扫非终态行重新 Describe；把看门狗换成一个 durable 的定时任务，并按 status 建监控告警。
-	*/
 	const maxConsecutiveErrors = 12 // Give up after ~1 hour of consecutive errors 注：连续出错约 1 小时后放弃
 
 	consecutiveErrors := 0
@@ -3146,12 +3014,6 @@ func (s *OrchestratorService) getTaskStatusFromDB(ctx context.Context, taskID st
 
 	// Enforce tenant ownership
 	// 强制 tenant 归属校验
-	/*
-		[CH26][★核心] 第二道闸门在数据库返回值上，判据是「列非空」而不是「列存在」——这与 memo 那道正好互补，也正好都在缺失时放行。
-		 1. 两层叠起来的实际效果是：Temporal 查得到就用 memo 判，查不到再回落到库里判；两条路都不通时，请求继续往下走。
-		 2. 收益是兼容历史数据：迁移前创建的任务没有租户列，加上强校验会让它们全部变成「不存在」，用户会以为数据丢了。
-		 3. 代价是这道闸门的覆盖面取决于数据质量：租户列可空且不回填，所以真正受保护的只是「新写入且写成功」的那部分行。
-	*/
 	if dbTenantID.Valid && dbTenantID.String != "" {
 		if uc, ucErr := auth.GetUserContext(ctx); ucErr == nil && uc != nil {
 			if uc.TenantID.String() != dbTenantID.String {
@@ -3522,12 +3384,6 @@ func (s *OrchestratorService) RecordTokenUsage(
 			_ = dc.FromPayload(userField, &memoUser)
 		}
 	}
-	/*
-		[CH26][!防学歪] 用量记账这条路的处理是：memo 里没有租户就记一条警告然后返回成功，等于这次消耗不计入任何租户。
-		 1. 可以理解为什么这么写：记账是旁路，不能因为一条旧任务记不上账就让整个调用失败，可用性优先。而且开源版的 RecordUsage 本身就是空实现——即便 memo 里有租户，这次消耗也没有落到任何账本上。
-		 2. 照抄会得到一个「越界的账越记不上」的系统：恰恰是那些绕过正常提交路径、没有租户标记的执行，消耗了资源却不进配额，而它们往往正是最需要被约束的批量任务。
-		 3. 标准做法是把「记不上账」当成一个需要人工介入的事件上报（计数 + 告警 + 落到待处理表），而不是打一条日志就当处理过了；旁路可以失败，但不能无声。
-	*/
 	if memoTenant == "" {
 		s.logger.Warn("Workflow memo missing tenant_id; skipping quota recording",
 			zap.String("workflow_id", req.WorkflowId),

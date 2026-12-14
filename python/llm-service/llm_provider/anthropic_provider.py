@@ -523,6 +523,8 @@ class AnthropicProvider(LLMProvider):
         # Support custom base_url for Anthropic-compatible providers (e.g. MiniMax)
         # 支持为 Anthropic 兼容 provider（如 MiniMax）自定义 base_url
         base_url = config.get("base_url")
+        # [SG2:py2.anthropic-no-timeout] 构造客户端只传了 api_key 与 base_url，没有 timeout；manager 从 provider_settings.anthropic.timeout 取到的 300 在这里没有落点。
+        # 对比 OpenAI 系：那边把 timeout 传进 AsyncOpenAI。于是 anthropic 的请求上限是 SDK 默认值，一次 /agent/query 的总耗时在 Python 侧没有上界。
         self.client = AsyncAnthropic(api_key=api_key, base_url=base_url)
 
         # Tool schema freeze: cache converted tool schemas by name set to prevent
@@ -1085,6 +1087,8 @@ class AnthropicProvider(LLMProvider):
 
         # Check if there's sufficient context window headroom
         # 检查 context window 余量是否足够
+        # [SG2:py2.anthropic-headroom-raise] headroom = context_window - 估算 prompt - 256，小于等于 0 就直接抛 ValueError，不截断、不裁剪。
+        # 这个异常冒到 agent_query 的 except，变成 500 + 原始字符串；上游看到的是「服务错误」而不是「prompt 太长」，原样重试只会再失败一次。
         if headroom <= 0:
             raise ValueError(
                 f"Insufficient context window: prompt uses ~{prompt_tokens_est} tokens, "
@@ -1100,6 +1104,8 @@ class AnthropicProvider(LLMProvider):
         # SDK 0.64.0+ 会拒绝可能耗时超过 10 分钟的非流式 request。
         # 对非流式 complete() 调用限制 max_tokens 以避免触发。
         # Haiku 约 800 tok/s → 8192 token 约 10 秒。16384 对所有模型都安全。
+        # [SG2:py2.anthropic-max-nonstream] 非流式调用被硬压到 16384：SDK 0.64+ 会拒绝可能超过 10 分钟的非流式请求，Haiku 约 800 tok/s，16384 是个安全值。
+        # 只压 !request.stream 那条，流式不压；/agent/loop 请求的 16384 正好等于上限，/agent/query 默认 4096 不受影响——要更多输出只能走流式，且超限只留一条 info 日志。
         MAX_NON_STREAMING = 16384
         if adjusted_max > MAX_NON_STREAMING and not request.stream:
             logger.info(f"Capping max_tokens {adjusted_max} → {MAX_NON_STREAMING} for non-streaming Anthropic call")
@@ -1333,6 +1339,8 @@ class AnthropicProvider(LLMProvider):
             )
             if beta:
                 create_kwargs["extra_headers"] = {"anthropic-beta": beta}
+            # [SG2:py.provider-send] 整条路线只有这里真的把请求发给模型服务：模型 ID、消息、工具定义和 max_tokens 已在上面组装成 create_kwargs。
+            # 下一行捕获 APIError 后转成普通 Exception；上层只看到失败文本，拿不到 anthropic 的错误类型。Rust 那层只做转发，不发模型请求。
             response = await self.client.messages.create(**create_kwargs)
         except anthropic.APIError as e:
             raise Exception(f"Anthropic API error: {e}")

@@ -1,0 +1,23 @@
+{
+  "batch": "R8d5-1bfcb1c9",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "syntax": "go/parser",
+      "bytes_removed": 660,
+      "offset": 14101,
+      "orig_sha256": "61bbd0588ef849bb9d5d08441d1988ff51004bc34f7c70cd924e8c8992422340",
+      "new_sha256": "37975f12b6f961a9414c88331ca0ed06315a3bdf2382b43cbd250bfabef27583"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "before": "61bbd0588ef849bb9d5d08441d1988ff51004bc34f7c70cd924e8c8992422340",
+      "after": "37975f12b6f961a9414c88331ca0ed06315a3bdf2382b43cbd250bfabef27583",
+      "status": "WRITTEN"
+    }
+  ]
+}

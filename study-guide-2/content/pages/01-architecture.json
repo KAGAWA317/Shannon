@@ -1,0 +1,121 @@
+{
+  "id": "01-architecture",
+  "path": "study-guide-2/01-architecture/index.html",
+  "module": "01",
+  "nav_order": 10,
+  "nav_title": "01 全局架构",
+  "title": "全局架构：一次任务跨过哪些进程",
+  "lede": "这份导读不把仓库画成三个框。下面先看进程和协议的边界，再看一次普通任务在边界之间怎么交接，最后看哪些对象归谁管、活多久。",
+  "crumbs": [["首页", "study-guide-2/index.html"], ["全局架构", null]],
+  "prev": {"path": "study-guide-2/index.html", "label": "首页"},
+  "next": {"path": "study-guide-2/02-traces/index.html", "label": "执行链路"},
+  "blocks": [
+    {
+      "type": "callout",
+      "variant": "key",
+      "title": "先分清「装配」和「一次运行」",
+      "text": "装配是进程启动时把客户端、注册表、Worker 接起来；运行是一次请求在这些已经接好的东西之间走一遍。把两者画在同一张图上，最容易误以为每个请求都会重新创建一遍服务。"
+    },
+    {
+      "type": "figure",
+      "file": "diagrams/architecture.svg",
+      "caption": "服务边界与交接方向。实线是调用，虚线是共享存储的读写；Worker 与 Orchestrator 同进程，Temporal 只保存事件历史和调度。",
+      "scroll": true
+    },
+    {
+      "type": "h2",
+      "text": "五个进程角色，两个必需存储（语义检索的 Qdrant 可选）"
+    },
+    {
+      "type": "p",
+      "text": "下表按「谁监听什么、用什么协议、依赖谁」列。端口号来自当前代码或 compose 配置；实际部署可以改，但进程之间的协议不会因此改变。"
+    },
+    {
+      "type": "table",
+      "head": ["角色", "语言 / 入口", "监听", "实际职责", "依赖"],
+      "rows": [
+        ["Gateway", "Go · `cmd/gateway/main.go`", "HTTP :8080", "接入、鉴权、限流、幂等、请求转换、SSE 反向代理", "Orchestrator gRPC、Postgres、Redis、配置文件、技能目录"],
+        ["Orchestrator", "Go · `main.go`", "gRPC :50052；admin HTTP :8081；metrics :2112", "gRPC 服务 + Temporal Worker + 管理接口", "Temporal、Postgres、Redis、agent-core、llm-service"],
+        ["agent-core", "Rust · `rust/agent-core/src/main.rs`", "gRPC :50051；metrics :2113", "执行入口、工具执行、沙箱与 enforcement", "llm-service HTTP、配置文件、WASM 解释器"],
+        ["llm-service", "Python · `python/llm-service/main.py`", "HTTP :8000", "模型调用、Provider 选择、工具循环、规划与分解", "Redis、Postgres、agent-core gRPC（沙箱）、外部 Provider、models.yaml"],
+        ["playwright-service", "Python · compose profile: browser", "HTTP :8002", "浏览器工具的执行端", "镜像内 Chromium"],
+        ["Temporal", "官方镜像", "gRPC :7233", "事件历史、任务队列、定时与重试", "Postgres"],
+        ["Postgres", "pgvector/pg16", ":5432", "任务、会话、事件、工具结果、用量", "—"],
+        ["Redis", "redis 7", ":6379", "会话缓存、事件流、附件引用", "—"]
+      ],
+      "caption": "端口是默认值；`PRIORITY_QUEUES` 开启时 Orchestrator 会按优先级使用额外队列。"
+    },
+    {
+      "type": "h2",
+      "text": "一次运行的交接顺序"
+    },
+    {
+      "type": "p",
+      "text": "下面这条顺序只描述一次普通提交。每一步的成立条件、失败去向和返回方式，在 02 的具体路线里展开；这里先建立「谁把控制权交给谁」的骨架。"
+    },
+    {
+      "type": "ol",
+      "items": [
+        "客户端 `POST /api/v1/tasks` 到 Gateway。Gateway 只等这次 gRPC 的应答，不等任务跑完。",
+        "Gateway 用 gRPC 调 Orchestrator 的 `SubmitTask`。请求在这一跳从 HTTP 字段变成 protobuf 消息。",
+        "Orchestrator 拼出 workflow ID，调 Temporal 的 `ExecuteWorkflow`。Temporal 接受后返回执行句柄，不返回结果。",
+        "Temporal 把 workflow task 派给注册在 `shannon-tasks` 队列上的 Worker；Worker 与 Orchestrator 在同一进程里。",
+        "Workflow 调 `ExecuteActivity` 并 `.Get` 等待；Activity 在 Worker 里执行，需要模型时用 gRPC 调 agent-core。",
+        "agent-core 用 HTTP 调 llm-service 的 `/agent/query`；llm-service 选 Provider、发模型请求、执行工具，把一轮结果返回。",
+        "结果沿 Activity → Workflow → Temporal 事件历史返回；用户要另发一次查询或订阅才能看到答案。"
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "对象归谁管、活多久"
+    },
+    {
+      "type": "table",
+      "head": ["对象", "创建者", "存在哪里", "生命周期", "谁会读"],
+      "rows": [
+        ["Task", "Gateway Handler → Orchestrator `SubmitTask`", "`task_executions`（id 为 uuid 主键，workflow_id 唯一）", "永久；仓库没有启用分区删除", "状态查询、列表、admin、定时任务关联、用量外键"],
+        ["Workflow", "Orchestrator 调 `ExecuteWorkflow`", "Temporal 事件历史 + Memo（tenant_id、mode）", "Temporal 保留期；过期后只能读数据库", "Worker、状态查询、控制查询、admin timeline"],
+        ["Run", "Temporal 每次执行分配", "Temporal 事件历史；只有定时任务触发的执行另有一条 `scheduled_task_executions` 关联行（`schedule_id` 非空）", "Temporal 保留期；关联行仅定时任务存在且永久", "看门狗、定时任务"],
+        ["Session", "`session.Manager` / `db.Client`", "Redis `session:<id>`（整份 JSON）+ Postgres `sessions`", "Redis 默认 30 天；Postgres 行永久", "后续轮次、记忆与历史装配"],
+        ["Agent", "`config/agents.yaml` 的静态定义", "进程内缓存 + `agent_executions` 行", "配置需重启；执行行随任务级联删除", "执行记录、报表"],
+        ["Message", "提交时追加进会话历史；结束时回写", "Redis history + `event_logs` 副本", "随 session TTL；history 最多 500 条", "下一轮上下文、事件回放"],
+        ["ToolResult", "`PersistToolExecutionStandalone`", "`tool_executions`", "随任务级联删除", "结果展示、记忆检索"]
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s1",
+      "title": "注册表：名字和实现对上的地方",
+      "text": ["Workflow 里写的是函数值，Temporal 历史里存的是类型名。两边能对上，靠的是 Worker 启动时把函数登记进注册表。"],
+      "note_target": "registry.register-simple",
+      "code_target": "registry.register-simple",
+      "after": ["注册名和调用名必须由同一规则产出：两侧都用函数值，或两侧都用同一字符串。只把注册侧改成字符串别名、调用侧仍传函数值，名字就对不上——同文件里用别名注册的那 9 处，workflow 侧也用同名常量，所以能匹配。"]
+    },
+    {
+      "type": "step",
+      "id": "s2",
+      "title": "跨语言的最后一跳：Rust 把问题交给 Python",
+      "text": ["agent-core 不自己调模型。它把请求转成 HTTP，发给 llm-service 的 `/agent/query`；这一轮的回答、工具结果和用量都从那里回来。"],
+      "note_target": "py.agent-query-entry",
+      "code_target": "py.agent-query-entry",
+      "after": ["同名地址在 Rust 里出现两次（普通与流式），但消费方式不同。判断走哪条，要看调用方用的是哪个方法，而不是看 URL。"]
+    },
+    {
+      "type": "step",
+      "id": "s3",
+      "title": "状态归属：查询先问 Temporal",
+      "text": ["同一条任务，Temporal 和数据库都可能有一份状态。查询路径先读 Temporal，只有它说找不到时才回数据库。"],
+      "note_target": "svc.status-temporal-first",
+      "code_target": "svc.status-temporal-first",
+      "after": ["所以数据库里的状态可能比接口看到的旧；「Workflow 已结束」「库里已更新」「完整结果可读」是三件事，不能互相替代。"]
+    },
+    {
+      "type": "h2",
+      "text": "这份导读照到哪里为止"
+    },
+    {
+      "type": "p",
+      "text": "Desktop、SDK、部署脚本只在它们会改变后端行为时出现：比如客户端传了哪个字段、订阅走哪个地址、环境变量怎样覆盖默认值。仓库里找不到的路径，会写清检索范围和结论，不补造函数。"
+    }
+  ]
+}

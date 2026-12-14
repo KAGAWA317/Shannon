@@ -1,0 +1,25 @@
+{
+  "batch": "B8-fill3-rust_agent-core_src_tools.rs",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "rs.firecracker-mode-gate",
+      "file": "rust/agent-core/src/tools.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 416,
+      "indent": "'        '",
+      "lines_added": 2,
+      "orig_sha256": "f9d71df50cab83c48ae0e382722314cb7ee6dadb30530c64a124799f4201a2a3",
+      "new_sha256": "31d7f894b608fc8c81011f7bf14a9560b1bc00942363f90a796c1dc068ad18b1"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/tools.rs",
+      "before": "f9d71df50cab83c48ae0e382722314cb7ee6dadb30530c64a124799f4201a2a3",
+      "after": "31d7f894b608fc8c81011f7bf14a9560b1bc00942363f90a796c1dc068ad18b1",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -48,13 +48,6 @@ import (
 	"google.golang.org/grpc/reflection"
 )
 
-/*
-[CH13][导读] 进程装配：连 Temporal、起 gRPC 与 HTTP、建一次注册表、按队列起 worker。本章只关心最后一件事，因为它决定了预算账本有几份。
- 1. 角色：把所有组件接起来并阻塞等退出信号；路由逻辑一行都不在这里。
- 2. 必看：起 worker 的那个闭包、优先级队列与单队列两条分支、注册表只建一次但注册对每个 worker 各调一次。
- 3. 可跳过：配置加载、数据库迁移、健康检查、优雅退出的信号处理。
- 4. 上下游：上游是容器启动；下游是注册表与本进程的 worker。
-*/
 func main() {
 	// Create a root context for background services
 	// 为后台服务创建根 context
@@ -444,6 +437,8 @@ func main() {
 
 	// Start gRPC server early (independent of Temporal readiness) and expose services
 	// 尽早启动 gRPC server（不依赖 Temporal 就绪）并暴露服务。
+	// [SG2:orch.grpc-port-fixed] 这个端口写死在代码里，不是 getEnvOrDefault：换端口只能改这里或改部署侧映射。
+	// 网关的 gRPC 目标地址是另一处配置；两边不一致时，进程都能起来，只有调用时才报连接失败。
 	lis, err := net.Listen("tcp", ":50052")
 	if err != nil {
 		logger.Fatal("Failed to listen", zap.Error(err))
@@ -803,13 +798,9 @@ func main() {
 		if v9Client != nil {
 			registryConfig.DaemonHub = daemon.NewHub(v9Client, logger)
 		}
-		/*
-			[CH13][!防学歪] 预算是「进程内计数 + 进程外流水」的混合账本：计数在内存里，流水写库，两者从不互相校正；照抄到多副本部署会直接失效。
-			 1. 这样妥协的原因：为了省掉每次预检一次数据库往返，额度累计放在内存 map 里，只有用量流水落库；单进程单队列时这是划算的。
-			 2. 照抄会出什么问题：四个队列 worker 就是四份计数，多副本更是各算各的——同一个用户的额度被放大若干倍，配额形同虚设；进程重启计数归零，长任务能反复透支。
-			 3. 标准做法：账本放共享存储（Redis 计数器或数据库带条件的原子更新），预检与扣账走同一次原子操作，本地只留缓存。
-			 4. 判断依据：凡是花掉就回不来的资源（token、额度、并发席位），计数必须与消费方同生命周期；放在进程内等于把配额交给了重启。
-		*/
+		// [SG2:ch.main.001] 预算是「进程内计数 + 进程外流水」的混合账本：计数在内存里，流水写库，两者从不互相校正；照抄到多副本部署会直接失效。
+		// 这样妥协的原因：为了省掉每次预检一次数据库往返，额度累计放在内存 map 里，只有用量流水落库；单进程单队列时这是划算的。
+		// 照抄会出什么问题：四个队列 worker 就是四份计数，多副本更是各算各的——同一个用户的额度被放大若干倍，配额形同虚设；进程重启计数归零，长任务能反复透支。
 		orchestratorRegistry := registry.NewOrchestratorRegistry(
 			registryConfig,
 			logger,
@@ -817,13 +808,9 @@ func main() {
 			orchestratorService.SessionManager(),
 		)
 
-		/*
-			[CH13][★核心] worker 的数量由队列数决定：默认一个队列一个 worker，开了优先级队列就是四个，每个 worker 都完整注册同一套 workflow 与活动。
-			 1. 机制：注册表只建一次，但注册函数对每个 worker 各调一次；注册函数内部每次都会新建一份活动集合，其中包含预算账本。
-			 2. 收益：优先级隔离靠换队列名实现而不是加参数——低优先级任务堵在低优先级队列，不影响高优先级出队，灰度也靠换队列。
-			 3. 代价：同一进程里的四份活动集合各自持有一份内存账本，额度计数不共享；任务被哪个队列消费，就只在那份账本上累加。
-			 4. 状态：worker 的并发上限来自环境变量，默认十活动十工作流；重启后没跑完的任务由 Temporal 重新投递，但那几份账本从零开始。
-		*/
+		// [SG2:ch.main.002] worker 的数量由队列数决定：默认一个队列一个 worker，开了优先级队列就是四个，每个 worker 都完整注册同一套 workflow 与活动。
+		// 机制：注册表只建一次，但注册函数对每个 worker 各调一次；注册函数内部每次都会新建一份活动集合，其中包含预算账本。
+		// 收益：优先级隔离靠换队列名实现而不是加参数——低优先级任务堵在低优先级队列，不影响高优先级出队，灰度也靠换队列。
 		startWorker := func(queue string, actSize, wfSize int) worker.Worker {
 			wk := worker.New(tClient, queue, worker.Options{
 				MaxConcurrentActivityExecutionSize:     actSize,
@@ -832,6 +819,8 @@ func main() {
 			if err := orchestratorRegistry.RegisterWorkflows(wk); err != nil {
 				logger.Error("Failed to register workflows", zap.String("queue", queue), zap.Error(err))
 			}
+			// [SG2:orch.per-worker-registry] 注册表是共享的，但每个 Worker 都会各自调一次注册；优先级队列开启时会有多个 Worker。
+			// RegisterActivities 内部每次新建一份 Activities 实例，所以预算账本、写队列这些带状态的东西不跨 Worker 共享。
 			if err := orchestratorRegistry.RegisterActivities(wk); err != nil {
 				logger.Error("Failed to register activities", zap.String("queue", queue), zap.Error(err))
 			}

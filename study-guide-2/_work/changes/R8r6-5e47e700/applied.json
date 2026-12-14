@@ -1,0 +1,25 @@
+{
+  "batch": "R8r6-5e47e700",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.agent.014",
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 798,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "6879eb846136ff167c621eb281d65ff41bafd6460a4c5d18d71e1166a51b2256",
+      "new_sha256": "c1ae028b52db943f7dbe5d32f9e10f0b7ab6a7aa6635dd07567afb7fdbf06a08"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "before": "6879eb846136ff167c621eb281d65ff41bafd6460a4c5d18d71e1166a51b2256",
+      "after": "c1ae028b52db943f7dbe5d32f9e10f0b7ab6a7aa6635dd07567afb7fdbf06a08",
+      "status": "WRITTEN"
+    }
+  ]
+}

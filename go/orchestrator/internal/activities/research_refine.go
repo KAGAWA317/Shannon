@@ -86,25 +86,11 @@ type UserIntent struct {
 // RefineResearchQuery expands vague queries into structured research plans
 // This is called before decomposition in ResearchWorkflow to clarify scope.
 // 把模糊 query 扩展为结构化 research plan；在 ResearchWorkflow 中先于 decomposition 调用，用于厘清研究范围。
-/*
-[CH19][导读] 这个文件负责把模糊问题变成研究范围，有两条路：常规扩展，以及人工确认后的计划解析。
- 1. 角色：研究链路的第一道语义加工，输出研究领域、查询类型、结构化维度、实体与官方域名，后面所有环节都读这份结果。
- 2. 必看：确认计划分支的入口判断，以及它把计划拆成哪些结构化字段；常规分支只看输出形状，不必读完整提示词。
- 3. 可跳过：常规扩展那一大段提示词（查询类型分类、维度模板、示例表），它只影响模型输出的措辞与数量。
- 4. 上下游：上游是研究 workflow 的第一次活动调用；下游是 LLM 服务的通用查询端点，结果写回上下文供分解使用。
-*/
 func (a *Activities) RefineResearchQuery(ctx context.Context, in RefineResearchQueryInput) (*RefineResearchQueryResult, error) {
 	logger := activity.GetLogger(ctx)
 
 	// HITL mode: if confirmed_plan exists, parse it into structured output
 	// HITL 模式：若存在 confirmed_plan，直接解析为结构化输出，跳过常规 refinement。
-	/*
-		[CH19][★核心] 这是研究链路上唯一实际生效的消费点，它决定了确认到底有没有影响执行；综合活动里另有一处注入确认计划的代码，但计划在分解后就被删了，走不到。
-		 1. 这是全链唯一一处消费人工确认结果的地方，它决定了确认到底有没有影响执行。
-		 2. 数据流：确认文本加原始查询加评审对话，经一次小模型结构化解析，一起返回研究领域、维度、实体、官方域名与优先级字段。
-		 3. 设计意图：让用户用自然语言表达偏好，由模型负责转成机器字段；代价是转述可能漏掉约束，而且没有任何校验能发现漏了。
-		 4. 状态：解析结果只活在本次活动的返回值里，由 workflow 决定写回哪些键，活动本身不持久化任何东西。
-	*/
 	if confirmedPlan, ok := in.Context["confirmed_plan"].(string); ok && confirmedPlan != "" {
 		logger.Info("RefineResearchQuery: HITL mode - parsing confirmed_plan",
 			"plan_length", len(confirmedPlan),
@@ -122,11 +108,6 @@ func (a *Activities) RefineResearchQuery(ctx context.Context, in RefineResearchQ
 
 	// Build prompt for query refinement with dynamic dimension generation
 	// 构建 query refinement prompt，含动态维度生成要求
-	/*
-		[CH19][跳过] 此处到 `func (a *Activities) refineWithHITL` 之前，是常规查询扩展的提示词与维度模板，阅读时直接跳过——它只决定模型吐出几个维度、每个维度几个问题。
-		 1. 值得带走一句：查询类型（公司、行业、科学、对比、探索）决定了维度模板，这是研究范围形状的唯一来源。
-		 2. 跳过不影响主链：无论提示词怎么改，输出的字段形状不变，下游只认字段。
-	*/
 	refinementPrompt := fmt.Sprintf(`You are a research query expansion expert.
 
 IMPORTANT: This is the PLANNING stage only. Plan first; do NOT start writing the final report or conducting searches. Return ONLY a structured plan.
@@ -564,6 +545,12 @@ Constraints:
 // removeURLs strips URLs/domains to reduce false English detections when the query contains links.
 // 去掉 URL/domain，避免 query 中的链接导致语言检测误判为英文。
 func removeURLs(text string) string {
+	// [SG2:go6.refine.hitl-consumer] 人工确认真正生效只有这一处：context 里有非空 confirmed_plan 就整段跳过常规扩展，改走 refineWithHITL 让模型把确认文本、原始 query 与评审对话解析成 priority_focus、secondary_focus、skip_areas、user_intent 和结构化维度。
+	// 综合活动里那处注入走不到——research.go 在分解后执行 delete(baseContext, "confirmed_plan")，所以确认只影响这一次扩展；解析失败不报错，RefinedQuery 退回原始 query、HITL 字段全空，只把 HITLParseFailed 置 true，workflow 不看这个标记就等于静默丢掉全部确认信息。
+	// 研究范围的形状来自提示词而不是 Go 侧的表：模型先判 query_type（七类），再按类型生成 4 到 7 个维度、每个 2 到 4 个问题；代码里没有按类型分支的模板，维度缺失时用 focus 拼一句 "What are the key aspects of X?"、来源写死 official/news 或 aggregator/news，下游分不出保底维度与模型维度。
+	// [SG2:go6.refine.query-type-prompt] 研究范围的形状来自这段提示词而不是 Go 侧的表：模型先判 query_type（source_summary、documentation、company、industry、scientific、comparative、exploratory 七类），再按类型生成 4 到 7 个维度、每个 2 到 4 个问题。
+	// 代码里没有任何按类型分支的模板，分类只存在于提示词文本里，维度数与内容全由模型决定、Go 侧不校验；块里写的「五类」是旧版，当前列了七类。
+	// 维度缺失时用 priority/secondary focus 现拼，每个领域只配一句 "What are the key aspects of X?"、来源写死 official/news 或 aggregator/news；下游只认字段，补的维度与模型给的无法区分。
 	cleaned := urlRegex.ReplaceAllString(text, "")
 	cleaned = wwwRegex.ReplaceAllString(cleaned, "")
 	cleaned = domainRegex.ReplaceAllString(cleaned, "")

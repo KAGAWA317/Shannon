@@ -1,0 +1,92 @@
+{
+ "batch": "P4-G.python",
+ "applied_at": "2026-12-12T20:33:08",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "py.mount-no-prefix",
+   "file": "python/llm-service/main.py",
+   "insert_at_line": 173,
+   "indent": "''",
+   "lines_added": 2,
+   "orig_sha256": "298abf6d9c784433114ccfe59dde8a67d9ce16db50dddf069d4875314a69152a",
+   "new_sha256": "2ad52e3cffd874cf1e61ee9ea07239f9b8db28c8368adaf74ffa8396524f24aa"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "py.tool-source-explicit",
+   "file": "python/llm-service/llm_service/api/tools.py",
+   "insert_at_line": 416,
+   "indent": "'    '",
+   "lines_added": 2,
+   "orig_sha256": "05c9793e5556ec6b0ff79cd0ba8fb8548d9ac8324b0618f17810926fc169d4a8",
+   "new_sha256": "a858c8881a9caa9ca31a9d8a74533e7b0b62e83ccb016882b8eecaaa9a191652"
+  },
+  {
+   "op": 2,
+   "status": "INSERT",
+   "note_id": "py.stream-single-shot",
+   "file": "python/llm-service/llm_service/api/agent.py",
+   "insert_at_line": 2186,
+   "indent": "'                '",
+   "lines_added": 2,
+   "orig_sha256": "d99c48411b94cc846fbd4ba094e0d2a7cd5fd7782ad35a28c859c439d4b407a2",
+   "new_sha256": "32b68ec2dcafdc04517d009ba249097f3c1e5e356495f7a77081e87e6a9703ff"
+  },
+  {
+   "op": 3,
+   "status": "INSERT",
+   "note_id": "py.budget-after-exec",
+   "file": "python/llm-service/llm_service/api/agent.py",
+   "insert_at_line": 2516,
+   "indent": "'                '",
+   "lines_added": 2,
+   "orig_sha256": "32b68ec2dcafdc04517d009ba249097f3c1e5e356495f7a77081e87e6a9703ff",
+   "new_sha256": "380454023d407081c10fce568400939458544626b15475a651eb9855eec28978"
+  },
+  {
+   "op": 4,
+   "status": "INSERT",
+   "note_id": "py.tool-result-as-user-text",
+   "file": "python/llm-service/llm_service/api/agent.py",
+   "insert_at_line": 2479,
+   "indent": "'                '",
+   "lines_added": 2,
+   "orig_sha256": "380454023d407081c10fce568400939458544626b15475a651eb9855eec28978",
+   "new_sha256": "66881ab4418eb395db5f55545dfad0f68c09fd1e45877fcf95ba7294f8024465"
+  },
+  {
+   "op": 5,
+   "status": "INSERT",
+   "note_id": "py.loop-single-step",
+   "file": "python/llm-service/llm_service/api/agent.py",
+   "insert_at_line": 4749,
+   "indent": "'        '",
+   "lines_added": 2,
+   "orig_sha256": "66881ab4418eb395db5f55545dfad0f68c09fd1e45877fcf95ba7294f8024465",
+   "new_sha256": "9bc72f22b5f3bfde73b0d6cdacf63f4629c625526e16900a5f04a3e50bfebc7e"
+  }
+ ],
+ "files": [
+  {
+   "file": "python/llm-service/main.py",
+   "before": "298abf6d9c784433114ccfe59dde8a67d9ce16db50dddf069d4875314a69152a",
+   "after": "2ad52e3cffd874cf1e61ee9ea07239f9b8db28c8368adaf74ffa8396524f24aa",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "python/llm-service/llm_service/api/tools.py",
+   "before": "05c9793e5556ec6b0ff79cd0ba8fb8548d9ac8324b0618f17810926fc169d4a8",
+   "after": "a858c8881a9caa9ca31a9d8a74533e7b0b62e83ccb016882b8eecaaa9a191652",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "python/llm-service/llm_service/api/agent.py",
+   "before": "d99c48411b94cc846fbd4ba094e0d2a7cd5fd7782ad35a28c859c439d4b407a2",
+   "after": "9bc72f22b5f3bfde73b0d6cdacf63f4629c625526e16900a5f04a3e50bfebc7e",
+   "status": "WRITTEN"
+  }
+ ]
+}

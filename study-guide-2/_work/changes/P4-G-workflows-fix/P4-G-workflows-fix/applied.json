@@ -1,0 +1,33 @@
+{
+ "batch": "P4-G-workflows-fix",
+ "applied_at": "2026-12-12T20:22:35",
+ "steps": [
+  {
+   "op": 0,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+   "bytes_removed": 490,
+   "orig_sha256": "9588f21f285faec2e44b21ea44fcfa8c1a8e53cddfcf3781603235ed02ef1d9c",
+   "new_sha256": "af19fc7527e9bf2317eed01de58c55f24e7c210fdf94be15c050fb3b3885f10e"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "router.role-complexity",
+   "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+   "insert_at_line": 815,
+   "indent": "'\\t\\t\\t'",
+   "lines_added": 3,
+   "orig_sha256": "af19fc7527e9bf2317eed01de58c55f24e7c210fdf94be15c050fb3b3885f10e",
+   "new_sha256": "990f238960eec80ac265663df5dc69c0a6909bd1364ef73468173af922946a7d"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+   "before": "9588f21f285faec2e44b21ea44fcfa8c1a8e53cddfcf3781603235ed02ef1d9c",
+   "after": "990f238960eec80ac265663df5dc69c0a6909bd1364ef73468173af922946a7d",
+   "status": "WRITTEN"
+  }
+ ]
+}

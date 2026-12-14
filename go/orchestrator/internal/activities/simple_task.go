@@ -66,11 +66,15 @@ func ExecuteSimpleTask(ctx context.Context, input ExecuteSimpleTaskInput) (Execu
 	// Step 1：合并 context，不单独开一个 activity。
 	mergedContext := make(map[string]any)
 	maps.Copy(mergedContext, input.Context)
+	// [SG2:simple.merge-context] SessionCtx 在后拷贝，同名键会盖掉 Context 里的值。
+	// 顺序反过来的话，调用方临时放进 Context 的键就会被历史会话里的旧值顶掉，排查时看不出是谁改的。
 	maps.Copy(mergedContext, input.SessionCtx)
 
 	// Add user_id to context for audit logging in Python tools (e.g., session_file)
 	// 把 user_id 放进 context，供 Python tool 做审计日志（如 session_file）。
 	if input.UserID != "" {
+		// [SG2:simple.userid-inject] 只在缺失时补 user_id；已有值一律不动。
+		// 上游若传了别人的 user_id，这里不会纠正——审计日志里记下谁，取决于上游写了什么。
 		if _, exists := mergedContext["user_id"]; !exists {
 			mergedContext["user_id"] = input.UserID
 		}
@@ -97,12 +101,16 @@ func ExecuteSimpleTask(ctx context.Context, input ExecuteSimpleTaskInput) (Execu
 
 	// If we have pre-computed tool parameters and tools, use the forced-tools path so events are emitted.
 	// 若已预计算好 tool parameters 与 tools，走 forced-tools 路径，以便正常发出 events。
+	// [SG2:simple.choose-forced-tools] 只给工具名、或只给参数，都不会从这里进入 ExecuteAgentWithForcedTools。
+	// 这两项都非空时才走那个入口。走另一边只说明这里没强制指定工具，不能据此断定后面完全不用工具。
 	if len(agentInput.ToolParameters) > 0 && len(agentInput.SuggestedTools) > 0 {
 		agentResult, err = ExecuteAgentWithForcedTools(ctx, agentInput)
 	} else {
 		agentResult, err = executeAgentCore(ctx, agentInput, logger)
 	}
 
+	// [SG2:simple.error-return] 这里同时返回 Success:false 和 error。Temporal 只看 error：非 nil 就把这次 activity 记为失败。
+	// workflow 里的 ActivityOptions 设了 MaximumAttempts=2，所以这条路径可能被执行两次，第二次会重新调一遍模型。
 	if err != nil {
 		logger.Error("Agent execution failed", zap.Error(err))
 		return ExecuteSimpleTaskResult{
@@ -111,10 +119,13 @@ func ExecuteSimpleTask(ctx context.Context, input ExecuteSimpleTaskInput) (Execu
 		}, err
 	}
 
+	// [SG2:simple.success-construct] 这里的 Success 写死为 true，agentResult.Success 和 agentResult.Error 都没有往下传。
+	// 后果是 agent 侧的业务失败（被策略拒绝、下游返回非 2xx）到 workflow 眼里仍是成功，只是 Response 为空。
 	// Return the complete result including details needed for persistence
 	// The workflow will handle persistence via Temporal activities for better resilience
 	// 返回完整结果，包含后续持久化所需的明细；
 	// 持久化交给 workflow 通过 Temporal activities 完成，以获得更好的容错。
+
 	return ExecuteSimpleTaskResult{
 		Response:        agentResult.Response,
 		TokensUsed:      agentResult.TokensUsed,
@@ -126,3 +137,4 @@ func ExecuteSimpleTask(ctx context.Context, input ExecuteSimpleTaskInput) (Execu
 		ScreenshotPaths: agentResult.ScreenshotPaths,
 	}, nil
 }
+

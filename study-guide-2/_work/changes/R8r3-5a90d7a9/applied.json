@@ -1,0 +1,25 @@
+{
+  "batch": "R8r3-5a90d7a9",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.semantic-memor.003",
+      "file": "go/orchestrator/internal/activities/semantic_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 232,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "37406274049cfef5a2881929c539b645714a04581aa70b42025409541152451c",
+      "new_sha256": "2a2687d62b6d78c069415dd5c0ebf6b4b8d9ca628c5efd02fea00e302c3c77ff"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/semantic_memory.go",
+      "before": "37406274049cfef5a2881929c539b645714a04581aa70b42025409541152451c",
+      "after": "2a2687d62b6d78c069415dd5c0ebf6b4b8d9ca628c5efd02fea00e302c3c77ff",
+      "status": "WRITTEN"
+    }
+  ]
+}

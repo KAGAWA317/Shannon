@@ -1,0 +1,25 @@
+{
+  "batch": "R8r5-152bd801",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.dag.012",
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1165,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "1a38dc280ad26bda69473ff4ca771b7ede39696d6f8d0bbce9f5d063529d87f0",
+      "new_sha256": "5126e11d4f5b91507cb206f04acb8d1be15f4f964c9aa4c2855ceee689919090"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "before": "1a38dc280ad26bda69473ff4ca771b7ede39696d6f8d0bbce9f5d063529d87f0",
+      "after": "5126e11d4f5b91507cb206f04acb8d1be15f4f964c9aa4c2855ceee689919090",
+      "status": "WRITTEN"
+    }
+  ]
+}

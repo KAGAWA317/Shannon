@@ -1,0 +1,1216 @@
+{
+  "task": "shannon-study-guide-2",
+  "phase": 3,
+  "phase_name": "SG2 v4 · B8 核查与修复",
+  "v4_transition": {
+    "status": "in_progress",
+    "prompt": "D:/F/ZedProjects/Shannon-Study-Guide-2-DeepSeek.md",
+    "prompt_sha256": "4363a98d428cb7d6c2e2cd194220d0d88ca18b10634d05bfd3ab3027b90cd815",
+    "scope": [
+      "§4.2-4.5",
+      "§7.2-7.4",
+      "§11.4",
+      "§13",
+      "B6"
+    ],
+    "source_baseline": "study-guide-2/_work/baseline.json",
+    "legacy_candidate_rows": 647,
+    "legacy_candidate_status": "pending; not yet classified under v4",
+    "required_manifests": [
+      "study-guide-2/_work/reports/legacy-blocks.jsonl",
+      "study-guide-2/_work/reports/decision-coverage.jsonl"
+    ],
+    "note": "Preserve all prior artifacts; do not replay applied batches."
+  },
+  "b6_batch": {
+    "status": "in_progress",
+    "legacy_inventory": "study-guide-2/_work/reports/legacy-blocks.jsonl",
+    "decision_coverage": "study-guide-2/_work/reports/decision-coverage.jsonl",
+    "history_audit": "dispatched:B6.history.audit",
+    "source_coverage": "dispatched:B6.cover.gateway|workflows|runtime",
+    "independent_review": "review-batch-2 done (15 issues: 14 fixed, 1 false positive); review-batch-3 pending",
+    "legacy_classification": "dispatched:B6.legacy.workflows|go-rest|python",
+    "snapshot": "study-guide-2/_work/reports/B6-current/input.json",
+    "migration": "pending"
+  },
+  "snapshot_id": "da06cc049f265b1fc99859432b874a40cf049ba26b39d1c281ea354642aae0d2",
+  "updated": "2026-12-13T18:54:37+08:00",
+  "roles": {
+    "A": "全局架构分析组",
+    "B": "执行链路追踪组",
+    "C": "模块源码精读组",
+    "D": "跨服务数据流分析组",
+    "E": "工程设计分析组",
+    "F": "源码批注编写组",
+    "G": "HTML 导读编写组",
+    "H": "构建与 Zed 定位工具组",
+    "I": "独立质量审校组"
+  },
+  "batches": {
+    "P1": {
+      "name": "阶段1 并行取证 + 工具",
+      "status": "done"
+    },
+    "P2": {
+      "name": "阶段2 Simple Task 样板",
+      "status": "in_progress",
+      "depends_on": [
+        "P1"
+      ]
+    },
+    "P3": {
+      "name": "阶段3 独立验收样板",
+      "status": "recheck",
+      "depends_on": [
+        "P2"
+      ]
+    },
+    "B1": {
+      "name": "接入与编排 (01/03/04 + 查询/流式)",
+      "status": "pending",
+      "depends_on": [
+        "P3"
+      ]
+    },
+    "B2": {
+      "name": "执行与工具 (06/07/08 + 工具路线)",
+      "status": "pending",
+      "depends_on": [
+        "P3"
+      ]
+    },
+    "B3": {
+      "name": "工作流策略 (05 + DAG/Research/Swarm)",
+      "status": "pending",
+      "depends_on": [
+        "P3"
+      ]
+    },
+    "B4": {
+      "name": "跨层机制 (09)",
+      "status": "pending",
+      "depends_on": [
+        "P3"
+      ]
+    },
+    "B5": {
+      "name": "设计与反查 (10/11/02 总路线/首页)",
+      "status": "pending",
+      "depends_on": [
+        "P3"
+      ]
+    },
+    "P5": {
+      "name": "阶段5 冻结输入全量复验",
+      "status": "pending"
+    },
+    "P4-evidence-1": {
+      "name": "模块取证第一波（Gateway/Orchestrator/Workflows/Activities/Rust/Python）",
+      "status": "done"
+    },
+    "P4-pages-1": {
+      "name": "模块页内容稿第一波（03/04/05/06）",
+      "status": "in_progress"
+    },
+    "P4-analysis-2": {
+      "name": "设计权衡(E)与跨层机制(C)取证",
+      "status": "in_progress"
+    },
+    "P4-bookindex": {
+      "name": "原书 45 章取证",
+      "status": "done"
+    },
+    "P4-pages-2": {
+      "name": "模块页 07/08/09/10 内容稿",
+      "status": "in_progress"
+    },
+    "C-legacy-stack": {
+      "name": "删除与 SG2 堆叠的旧 Gemini 块（8 块）",
+      "status": "applied"
+    },
+    "P5-density-52": {
+      "name": "52 条决策级 SG2 批注（gw8/orch10/act11/rs11/py12）",
+      "status": "applied"
+    },
+    "G.bookindex.links": {
+      "name": "26 章 44 链接并入 11-book-index",
+      "status": "merged"
+    },
+    "G.wf3.a": {
+      "name": "workflow 层批注：dag 2 + research 2",
+      "status": "draft_review",
+      "notes": 4
+    },
+    "G.wf3.b": {
+      "name": "workflow 层批注：swarm 3 + template 2 + wrappers 2",
+      "status": "draft_review",
+      "notes": 7
+    },
+    "P5b-wf-final": {
+      "state": "已应用，待保护与事实独审",
+      "record": "study-guide-2/_work/changes/P5b-wf-final/P5b-wf-final/applied.json",
+      "sha256": "4d8eda69c318da5d89c435fea101fa9eeea4bb4a4decbc158d5606d8aa3148be"
+    },
+    "R-indent-fix": {
+      "state": "已应用，待保护与事实独审",
+      "record": "study-guide-2/_work/changes/R-indent-fix/applied.json",
+      "sha256": "46f5a6d9f4d16f8d3898f61662ba9cdbe0a52ac6e985791e5ae8070774886f7e"
+    },
+    "R6-nav-guard": {
+      "state": "执行中",
+      "inputs": "study-guide-2/_work/reports/R6/guard-nav-input.json",
+      "scope": "只改导读工具与版式，回滚专用隔离测试，源码不动"
+    },
+    "R7": {
+      "state": "工具故障复现；样板预审中，扩展冻结",
+      "input": "study-guide-2/_work/reports/R7/input.json",
+      "snapshot": "6dc27d9c459c016e869756cee8d3aca61e3f63b4bab68b088ae1e8974abb7f59",
+      "predecessor": "a0992094f5615e2f126bccb885785d1826a143d3a65bb4a5741697e5a09ce35c"
+    }
+  },
+  "tasks": {
+    "A.arch.inventory": {
+      "role": "A",
+      "attempt": 1,
+      "state": "已检查",
+      "output": "_work/tasks/A.arch.inventory/1/",
+      "artifacts": [
+        "services.json",
+        "entrypoints.json",
+        "protos.json",
+        "objects.json",
+        "graph.json",
+        "evidence.json"
+      ],
+      "counts": {
+        "services": 9,
+        "entrypoints": 30,
+        "protos": 6,
+        "objects": 7,
+        "evidence": 105
+      },
+      "verification": "主代理抽查通过：orchestrator main.go:58 func main / :50052 / HEALTH_PORT 8081 / agent-core:50051 / llm-service:8000 / gateway PORT 8080",
+      "gap": "缺 SUMMARY.md；另多出一个未要求的 build.py(74KB)",
+      "note": "JSON 全部可解析"
+    },
+    "D.simple.ids.a": {
+      "role": "D",
+      "attempt": 1,
+      "state": "已独立复核",
+      "output": "_work/tasks/D.simple.ids.a/1/",
+      "artifacts": [
+        "fields.json",
+        "equality.json",
+        "SUMMARY.md"
+      ],
+      "authored_by": "main agent（子代理自报完成但目录为空，结论经主代理逐条重新核实后补写）",
+      "verification": "19 个证据 ID 全部在 SUMMARY 证据表中有对应行；两份 JSON 可解析",
+      "conclusion": "task_id == workflow_id == workflowExecution.GetID() == StartWorkflowOptions.ID == task-<userID>-<unix秒>；数据库主键是另一个 uuid.New()"
+    },
+    "D.simple.states": {
+      "role": "D",
+      "attempt": 1,
+      "state": "已检查",
+      "output": "_work/tasks/D.simple.states/1/",
+      "artifacts": [
+        "states.json",
+        "writers.json",
+        "SUMMARY.md"
+      ],
+      "counts": {
+        "states": 8,
+        "writers": 9,
+        "evidence": 24
+      },
+      "verification": "两份 JSON 可解析；结论与主代理对 simple_workflow.go 的阅读一致（workflow 内无 task_executions 持久化 activity）"
+    },
+    "B.simple.submit": {
+      "role": "B",
+      "attempt": 2,
+      "state": "部分完成（4/？步）",
+      "attempt1_result": "子代理 status=completed 但未落盘任何文件（只产出分析文字）",
+      "output": "_work/tasks/B.simple.submit/2/",
+      "protocol": "强制边查边写：先建目录与 PROGRESS.md，每层追加一行 steps.jsonl",
+      "gap": "只写到中间件层，SubmitTask Handler / gRPC / 响应 / 后台观察者尚未成文；并入 C.gateway.route 续做"
+    },
+    "C.simple.module": {
+      "role": "C",
+      "attempt": 2,
+      "state": "已检查",
+      "attempt1_result": "子代理 status=completed 但未落盘任何文件",
+      "output": "_work/tasks/C.simple.module/2/",
+      "protocol": "强制边读边写：findings.jsonl 逐函数追加",
+      "artifacts": [
+        "findings.jsonl(36)",
+        "anchors.json",
+        "mechanism.md",
+        "SUMMARY.md"
+      ]
+    },
+    "H.tools.core": {
+      "role": "H",
+      "attempt": 1,
+      "state": "已完成",
+      "output": "tools/",
+      "artifacts": [
+        "guide.py",
+        "goast/main.go",
+        "goast/go.mod",
+        "lib/*.py",
+        "tests/run_tests.py"
+      ],
+      "verification": "主代理实测：locate 命中 simple_task.go:100（Go AST，作用域把 2 个候选收敛为 1）；test 23/23 通过；inventory 写出 130 个文件",
+      "gap": "无（README 已落盘；build 子命令由主代理补齐）"
+    },
+    "C.gateway.route": {
+      "role": "C",
+      "attempt": 1,
+      "state": "已检查",
+      "output": "_work/tasks/C.gateway.route/1/",
+      "artifacts": [
+        "PROGRESS.md",
+        "findings.jsonl",
+        "SUMMARY.md"
+      ],
+      "counts": {
+        "findings": 59
+      },
+      "verification": "主代理脚本核验：JSON 全部可解析、ID 无重复、snippet 在标注行附近命中（Rust 少量为跨行摘要，最终锚点由 locate 重算）"
+    },
+    "C.orchestrator.core": {
+      "role": "C",
+      "attempt": 1,
+      "state": "已检查",
+      "output": "_work/tasks/C.orchestrator.core/1/",
+      "artifacts": [
+        "PROGRESS.md",
+        "findings.jsonl",
+        "SUMMARY.md"
+      ],
+      "counts": {
+        "findings": 94
+      },
+      "verification": "主代理脚本核验：JSON 全部可解析、ID 无重复、snippet 在标注行附近命中（Rust 少量为跨行摘要，最终锚点由 locate 重算）"
+    },
+    "C.workflows.route": {
+      "role": "C",
+      "attempt": 1,
+      "state": "已检查",
+      "output": "_work/tasks/C.workflows.route/1/",
+      "artifacts": [
+        "PROGRESS.md",
+        "findings.jsonl",
+        "SUMMARY.md"
+      ],
+      "counts": {
+        "findings": 122
+      },
+      "verification": "主代理脚本核验：JSON 全部可解析、ID 无重复、snippet 在标注行附近命中（Rust 少量为跨行摘要，最终锚点由 locate 重算）"
+    },
+    "C.activities.structure": {
+      "role": "C",
+      "attempt": 1,
+      "state": "已检查",
+      "output": "_work/tasks/C.activities.structure/1/",
+      "artifacts": [
+        "PROGRESS.md",
+        "findings.jsonl",
+        "SUMMARY.md"
+      ],
+      "counts": {
+        "findings": 67
+      },
+      "verification": "主代理脚本核验：JSON 全部可解析、ID 无重复、snippet 在标注行附近命中（Rust 少量为跨行摘要，最终锚点由 locate 重算）"
+    },
+    "C.rust.core": {
+      "role": "C",
+      "attempt": 1,
+      "state": "已检查",
+      "output": "_work/tasks/C.rust.core/1/",
+      "artifacts": [
+        "PROGRESS.md",
+        "findings.jsonl",
+        "SUMMARY.md"
+      ],
+      "counts": {
+        "findings": 62
+      },
+      "verification": "主代理脚本核验：JSON 全部可解析、ID 无重复、snippet 在标注行附近命中（Rust 少量为跨行摘要，最终锚点由 locate 重算）"
+    },
+    "C.python.llm": {
+      "role": "C",
+      "attempt": 1,
+      "state": "已检查",
+      "output": "_work/tasks/C.python.llm/1/",
+      "artifacts": [
+        "PROGRESS.md",
+        "findings.jsonl",
+        "SUMMARY.md"
+      ],
+      "counts": {
+        "findings": 116
+      },
+      "verification": "主代理脚本核验：JSON 全部可解析、ID 无重复、snippet 在标注行附近命中（Rust 少量为跨行摘要，最终锚点由 locate 重算）"
+    },
+    "C.bookindex.p1": {
+      "role": "C",
+      "attempt": 1,
+      "state": "已检查",
+      "output": "_work/tasks/C.bookindex.p1/1/",
+      "artifacts": [
+        "PROGRESS.md",
+        "rows.jsonl",
+        "SUMMARY.md"
+      ],
+      "counts": {
+        "rows": 15
+      },
+      "verification": "主代理脚本核验：章号连续唯一、分类合法、evidence 非空"
+    },
+    "C.bookindex.p2": {
+      "role": "C",
+      "attempt": 1,
+      "state": "已检查",
+      "output": "_work/tasks/C.bookindex.p2/1/",
+      "artifacts": [
+        "PROGRESS.md",
+        "rows.jsonl",
+        "SUMMARY.md"
+      ],
+      "counts": {
+        "rows": 15
+      },
+      "verification": "主代理脚本核验：章号连续唯一、分类合法、evidence 非空"
+    },
+    "C.bookindex.p3": {
+      "role": "C",
+      "attempt": 1,
+      "state": "已检查",
+      "output": "_work/tasks/C.bookindex.p3/1/",
+      "artifacts": [
+        "PROGRESS.md",
+        "rows.jsonl",
+        "SUMMARY.md"
+      ],
+      "counts": {
+        "rows": 15
+      },
+      "verification": "主代理脚本核验：章号连续唯一、分类合法、evidence 非空"
+    },
+    "E.tradeoffs": {
+      "role": "E",
+      "attempt": 1,
+      "state": "已检查",
+      "output": "_work/tasks/E.tradeoffs/1/",
+      "artifacts": [
+        "items.jsonl",
+        "SUMMARY.md"
+      ],
+      "counts": {
+        "items": 15
+      }
+    },
+    "C.cross.mechanisms": {
+      "role": "C",
+      "attempt": 1,
+      "state": "已检查",
+      "output": "_work/tasks/C.cross.mechanisms/1/",
+      "artifacts": [
+        "PROGRESS.md",
+        "findings.jsonl",
+        "SUMMARY.md"
+      ],
+      "counts": {
+        "findings": 83
+      }
+    },
+    "G.gateway": {
+      "role": "G",
+      "attempt": 1,
+      "state": "已应用",
+      "output": "_work/tasks/G.gateway/1/",
+      "artifacts": [
+        "page.json",
+        "targets.fragment.json",
+        "notes.fragment.json"
+      ],
+      "counts": {
+        "steps": 6,
+        "targets": 11,
+        "notes": 5
+      },
+      "verification": "11/11 target 唯一；5 条批注已 apply；页面已 build，6/6 双入口行号不同"
+    },
+    "G.orchestrator": {
+      "role": "G",
+      "attempt": 2,
+      "state": "已派工",
+      "output": "_work/tasks/G.orchestrator/2/",
+      "note": "第 1 次只有 probe.json，未落三件套；第 2 次改为先落盘骨架"
+    },
+    "G.workflows": {
+      "role": "G",
+      "attempt": 2,
+      "state": "已派工",
+      "output": "_work/tasks/G.workflows/2/",
+      "note": "第 1 次未落盘；已验证 7 个 target 可定位"
+    },
+    "G.activities": {
+      "role": "G",
+      "attempt": 2,
+      "state": "已派工",
+      "output": "_work/tasks/G.activities/2/",
+      "note": "第 1 次因格式错误未落盘"
+    },
+    "I.sample.review": {
+      "role": "I",
+      "attempt": 2,
+      "state": "已派工",
+      "output": "_work/tasks/I.sample.review/2/",
+      "note": "前两次未完成；第 2 次范围收窄为 6 项"
+    },
+    "G.wf3.a": {
+      "role": "G",
+      "state": "待修复",
+      "attempt": 1,
+      "subagent_id": "sa-0-a43d0cfe",
+      "batch": "deleg_32587b4b",
+      "output": "study-guide-2/_work/tasks/G.wf3.a/1/",
+      "input_sha256": {
+        "go/orchestrator/internal/workflows/strategies/dag.go": "b04fd512284e16349484569a5e6b151c6626c61bf5c2f1499e2ab54cad687603",
+        "go/orchestrator/internal/workflows/strategies/research.go": "7f4946de20cf3340d5e042564ee058197f7f62ecb54c2bbe02e2ee86068f85a7"
+      },
+      "output_sha256": {
+        "notes.fragment.json": "cb30ed3d328defb225083d7d2c0890ed166874fe1a77a619b9ec55e68c793fd7",
+        "targets.fragment.json": "e1c90c6f358cc414ca202894614e4bc8a81277f2357f7721c754c8399f651286",
+        "PROGRESS.md": "f63e63af5f467f87e37ef95202d500dbe7410d907d20600826b740dcfa7e10b8"
+      },
+      "applied": false,
+      "remaining": "修订语句边界、缩进和表述，样板通过后方可串行写入"
+    },
+    "G.wf3.b": {
+      "role": "G",
+      "state": "待修复",
+      "attempt": 1,
+      "subagent_id": "sa-1-40843c53",
+      "batch": "deleg_32587b4b",
+      "output": "study-guide-2/_work/tasks/G.wf3.b/1/",
+      "input_sha256": {
+        "go/orchestrator/internal/workflows/swarm_workflow.go": "43f7dcf046e3845a40a88fde02ce18354e0d68aae306e9db60f296a07466c32d",
+        "go/orchestrator/internal/workflows/template_workflow.go": "043d35b0cb7cb20453984d32ac040d6f52434b826cac7caa0cef7948bb34b0ed",
+        "go/orchestrator/internal/workflows/patterns/wrappers.go": "af96c61da3ab45aa8d00b9d6818bfa6b2856a54a4e88a902c1b49a643729a1b9"
+      },
+      "output_sha256": {
+        "notes.fragment.json": "b2dcc9023ba24ad49d0239f8718a83c147a935508aaf2a47b7c945efef90609e",
+        "targets.fragment.json": "b899d22df7087b1eadf76cdfa8a39b540eca1107b571e940571463db9616de6c",
+        "PROGRESS.md": "4a1529478d883e81fb77c2164fcac790a5453c197039d5345d3a3ca7cd5d15df"
+      },
+      "applied": false,
+      "remaining": "修订语句边界、缩进和表述，样板通过后方可串行写入"
+    },
+    "I.guard.P5": {
+      "state": "已派工",
+      "role": "I",
+      "attempt": 1,
+      "continuations": 0,
+      "subagent_id": "sa-0-c7c805f2",
+      "batch": "deleg_ec996836",
+      "input_snapshot": "8ae635ea2a99213983cfcaa95ebb3ffc72ac759a28f7e202c6e80732d2fc05d2",
+      "output": "study-guide-2/_work/tasks/I.guard.P5/1/"
+    },
+    "I.simple.restart": {
+      "state": "已派工",
+      "role": "I",
+      "attempt": 1,
+      "continuations": 0,
+      "subagent_id": "sa-1-8a2b1798",
+      "batch": "deleg_ec996836",
+      "input_snapshot": "8ae635ea2a99213983cfcaa95ebb3ffc72ac759a28f7e202c6e80732d2fc05d2",
+      "output": "study-guide-2/_work/tasks/I.simple.restart/1/"
+    },
+    "F.reconcile.P5": {
+      "state": "待续作",
+      "role": "F",
+      "attempt": 1,
+      "continuations": 1,
+      "subagent_id": "sa-2-18b47216",
+      "batch": "deleg_1114fa39",
+      "input_snapshot": "e9880f8ceedc3fcbe2b80366682ef4d70b29da32fb5104b707ba8a1535536145",
+      "output": "study-guide-2/_work/tasks/F.reconcile.P5/1/",
+      "inspected": {
+        "PROGRESS.md": "35dd9a2d51eeec5af89998d1a5c82fdd0d1529ea4e867266e87959dd385be8ae"
+      },
+      "previous": [
+        {
+          "batch": "deleg_ec996836",
+          "id": "sa-2-18b47216",
+          "state": "待续作"
+        }
+      ],
+      "handoff": "原会话结束，未见本轮活动句柄。只认已交内容。"
+    },
+    "G.bookgap": {
+      "state": "已取证，19 条候选，旧 90 步页面结论待复核",
+      "role": "G",
+      "attempt": 1,
+      "continuations": 1,
+      "subagent_id": "sa-0-99522fa5",
+      "batch": "deleg_e6a648aa",
+      "output": "study-guide-2/_work/tasks/G.bookgap/1/",
+      "inspected": {
+        "chapter-map.jsonl": "23bcff29f2d674cd8559d16f1add3e5eefc99ff4080fbf82b6ece4a843144798",
+        "PROGRESS.md": "0bc0b3cdb867ead10b71cc788c95076e469f3b96360b749878e5e77096c5ca37",
+        "SUMMARY.md": "3635b71ed51448368f48c4212aa04f7dd16dd9f03b689a226cb84bc00cb8d3fb",
+        "_steps.json": "a307f22d4d7b038bd25c025918994661ff0d90b8c7138e568105f7202abcec3f"
+      }
+    },
+    "G.simple.return": {
+      "state": "待续作",
+      "role": "G",
+      "attempt": 1,
+      "continuations": 1,
+      "subagent_id": "sa-0-ccda993e",
+      "batch": "deleg_20c3c35f",
+      "output": "study-guide-2/_work/tasks/G.simple.return/1/",
+      "inspected": {
+        "EVIDENCE.md": "7384ff2dddd3c16edb320b8593185c43bc54737d9169e72162ec80b2fb74effb",
+        "PROGRESS.md": "0ebcd39b07f8b8c9a53f059342b31c577a253529f40e250a1a86802e4d40281c"
+      },
+      "previous": [
+        {
+          "batch": "deleg_bf1640a2",
+          "id": "sa-0-ccda993e",
+          "state": "待续作"
+        }
+      ],
+      "input_snapshot": "e9880f8ceedc3fcbe2b80366682ef4d70b29da32fb5104b707ba8a1535536145",
+      "handoff": "原会话结束，未见本轮活动句柄。只认已交内容。"
+    },
+    "I.guard.P5b": {
+      "state": "待核验",
+      "role": "I",
+      "attempt": 1,
+      "continuations": 1,
+      "subagent_id": "sa-1-7bfda99b",
+      "batch": "deleg_6c1eb0db",
+      "output": "study-guide-2/_work/tasks/I.guard.P5b/1/",
+      "inspected": {
+        "evidence.jsonl": "f1eac323478edf04d5b75eb5b7d7cee8448e96d2d4c9a879d709c4f428432229",
+        "issues.jsonl": "032282c5313d24e4bc281ffa4f5a94e2e0d83dfc99f25c2a74265467f2c8d462",
+        "PROGRESS.md": "d04618c7e25c645254a2ffbd4590c35a4f2d50a42ea0724a8f68df5c0896b872",
+        "summary.json": "9dcc87f171fec681863b8fab1e9574ab0fe12e0772d976d9c6b56453eb0067b6",
+        "verify_p5b.py": "5aa8255ce9e41919e85682c884a5674c3f5944cf466dd21a65cf81f802b6686e",
+        "_run.log": "433341e36e294c3b239763359dd5f50b6d828e4e67ba56c6848f6aad8a0972a0"
+      },
+      "previous": [
+        {
+          "batch": "deleg_bf1640a2",
+          "id": "sa-1-7bfda99b",
+          "state": "待续作"
+        }
+      ],
+      "input_snapshot": "e9880f8ceedc3fcbe2b80366682ef4d70b29da32fb5104b707ba8a1535536145",
+      "handoff": "原会话结束，未见本轮活动句柄。只认已交内容。"
+    },
+    "F.wf2.check": {
+      "state": "待续作",
+      "role": "F",
+      "attempt": 1,
+      "continuations": 1,
+      "subagent_id": "sa-2-4e7fa108",
+      "batch": "deleg_9f3747f0",
+      "output": "study-guide-2/_work/tasks/F.wf2.check/1/",
+      "inspected": {
+        "PROGRESS.md": "eab2ddb3890023dfdfcf645ba2dbb740e1d9e2aa51e62d6417def13d7316a607"
+      },
+      "previous": [
+        {
+          "batch": "deleg_bf1640a2",
+          "id": "sa-2-4e7fa108",
+          "state": "待续作"
+        }
+      ],
+      "input_snapshot": "e9880f8ceedc3fcbe2b80366682ef4d70b29da32fb5104b707ba8a1535536145",
+      "handoff": "原会话结束，未见本轮活动句柄。只认已交内容。"
+    },
+    "D.sample.rpc": {
+      "role": "D",
+      "attempt": 1,
+      "continuations": 0,
+      "output": "study-guide-2/_work/tasks/D.sample.rpc/1/",
+      "state": "待续作",
+      "input_snapshot": "e9880f8ceedc3fcbe2b80366682ef4d70b29da32fb5104b707ba8a1535536145",
+      "batch": "deleg_4370f2a4",
+      "subagent_id": "sa-0-43f514a8",
+      "inspected": {},
+      "handoff": "原会话结束，未见本轮活动句柄。只认已交内容。"
+    },
+    "G.sample.provider": {
+      "role": "G",
+      "attempt": 1,
+      "continuations": 0,
+      "output": "study-guide-2/_work/tasks/G.sample.provider/1/",
+      "state": "待续作",
+      "input_snapshot": "e9880f8ceedc3fcbe2b80366682ef4d70b29da32fb5104b707ba8a1535536145",
+      "batch": "deleg_4370f2a4",
+      "subagent_id": "sa-1-8cea4c38",
+      "inspected": {},
+      "handoff": "原会话结束，未见本轮活动句柄。只认已交内容。"
+    },
+    "D.rpc6": {
+      "role": "D",
+      "state": "已交稿待核验",
+      "attempt": 1,
+      "continuations": 0,
+      "output": "study-guide-2/_work/tasks/D.rpc6/1/",
+      "input_snapshot": "a0992094f5615e2f126bccb885785d1826a143d3a65bb4a5741697e5a09ce35c",
+      "batch": "deleg_1515a7dd",
+      "subagent_id": "sa-0-7ee9529f",
+      "steer": "收束范围，交付已取证的样板片段与证据，不再运行探针。",
+      "artifacts": {
+        "study-guide-2/_work/tasks/D.rpc6/1/README.md": "d061333eea2f187c22443fdb7d7a3c2de5669df18d88dba6a171ea47242c4281",
+        "study-guide-2/_work/tasks/D.rpc6/1/evidence.jsonl": "138252628c7daff38c779320d6664c7ac52822a30a90c21da2686fb1c2fbdccc",
+        "study-guide-2/_work/tasks/D.rpc6/1/blocks.json": "af297dd688111f51828e265544cb0d0f133238c14d087c3e5cd8d9f06924618a",
+        "study-guide-2/_work/tasks/D.rpc6/1/anchors.json": "471d77d5f611614cc82e0425a05b57e2f1ac50dd2a982931149939fe9672273a"
+      }
+    },
+    "G.return6": {
+      "role": "G",
+      "state": "已交稿待核验",
+      "attempt": 1,
+      "continuations": 0,
+      "output": "study-guide-2/_work/tasks/G.return6/1/",
+      "input_snapshot": "a0992094f5615e2f126bccb885785d1826a143d3a65bb4a5741697e5a09ce35c",
+      "batch": "deleg_1515a7dd",
+      "subagent_id": "sa-1-69061166",
+      "steer": "收束范围，交付已取证的样板片段与证据，不再运行探针。",
+      "artifacts": {
+        "study-guide-2/_work/tasks/G.return6/1/targets.locate.json": "9d11941e40dc719ebda72180b43f9acf4556a294f5685cbbb69ae730c846ab25",
+        "study-guide-2/_work/tasks/G.return6/1/targets.fragment.json": "3905d80b73607adfedf0b57829acf1401892d37c7e9d20c336ac398fec22b194",
+        "study-guide-2/_work/tasks/G.return6/1/PROGRESS.md": "e91857021b44301eba9a4d0476c91e6356988c8827b2cdf9b936153743a444e0",
+        "study-guide-2/_work/tasks/G.return6/1/notes.plan-probe.json": "c51d9da3b362d25e7581a3aed429f2d3a6af4f5cc12851c76d1f685777b93c78",
+        "study-guide-2/_work/tasks/G.return6/1/notes.plan-probe-out.json": "27e935c775716916ccf0ac5622077f5cb12b906df77414b09c9b9b432f387a17",
+        "study-guide-2/_work/tasks/G.return6/1/notes.fragment.json": "85ed6cc0262574ac744fd94c5bc48ec9ce764f1fb2c373e5a8fe2d8a423d7826",
+        "study-guide-2/_work/tasks/G.return6/1/EVIDENCE.md": "2f664dc7d8ba1e6db99da68cc5b9b861e3fa4dc686077d41dfb0575928b827a8",
+        "study-guide-2/_work/tasks/G.return6/1/blocks.json": "9f9233d4937c475ce6ff07c0215fd391cb9b4111110d84003939f936a7ef2058"
+      }
+    },
+    "G.query6": {
+      "role": "G",
+      "state": "待续作，旧句柄不可恢复，已转 G.query7",
+      "attempt": 1,
+      "continuations": 1,
+      "output": "study-guide-2/_work/tasks/G.query6/1/",
+      "input_snapshot": "a0992094f5615e2f126bccb885785d1826a143d3a65bb4a5741697e5a09ce35c",
+      "batch": "deleg_1515a7dd",
+      "subagent_id": "sa-2-13a07995",
+      "continued_batch": "deleg_5e004035",
+      "reason": "仅 PROGRESS.md，无交付文件；continue 返回 unknown id；保留 s17。"
+    },
+    "F.reconcile6": {
+      "role": "F",
+      "state": "已交稿待核验",
+      "attempt": 1,
+      "continuations": 1,
+      "output": "study-guide-2/_work/tasks/F.reconcile6/1/",
+      "input_snapshot": "a0992094f5615e2f126bccb885785d1826a143d3a65bb4a5741697e5a09ce35c",
+      "batch": "deleg_1515a7dd",
+      "subagent_id": "sa-3-ef847e7e",
+      "continued_batch": "deleg_26cd7a11",
+      "reason": "恢复时缺交付；原句柄可续作",
+      "artifacts": {
+        "study-guide-2/_work/tasks/F.reconcile6/1/SUMMARY.md": "e1e0bee70e313afe195e52c47d8f51844b56b31f6d605491abe83370d7f61aa2",
+        "study-guide-2/_work/tasks/F.reconcile6/1/reconciliation.jsonl": "34ac1f58c17ba3d28de07a80f6e7ff50c6a9aa06b74e5a9146e935d72549bc9e",
+        "study-guide-2/_work/tasks/F.reconcile6/1/PROGRESS.md": "b6e4c87ab05c14e761b1fbd84b95c9eb1b816c7f49eda8cad5a6ceb08e31d62c"
+      }
+    },
+    "I.guard7": {
+      "role": "I",
+      "state": "旧会话未验收，保留产物只读",
+      "attempt": 1,
+      "continuations": 0,
+      "output": "study-guide-2/_work/tasks/I.guard7/1/",
+      "input_snapshot": "6dc27d9c459c016e869756cee8d3aca61e3f63b4bab68b088ae1e8974abb7f59",
+      "batch": "deleg_96a26702",
+      "subagent_id": "sa-0-7dd961a6"
+    },
+    "D.provider7": {
+      "role": "D",
+      "state": "旧会话未验收，保留产物只读",
+      "attempt": 1,
+      "continuations": 0,
+      "output": "study-guide-2/_work/tasks/D.provider7/1/",
+      "input_snapshot": "6dc27d9c459c016e869756cee8d3aca61e3f63b4bab68b088ae1e8974abb7f59",
+      "batch": "deleg_96a26702",
+      "subagent_id": "sa-1-f9677be4"
+    },
+    "F.rpc7": {
+      "role": "F",
+      "state": "旧会话未验收，保留产物只读",
+      "attempt": 1,
+      "continuations": 0,
+      "output": "study-guide-2/_work/tasks/F.rpc7/1/",
+      "input_snapshot": "6dc27d9c459c016e869756cee8d3aca61e3f63b4bab68b088ae1e8974abb7f59",
+      "batch": "deleg_96a26702",
+      "subagent_id": "sa-2-6563bc17"
+    },
+    "B.sample7": {
+      "role": "B",
+      "state": "旧会话未验收，保留产物只读",
+      "attempt": 1,
+      "continuations": 0,
+      "output": "study-guide-2/_work/tasks/B.sample7/1/",
+      "input_snapshot": "6dc27d9c459c016e869756cee8d3aca61e3f63b4bab68b088ae1e8974abb7f59",
+      "batch": "deleg_96a26702",
+      "subagent_id": "sa-3-774fe394"
+    },
+    "G.query7": {
+      "role": "G",
+      "state": "旧会话未验收，保留产物只读",
+      "attempt": 1,
+      "continuations": 0,
+      "output": "study-guide-2/_work/tasks/G.query7/1/",
+      "input_snapshot": "6dc27d9c459c016e869756cee8d3aca61e3f63b4bab68b088ae1e8974abb7f59",
+      "batch": "deleg_593c15c0",
+      "subagent_id": "sa-0-0563ef43"
+    },
+    "G.query8": {
+      "role": "G",
+      "state": "已派工",
+      "attempt": 1,
+      "continuations": 0,
+      "output": "study-guide-2/_work/tasks/G.query8/1/",
+      "input_snapshot": "d8717638299ac31ec3ab3113f1e3085e6b25f2ae8cc67663b526b6439c53f4d7",
+      "batch": "deleg_1383e18a",
+      "subagent_id": "sa-0-c110ddf0"
+    },
+    "D.provider8": {
+      "role": "D",
+      "state": "已派工",
+      "attempt": 1,
+      "continuations": 0,
+      "output": "study-guide-2/_work/tasks/D.provider8/1/",
+      "input_snapshot": "d8717638299ac31ec3ab3113f1e3085e6b25f2ae8cc67663b526b6439c53f4d7",
+      "batch": "deleg_1383e18a",
+      "subagent_id": "sa-1-e93a3285"
+    },
+    "B.sample8": {
+      "role": "B",
+      "state": "已派工",
+      "attempt": 1,
+      "continuations": 0,
+      "output": "study-guide-2/_work/tasks/B.sample8/1/",
+      "input_snapshot": "d8717638299ac31ec3ab3113f1e3085e6b25f2ae8cc67663b526b6439c53f4d7",
+      "batch": "deleg_1383e18a",
+      "subagent_id": "sa-2-e9bd5bd7"
+    },
+    "I.protect8": {
+      "role": "I",
+      "state": "已派工",
+      "attempt": 1,
+      "continuations": 0,
+      "output": "study-guide-2/_work/tasks/I.protect8/1/",
+      "input_snapshot": "d8717638299ac31ec3ab3113f1e3085e6b25f2ae8cc67663b526b6439c53f4d7",
+      "batch": "deleg_1383e18a",
+      "subagent_id": "sa-3-87e7b5de"
+    }
+  },
+  "main_agent_artifacts": {
+    "assets/style.css": "离线样式，明暗主题、中文长文、表格局部滚动",
+    "assets/guide.js": "运行时解析 data-repo-root → zed://file/<abs>:<line>:<col>；拒绝穿越与绝对路径；复制失败如实提示",
+    "tools/pages.py": "内容源渲染器：块类型 h2/h3/p/lede/ul/ol/table/callout/step/figure/excerpt/hr/html",
+    "content/site.json": "站点标题、顶部导航、11 个模块定义；侧边栏由实际存在的页面推导，不产生空链接",
+    "_work/zed-format.md": "Zed 双跳转格式实测记录（4 个成功样本）",
+    "_work/jump-test.html": "隔离跳转测试页（含拒绝用例）",
+    "_work/inventory.json": "首次 inventory 快照",
+    "_work/render-smoke.html": "渲染器冒烟结果",
+    "study-guide-2/index.html": "首页：从一次普通任务开始 + 进入方式",
+    "study-guide-2/02-traces/index.html": "执行链路总览",
+    "study-guide-2/02-traces/simple-task.html": "Simple Task 样板（27 targets / 21 notes）",
+    "content/pages/02-simple-task.json": "样板内容源",
+    "content/targets.json": "27 个双跳转目标",
+    "content/notes.json": "21 条批注映射",
+    "tools/annotate.py": "批注 plan/apply/verify/rollback"
+  },
+  "zed_protocol": {
+    "format": "zed://file/<Drive>:/<percent-encoded segments>:<line>:<col>",
+    "verified": true,
+    "samples": [
+      "zed://file/D:/F/ZedProjects/Shannon/README.md -> 打开，光标 1:1",
+      "zed://file/D:/F/ZedProjects/Shannon/go/orchestrator/internal/activities/simple_task.go:100 -> 100:1",
+      "zed://file/D:/F/ZedProjects/Shannon/go/orchestrator/internal/activities/simple_task.go:103:7 -> 103:7",
+      "编码路径样本（空格/中文/#/字面%20）-> 4:1"
+    ],
+    "gotcha": "cmd //c start \"\" \"zed://...\" 会破坏 URL；必须用 powershell Start-Process 或浏览器真实点击"
+  },
+  "known_conflicts": [
+    {
+      "id": "C-legacy-1",
+      "where": "go/orchestrator/cmd/gateway/internal/handlers/task.go:682-687",
+      "claim": "[CH16][★核心] 称 session ID 是「Temporal workflow ID 的来源，一处生成、三处使用」",
+      "reality": "workflow ID 由 fmt.Sprintf(\"task-%s-%d\", userID, time.Now().Unix()) 生成，与 session ID 无关",
+      "action": "新版不得引用此说法；按 §7.2 在清理阶段处理"
+    }
+  ],
+  "file_ownership": {
+    "study-guide-2/assets/*": "main",
+    "study-guide-2/tools/pages.py": "main",
+    "study-guide-2/tools/guide.py, goast/, lib/, tests/": "main R6 (H)",
+    "study-guide-2/content/*": "main（G 组交草稿到 _work，由 main 合并）",
+    "study-guide-2/_work/tasks/<id>/": "各任务所有者",
+    "study-guide-2/_work/tasks/D.rpc6/1/": "D.rpc6",
+    "study-guide-2/_work/tasks/G.return6/1/": "G.return6",
+    "study-guide-2/_work/tasks/G.query6/1/": "G.query6",
+    "study-guide-2/_work/tasks/F.reconcile6/1/": "F.reconcile6",
+    "study-guide-2/tools/annotate.py": "main R7 (H)",
+    "study-guide-2/_work/tasks/I.guard7/1/": "I.guard7",
+    "study-guide-2/_work/tasks/D.provider7/1/": "D.provider7",
+    "study-guide-2/_work/tasks/F.rpc7/1/": "F.rpc7",
+    "study-guide-2/_work/tasks/B.sample7/1/": "B.sample7",
+    "study-guide-2/_work/tasks/G.query7/1/": "G.query7",
+    "study-guide-2/_work/tasks/G.query8/1/": "G.query8",
+    "study-guide-2/_work/tasks/D.provider8/1/": "D.provider8",
+    "study-guide-2/_work/tasks/B.sample8/1/": "B.sample8",
+    "study-guide-2/_work/tasks/I.protect8/1/": "I.protect8"
+  },
+  "blocked": [
+    {
+      "item": "§9.4 样板真实点击",
+      "reason": "s11 两个按钮已触发；Zed 当前窗口均未能确认预期文件与光标，不算通过。",
+      "evidence": "study-guide-2/_work/reports/P5-recovery/editor.json"
+    },
+    {
+      "item": "保护审计",
+      "reason": "Rust 旧块漂移只读隔离，未归属；P5 未闭合链与 P5b 精确逆向待复核。",
+      "evidence": "study-guide-2/_work/tasks/I.guard.P5/1/summary.json"
+    }
+  ],
+  "notes": [
+    "study-guide-2/build/ 会被 .gitignore:190 的 build/ 忽略，生成物一律直接写模块目录，中间产物放 _work/。",
+    "子代理普遍存在「自报完成但不落盘」问题；已改用强制边查边写协议，且所有产物由主代理独立核验。",
+    "无 Rust 工具链：Rust 只能做词法校验，报告里必须写明未编译。"
+  ],
+  "annotation_state": {
+    "applied_batches": [
+      "P2-sample-annotations",
+      "P2b-submit-annotations",
+      "P2c-gateway-query-annotations",
+      "P2d-router-annotation",
+      "P5b-wf-final",
+      "R-indent-fix"
+    ],
+    "files_modified": 40,
+    "insertions": 296,
+    "ids": [
+      "act2.agent.forced-fail-not-error",
+      "act2.agent.taskid-per-attempt",
+      "act2.budget.record-usage-swallowed",
+      "act2.budget.tool-cost-key",
+      "act2.coverage.parse-fallback-0.6",
+      "act2.coverage.short-synthesis-bytes",
+      "act2.decompose.retry-replans",
+      "act2.memory.summary-needs-semantic",
+      "act2.persist.queue-full-not-error",
+      "act2.session.event-needs-workflow-id",
+      "act2.stream.empty-workflow-id",
+      "agent.default-python-tool",
+      "agent.streaming-gate",
+      "budget.cap-not-bill",
+      "control.checkpoint-yield",
+      "cross.budget-key",
+      "cross.history-window",
+      "cross.memory-merge",
+      "cross.persist-drop",
+      "cross.seq-incr",
+      "dag.decompose-hard-fail",
+      "dag.executor-swallow-note",
+      "dag.hybrid-wins",
+      "dag.preplanned-gate",
+      "gw.grpc-call",
+      "gw.query-token-scope",
+      "gw.route-register",
+      "gw.status-db-enrich",
+      "gw.stream-submit-201",
+      "gw.submit-required-query",
+      "gw.submit-response-ids",
+      "gw2.auth-token-prefix",
+      "gw2.list-limit-fallback",
+      "gw2.memory-default-dir",
+      "gw2.openai-session-error-swallow",
+      "gw2.proxy-no-errorhandler",
+      "gw2.ratelimit-utc-day",
+      "gw2.sessions-total-fallback",
+      "gw2.tool-raw-forward",
+      "orch.db-pk",
+      "orch.grpc-port-fixed",
+      "orch.mode-precedence",
+      "orch.per-worker-registry",
+      "orch.taskinput-build",
+      "orch2.control.child-slice-copy",
+      "orch2.registry.enterprise-not-stub",
+      "orch2.registry.literal-names",
+      "orch2.router.child-exec-id",
+      "orch2.router.skip-synthesis-route",
+      "orch2.simple.emit-budget",
+      "orch2.simple.side-effect-id",
+      "orch2.stream.seq-ttl",
+      "orch2.svc-payload-trim",
+      "orch2.svc-start-error-codes",
+      "persist.queue-noncritical",
+      "py.agent-query-entry",
+      "py.budget-after-exec",
+      "py.loop-single-step",
+      "py.mount-no-prefix",
+      "py.stream-single-shot",
+      "py.tool-result-as-user-text",
+      "py.tool-source-explicit",
+      "py2.anthropic-headroom-raise",
+      "py2.anthropic-max-nonstream",
+      "py2.anthropic-no-timeout",
+      "py2.browser-anon-session",
+      "py2.browser-gate-import",
+      "py2.browser-no-url",
+      "py2.forced-400",
+      "py2.function-call-any",
+      "py2.list-danger-default",
+      "py2.provider-init-mapping",
+      "py2.redis-lazy-silent",
+      "py2.stream-503-vs-mock",
+      "registry.register-simple",
+      "research.coverage-gate",
+      "research.decompose-hard-fail",
+      "research.iter-cap",
+      "research.refine-fallback",
+      "research.synthesize-fail",
+      "router.role-complexity",
+      "router.simple-branch",
+      "router.simple-shape",
+      "rs.complex-history-only",
+      "rs.enforce-four-gates",
+      "rs.exit-order",
+      "rs.exit-tool-params",
+      "rs.query-agent-url",
+      "rs.simple-tools-collapse",
+      "rs.stream-direct-llm",
+      "rs2.epoch-shared-clock",
+      "rs2.grpc-addr-hardcoded",
+      "rs2.http-no-retry",
+      "rs2.module-compiled-twice",
+      "rs2.port-no-auth-sandbox",
+      "rs2.redis-fail-closed",
+      "rs2.status-flattened",
+      "rs2.stream-1mb-cap",
+      "rs2.success-false-as-ok",
+      "rs2.token-split-fabricated",
+      "rs2.tool-parallelism-shadow",
+      "simple.activity-call",
+      "simple.choose-forced-tools",
+      "simple.error-return",
+      "simple.merge-context",
+      "simple.success-construct",
+      "simple.userid-inject",
+      "simple.workflowid-source",
+      "stream.emit-unconditional",
+      "stream.proxy-role",
+      "submit.execute-workflow",
+      "submit.response-build",
+      "submit.workflow-id-expr",
+      "svc.status-temporal-first",
+      "svc.watch-persist",
+      "swarm.loop-step",
+      "swarm.spawn-cap",
+      "swarm.terminal",
+      "wf2.dag-strategy-failopen",
+      "wf2.dag-success-despite-failure",
+      "wf2.research-early-exit",
+      "wf2.research-subquery-budget",
+      "wf2.swarm-failed-counted",
+      "wf2.swarm-sweep-complete",
+      "wf2.swarm-target-grows",
+      "wf2.template-last-node",
+      "wf2.template-simple-node",
+      "wf2.wrap-reflection-budget",
+      "wf2.wrap-reflection-swallow"
+    ],
+    "new_baseline": "保留原始保护基线，不用新快照替代。已变动行数含尚未归属的差异。",
+    "deletions": 750,
+    "sg2_in_source": 129,
+    "notes_json": 134,
+    "targets": 161,
+    "targets_ok": 161,
+    "notes_failed": 0,
+    "by_lang": {
+      "go": 92,
+      "python": 19,
+      "rust": 18
+    },
+    "legacy_ch_remaining": null
+  },
+  "recovery_checkpoint": "B8 保护：冻结时 Python 13 文件缺普通注释 84 行，历史删除回执另含 51 个当前缺失的 SG2 ID。先做独立取证、可逆预演和样板验证。已交 10 项并行复核。",
+  "site_at_checkpoint": {
+    "pages": 18,
+    "steps": 98,
+    "unique_locations": 138,
+    "errors": 0,
+    "warnings": 0,
+    "targets": 196,
+    "sample_steps": 26,
+    "source_note_ids": 129,
+    "targets_manifest": 168,
+    "mappings": 154,
+    "source_files": 40
+  },
+  "queue": {
+    "可立即做": [
+      "工具回归、反例和跨语言已有稿核查"
+    ],
+    "执行中": [
+      "G.query8",
+      "D.provider8",
+      "B.sample8",
+      "I.protect8"
+    ],
+    "待核验": [
+      "R7 工具与阶段记录",
+      "G.bookgap",
+      "I.guard7 已存局部证据",
+      "D.rpc6",
+      "G.return6",
+      "F.reconcile6"
+    ],
+    "待修复": [
+      "样板模型调用、结果回传、查询及路由",
+      "工具中断场景与保护检查",
+      "扩展稿旧独审意见"
+    ],
+    "受阻": [
+      "真实 Zed 仅有 R7 s11 记录，合入后复测",
+      "隔离 Rust 旧块漂移，核查历史保护"
+    ],
+    "已完成": [
+      "R6 旧页定位修复、35 项隔离回归",
+      "目录渲染回归 36；实测 26 个样板目录项"
+    ]
+  },
+  "pre_R6_snapshot": "e9880f8ceedc3fcbe2b80366682ef4d70b29da32fb5104b707ba8a1535536145",
+  "pre_R8_snapshot": "a0992094f5615e2f126bccb885785d1826a143d3a65bb4a5741697e5a09ce35c",
+  "b8": {
+    "snapshot_id": "92a625ce318c3d4b394990a764c14028961f7b7f4d9af6a34af26c8c500842cc",
+    "entry": "study-guide-2/_work/reports/B8/input.json",
+    "owner": "主代理",
+    "tasks": {
+      "I.safety8": {
+        "dir": "study-guide-2/_work/tasks/I.safety8/1",
+        "attempt": 1,
+        "status": "已交稿",
+        "continued": 0,
+        "delegation_id": "deleg_96fbfbe8",
+        "subagent_id": "sa-0-ce181849"
+      },
+      "I.sample8": {
+        "dir": "study-guide-2/_work/tasks/I.sample8/1",
+        "attempt": 1,
+        "status": "已交稿",
+        "continued": 0,
+        "delegation_id": "deleg_96fbfbe8",
+        "subagent_id": "sa-1-3dea4a40"
+      },
+      "F.edge8": {
+        "dir": "study-guide-2/_work/tasks/F.edge8/1",
+        "attempt": 1,
+        "status": "已交稿",
+        "continued": 0,
+        "delegation_id": "deleg_96fbfbe8",
+        "subagent_id": "sa-2-e75f0b81"
+      },
+      "F.route8": {
+        "dir": "study-guide-2/_work/tasks/F.route8/1",
+        "attempt": 1,
+        "status": "已交稿",
+        "continued": 0,
+        "delegation_id": "deleg_96fbfbe8",
+        "subagent_id": "sa-3-6a080d1a"
+      },
+      "F.worker8": {
+        "dir": "study-guide-2/_work/tasks/F.worker8/1",
+        "attempt": 1,
+        "status": "已交稿",
+        "continued": 0,
+        "delegation_id": "deleg_96fbfbe8",
+        "subagent_id": "sa-4-e660ad1c"
+      },
+      "F.rs8": {
+        "dir": "study-guide-2/_work/tasks/F.rs8/1",
+        "attempt": 1,
+        "status": "已交稿",
+        "continued": 0,
+        "delegation_id": "deleg_96fbfbe8",
+        "subagent_id": "sa-5-9e8c0ed7"
+      },
+      "F.py8": {
+        "dir": "study-guide-2/_work/tasks/F.py8/1",
+        "attempt": 1,
+        "status": "已交稿",
+        "continued": 0,
+        "delegation_id": "deleg_96fbfbe8",
+        "subagent_id": "sa-6-3f0c13c4"
+      },
+      "F.lost0": {
+        "dir": "study-guide-2/_work/tasks/F.lost0/1",
+        "attempt": 1,
+        "continued": 0,
+        "status": "已交稿",
+        "delegation_id": "deleg_3e474961",
+        "subagent_id": "sa-0-38412c22"
+      },
+      "F.lost1": {
+        "dir": "study-guide-2/_work/tasks/F.lost1/1",
+        "attempt": 1,
+        "continued": 0,
+        "status": "已交稿",
+        "delegation_id": "deleg_3e474961",
+        "subagent_id": "sa-1-3c7220e7"
+      },
+      "I.special8": {
+        "dir": "study-guide-2/_work/tasks/I.special8/1",
+        "attempt": 1,
+        "continued": 0,
+        "status": "已交稿",
+        "delegation_id": "deleg_3e474961",
+        "subagent_id": "sa-2-f591c444"
+      }
+    },
+    "scope": "保护复原、补齐未审决定、重建两份清单、静态与浏览器及真机实点、独审",
+    "phase": "B8 完成一轮：旧块清理与保护复原已收敛，决定覆盖仍有缺口",
+    "updated": "2026-12-13T19:22:20+08:00",
+    "authoritative": {
+      "legacy_blocks": 659,
+      "applied": 650,
+      "hold": 9,
+      "ch_markers": 9,
+      "sg2_notes": 776,
+      "dup": 0,
+      "targets": 171,
+      "notes": 157,
+      "pages": 18,
+      "steps": 101,
+      "unique_locations": 144,
+      "html_targets": 202,
+      "tests": "53/53",
+      "restored_ordinary_lines": 77,
+      "restored_files": 13,
+      "coverage": {
+        "total": 143,
+        "covered_accurate": 54,
+        "fixed": 8,
+        "covered_new": 3,
+        "partial": 10,
+        "open_gap": 68
+      },
+      "banned_word_notes": 57,
+      "block_too_long": 6,
+      "orphan_deleted": 3,
+      "binding_fixed": 6
+    }
+  }
+}

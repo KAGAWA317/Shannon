@@ -1,0 +1,25 @@
+{
+ "batch": "P4-dag-fix",
+ "applied_at": "2026-12-12T20:47:26",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "dag.decompose-hard-fail",
+   "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+   "insert_at_line": 162,
+   "indent": "'\\t\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "6cd2ca416ea31573d2791617ab39cdca0bfa2cb0a9a00c239c575c16511a3362",
+   "new_sha256": "01385d70147d990973f7fd660036686b0e5143430c20d11677a0a5b09d27b8a2"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+   "before": "6cd2ca416ea31573d2791617ab39cdca0bfa2cb0a9a00c239c575c16511a3362",
+   "after": "01385d70147d990973f7fd660036686b0e5143430c20d11677a0a5b09d27b8a2",
+   "status": "WRITTEN"
+  }
+ ]
+}

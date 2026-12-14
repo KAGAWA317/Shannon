@@ -1,0 +1,113 @@
+{
+  "batch": "R8d-c9dfc5ac",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 676,
+      "offset": 2094,
+      "orig_sha256": "458d965fa131c38b9cd0bec1866e85f691af44b3f1bcc6b577829d2b7821ece8",
+      "new_sha256": "241b07e6fd96a25d91a582259e42386368cbc43181230882e89f3663526b408a"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 893,
+      "offset": 5803,
+      "orig_sha256": "241b07e6fd96a25d91a582259e42386368cbc43181230882e89f3663526b408a",
+      "new_sha256": "12b2639f7fd5dd1abb13a412c114822b98d420f42a8181c1c887bf7c3171934e"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 510,
+      "offset": 6312,
+      "orig_sha256": "12b2639f7fd5dd1abb13a412c114822b98d420f42a8181c1c887bf7c3171934e",
+      "new_sha256": "c50deb236e569fcb93553ac384c74b54fd4742167c3f606f1ff26fe7afea1328"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 596,
+      "offset": 9751,
+      "orig_sha256": "c50deb236e569fcb93553ac384c74b54fd4742167c3f606f1ff26fe7afea1328",
+      "new_sha256": "9959277cee8a03c37e33924e35ab5c5f798eb773bf7bd7f9a6b63e531272e389"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 668,
+      "offset": 10957,
+      "orig_sha256": "9959277cee8a03c37e33924e35ab5c5f798eb773bf7bd7f9a6b63e531272e389",
+      "new_sha256": "b56d5c377cee5c84729974389ca6583ef6e586773bef3a4702375ee3bf5be101"
+    },
+    {
+      "op": 5,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 674,
+      "offset": 15435,
+      "orig_sha256": "b56d5c377cee5c84729974389ca6583ef6e586773bef3a4702375ee3bf5be101",
+      "new_sha256": "fea8e17815376f7d5108527b0b995f55c5017fbb2c13da4979921f6f856faf2b"
+    },
+    {
+      "op": 6,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 924,
+      "offset": 16118,
+      "orig_sha256": "fea8e17815376f7d5108527b0b995f55c5017fbb2c13da4979921f6f856faf2b",
+      "new_sha256": "7a4475dd3969914bbe925b74e3399c1a561987d8cea4eb2a60dbfe3e9bcc57f3"
+    },
+    {
+      "op": 7,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 684,
+      "offset": 19644,
+      "orig_sha256": "7a4475dd3969914bbe925b74e3399c1a561987d8cea4eb2a60dbfe3e9bcc57f3",
+      "new_sha256": "df584dbe6a24d19a4e3cccaf8cff1d7b5056b858ea0e340b8ae2d890eaa68ac8"
+    },
+    {
+      "op": 8,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 638,
+      "offset": 20497,
+      "orig_sha256": "df584dbe6a24d19a4e3cccaf8cff1d7b5056b858ea0e340b8ae2d890eaa68ac8",
+      "new_sha256": "23fc9100d59050c531b0e593a5fd722e725848a097e4d30462889c74905220c1"
+    },
+    {
+      "op": 9,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 752,
+      "offset": 27075,
+      "orig_sha256": "23fc9100d59050c531b0e593a5fd722e725848a097e4d30462889c74905220c1",
+      "new_sha256": "74563377c0d4fbd590e3f5e04a07de46f6f366101884990e7ac384d879b58b35"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "before": "458d965fa131c38b9cd0bec1866e85f691af44b3f1bcc6b577829d2b7821ece8",
+      "after": "74563377c0d4fbd590e3f5e04a07de46f6f366101884990e7ac384d879b58b35",
+      "status": "WRITTEN"
+    }
+  ]
+}

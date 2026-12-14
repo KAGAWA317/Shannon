@@ -7,19 +7,15 @@ LLM Provider 抽象基类层
 为多个 LLM provider 提供统一接口，支持 token 管理、cache 与 model tier 分层。
 """
 
-# ══════════════════════════════════════════════════════════════════
-# [CH12][导读] 原生推理的两个入口字段就定义在这个一千二百多行的契约文件里：Anthropic 的扩展思考配置与 OpenAI 的推理强度，加上一个承载思考块顺序的响应字段。
-#   1. 角色：所有 provider 共用的请求与响应形状；provider 实现只负责把这两个字段翻译成各自 API 的参数。
-#   2. 必看：CompletionRequest 的 thinking 与 reasoning_effort、generate_cache_key 如何把两者卷进缓存键、CompletionResponse 的 content_blocks 保序契约。
-#   3. 可跳过：ModelTier 与能力枚举、TokenCounter 与 RateLimiter、消息清理与格式转换的辅助函数。
-#   4. 上下游：上游 llm_service/api 的 completions 与 agent 路由 → 本文件 → 下游 anthropic_provider 与 openai_provider 各自的请求构造。
-# ══════════════════════════════════════════════════════════════════
 import asyncio
 import hashlib
 import json
 import re
 import time
 import uuid
+# [SG2:py7.base.reasoning-surface] 这一千二百多行的契约文件里，原生推理只有三个字段：请求侧 thinking 与 reasoning_effort、响应侧 content_blocks；把它们当 provider 私有开关去各家实现里翻，就查不出「设了为什么没生效」。
+# 两侧互不相通：anthropic_provider 只读 request.thinking（:1198），openai_provider 只读 reasoning_effort 且外面还套一道 is_reasoning_model（o1/o3/o4 前缀，:180/:241）——给 OpenAI 模型传 thinking 静默无效，不报错也不回告。
+# 编排链路根本没接线：api/agent.py 全文不出现这两个字段（grep 命中 0），只有 /v1/completions 直通入口会填（completions.py:148-149、208-209），所以 agent 跑出来的结果从不带原生推理。
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -206,18 +202,14 @@ class CompletionRequest:
     # Prompt cache 观测标签 —— 区分不同调用点（如 "agent_loop"、"decompose"、"tool_select"、"synthesis"）。未设置时为 "unknown"。
     cache_source: str | None = None
 
-    # ══════════════════════════════════════════════════════════════════
-    # [CH12][★核心] 推理参数参与缓存键：思考配置与推理强度非空时会被塞进哈希输入，换一个预算就是一条新缓存，同一段对话不会跨预算复用。
-    #   1. 这两个字段是「可选」语义，为空时既不进缓存键也不发给 provider，所以「没开推理」与「开了默认推理」在键上无法区分。
-    #   2. 缓存键还包含消息全文、档位、模型、温度、最大 token、工具定义与随机种子，任何一项变化都会击穿上一轮的缓存。
-    #   3. 后果：思考预算从 5000 调到 10000 这种改动，会让所有历史会话的前缀缓存全部失效，成本峰值出现在改动上线的第一小时。
-    #   4. 反过来也有好处：思考块与它的签名和预算强相关，按预算分键避免了把上一次预算下产生的思考块回灌给另一次调用。
-    # ══════════════════════════════════════════════════════════════════
     def generate_cache_key(self) -> str:
         """Generate a cache key for this request
 
         为本次 request 生成 cache key。
         """
+        # [SG2:py7.base.cache-key-reasoning] 思考配置与推理强度只在取真值时才补进 key_data，改一次思考预算就是一条新缓存键；把它当运行时旋钮随手调，所有历史会话的前缀缓存会静默失效，成本峰值就落在改动上线后的第一小时。
+        # 固定七项在前：messages、model_tier、model、temperature、max_tokens、functions、seed（:226-234），两个推理字段用 if 追加在末尾（:235-238）——空值不写，「没开推理」与「开了默认推理」产出的键逐字节相同，缓存无法区分这两种请求。
+        # 键是 sort_keys 后整串的 sha256（:240-241）；cache_key 一旦显式赋值就原样返回、不再计算（:221-222），自己塞 cache_key 的调用方改任何参数都不会换键，包括换思考预算。
         if self.cache_key:
             return self.cache_key
 
@@ -284,14 +276,10 @@ class CompletionResponse:
     cached: bool = False
     effective_max_completion: int | None = None  # Actual max completion after provider headroom clamp 注：按 provider 预留空间裁剪后的实际最大 completion
 
-    # ══════════════════════════════════════════════════════════════════
-    # [CH12][★核心] 响应侧的 content_blocks 是思考块回填的唯一载体：它保留 assistant 消息里每个块的原始顺序（思考、签名思考、文本、工具调用），不做合并也不做切分。
-    #   1. 契约来源是 Anthropic：开思考后，assistant 轨迹里的思考块必须原样带回下一次请求，交错思考还会在相邻工具调用之间插入思考块。
-    #   2. 为什么会多这一个字段：老客户端只认 content 与 tool_calls 两个平面字段，思考块放不进去；新字段与老字段并存，保证老客户端不炸。
-    #   3. 缓存路径专门补过一次：序列化响应时若不带上它，命中缓存的那次调用会退回旧形状，思考块凭空消失，下一轮请求就被 provider 拒绝。
-    #   4. 计费口径：思考 token 计入输出 token，没有单独的思考计费字段，所以「这一步思考花了多少」在账上无法单独归因。
-    # ══════════════════════════════════════════════════════════════════
     def __post_init__(self):
+        # [SG2:py7.base.content-blocks-contract] 响应侧的 content_blocks 是 assistant 消息 content 块的逐字有序副本，契约要求原样带回下一次请求、不得重排或切分；把它当冗余字段跳过，开思考后 provider 会以「缺少应保留的思考块」拒绝，或让模型丢了推理痕迹重想一遍。
+        # 只有 anthropic_provider 会填它（非流式 :1466、流式 :1615），openai_provider 全文不产出——这个字段在链路上是 Anthropic 专用，跨到 OpenAI 就是 None，缓存里存的响应形状与线上形状从此不同。
+        # 保住它要三处同时改：序列化响应时带上（manager:1482-1483）、反序列化读回（:1502）、API 侧原样转发（completions.py:249-250、providers/__init__.py:455-456）；漏掉序列化那一处，只有命中 Redis 的调用退回 {content,tool_calls} 旧形状，热路径上最难复现。
         if self.created_at is None:
             self.created_at = datetime.utcnow()
 
@@ -787,13 +775,9 @@ def sanitize_completion_messages(messages: list) -> list:
     if len(result) > 1:
         merged = [result[0]]
         for msg in result[1:]:
-            # ══════════════════════════════════════════════════════════════════
-            # [CH12][!坑点] 清理器会把连续同角色的消息合并成一条、只保留后一条，而思考块正是挂在 assistant 消息的 content 列表里的。
-            #   1. 触发条件：客户端或历史回放把一轮 assistant 拆成「思考」与「文本」两条消息，或者工具调用前后各有一条 assistant，清理时前者被整条丢弃。
-            #   2. 静默后果：思考块与它的签名一起消失；开启扩展思考后，provider 会以「缺少应保留的思考块」拒绝请求，或者模型在缺失上下文下重新思考一遍，账单变高而没人知道为什么。
-            #   3. 业界标准：Anthropic 明确要求思考块在轨迹中原样保留、不得重排或切分；OpenAI 的推理项同样按 item 顺序回放。任何「合并同类项」的清理都必须先按块类型分流。
-            #   4. 生产规避：合并前先判断内容是否为块列表，含思考块的 assistant 消息跳过合并；清理日志要打印被丢弃消息的块类型而不只是条数。
-            # ══════════════════════════════════════════════════════════════════
+            # [SG2:py7.base.sanitize-merge-keeps-later] 连续同角色消息合并时用 merged[-1] = msg 整条替换、只留后一条（:797-798），而思考块正挂在 assistant 的 content 列表里，会和签名一起消失；以为清理只是去重，就会在开思考后收到 provider 的「缺少应保留的思考块」拒绝，或账单变高而查不出原因。
+            # 触发面很窄但真实：一轮 assistant 被拆成「思考」与「文本」两条，或工具调用前后各一条 assistant；只有 tool 角色被排除在合并之外（:797 右侧条件），其余同角色一律合并，不看 content 是字符串还是块列表。
+            # len(result) 为 1 时整段跳过合并（:787、:801-802），单条消息的会话看不出这个行为；合并之后还有一轮孤立 tool_calls 清除（:804-807），两处都在静默减少消息条目，日志只记条数不记块类型。
             if msg.get("role") == merged[-1].get("role") and msg.get("role") != "tool":
                 merged[-1] = msg  # keep the later message 注：保留较后的一条消息
             else:
@@ -979,12 +963,10 @@ def _upgrade_function_call_to_tool_calls(msg):
     return upgraded
 
 
-# ══════════════════════════════════════════════════════════════════
-# [CH12][→下一站] 跨 provider 转换时只保留文本块：assistant 的块列表里只有 type 为 text 的会被拼进 content，思考块与签名思考在这里被丢掉。
-#   1. 这在 OpenAI 兼容路径上是必要的——对方的协议里没有思考块这个概念；代价是「换成 OpenAI 模型」等于让模型丢掉上一轮的推理痕迹。
-#   2. 下一站：python/llm-service/llm_service/api/completions.py :: generate_completion | 跨边界字段变化：HTTP 请求体的 thinking 字典 -> CompletionRequest.thinking -> provider 的 extra_body.thinking，非空时还强制把温度改成 1。
-# ══════════════════════════════════════════════════════════════════
 def prepare_openai_messages(messages):
+    # [SG2:py6.base.text-blocks-only] 带 tool_use 的 assistant 消息走拼接分支：只有 type=text 的块被拼成 content，thinking 与 redacted_thinking 不进结果。
+    # 不带 tool_use 的列表走另一条路：translate_content_for_openai 把未知块原样透传，所以「思考块被丢弃」只在这一分支成立，另一条是把 Anthropic 专有块直接发给对端。
+    # thinking 走独立链路：请求体 → CompletionRequest.thinking → provider 的 extra_body，非空时 Anthropic 侧强制 temperature=1 并清掉 top_p。
     """Translate messages for OpenAI API, handling cross-provider format differences.
 
     Handles:

@@ -25,6 +25,9 @@ func NewStreamingProxy(adminURL string, logger *zap.Logger) (*StreamingProxy, er
 		return nil, err
 	}
 
+	// [SG2:gw2.proxy-no-errorhandler] 这里没有替换 ErrorHandler/ErrorLog：admin server 连不上时走默认实现——标准库 log 打一行、回 502，不经过注入的 zap logger。
+	// 对 SSE 更麻烦的是响应已经开始的情况：连接直接断，客户端收不到 ERROR_OCCURRED 帧，只能靠 EventSource 重连去发现。
+	// 于是「流断了」在这条链上没有统一的可观测点，排查要看容器 stdout，而不是应用日志。
 	proxy := httputil.NewSingleHostReverseProxy(target)
 
 	// Customize the proxy for SSE support
@@ -38,18 +41,13 @@ func NewStreamingProxy(adminURL string, logger *zap.Logger) (*StreamingProxy, er
 	// Customize Director to rewrite paths and preserve headers
 	// 定制 Director 以重写路径并保留头
 	originalDirector := proxy.Director
+	// [SG2:stream.proxy-role] 网关不生产事件：Director 只改路径（/api/v1/stream → /stream）并摘掉 query 里的凭证，真正的数据由 admin server 的 /stream/sse 产生。
+	// 这里改错路径或保留凭证，表现分别是 404 与凭证进上游日志；SSE 的实时性另由 FlushInterval 决定。
 	proxy.Director = func(req *http.Request) {
 		originalDirector(req)
 
 		// Rewrite paths: /api/v1/stream/sse -> /stream/sse, /api/v1/blob/* -> /blob/*
 		// 重写路径：/api/v1/stream/sse -> /stream/sse，/api/v1/blob/* -> /blob/*
-		/*
-			[CH06][导读] 网关不生产也不理解事件：它只改路径、摘掉 query 里的凭证、把 flush 拉到最急——SSE 能不能实时，一半取决于这里的 FlushInterval。
-			 1. 角色：浏览器与 admin server 之间的透明管道，专服 SSE 与 /blob/ 两类请求。鉴权在 main.go 的 authMiddleware 就做完了，这里只负责削掉 /api/v1 前缀再转发。
-			 2. 必看：Director（路径改写加 token/api_key 剥离，注意剥的是 query——EventSource 不能自定义 header，凭证只能放 URL）、ModifyResponse（对 text/event-stream 补 no-cache 与 X-Accel-Buffering，最后一头是给 nginx 看的）、FlushInterval = -1（SSE 实时性总开关，改成任何正数就退化成攒批下发）。
-			 3. 可跳过：从 isWebSocketRequest 到文件尾整段跳过——handleWebSocket 只是把请求原样交给同一个 ReverseProxy，没有任何 WebSocket 专属逻辑，名字比实现大。
-			 4. 上下游：上游 cmd/gateway/main.go 的 /api/v1/stream/sse 与 GET /api/v1/blob/ 路由 → 本文件 → 下游 httpapi/streaming.go::handleSSE 与 ::handleBlobFetch。
-		*/
 		req.URL.Path = strings.Replace(req.URL.Path, "/api/v1/stream", "/stream", 1)
 		req.URL.Path = strings.Replace(req.URL.Path, "/api/v1/blob", "/blob", 1)
 
@@ -58,11 +56,6 @@ func NewStreamingProxy(adminURL string, logger *zap.Logger) (*StreamingProxy, er
 		// 不要把 auth query 参数转发到上游（它们可能进入日志）；gateway 的 auth middleware 在代理前已完成校验。
 		q := req.URL.Query()
 		changed := false
-		/*
-			[CH06][→下一站] 这里把 token 与 api_key 从 query 里删掉再转发，理由是可能进日志——鉴权已在网关中间件完成，上游不需要也不该看到。
-			 1. 注意它删的是 query，不是 header：Authorization 头会原样透传。EventSource 不能自定义 header，所以浏览器只能把凭证放 query，这个剥离就是为 EventSource 兜底。
-			 2. 下一站：go/orchestrator/internal/httpapi/streaming.go —— 代理把请求送到之后，真正决定从哪条消息开始推的逻辑在那边。
-		*/
 		if q.Has("token") {
 			q.Del("token")
 			changed = true
@@ -106,13 +99,9 @@ func NewStreamingProxy(adminURL string, logger *zap.Logger) (*StreamingProxy, er
 
 	// Set FlushInterval to 0 for immediate flushing (important for SSE)
 	// FlushInterval 设为 -1 表示立即 flush（对 SSE 至关重要）。
-	/*
-		[CH06][★核心] FlushInterval 设为 -1 是整条 SSE 链路上最关键的一行配置：负值表示每个 Write 立刻 flush，不做任何攒批。
-		 1. 机制：Go 的 ReverseProxy 默认会把响应字节缓冲到一定量再写出；对普通 JSON 无所谓，对 SSE 就是事件都产生了但浏览器看不到。改成 -1 后每个事件帧独立下发，配合 admin server 侧 WriteTimeout 置 0 才能长连。
-		 2. 配套改动：ModifyResponse 里对 text/event-stream 补 Cache-Control、Connection 与 X-Accel-Buffering 三个头，最后一个是给 nginx 看的，告诉它别再缓冲一层。
-		 3. 代价：一帧一次系统调用，高频 LLM_PARTIAL 下 syscall 数量显著上升；这是用 CPU 换延迟的典型取舍，也是为什么高频增量事件不值得落库（见 shouldPersistEvent 对 LLM_PARTIAL 的排除）。
-		 4. 业界对照：OpenAI 的流式响应同样要求中间层禁用压缩与缓冲；任何一层（CDN、nginx、服务网格）偷偷攒批，都会让实时退化成一秒一批，而客户端无从察觉。
-	*/
+	// [SG2:ch.streaming.001] FlushInterval 设为 -1 是整条 SSE 链路上最关键的一行配置：负值表示每个 Write 立刻 flush，不做任何攒批。
+	// 机制：Go 的 ReverseProxy 默认会把响应字节缓冲到一定量再写出；对普通 JSON 无所谓，对 SSE 就是事件都产生了但浏览器看不到。改成 -1 后每个事件帧独立下发，配合 admin server 侧 WriteTimeout 置 0 才能长连。
+	// 配套改动：ModifyResponse 里对 text/event-stream 补 Cache-Control、Connection 与 X-Accel-Buffering 三个头，最后一个是给 nginx 看的，告诉它别再缓冲一层。
 	proxy.FlushInterval = -1 // Negative value means flush immediately 注：负值表示立即 flush
 
 	return sp, nil
@@ -135,11 +124,6 @@ func (sp *StreamingProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // isWebSocketRequest checks if the request is for WebSocket upgrade
 // isWebSocketRequest 判断该 request 是否为 WebSocket 升级请求
-/*
-[CH06][跳过] 从这里到文件尾整段可以跳过：WebSocket 分支只是把请求原样交给同一个 ReverseProxy。
- 1. 它没有专属握手、没有独立缓冲参数，isWebSocketRequest 只判 Upgrade 头是否等于 websocket——名字比实现大。
- 2. 真正影响 SSE 的只有三处，都在前面：Director 改路径与摘凭证、ModifyResponse 补三个头、FlushInterval = -1。
-*/
 func (sp *StreamingProxy) isWebSocketRequest(r *http.Request) bool {
 	return strings.ToLower(r.Header.Get("Upgrade")) == "websocket"
 }

@@ -1,0 +1,49 @@
+{
+  "batch": "B8-fill3-python_llm-service_llm_service_api_agent",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py.max-tokens-4096-shadowed",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 1447,
+      "indent": "'                '",
+      "lines_added": 2,
+      "orig_sha256": "909ba64a5ae3c8b76505d25d507c96c171834ea55873b23320f49b1afbd2673a",
+      "new_sha256": "3591a0e932a3981c885e2783b2ea4842973a8835b6a91b63bcc96a473805c071"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py.max-tokens-none-branch",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 1470,
+      "indent": "'                '",
+      "lines_added": 2,
+      "orig_sha256": "3591a0e932a3981c885e2783b2ea4842973a8835b6a91b63bcc96a473805c071",
+      "new_sha256": "fd1d756f32e65261cd83a8030930df0ab78e143de713b49c658cc2ca29858365"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "py.stream-content-type",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 2177,
+      "indent": "'                '",
+      "lines_added": 2,
+      "orig_sha256": "fd1d756f32e65261cd83a8030930df0ab78e143de713b49c658cc2ca29858365",
+      "new_sha256": "de88adf0f52f226d50ef5695800b945225f0ce5a7cc85760cdc21e3ae556d565"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "before": "909ba64a5ae3c8b76505d25d507c96c171834ea55873b23320f49b1afbd2673a",
+      "after": "de88adf0f52f226d50ef5695800b945225f0ce5a7cc85760cdc21e3ae556d565",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "batch": "B6-gap-notes-1",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.task-writer-status-overwrite",
+      "file": "go/orchestrator/internal/db/task_writer.go",
+      "syntax": "go/parser",
+      "insert_at_line": 114,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "585d93506afbbc24786aaba55d55eeaa13bd31a427b064e8d2bd7ec006f1e804",
+      "new_sha256": "c1f9cd126c06aa486ee1241bef0312d312bfb11f85e45b5f07ecc8f93a674a27"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.budget-synthetic-tool-tokens",
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "syntax": "go/parser",
+      "insert_at_line": 546,
+      "indent": "'\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "37975f12b6f961a9414c88331ca0ed06315a3bdf2382b43cbd250bfabef27583",
+      "new_sha256": "658418889398608790a7ccaf7fc7bb86922002563dba7ce0b3e941359ce20107"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.simple-record-query-unconditional",
+      "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 451,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "ee58a60ba5d7150a262ab469fea0bdf0f5f7e17999ba42124a36babae08ae8a2",
+      "new_sha256": "7f3e8d4b719942e76294a2afd46466a4a4c9dc596ce433a885794e33fab21f03"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "go6.swarm-promote-failed",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 3964,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "1dd7b51445bee56ecf9cc5c2f21d807b68a8b5b7d47f36013199f297a69939f8",
+      "new_sha256": "84a493801334e3e317e1b78aa84562f878cfc026706d78ce2e27cfe4fca6a9d7"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/db/task_writer.go",
+      "before": "585d93506afbbc24786aaba55d55eeaa13bd31a427b064e8d2bd7ec006f1e804",
+      "after": "c1f9cd126c06aa486ee1241bef0312d312bfb11f85e45b5f07ecc8f93a674a27",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "before": "37975f12b6f961a9414c88331ca0ed06315a3bdf2382b43cbd250bfabef27583",
+      "after": "658418889398608790a7ccaf7fc7bb86922002563dba7ce0b3e941359ce20107",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+      "before": "ee58a60ba5d7150a262ab469fea0bdf0f5f7e17999ba42124a36babae08ae8a2",
+      "after": "7f3e8d4b719942e76294a2afd46466a4a4c9dc596ce433a885794e33fab21f03",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "before": "1dd7b51445bee56ecf9cc5c2f21d807b68a8b5b7d47f36013199f297a69939f8",
+      "after": "84a493801334e3e317e1b78aa84562f878cfc026706d78ce2e27cfe4fca6a9d7",
+      "status": "WRITTEN"
+    }
+  ]
+}

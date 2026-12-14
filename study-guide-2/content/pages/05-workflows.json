@@ -1,0 +1,480 @@
+{
+  "id": "05-workflows",
+  "path": "study-guide-2/05-workflows/index.html",
+  "module": "05",
+  "nav_order": 10,
+  "nav_title": "Workflows",
+  "title": "05 Workflows：一次请求在编排层被谁拿走",
+  "lede": "网关只把请求交进来，真正决定「这单怎么干」的是 OrchestratorWorkflow 里那串按顺序排的闸门。这一页只看编排层：哪一道闸门先命中，进来之后是等一个 activity，还是把计划拆成几路并发跑，以及暂停和取消在哪一刻才真正生效。",
+  "crumbs": [
+    [
+      "首页",
+      "study-guide-2/index.html"
+    ],
+    [
+      "05 Workflows",
+      null
+    ]
+  ],
+  "prev": null,
+  "next": null,
+  "blocks": [
+    {
+      "type": "callout",
+      "variant": "key",
+      "title": "这一页的边界",
+      "text": "网关把请求交进来之后，orchestrator 里做决定的只有两件事：先由 `OrchestratorWorkflow` 按固定顺序过一遍闸门，选中一条路线；再由那条路线的 workflow 决定怎么执行、失败怎么算。这一页只看这两层。activity 内部的模型调用与工具循环属于 06，不在这里展开。"
+    },
+    {
+      "type": "h2",
+      "text": "十七道闸门：顺序本身就是成本设计"
+    },
+    {
+      "type": "p",
+      "text": "`OrchestratorWorkflow` 不执行任务，它只判断这单归谁。判断是按顺序一条条过的，谁先命中谁就拿走整单：越靠前的闸门消耗的规划 token 越少，所以模板排在最前，LLM 分解排在第八位之后。读这张表的用处很具体——看到某个任务走了 DAG，可以往回数它错过了哪几道更便宜的闸门。"
+    },
+    {
+      "type": "table",
+      "head": [
+        "#",
+        "闸门",
+        "前置条件",
+        "版本闸门",
+        "命中后做什么"
+      ],
+      "rows": [
+        [
+          "1",
+          "模板",
+          "`extractTemplateRequest` 解析出模板名，且注册表命中",
+          "`template_router_v1`",
+          "起 `TemplateWorkflow` 子流程；成功即返回"
+        ],
+        [
+          "2",
+          "连续学习",
+          "`!templateFound` 且 `cfg.ContinuousLearningEnabled`",
+          "`learning_router_v1`",
+          "推荐出的策略名走白名单分派，`handled` 才返回，否则只 Warn"
+        ],
+        [
+          "3",
+          "暂停检查",
+          "无",
+          "—",
+          "`pre_routing` 命中则返回 `Success=false` 加 error"
+        ],
+        [
+          "4",
+          "skip_synthesis",
+          "`GetContextBool(ctx,\"skip_synthesis\")`",
+          "`skip_synthesis_early_route_v1`",
+          "起 `SimpleTaskWorkflow` 并直接 `.Get`，跳过分解"
+        ],
+        [
+          "5",
+          "force_swarm",
+          "`GetContextBool(ctx,\"force_swarm\")`",
+          "`force_swarm_early_route_v1`",
+          "起 `SwarmWorkflow`，登记子流程、开信号转发协程、等结果"
+        ],
+        [
+          "6",
+          "force_research",
+          "`GetContextBool(ctx,\"force_research\")`",
+          "分支判断无闸门；日期注入 `force_research_current_date_v1` 与预算预检 `force_research_budget_v1` 各一处",
+          "人工评审 → 预算预检 → 起 `ResearchWorkflow`（45 分钟上限）"
+        ],
+        [
+          "7",
+          "research_strategy 残留",
+          "无",
+          "`research_strategy_early_route_v1`",
+          "取出版本号后赋给 `_`，没有任何行为"
+        ],
+        [
+          "8",
+          "分解",
+          "`!agentPresent` 且 `!rolePresent`",
+          "—",
+          "`DecomposeTaskActivity` 一次；失败造复杂度 0.1 的兜底计划"
+        ],
+        [
+          "9",
+          "预算预检",
+          "`input.UserID != \"\"`",
+          "—",
+          "被拒返回 `Success=false` 且 `Metadata.budget_blocked`，error 为 nil"
+        ],
+        [
+          "10",
+          "审批",
+          "`cfg.ApprovalEnabled` 或 `input.RequireApproval`",
+          "—",
+          "拒绝或出错都在起子流程之前返回"
+        ],
+        [
+          "11",
+          "agent 路由",
+          "`context.agent` 非空（同一判定的第二次）",
+          "—",
+          "起 `AgentWorkflow` 直接返回"
+        ],
+        [
+          "12",
+          "browser 显式角色",
+          "`rolePresent` 且 `role == \"browser_use\"`",
+          "`browser_use_routing_v1`",
+          "v2 走 BrowserUse、v1 走 React，白名单分派"
+        ],
+        [
+          "13",
+          "browser 自动识别",
+          "`!rolePresent` 且 `detectBrowserIntent(query)`",
+          "`browser_auto_detect_v2`",
+          "写 `role` 与 `force_tools` 后分派"
+        ],
+        [
+          "14",
+          "认知策略",
+          "`CognitiveStrategy` 非空且不是 `direct`/`decompose`",
+          "—",
+          "白名单分派；未命中只 Warn 继续"
+        ],
+        [
+          "15",
+          "重复的 force_research",
+          "与第 6 道完全相同",
+          "—",
+          "**不可达**：第 6 道对同一条件必然 return"
+        ],
+        [
+          "16",
+          "switch simple",
+          "`isSimple && !forceP2P`",
+          "—",
+          "起 `SimpleTaskWorkflow` 子流程"
+        ],
+        [
+          "17",
+          "switch default",
+          "其余全部",
+          "—",
+          "起 `DAGWorkflow`"
+        ]
+      ],
+      "caption": "版本闸门为「—」的几道没有 `workflow.GetVersion`，改动它们会让在途执行在重放时读到不同分支。"
+    },
+    {
+      "type": "p",
+      "text": "表里有两处必须先说清，否则顺序会被读成「一条判定链」。"
+    },
+    {
+      "type": "ul",
+      "items": [
+        "第 1 道里还藏着一个子分支：`input.DisableAI && !templateFound` 时直接返回失败，文案分「点名了模板但没找到」与「根本没点模板」两种。它不是第 2 道闸门，是模板这一道的硬失败出口。",
+        "第 8 与第 11 道判的是同一个字段 `context.agent`。第 8 道只用它跳过分解、造一份 `ComplexityScore=0.0` 的计划；真正起 `AgentWorkflow` 的是第 11 道。第 8 道造出来的那份计划不会被 simple 分支消费——因为第 11 道在它之前就 return 了。",
+        "第 15 道是死代码：同一条件在第 6 道已经必然 return。它留在文件里会让人以为分解之后还能改道去研究。"
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "simple 的两条判据：分数过关，形状也要过关"
+    },
+    {
+      "type": "p",
+      "text": "分解结果交给路由之后，先算一个布尔叫 `needsTools`，再算一个叫 `simpleByShape`，最后才和复杂度阈值合成 `isSimple`。这三步的顺序有意义：形状是「这单会不会用到工具」的问题，跟分数无关；只看分数会把「查一下今天的汇率」判成简单任务，模型手里没有 `web_search`，只能把答案编得像真的。"
+    },
+    {
+      "type": "step",
+      "id": "s1",
+      "title": "先看形状：一个子任务带工具，就不算简单",
+      "text": [
+        "`needsTools` 的判据是五类字段的「或」：`SuggestedTools`、`Dependencies`、`Consumes`、`Produces` 合成一句，`ToolParameters` 单独一句。任一子任务命中就 `break`，不统计命中了几处。",
+        "接着 `simpleByShape` 只允许两种形状：零个子任务，或恰好一个且不需要工具。零子任务这一条是给「分解什么都没产出」留的出口，不是给单步任务留的。"
+      ],
+      "note_target": "router.simple-shape",
+      "code_target": "router.simple-is-simple",
+      "branch": {
+        "when": "如果这单是指定了 role 的",
+        "text": "`rolePresent` 会把 `needsTools` 强制置假：role 自带工具白名单，编排层不再替它判工具。所以形状这一关它一定过，卡住它的是下一关的阈值。"
+      },
+      "after": [
+        "`isSimple` 用 `&&` 把形状和阈值连起来，而且阈值是严格小于：缺省 `0.3` 下，`0.5` 的分数不算简单。",
+        "这个组合挡掉的正是最常见的一次误判：单个带工具的子任务会走 DAG 的 pattern 路径，工具白名单才真正生效。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s2",
+      "title": "角色计划叫 simple，为什么还要比较阈值",
+      "text": [
+        "进入指定角色的计划分支，编排器把复杂度设为 `0.5`，并把 `Mode` 写成 `simple`。常规判断用分数和形状，不看这个名字。角色分支会清掉 `needsTools`，但仍要满足严格小于阈值。"
+      ],
+      "note_target": "router.role-complexity",
+      "code_target": "router.role-complexity",
+      "after": [
+        "阈值若为 `0.3`，这份计划通不过。即使阈值高于 `0.5`，也要排除浏览器等提前返回的分支和强制 P2P；最后才走 [常规选择](../02-traces/simple-task.html#s7)。"
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "SimpleTaskWorkflow：谁发起执行，谁等待结果"
+    },
+    {
+      "type": "p",
+      "text": "进来之后它先决定事件挂谁的 ID：`ParentWorkflowID` 有值就挂父流程，没有就用自己的执行 ID。然后是同名的控制处理器、记忆检索、上下文压缩。四个检查点分散在两端：`pre_memory`、`pre_execution` 在下面这次 Activity 调用之前，`pre_synthesis`、`pre_completion` 在它返回之后。"
+    },
+    {
+      "type": "step",
+      "id": "s3",
+      "title": "执行由 Activity 发起，子流程在 .Get 等结果",
+      "text": [
+        "`ExecuteActivity` 提交 `ExecuteSimpleTask`，同一句末尾的 `.Get(ctx, &result)` 等这一次执行的结果。这不是 HTTP 请求一直占着连接。工作流还会按条件调用记忆检索、上下文压缩、保存等其他 Activity。",
+        "这里每次尝试的 `StartToCloseTimeout` 为两分钟，`MaximumAttempts: 2` 包括首次，最多再试一次。重放可以复用历史中的完成结果；如果 Activity 失败后重试，内部外部调用却可能再执行。"
+      ],
+      "note_target": "simple.activity-call",
+      "code_target": "simple.await-result",
+      "after": [
+        "`.Get` 带回错误就走失败出口。没有错误时，`result.Success` 还决定是否提交执行记录；后续取消检查也可能中断返回。[看普通路线中的结果转换](../02-traces/simple-task.html#s14)"
+      ]
+    },
+    {
+      "type": "p",
+      "text": "这里对照三个不同的 `ExecuteSimpleTask` 调用点：普通子流程、DAG 内部直接判简、模板的 simple 节点。它们不是三个依次调用的函数，也不能拿一个位置代替另一个。"
+    },
+    {
+      "type": "table",
+      "head": [
+        "入口 / 调用点",
+        "计划来源",
+        "工具覆盖",
+        "`result.Success=false` 时"
+      ],
+      "rows": [
+        [
+          "入口：skip_synthesis 早路由",
+          "无（`PreplannedDecomposition` 仍为 nil）",
+          "不覆盖",
+          "忽略，末尾统一返回成功"
+        ],
+        [
+          "入口：switch `case isSimple`",
+          "已带预设计划",
+          "用 `Subtasks[0]` 覆盖",
+          "忽略，末尾统一返回成功"
+        ],
+        [
+          "入口：`routeStrategyWorkflow(\"simple\")`",
+          "已带预设计划",
+          "不覆盖",
+          "忽略，末尾统一返回成功"
+        ],
+        [
+          "调用点：`dag.go` 的 simple 分支",
+          "已带预设计划",
+          "不覆盖",
+          "写进 `AgentExecutionResult`，不用于判定"
+        ],
+        [
+          "调用点：`template_workflow.go` 的 simple 节点",
+          "模板编译产物",
+          "从节点的 `ToolsAllowlist` 取",
+          "当成节点失败，中止整单"
+        ]
+      ],
+      "caption": "前三条是 simple 自己的入口，差别在有没有计划、覆不覆盖工具、登不登记子流程；后两条是别的 workflow 借这个 activity 干活。"
+    },
+    {
+      "type": "h2",
+      "text": "DAG：计划从哪来，执行走哪一路"
+    },
+    {
+      "type": "p",
+      "text": "`DAGWorkflow` 有两种启动方式，差别只在输入里有没有现成的计划。这一层还自己做一次「要不要退化成简单任务」的判定，但那份判定和 router 里的同名代码不是同一个意思。"
+    },
+    {
+      "type": "step",
+      "id": "s4",
+      "title": "有预设计划就拷贝，没有才自己规划，失败直接返回",
+      "text": [
+        "正常链路里 router 已经分解过一次，计划随输入传进来。`PreplannedDecomposition` 非空时这里只做一次值拷贝，不产生任何 activity——再规划一次等于付两遍钱，还可能拿到两份不一致的计划。",
+        "为空时才自己调 `DecomposeTask`，`AvailableTools` 传空切片，让 Python 侧从 registry 自己取工具。走到这条分支的场景是直接启动 `DAGWorkflow`：测试与内部流程。"
+      ],
+      "note_target": "dag.preplanned-gate",
+      "code_target": "dag.preplanned-gate",
+      "after": [
+        "失败处理是硬的：分解出错直接返回 `Success=false` 和 error，不造兜底计划。router 那边相反——分解失败会造一份复杂度 0.1 的计划继续往下走。同一件事在两处的失败哲学不同，读的时候不能互相套用。",
+        "紧跟着的环检测只在子任务数大于 1 时跑。它跳过的两类问题——依赖一个不存在的 ID、自依赖——会留到 hybrid 的等待超时去付代价。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s5",
+      "title": "三路执行器：有依赖就 hybrid，没人问计划里写的策略",
+      "text": [
+        "先扫一遍有没有任何子任务声明了 `Dependencies`，得到 `hasDependencies`；`ExecutionStrategy` 为空时补成 `\"parallel\"`。分派的优先级是 hybrid → sequential → parallel，三个执行器签名一致，都在这一层调用、都在这一层拿回 `agentResults` 与 token 数。",
+        "只要有一个子任务带依赖，计划里写的 `execution_strategy` 就失效，hybrid 无条件胜出，没有任何提示事件。日志里只有一行 Using hybrid execution pattern for dependencies。"
+      ],
+      "note_target": "dag.hybrid-wins",
+      "code_target": "dag.hybrid-wins",
+      "after": [
+        "三个包装函数在 `err != nil` 时只打一条日志，然后 `return nil, 0`。调用方拿到的是「零个结果、零 token」，不是错误。",
+        "于是 `DAGWorkflow` 拿不到「执行整体失败」这个信号，会带着空结果继续走合成，最后仍可能返回 `Success=true`。",
+        "hybrid 内部还有两处代价：它固定收「任务数」条消息，失败的子任务也标进完成表但不写结果表；依赖等待用 `workflow.AwaitWithTimeout` 的谓词等待（不是自己写循环轮询），超时取配置里的 `HybridDependencyTimeout`，兜底 360 秒，信号量在依赖满足之后才申请，所以链式计划的实际并发是 1。",
+        "指标记的是声明值不是实际值：`RecordPatternMetrics` 用的 `Pattern` 是 `execStrategy`，依赖触发的 hybrid 在报表里仍然记成 parallel 或 sequential。"
+      ]
+    },
+    {
+      "type": "callout",
+      "variant": "warn",
+      "title": "并发上限在两条路径上不是同一个规则",
+      "text": "parallel 与 hybrid 各有一份逐字相同的拷贝：`maxConcurrency` 先取配置，计划里 `ConcurrencyLimit > 0` 就整体替换，不取较小值、也不再钳制——模型写 50 就是 50。research 那条路径另有 1..20 的钳制。同一份计划在两个策略下会得到不同的实际并发，容量规划实际上交给了模型。"
+    },
+    {
+      "type": "h2",
+      "text": "Research / Swarm / Template：同一个编排层，四种终止方式"
+    },
+    {
+      "type": "p",
+      "text": "四条路线共用同一个 activity 池；控制处理器只有 DAG、Research、Template 装（simple 也装），Swarm 不装——它没有暂停/取消检查点，只能逐个 agent 发关停信号。但「谁规划、跑几轮、什么时候停」完全不同。下面这张表只对比这四件事——它们的差别不在这几个数字上，而在终止判据由谁给。"
+    },
+    {
+      "type": "table",
+      "head": [
+        "维度",
+        "DAG",
+        "Research",
+        "Swarm",
+        "Template"
+      ],
+      "rows": [
+        [
+          "谁规划",
+          "复用上游计划，缺失才自规划",
+          "自己 refine → 自己 decompose",
+          "Lead Agent 每轮决策",
+          "模板编译产物，零模型规划"
+        ],
+        [
+          "循环",
+          "无，图一次跑完",
+          "迭代补查，默认 3 轮、上限 5",
+          "事件驱动主循环，条件 `completedCount < totalExpected`",
+          "按 `plan.Order` 串行遍历节点"
+        ],
+        [
+          "并发",
+          "计划值直接替换配置，无钳制",
+          "hybrid 钳在 1..20",
+          "Lead 每轮起 agent，受 `SwarmMaxAgents` 累计上限约束（不是并发上限）",
+          "无节点级并发"
+        ],
+        [
+          "终止判据",
+          "所有子任务结束",
+          "覆盖评估的 `ShouldContinue`/`RecommendedAction`，或两类缺口皆空，或中间综合置信度 ≥ 0.85",
+          "三道硬闸门（调用数 / token / 墙钟）或 Go 判定终态 `goto synthesis`",
+          "最后一个节点执行完"
+        ],
+        [
+          "失败语义",
+          "执行器错误被吞，结果可能为空",
+          "分解 / 契约 / 合成失败即返回错误；补查失败只 break",
+          "规划失败返回错误；预算超限 break 后仍合成",
+          "任一节点失败即整单失败"
+        ],
+        [
+          "最终答案",
+          "合成结果（可能被反思覆盖）",
+          "首稿，或补到新证据后的重写稿",
+          "Lead 汇总后合成",
+          "`plan.Order` 最后一个节点的输出"
+        ]
+      ],
+      "caption": "同一份计划在 DAG 与 Research 下会得到不同的并发与不同的失败语义，这张表是横向对照用的，不能当成一条流水线。"
+    },
+    {
+      "type": "p",
+      "text": "Research 的执行分岔值得单独看一句：`!isQuickStrategy && (ComplexityScore < 0.5 || len(Subtasks) <= 1)` 走一次 `ReactLoop`，否则进复杂分支。这里的 `0.5` 是硬编码，不读 `SimpleThreshold`；用的是 `or` 而不是 `and`，所以「单子任务但复杂度 0.9」也会走单循环。研究路径还比 DAG 多两道关：分解前把模型档位临时抬到 medium，分解后跑 `validateTaskContracts`。"
+    },
+    {
+      "type": "p",
+      "text": "Swarm 的终止不由 Lead 一个人说了算。主循环等四类事件——agent 完成、agent 空闲、checkpoint 定时器、人类输入——没有事件就阻塞，不烧 token。三道硬闸门在 Go 里判：LLM 调用次数、token 总量、墙钟。终态是「全部 idle + 无 running + 任务板上没有依赖已满足的 pending」三条件同时成立，然后 `goto synthesis` 单方面收工；唯一例外是有未处理的 HITL 消息时给 Lead 再决策两次。`goto` 跳过正常收尾，所以收尾段自己把 pending / in_progress 全部改成 completed。"
+    },
+    {
+      "type": "p",
+      "text": "Template 的节点类型决定执行器：`simple` 直调 `ExecuteSimpleTask`，`cognitive` 走 pattern 注册表，`dag` / `supervisor` 各有实现，未知类型直接报错。认知节点还会被节点预算降级，原策略与新策略都写进上下文。同一份模板里不同节点可以走完全不同的路径——所以「template 是确定性的」这句话只在「不经过模型规划」这个意义上成立。"
+    },
+    {
+      "type": "h2",
+      "text": "control：暂停和取消在哪一刻才真的生效"
+    },
+    {
+      "type": "p",
+      "text": "`ControlSignalHandler` 在 workflows 包里不是包装类型，而是 `control.SignalHandler` 的类型别名（`type ControlSignalHandler = control.SignalHandler`）。所以 router、simple、template 用的是同一份代码，workflows 包没法在别名上再追加方法——改控制行为只有一个地方。它的设计只有五句话。"
+    },
+    {
+      "type": "ul",
+      "items": [
+        "`Setup` 读取 `pause_resume_v1` 的版本。走旧版本分支时直接返回，后面的查询处理器和信号通道不会安装。",
+        "信号处理协程用 Selector 接收暂停、恢复和取消。收到信号和主流程读到更新后的状态不保证是同一时刻。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s6",
+      "title": "检查点先读取消，再判断是否暂停",
+      "text": [
+        "`State` 为空就返回。有状态时，`CheckPausePoint` 在判断取消前调用 `workflow.Sleep(ctx, 0)`。本仓库依赖的 Temporal Go SDK v1.31.0 在时长不大于零时直接完成 Future，不创建定时器。不能据此保证信号协程先执行，也不能把这次调用计成一条定时器历史。",
+        "取消已生效时，检查点先尝试发出事件，再返回 `temporal.NewCanceledError`。只有没被取消且已暂停才进入 `workflow.Await`，条件是恢复或取消。"
+      ],
+      "note_target": "control.checkpoint-yield",
+      "code_target": "control.checkpoint-yield",
+      "after": [
+        "[回到跨层控制](../09-cross-cutting/index.html#s6)：服务写入状态和工作流读到状态是两个时刻。"
+      ]
+    },
+    {
+      "type": "callout",
+      "variant": "warn",
+      "title": "两条路径作为子流程时会重复发事件",
+      "text": "`dag.go` 与 `research.go` 都设了 `SkipSSEEmit: input.ParentWorkflowID != \"\"`，`simple_workflow.go` 与 `template_workflow.go` 都没设。所以后两条路径作为子流程时，会自己再发一条 `workflow.started` 到父的同一个 workflowID 上——前端时间线上会看到重复的开始事件。"
+    },
+    {
+      "type": "h2",
+      "text": "这一页最容易读错的四处"
+    },
+    {
+      "type": "table",
+      "head": [
+        "容易读成",
+        "实际是"
+      ],
+      "rows": [
+        [
+          "计划里写了 `sequential`，执行就一定串行",
+          "只要有一个子任务带依赖，hybrid 无条件胜出；指标与 `meta.execution_mode` 记的仍是声明值"
+        ],
+        [
+          "复杂度低于阈值就是 simple",
+          "还要形状过关：最多一个子任务，且那个子任务不带任何工具字段"
+        ],
+        [
+          "指定 role 的单步任务会走 simple",
+          "计划叫 simple 但复杂度写死 0.5，缺省阈值 0.3 下 `0.5 < 0.3` 为假，实际走 DAG"
+        ],
+        [
+          "activity 返回 `Success=false`，workflow 就会失败",
+          "simple 路径只看 `err`；`err == nil` 时走到末尾写死 `Success: true`"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "variant": "warn",
+      "title": "还没核实到的部分",
+      "text": "`EvaluateCoverage` 的 Go 侧改写（首轮覆盖低于 0.5 必须继续）不在 `research.go` 里，应落在 `internal/activities` 的覆盖评估实现中，这一页没有展开 activity 内部。`roles.AllowedTools` 的白名单表、`decomposition` 的 `Consumes`/`Produces` 由谁填、template 的 `dag` / `supervisor` 节点实现、swarm 的 `AgentLoop` 逐轮逻辑，这四处也还没有逐行读完——先不给结论。"
+    }
+  ]
+}

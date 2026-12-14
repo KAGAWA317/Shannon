@@ -1,0 +1,23 @@
+{
+  "batch": "R8d2-becff38d",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_provider/manager.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1010,
+      "offset": 38994,
+      "orig_sha256": "87c6910f70a7acd713b7a3c15178897dadf2e32adbc224d9d2d6def50b824279",
+      "new_sha256": "35a0d782cab323abb5fb88b1eaef37a586b56a23bfaea645d13a15fa7dfcdce4"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_provider/manager.py",
+      "before": "87c6910f70a7acd713b7a3c15178897dadf2e32adbc224d9d2d6def50b824279",
+      "after": "35a0d782cab323abb5fb88b1eaef37a586b56a23bfaea645d13a15fa7dfcdce4",
+      "status": "WRITTEN"
+    }
+  ]
+}

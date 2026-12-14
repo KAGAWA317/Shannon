@@ -1,0 +1,43 @@
+{
+  "batch": "B6-restore-2",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py2.browser-no-url",
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 116,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "db6f64fabf36f45fd8071af1e4c0ceb24db2db2e8c2b1af2fca2b7e50b6cdea3",
+      "new_sha256": "0654c9c08f96bc38945c88a96836a7838406878ec168a3244a7105fc85b30dbc"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py.tool-source-explicit",
+      "file": "python/llm-service/llm_service/api/tools.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 368,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "13ea0119aa905efd85be5af1a0af19212434c6f071bc5432e421c1377627c84d",
+      "new_sha256": "8975dd46dae3e4e4c433877a22b0dd92d98c56adc7d01d92b19643bd454e1430"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "before": "db6f64fabf36f45fd8071af1e4c0ceb24db2db2e8c2b1af2fca2b7e50b6cdea3",
+      "after": "0654c9c08f96bc38945c88a96836a7838406878ec168a3244a7105fc85b30dbc",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/api/tools.py",
+      "before": "13ea0119aa905efd85be5af1a0af19212434c6f071bc5432e421c1377627c84d",
+      "after": "8975dd46dae3e4e4c433877a22b0dd92d98c56adc7d01d92b19643bd454e1430",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -127,13 +127,6 @@ type PlacementPlan2 struct {
 
 // AddCitations adds inline citations to a report using LLM (placement-based with fallback to inline)
 // 用 LLM 为 report 添加行内 citation：优先 placement-based，零成功或报错时回退到 inline 方式。
-/*
-[CH27][导读] 这个文件负责报告的最后一道工序：把引用编号插进正文，并证明正文除了编号之外一个字没变。
- 1. 角色：接收报告与引用清单，输出带角标的报告和一份校验结论；它不生成内容，只做落位与验真。
- 2. 必看：两条插入路径的取舍（落位计划与整篇重写）、以及内容不可改写校验的判定方式。
- 3. 可跳过：编辑距离与相似度的底层实现、句子切分与词法小工具，它们只服务于校验，不改变主流程。
- 4. 上下游：上游是研究 workflow 的收尾阶段，下游是格式化函数——通过校验的报告会在那里重建来源列表。
-*/
 func (a *Activities) AddCitations(ctx context.Context, input CitationAgentInput) (*CitationAgentResult, error) {
 	logger := activity.GetLogger(ctx)
 
@@ -180,18 +173,14 @@ func (a *Activities) AddCitations(ctx context.Context, input CitationAgentInput)
 		total := result.PlacementStats.Total
 		// Fallback only if zero placements succeeded - use partial results otherwise
 		// 仅在没有任何 placement 成功时才回退；部分成功则直接沿用部分结果。
-		/*
-			[CH27][!避坑] 落位法一条都没插进去时，整份改用老办法：让模型带着清单重出全文，再走同一套校验。
-			 1. 判据是「成功插入数为零」而不是「有失败」：部分成功就沿用部分结果，避免为了几条漏插把整篇重写一遍。
-			 2. 收益是两条路径互补：落位法保单篇稳定，重写法保覆盖率，且重写法仍要过不可改写校验，不会变成无约束改写。
-			 3. 状态归属：回退发生在活动内部，workflow 只看到最终结果与是否通过，不需要知道走了哪条路。
-		*/
 		if applied == 0 {
 			needFallback = true
 			fallbackReason = fmt.Sprintf("placement zero success: applied=%d, total=%d", applied, total)
 		}
 	}
 
+	// [SG2:go6.citation.placement-zero-fallback] 落位法一条都没插进去时整份改用重写法：把引用清单交回模型重出全文，再走同一套不可改写校验；部分成功不触发，所以只漏几条时正文仍是落位版。
+	// 判据是 applied==0 而不是失败数大于零，因此「模型给了计划但全被句子序号、引用编号、表格行三条校验挡下」也会整篇重写；调用方只拿最终字符串，看不出走了哪条路，唯一痕迹是 Warn 里的 placement zero success。
 	if needFallback {
 		logger.Warn("CitationAgent: falling back to inline method",
 			"reason", fallbackReason,
@@ -641,12 +630,6 @@ func extractCitedReport(response string) string {
 // validateContentImmutability checks that cited report only differs by [n] markers
 // Returns (valid, warning, error) - warning is non-empty if minor diffs were tolerated
 // 校验 cited report 相对原文是否只多了 [n] 标记；小比例编辑距离内的差异会被容忍。
-/*
-[CH27][!避坑] 校验方式很朴素：把带角标的稿子里的编号全剥掉，再和原稿逐字比，差异超过阈值就整份退回。
- 1. 平时接模型输出最容易只看「有没有引用」，于是模型顺手润色两句也没人发现，事实和措辞一起漂。
- 2. 这段把「只允许加角标」变成可执行的判定：剥离编号、归一空白、算编辑距离，长文本改用抽样比较控制开销。
- 3. 避开的是：报告看起来加了引用，实际已经被重写了一遍；退回的是未加引用的原稿，宁可没角标也不给改过的正文。
-*/
 func validateContentImmutability(original, cited string) (bool, error) {
 	// Remove all citation markers [n] (with optional preceding space)
 	// 去掉所有 citation 标记 [n] 及其前面的空格。
@@ -655,6 +638,8 @@ func validateContentImmutability(original, cited string) (bool, error) {
 
 	// Normalize whitespace: trim both ends and collapse multiple spaces/newlines
 	// 归一化空白：去掉首尾空白，并折叠连续空格与换行。
+	// [SG2:go6.citation.immutability-check] 加完角标后先剥掉 [n] 再和原文比，差异不到 15% 才算「只加了引用」；超了就退回未加引用的原稿并把 ValidationPassed 置 false，而 error 仍是 nil，只看 error 会以为一切正常。
+	// 剥离正则只认 1 到 3 位数字，四位数编号剥不掉会被算成正文改动；正文超过一万个 rune 时改用抽样编辑距离，长报告的实际判定比短文本松。
 	originalNorm := normalizeForComparison(original)
 	strippedNorm := normalizeForComparison(stripped)
 
@@ -717,9 +702,6 @@ func validateContentImmutability(original, cited string) (bool, error) {
 // levenshteinDistance calculates the true Levenshtein edit distance between two rune slices
 // Uses space-optimized O(min(m,n)) algorithm
 // 计算两个 rune 序列的真实 Levenshtein 编辑距离，使用空间优化的 O(min(m,n)) 算法。
-/*
-[CH27][跳过] 从这里往下是编辑距离、抽样比较、句子切分等纯算法小工具，只被校验逻辑调用，不影响主链，阅读时直接跳过。
-*/
 func levenshteinDistance(s1, s2 []rune) int {
 	// Ensure s1 is the shorter one for space optimization
 	// 为节省空间，确保 s1 是较短的那个。
@@ -1006,12 +988,6 @@ func normalizeForComparison(s string) string {
 
 // validateCitationNumbers returns invalid citation numbers (out of range)
 // 返回越界的 citation 编号。
-/*
-[CH27][!避坑] 编号越界不由模型自查，而是代码扫全文、收集所有超出清单长度的编号，再整段删除。
- 1. 模型经常引用清单里根本不存在的号，尤其在长报告后半段；这类角标点进去是空的，比没有引用更伤可信度。
- 2. 这段只做两件事：找出越界编号、按编号删除对应角标；重复引用只检测不改，落位异常只告警。
- 3. 收益是交付物里不会出现指向空气的引用；代价是删完之后正文可能出现没有出处的句子，这被接受为更轻的错。
-*/
 func validateCitationNumbers(cited string, maxCitations int) []int {
 	matches := citationNumberPattern.FindAllStringSubmatch(cited, -1)
 
@@ -1030,6 +1006,8 @@ func validateCitationNumbers(cited string, maxCitations int) []int {
 // removeInvalidCitations removes citations with invalid numbers
 // removeInvalidCitations 移除编号无效的 citation。
 func removeInvalidCitations(cited string, invalid []int) string {
+	// [SG2:go6.citation.out-of-range-strip] 越界编号不让模型自查：扫全文收集 n 小于 1 或大于清单条数的编号，去重后整段删掉对应角标，删完正文可能留下没有出处的句子，这是被接受的代价。
+	// 上限取 len(input.Citations)，而 V2 路径换成另一套「只允许 supportedMappings 里出现过的 ID」；重复引用只检测不改，落位告警只写日志不阻断。
 	result := cited
 	for _, n := range invalid {
 		pattern := regexp.MustCompile(fmt.Sprintf(`\s*\[%d\]`, n))
@@ -2152,12 +2130,6 @@ func buildSourcesSectionV2(usedIDs []int, allCitations []CitationWithIDForAgent,
 
 // addCitationsPlacement adds citations using Anthropic-style approach with supporting_quote validation
 // addCitationsPlacement 使用 Anthropic 风格的做法添加 citation，并带有 supporting_quote 校验。
-/*
-[CH27][★核心] 首选路径不让模型重写全文，只让它回答「哪句话该挂哪个号」，插入动作由代码完成。
- 1. 模型输出的是句子片段与编号的对应关系，代码按片段定位、在句末插入角标；定位不到就跳过这一条，而不是整篇重来。
- 2. 收益是正文稳定性：引用是叠加动作，模型的改写冲动被结构性排除了；代价是遇到改写过或重复的句子会漏插几条。
- 3. 状态归属：落位计划只在活动内存里存在，不落库；报告原文在插入前后都留在活动入参与返回值里，workflow 只拿最终字符串。
-*/
 func (a *Activities) addCitationsPlacement(ctx context.Context, input CitationAgentInput, role string) (*CitationAgentResult, error) {
 	logger := activity.GetLogger(ctx)
 
@@ -2173,6 +2145,8 @@ func (a *Activities) addCitationsPlacement(ctx context.Context, input CitationAg
 
 	// Step 2: Build placement prompt and call LLM
 	// Step 2：构建 placement prompt 并调用 LLM。
+	// [SG2:go6.citation.placement-path] 首选路径不让模型重写全文：先把报告切成句子并编号，模型只回「句子序号到引用编号」的对应，插入由代码按序号做，正文因此不会被顺手改写。
+	// 序号越界、引用编号超出清单、命中表格行三条会被判失败并跳过该条，不重来整篇；句子哈希只比前六位且不匹配也不拦，通过线是成功率过半或成功三条。
 	systemPrompt := buildPlacementPrompt()
 	userContent := buildPlacementUserContent(numberedReport, input.Citations, sentenceHashes)
 

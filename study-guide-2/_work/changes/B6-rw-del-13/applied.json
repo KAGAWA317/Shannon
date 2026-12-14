@@ -1,0 +1,163 @@
+{
+  "batch": "B6-rw-del-13",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/control/signals.go",
+      "syntax": "go/parser",
+      "bytes_removed": 586,
+      "offset": 36,
+      "orig_sha256": "2dae1c6794be0f60e21a6c3608ffa169533219b9107e17444b4409753cbdbe80",
+      "new_sha256": "62a570f724671be718e79e54d40119633e9209177735e91134017779e161b11d"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/control/signals.go",
+      "syntax": "go/parser",
+      "bytes_removed": 627,
+      "offset": 36,
+      "orig_sha256": "62a570f724671be718e79e54d40119633e9209177735e91134017779e161b11d",
+      "new_sha256": "b9dd69fea4b9b64d9cb8a41bf6ccb6b1449af86a6bc9ea4235db5256bf6f96df"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/control/signals.go",
+      "syntax": "go/parser",
+      "bytes_removed": 659,
+      "offset": 2435,
+      "orig_sha256": "b9dd69fea4b9b64d9cb8a41bf6ccb6b1449af86a6bc9ea4235db5256bf6f96df",
+      "new_sha256": "44b7731039006a7ea706a2d58e5d0510e63afa3c37a2dff8499c0f237f4b0cc4"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/debate.go",
+      "syntax": "go/parser",
+      "bytes_removed": 729,
+      "offset": 5938,
+      "orig_sha256": "75b7cf050da8e6c4a655215c538280acc735510a332d7847d45ab55f3a1b4bc4",
+      "new_sha256": "0b0c2cb27e82420484633719125fe2b58a66dde55de2ca70a50c85b72859b5d4"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/debate.go",
+      "syntax": "go/parser",
+      "bytes_removed": 681,
+      "offset": 9755,
+      "orig_sha256": "0b0c2cb27e82420484633719125fe2b58a66dde55de2ca70a50c85b72859b5d4",
+      "new_sha256": "0d945b9d8cb4afa0e4c8de11b7f086c10d143e2d130290ce0a093b9c59f5f938"
+    },
+    {
+      "op": 5,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+      "syntax": "go/parser",
+      "bytes_removed": 865,
+      "offset": 0,
+      "orig_sha256": "13dd8680433ee1ed1c997fe339c0a7fefbb0c1d7b2fe8644ba6340436b4f5ec3",
+      "new_sha256": "9c708507c9fc6c63d250ef5e31a7c9beab92d772aa4f88f8c866776708b1aa30"
+    },
+    {
+      "op": 6,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/types.go",
+      "syntax": "go/parser",
+      "bytes_removed": 627,
+      "offset": 0,
+      "orig_sha256": "bbf0850e8357f9e186c0a355a5def4e7631e4abb80b592004ef4fbc56ccd570b",
+      "new_sha256": "224aa101d1d678e4538fc09424202c49bc297bdf3c853b8e6104ce4c96d07eef"
+    },
+    {
+      "op": 7,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/types.go",
+      "syntax": "go/parser",
+      "bytes_removed": 700,
+      "offset": 786,
+      "orig_sha256": "224aa101d1d678e4538fc09424202c49bc297bdf3c853b8e6104ce4c96d07eef",
+      "new_sha256": "98d5f24b4d983aadeaa241d4f6073e33482cf9b3bca483b2fd0fb2c768786824"
+    },
+    {
+      "op": 8,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/types.go",
+      "syntax": "go/parser",
+      "bytes_removed": 573,
+      "offset": 3151,
+      "orig_sha256": "98d5f24b4d983aadeaa241d4f6073e33482cf9b3bca483b2fd0fb2c768786824",
+      "new_sha256": "bd8828e57e70361a83cae235cf18cfbcb622aa6bcf827f9b092451653cc3846d"
+    },
+    {
+      "op": 9,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/types.go",
+      "syntax": "go/parser",
+      "bytes_removed": 704,
+      "offset": 3899,
+      "orig_sha256": "bd8828e57e70361a83cae235cf18cfbcb622aa6bcf827f9b092451653cc3846d",
+      "new_sha256": "f10d80e4e34968051755069d879bdaa539b13a507dc1c40863f396abfeff26cb"
+    },
+    {
+      "op": 10,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_provider/base.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1036,
+      "offset": 41842,
+      "orig_sha256": "9349cc0cdad65ee6ad61c4c32ea144141a9c486ff2c9aaebeb3e98b65bcf1b81",
+      "new_sha256": "4539d7d6d634cdeef387b4c0cd36186fce2aa57d5f2a0416bc500af55d5b935b"
+    },
+    {
+      "op": 11,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/memory.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1423,
+      "offset": 6803,
+      "orig_sha256": "d6aca3a9e1600239a3f057f12c4d03da2d1cdfa55d5d401bad7c8bde0effa631",
+      "new_sha256": "5cb8d811c2d3453134c1da0a44653343c26e0fd03f00a71472aa15bd1ede662f"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/control/signals.go",
+      "before": "2dae1c6794be0f60e21a6c3608ffa169533219b9107e17444b4409753cbdbe80",
+      "after": "44b7731039006a7ea706a2d58e5d0510e63afa3c37a2dff8499c0f237f4b0cc4",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/debate.go",
+      "before": "75b7cf050da8e6c4a655215c538280acc735510a332d7847d45ab55f3a1b4bc4",
+      "after": "0d945b9d8cb4afa0e4c8de11b7f086c10d143e2d130290ce0a093b9c59f5f938",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/tree_of_thoughts.go",
+      "before": "13dd8680433ee1ed1c997fe339c0a7fefbb0c1d7b2fe8644ba6340436b4f5ec3",
+      "after": "9c708507c9fc6c63d250ef5e31a7c9beab92d772aa4f88f8c866776708b1aa30",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/types.go",
+      "before": "bbf0850e8357f9e186c0a355a5def4e7631e4abb80b592004ef4fbc56ccd570b",
+      "after": "f10d80e4e34968051755069d879bdaa539b13a507dc1c40863f396abfeff26cb",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_provider/base.py",
+      "before": "9349cc0cdad65ee6ad61c4c32ea144141a9c486ff2c9aaebeb3e98b65bcf1b81",
+      "after": "4539d7d6d634cdeef387b4c0cd36186fce2aa57d5f2a0416bc500af55d5b935b",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/api/memory.py",
+      "before": "d6aca3a9e1600239a3f057f12c4d03da2d1cdfa55d5d401bad7c8bde0effa631",
+      "after": "5cb8d811c2d3453134c1da0a44653343c26e0fd03f00a71472aa15bd1ede662f",
+      "status": "WRITTEN"
+    }
+  ]
+}

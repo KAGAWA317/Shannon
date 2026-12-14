@@ -1,0 +1,25 @@
+{
+  "batch": "R8r3-bef180ca",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.manager.007",
+      "file": "go/orchestrator/internal/streaming/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 220,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "12ebebd310b670c0588b88dfcada8b4c4ce80812a5cdd95e48d02a8b25cfc335",
+      "new_sha256": "ca6330835e26ec3e14f1cf4821a74477227e18d39a277908588a8bba9b50d183"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/streaming/manager.go",
+      "before": "12ebebd310b670c0588b88dfcada8b4c4ce80812a5cdd95e48d02a8b25cfc335",
+      "after": "ca6330835e26ec3e14f1cf4821a74477227e18d39a277908588a8bba9b50d183",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "batch": "R8d-go_orchestrator_cmd_",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/tools.go",
+      "syntax": "go/parser",
+      "bytes_removed": 792,
+      "offset": 9466,
+      "orig_sha256": "2041d6df225847732ac106099c3d45a10e5ad25e268c533552c5c2387d99ad83",
+      "new_sha256": "129efed892c0422b0adc0f829d0e070f2b85818f22a5fc910858dba8f63a0c77"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/tools.go",
+      "syntax": "go/parser",
+      "bytes_removed": 862,
+      "offset": 10681,
+      "orig_sha256": "129efed892c0422b0adc0f829d0e070f2b85818f22a5fc910858dba8f63a0c77",
+      "new_sha256": "7e051616a58ebe0ad0ac0ef683d3d2c1ea835f98df838eb503ce3de2e23b2ee8"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/tools.go",
+      "before": "2041d6df225847732ac106099c3d45a10e5ad25e268c533552c5c2387d99ad83",
+      "after": "7e051616a58ebe0ad0ac0ef683d3d2c1ea835f98df838eb503ce3de2e23b2ee8",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+ "batch": "P4-G.cross",
+ "applied_at": "2026-12-12T20:33:08",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "cross.history-window",
+   "file": "go/orchestrator/internal/server/service.go",
+   "insert_at_line": 894,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "268ab2e2b288adaf708d931f9dd554fe88170fc15081134e6fe7602f56de89c0",
+   "new_sha256": "a2f214650178933c76eb89d8f197f136d8ae846508039c6854fc84e966bb442c"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "cross.memory-merge",
+   "file": "go/orchestrator/internal/activities/semantic_memory.go",
+   "insert_at_line": 90,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "a159b634a363604d064a2284c4490c2dde69a838d42fd0c0652efb591e3faa5a",
+   "new_sha256": "35ebcf90debc899ebc1f7c2874eb33c1f703e46340ab82a1e0c5bdf68a3436e4"
+  },
+  {
+   "op": 2,
+   "status": "INSERT",
+   "note_id": "cross.persist-drop",
+   "file": "go/orchestrator/internal/streaming/manager.go",
+   "insert_at_line": 857,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "9d3a79fe000ef31e0d7efc9da1c1e24e756506e47cc1b76b71a4b89840ecf7ed",
+   "new_sha256": "1814a10968001f5522d0fbddfe9fd4c4526b2df73f5ca6ce0b211abf06c68b67"
+  },
+  {
+   "op": 3,
+   "status": "INSERT",
+   "note_id": "cross.budget-key",
+   "file": "go/orchestrator/internal/activities/budget.go",
+   "insert_at_line": 458,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "55222301265019fab32b5d9159b604c6096efda30c62554f5237d61340218d67",
+   "new_sha256": "90dfb36cc44336e9951b476f0234ba2279c53c425447b0af5974a681c3f5b7bc"
+  },
+  {
+   "op": 4,
+   "status": "INSERT",
+   "note_id": "cross.seq-incr",
+   "file": "go/orchestrator/internal/streaming/manager.go",
+   "insert_at_line": 469,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "1814a10968001f5522d0fbddfe9fd4c4526b2df73f5ca6ce0b211abf06c68b67",
+   "new_sha256": "cc2bd000bda3ae66f13a72bc23feb744e9b017c56f14eee846322b56a1b7efaf"
+  },
+  {
+   "op": 5,
+   "status": "INSERT",
+   "note_id": "cross.pause-yield",
+   "file": "go/orchestrator/internal/workflows/control/handler.go",
+   "insert_at_line": 249,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "e488a3d7064ecbba619aa76a09929f2dd1f1f7104a374a7e506495f832fc6aa5",
+   "new_sha256": "c662e66f2bc3d10e76099596cb83173a2478f195b74de383e50716b273a0d13c"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/server/service.go",
+   "before": "268ab2e2b288adaf708d931f9dd554fe88170fc15081134e6fe7602f56de89c0",
+   "after": "a2f214650178933c76eb89d8f197f136d8ae846508039c6854fc84e966bb442c",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/semantic_memory.go",
+   "before": "a159b634a363604d064a2284c4490c2dde69a838d42fd0c0652efb591e3faa5a",
+   "after": "35ebcf90debc899ebc1f7c2874eb33c1f703e46340ab82a1e0c5bdf68a3436e4",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/streaming/manager.go",
+   "before": "9d3a79fe000ef31e0d7efc9da1c1e24e756506e47cc1b76b71a4b89840ecf7ed",
+   "after": "cc2bd000bda3ae66f13a72bc23feb744e9b017c56f14eee846322b56a1b7efaf",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/budget.go",
+   "before": "55222301265019fab32b5d9159b604c6096efda30c62554f5237d61340218d67",
+   "after": "90dfb36cc44336e9951b476f0234ba2279c53c425447b0af5974a681c3f5b7bc",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/control/handler.go",
+   "before": "e488a3d7064ecbba619aa76a09929f2dd1f1f7104a374a7e506495f832fc6aa5",
+   "after": "c662e66f2bc3d10e76099596cb83173a2478f195b74de383e50716b273a0d13c",
+   "status": "WRITTEN"
+  }
+ ]
+}

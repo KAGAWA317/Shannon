@@ -1,0 +1,277 @@
+{
+  "batch": "B6-rw-sch-11",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.agent-selection.version-gate",
+      "file": "go/orchestrator/internal/workflows/agent_selection.go",
+      "syntax": "go/parser",
+      "insert_at_line": 53,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "de52f6583a78ebbf9f36d83401580decddceaa2a31977d315e6a32e8cd8f7527",
+      "new_sha256": "e77aff3a1b0998346de92a195f21b690d28c374b0d1b0295a16a558102361c47"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.sched.daemon-reply-signal",
+      "file": "go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go",
+      "syntax": "go/parser",
+      "insert_at_line": 53,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "df16ca9a7b2bcb07d4dafee952636edeb76c7f5dfaf348e70c0644c057125091",
+      "new_sha256": "ff73d3bb5f7976e80d742fa59cfd2ce3d2d471a4d412abb4429d97eb25a38e52"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.sched.daemon-hub-missing",
+      "file": "go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go",
+      "syntax": "go/parser",
+      "insert_at_line": 79,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "ff73d3bb5f7976e80d742fa59cfd2ce3d2d471a4d412abb4429d97eb25a38e52",
+      "new_sha256": "b7362d75264092aa40783fa688cac98c76afabfe3f80acc71809817d741eeece"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "go6.sched.dispatch-stream-identity",
+      "file": "go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go",
+      "syntax": "go/parser",
+      "insert_at_line": 121,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "b7362d75264092aa40783fa688cac98c76afabfe3f80acc71809817d741eeece",
+      "new_sha256": "52cc502f72e72288abf9054977590aaa181f0e3295ee1bfad08437105bad28f0"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "go6.sched.shell-three-jobs",
+      "file": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 31,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "171ec36274f35096a8222f6e9e2dcfef8e90fc583b077f84d6377aeaf699732b",
+      "new_sha256": "749afcdc025159bbd2f17937109691e32b6aed8c0cf7961b607eb9be88a8f04d"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "go6.sched.child-id-derived",
+      "file": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 66,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "749afcdc025159bbd2f17937109691e32b6aed8c0cf7961b607eb9be88a8f04d",
+      "new_sha256": "7d916bef0e1f85ec4fbc3d3d5df3796c544d72f023a17f6cc531bce5771b267e"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "go6.sched.daemon-version-gate",
+      "file": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 98,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "7d916bef0e1f85ec4fbc3d3d5df3796c544d72f023a17f6cc531bce5771b267e",
+      "new_sha256": "76571e3aabf872ef2dddb063dd776bc6a6de01a6d152b42c68d150ff0c5d807a"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "go6.sched.trigger-markers",
+      "file": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 132,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "76571e3aabf872ef2dddb063dd776bc6a6de01a6d152b42c68d150ff0c5d807a",
+      "new_sha256": "bc21a899d14c0cc257c00c3370da4e9a6bc4bc0c65e3f4debf378e53cc1d8b24"
+    },
+    {
+      "op": 8,
+      "status": "INSERT",
+      "note_id": "go6.sched.child-not-activity",
+      "file": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 169,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "bc21a899d14c0cc257c00c3370da4e9a6bc4bc0c65e3f4debf378e53cc1d8b24",
+      "new_sha256": "cc46588f8e8354d00655ed94ee785fc295e27ae6ce4607e80aa00027a4b003c4"
+    },
+    {
+      "op": 9,
+      "status": "INSERT",
+      "note_id": "go6.sched.fail-record-then-error",
+      "file": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 290,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "cc46588f8e8354d00655ed94ee785fc295e27ae6ce4607e80aa00027a4b003c4",
+      "new_sha256": "d796a92d5d6ce51c143341bf0c744ed8387bcbde9fcca79a4f56f59f48dbb134"
+    },
+    {
+      "op": 10,
+      "status": "INSERT",
+      "note_id": "go6.sched.daemon-no-cloud-fallback",
+      "file": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 354,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "d796a92d5d6ce51c143341bf0c744ed8387bcbde9fcca79a4f56f59f48dbb134",
+      "new_sha256": "5987ffa3e66fda6fb8b26ac4827e1f521f8633fd142407fda27f737b2e2db9f8"
+    },
+    {
+      "op": 11,
+      "status": "INSERT",
+      "note_id": "go6.agentwf.event-stream-owner",
+      "file": "go/orchestrator/internal/workflows/agent_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 234,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "b84c8fcfabdef925f9e28596776312fc11c96691edf3ec993483f2854d9f2f57",
+      "new_sha256": "201b31cb9c3e7420677366489a06a5ddbe3a4ea30c4d462e770c3aaa86e3367c"
+    },
+    {
+      "op": 12,
+      "status": "INSERT",
+      "note_id": "go6.agentwf.timeout-by-prefix",
+      "file": "go/orchestrator/internal/workflows/agent_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 236,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "201b31cb9c3e7420677366489a06a5ddbe3a4ea30c4d462e770c3aaa86e3367c",
+      "new_sha256": "426c00a19ead9439a6a241def17dd5f25ce3ed91073fcdd370b70356d326e739"
+    },
+    {
+      "op": 13,
+      "status": "INSERT",
+      "note_id": "go6.agentwf.exec-input-packing",
+      "file": "go/orchestrator/internal/workflows/agent_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 238,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "426c00a19ead9439a6a241def17dd5f25ce3ed91073fcdd370b70356d326e739",
+      "new_sha256": "09e670b3bd8820fe381a798977692fc1fe479738b5d5262f96f316f50e93105c"
+    },
+    {
+      "op": 14,
+      "status": "INSERT",
+      "note_id": "go6.agentwf.single-activity-boundary",
+      "file": "go/orchestrator/internal/workflows/agent_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 240,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "09e670b3bd8820fe381a798977692fc1fe479738b5d5262f96f316f50e93105c",
+      "new_sha256": "62fee10da6dead12592f132bd082d5a642973783808e3c2bca485b296d338a35"
+    },
+    {
+      "op": 15,
+      "status": "INSERT",
+      "note_id": "go6.agentwf.schema-whitelist",
+      "file": "go/orchestrator/internal/workflows/agent_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 277,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "62fee10da6dead12592f132bd082d5a642973783808e3c2bca485b296d338a35",
+      "new_sha256": "a15788c98fc9f4aa61ac19b05311c8024c8fad9decc218278c59e7d8eedbc83c"
+    },
+    {
+      "op": 16,
+      "status": "INSERT",
+      "note_id": "go6.sup.activity-window",
+      "file": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 210,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "e6876ef3df449cb02c57344588646644b7a7c8903145182c2628ba0bf8bd433d",
+      "new_sha256": "ba4e5758e1ff85cc32fe6f84d1f213d00860b3144f9b5ddc64a2056b19388745"
+    },
+    {
+      "op": 17,
+      "status": "INSERT",
+      "note_id": "go6.sup.retry-replays-tools",
+      "file": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 213,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "ba4e5758e1ff85cc32fe6f84d1f213d00860b3144f9b5ddc64a2056b19388745",
+      "new_sha256": "6ea28deb662a8bb5dae53361ea1fe9faff7738314f7800d267adfd701dd5ad71"
+    },
+    {
+      "op": 18,
+      "status": "INSERT",
+      "note_id": "go6.sup.selection-call-site",
+      "file": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 907,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "6ea28deb662a8bb5dae53361ea1fe9faff7738314f7800d267adfd701dd5ad71",
+      "new_sha256": "fb54e29a4f50e8dc92fb27589f77895faa9ebc7af331344273dbf78967fae96f"
+    },
+    {
+      "op": 19,
+      "status": "INSERT",
+      "note_id": "go6.sup.execution-input-fields",
+      "file": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 980,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "fb54e29a4f50e8dc92fb27589f77895faa9ebc7af331344273dbf78967fae96f",
+      "new_sha256": "a36f92aac8aae3453212fe67cb59f6bb804b2157f80a1edf12f820ff5dbe795f"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/agent_selection.go",
+      "before": "de52f6583a78ebbf9f36d83401580decddceaa2a31977d315e6a32e8cd8f7527",
+      "after": "e77aff3a1b0998346de92a195f21b690d28c374b0d1b0295a16a558102361c47",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/scheduled/daemon_dispatch.go",
+      "before": "df16ca9a7b2bcb07d4dafee952636edeb76c7f5dfaf348e70c0644c057125091",
+      "after": "52cc502f72e72288abf9054977590aaa181f0e3295ee1bfad08437105bad28f0",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/scheduled/scheduled_task_workflow.go",
+      "before": "171ec36274f35096a8222f6e9e2dcfef8e90fc583b077f84d6377aeaf699732b",
+      "after": "5987ffa3e66fda6fb8b26ac4827e1f521f8633fd142407fda27f737b2e2db9f8",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/agent_workflow.go",
+      "before": "b84c8fcfabdef925f9e28596776312fc11c96691edf3ec993483f2854d9f2f57",
+      "after": "a15788c98fc9f4aa61ac19b05311c8024c8fad9decc218278c59e7d8eedbc83c",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/supervisor_workflow.go",
+      "before": "e6876ef3df449cb02c57344588646644b7a7c8903145182c2628ba0bf8bd433d",
+      "after": "a36f92aac8aae3453212fe67cb59f6bb804b2157f80a1edf12f820ff5dbe795f",
+      "status": "WRITTEN"
+    }
+  ]
+}

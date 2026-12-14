@@ -1,0 +1,25 @@
+{
+  "batch": "B6-lead-note-1",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.lead.model-tier-by-verb",
+      "file": "python/llm-service/llm_service/roles/swarm/lead_protocol.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 23,
+      "indent": "''",
+      "lines_added": 3,
+      "orig_sha256": "2c4f085afa64f3fb282463db85faed2732c17f77a706bd4363c5235f04cadd93",
+      "new_sha256": "9b0a42a2fd0b2664dd92ba046b5b6be84bcebed402cb1b8f053182cf2611ca9a"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/roles/swarm/lead_protocol.py",
+      "before": "2c4f085afa64f3fb282463db85faed2732c17f77a706bd4363c5235f04cadd93",
+      "after": "9b0a42a2fd0b2664dd92ba046b5b6be84bcebed402cb1b8f053182cf2611ca9a",
+      "status": "WRITTEN"
+    }
+  ]
+}

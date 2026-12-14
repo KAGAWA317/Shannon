@@ -1,0 +1,25 @@
+{
+  "batch": "R8r3-71fab4f4",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.swarm-workflow.011",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2926,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "85d6fc42e18ac93872bf3a56810aa2a9348de25b0a197bceaa680b4fd70a7990",
+      "new_sha256": "b5046d7f8bb4968198b93e7ca8d439883cf0fe066847b7528fcf78a28372b60d"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "before": "85d6fc42e18ac93872bf3a56810aa2a9348de25b0a197bceaa680b4fd70a7990",
+      "after": "b5046d7f8bb4968198b93e7ca8d439883cf0fe066847b7528fcf78a28372b60d",
+      "status": "WRITTEN"
+    }
+  ]
+}

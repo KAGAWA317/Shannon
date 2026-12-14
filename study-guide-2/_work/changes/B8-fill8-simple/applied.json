@@ -1,0 +1,25 @@
+{
+  "batch": "B8-fill8-simple",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "simple.final-success-true",
+      "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 740,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "45069168a29aa31f0779a0b050ce8e69f486268d30765133d1677978e0f04e8d",
+      "new_sha256": "9c2c11b1099c93a1c855bff5313bce8c4f3f6353044d8675c709aa7e044f6da2"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+      "before": "45069168a29aa31f0779a0b050ce8e69f486268d30765133d1677978e0f04e8d",
+      "after": "9c2c11b1099c93a1c855bff5313bce8c4f3f6353044d8675c709aa7e044f6da2",
+      "status": "WRITTEN"
+    }
+  ]
+}

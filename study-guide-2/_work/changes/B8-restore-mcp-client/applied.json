@@ -1,0 +1,73 @@
+{
+  "batch": "B8-restore-mcp-client",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.mcp-client.breaker-never-half-open",
+      "file": "python/llm-service/llm_service/mcp_client.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 46,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "f5392f8ba06c376b18689a011be25f4e7b1394aa442493741711d3e806930ec7",
+      "new_sha256": "fce7518acbf4e5ebf2720b0addf86ce0f804e26f2d2a0396f9d9990e100dc385"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.mcp-client.hostname-allowlist",
+      "file": "python/llm-service/llm_service/mcp_client.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 122,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "fce7518acbf4e5ebf2720b0addf86ce0f804e26f2d2a0396f9d9990e100dc385",
+      "new_sha256": "66b66deb57d820a9e269b55b865ca0006d92af86c9357100428a702efdc39504"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "py6.mcp-client.response-cap-unused",
+      "file": "python/llm-service/llm_service/mcp_client.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 133,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "66b66deb57d820a9e269b55b865ca0006d92af86c9357100428a702efdc39504",
+      "new_sha256": "0cd02db63fe84f02fa701ee5cc49f1ffbefae2964560e5a0c24b77a7f22610cc"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "py6.mcp-client.payload-contract",
+      "file": "python/llm-service/llm_service/mcp_client.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 139,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "0cd02db63fe84f02fa701ee5cc49f1ffbefae2964560e5a0c24b77a7f22610cc",
+      "new_sha256": "dd5e5901599376bcf1b0877994a55ae9d8d3fae6afaa7f4e9fc2b82ad405efb1"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "py6.mcp-client.metrics-status-early",
+      "file": "python/llm-service/llm_service/mcp_client.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 176,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "dd5e5901599376bcf1b0877994a55ae9d8d3fae6afaa7f4e9fc2b82ad405efb1",
+      "new_sha256": "3d179006c1f685fc226a1c3ad13bd93445d72c5628302d25d1817243fc418e5f"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/mcp_client.py",
+      "before": "f5392f8ba06c376b18689a011be25f4e7b1394aa442493741711d3e806930ec7",
+      "after": "3d179006c1f685fc226a1c3ad13bd93445d72c5628302d25d1817243fc418e5f",
+      "status": "WRITTEN"
+    }
+  ]
+}

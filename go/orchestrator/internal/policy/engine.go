@@ -36,13 +36,6 @@ type Engine interface {
 
 // PolicyInput represents the input context for policy evaluation
 // PolicyInput 表示策略评估的输入上下文
-/*
-[CH32][★核心] 这份输入结构定义了这个引擎的能力边界：它能看见什么，就决定它能拦什么。
- 1. 职责：求值前把 session、user、agent、query、mode、环境、复杂度、预算拼成一份输入交给策略；没有任何工具名、参数或调用序号的字段。
- 2. 收益：输入小、可缓存，同一份输入算一次就够；求值是纯函数，重放与压测都稳定。
- 3. 状态：引擎与策略文件在进程内加载，进程重启重新读；判定结果不落库，只在日志与指标里留痕。
- 4. 边界：因为输入里没有工具，它只能回答「这个任务能不能开工」，回答不了「这一次调用能不能执行」。
-*/
 type PolicyInput struct {
 	// Core identifiers
 	// 核心标识
@@ -121,13 +114,9 @@ type OPAEngine struct {
 // NewOPAEngine creates a new OPA-based policy engine
 // NewOPAEngine 创建基于 OPA 的策略引擎
 func NewOPAEngine(config *Config, logger *zap.Logger) (*OPAEngine, error) {
-	/*
-		[CH06][导读] 这是全章唯一能说不的地方，也是唯一会被误当成 Hooks 的地方——它看得到 query 和预算，看不到工具名，所以拦不住任何一次具体的工具调用。
-		 1. 角色：任务级前置裁决。加载 Rego、对 session/user/agent/query/预算/复杂度求值，结果进 1000 条 5 分钟 TTL 的 LRU；默认部署 ENABLED=false、MODE=off，这道门是敞开的。
-		 2. 必看：Evaluate（三层语义叠一起：未启用直接放行、求值报错按 FailClosed、无匹配规则反而默认拒绝，方向不一致）、parseResults（rego 结果到 Decision 的映射，字段缺失就退回默认拒绝——最容易被忽略的一层）、applyModeToDecision（dry-run 把已经算出的 deny 直接改写成 allow，只在 Reason 前加 DRY-RUN 前缀）、determineEffectiveMode（kill switch > 显式名单 > MD5 百分比灰度 > 默认 dry-run）。
-		 3. 可跳过：从 recordComprehensiveMetrics 到文件尾整段跳过——指标上报、canary 归因、策略版本哈希都是纯观测代码，不影响任何一次放行或拒绝。
-		 4. 上下游：上游 activities/agent.go::evaluateAgentPolicy（顺带做 5 毫秒预算的向量增强）→ 本文件 → 下游 activities/agent.go 的 !decision.Allow 分支（给 Success=false 而不给 error，避免 Temporal 重试把一次拒绝放大成故障）。
-	*/
+	// [SG2:go6.policy-input-no-tools] PolicyInput 里有会话、用户、agent、模式、环境、复杂度与 token 预算，唯独没有工具信息。
+	// 所以这层引擎只能回答「这个任务能不能开工」，回答不了「这一次工具调用能不能执行」——后者在 Rust 的 available_tools 白名单里判。
+	// 误以为改了 rego 就能拦住某次工具调用，会得到「策略放行但执行被拒」或相反的结果。
 	engine := &OPAEngine{
 		config:  config,
 		logger:  logger,
@@ -138,6 +127,9 @@ func NewOPAEngine(config *Config, logger *zap.Logger) (*OPAEngine, error) {
 	if engine.enabled {
 		if err := engine.LoadPolicies(); err != nil {
 			if config.FailClosed {
+				// [SG2:go6.policy.engine-wiring] 构造时就把开关定死：启用且模式不是 off 才算真启用；策略编译失败时按配置决定是报错退出还是降级成放行。
+				// 决策缓存 1000 条、5 分钟；默认部署是 ENABLED=false、MODE=off，也就是这道门默认敞开，Evaluate 连日志都只写 Debug。
+				// 求值三层方向不一致：未启用直接放行、求值报错按 FailClosed（默认放行）、没有匹配规则反而默认拒绝。下游 agent 活动拿到拒绝时给 Success=false 但不返回 error，避免 Temporal 重试把一次拒绝放大成故障。
 				return nil, fmt.Errorf("failed to load policies in fail-closed mode: %w", err)
 			}
 			logger.Warn("Failed to load policies, running in fail-open mode", zap.Error(err))
@@ -236,26 +228,12 @@ func (e *OPAEngine) LoadPolicies() error {
 
 // Evaluate evaluates the policy against the given input
 // Evaluate 针对给定输入评估策略
-/*
-[CH32][导读] 策略求值的入口，本章只需看清它在链路里的位置，不需要读 rego。
- 1. 必看主干：Evaluate 的求值顺序（缓存、模式判定、结果改写、指标），以及失败时到底放不放行。
- 2. 可直接跳过：灰度与模式那一整套（determineEffectiveMode 到文件末尾），属于策略发布机制，不是 harness 的一部分。
- 3. 上游是 activities/agent.go 里的 evaluateAgentPolicy，下游是 rego 策略文件；它不执行任何工具。
- 4. 一句话：这是任务开工前的最后一道判定，过了就再没人看。
-*/
 func (e *OPAEngine) Evaluate(ctx context.Context, input *PolicyInput) (*Decision, error) {
 	startTime := time.Now()
 
 	// Default decision based on configuration
 	// 基于配置的默认决策
 	defaultDecision := &Decision{
-		/*
-			[CH06][★核心] 默认是 fail-open：策略加载失败、求值报错、引擎未启用，全都放行；只有显式打开 SHANNON_POLICY_FAIL_CLOSED 才会反过来。
-			 1. 机制：Evaluate 开头若未启用直接返回 Allow 为 true；求值出错时按 FailClosed 取值返回（默认 false 即放行）；parseResults 在没有匹配规则时返回 Allow 为 false（这一层反而是默认拒绝），三层语义方向不一致，读的时候必须分开看。
-			 2. 粒度：PolicyInput 只有任务级字段——query、session、user、agent、mode、复杂度、token 预算、相似历史与风险画像；没有工具名、没有工具参数。所以它拦不住这个 bash 命令能不能跑，只能拦这个 agent 这一轮要不要跑。
-			 3. 与 Hooks 的差别：Claude Code 的 PreToolUse 是用户注册的脚本、工具级、可读参数、exit code 2 即阻断并可回传理由；这里是运维预置的 Rego、任务级、不可脚本化，且拒绝还要经过 activities/agent.go 的二次软化（返回 Success=false 但不返回 error，避免 Temporal 重试）。
-			 4. 部署现实：SHANNON_POLICY_ENABLED 默认 false、MODE 默认 off，也就是说默认部署下这道门是敞开的——唯一能拦的地方默认并不拦。
-		*/
 		Allow:  !e.config.FailClosed, // fail-open allows by default, fail-closed denies 注：fail-open 默认放行，fail-closed 默认拒绝
 		Reason: "policy engine disabled or no policies loaded",
 		AuditTags: map[string]string{
@@ -351,6 +329,9 @@ func (e *OPAEngine) Evaluate(ctx context.Context, input *PolicyInput) (*Decision
 // IsEnabled returns whether the policy engine is enabled and ready
 // IsEnabled 返回策略引擎是否已启用并就绪
 func (e *OPAEngine) IsEnabled() bool {
+	// [SG2:go6.policy.fail-open-default] 默认 fail-open：策略没加载、求值报错、引擎未启用，全都放行；只有显式打开 FAIL_CLOSED 才反过来。
+	// 默认决策的 Allow 就是「没开 fail-closed」，原因写「引擎未启用或没加载策略」，审计标签里带启用状态和配置模式。
+	// 它拦不住某个 bash 命令能不能跑，只能拦这个 agent 这一轮要不要跑；和 PreToolUse 那种用户脚本、工具级、可读参数、退出码即阻断的模型不是一回事。
 	return e.enabled && e.compiled != nil
 }
 
@@ -546,11 +527,6 @@ func (c *decisionCache) Stats() (hits, misses int64) {
 // determineEffectiveMode 为单个请求确定实际生效的执行模式
 // based on canary configuration, emergency controls, and rollout rules
 // 依据 canary 配置、紧急控制开关与灰度规则
-/*
-[CH32][跳过] 此处到文件末尾是灰度、模式改写、指标与版本号计算。
- 1. 全部服务于「策略怎么发布、怎么按比例放量」，与循环、工具、审批都无关，阅读时直接跳过。
- 2. 只需知道一件事：dry-run 会把已经算出来的拒绝改写成放行，只在理由前面加个前缀。
-*/
 func (e *OPAEngine) determineEffectiveMode(input *PolicyInput) Mode {
 	// Emergency kill switch overrides everything - forces dry-run
 	// 紧急开关优先级最高——强制走 dry-run
@@ -654,13 +630,6 @@ func (e *OPAEngine) applyModeToDecision(decision *Decision, effectiveMode Mode, 
 		// dry-run 模式下始终放行，但记录本应发生的决策
 		originalDecision := *decision // Copy original decision 注：复制原始决策
 
-		/*
-			[CH06][!坑点] dry-run 不是只记录不改变结果那么简单：它把已经算出来的 Allow 直接改写成 true，Reason 前面加一段 DRY-RUN 前缀。
-			 1. 条件：EmergencyKillSwitch 打开、canary 判定为 dry-run、或显式 SHANNON_POLICY_MODE=dry-run。后果：策略说 deny，执行照旧，只有日志里多一行 would have been denied。
-			 2. 叠加风险：决策缓存 5 分钟；canary 按 user 与 agent 拼接串的 MD5 百分比分流。于是同一个用户在灰度边界上可能一会儿 dry-run 一会儿 enforce，行为不稳定且难以复现。
-			 3. 审视点：这是典型的灰度安全阀设计——先观察再拦截，工程上合理；但文档若写成 policy 会拦截越权，就与代码事实相反。
-			 4. 业界对照：Claude Code 的 Hooks 没有 dry-run 概念，脚本返回 2 就是拦；要灰度只能改脚本本身。两种模型的差别是策略属于运维资产还是用户代码。
-		*/
 		decision.Allow = true // Override to allow in dry-run 注：dry-run 下覆盖为放行
 		if !originalDecision.Allow {
 			// Add dry-run context to reason
@@ -709,6 +678,9 @@ func (e *OPAEngine) calculateCanaryHash(userID, agentID, sessionID string) uint3
 	// 构造用于哈希的确定性字符串
 	// Include user and agent for consistent routing, but not session to avoid per-session variance
 	// 哈希包含 user 与 agent 以保证路由一致，但不含 session，避免同一用户在不同 session 间漂移
+	// [SG2:go6.policy.dryrun-rewrite] dry-run 不是只记录：它把已经算出来的 Allow 直接改写成 true，只在原因前面加 DRY-RUN 前缀。
+	// 触发条件是紧急开关、canary 判成 dry-run、或配置模式就是 dry-run；紧急开关的落点也是 dry-run 而不是关掉，未知模式同样按放行处理。
+	// 改写后的决策会进缓存，而缓存键里只有输入的执行模式、没有策略模式，于是改配置或拉开关后最多 5 分钟仍返回旧结论；canary 按 user 与 agent 拼接串的 MD5 百分比分流，同一用户在边界上会一会儿观察一会儿真拦。
 	hashInput := fmt.Sprintf("%s|%s", userID, agentID)
 
 	// Use MD5 for consistent percentage distribution

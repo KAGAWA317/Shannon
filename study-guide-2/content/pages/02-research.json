@@ -1,0 +1,160 @@
+{
+  "id": "02-research",
+  "path": "study-guide-2/02-traces/research.html",
+  "module": "02",
+  "nav_order": 40,
+  "nav_title": "Research",
+  "title": "Research：先定范围，再补查，最后收口",
+  "lede": "研究任务和普通 DAG 的区别不在「多跑几个子任务」，而在它允许在拿到第一轮结果后回头补查。这一页按「定范围 → 分解 → 补查 → 收口」读。",
+  "crumbs": [
+    [
+      "首页",
+      "study-guide-2/index.html"
+    ],
+    [
+      "执行链路",
+      "study-guide-2/02-traces/index.html"
+    ],
+    [
+      "Research",
+      null
+    ]
+  ],
+  "prev": {
+    "path": "study-guide-2/02-traces/dag.html",
+    "label": "DAG 调度"
+  },
+  "next": {
+    "path": "study-guide-2/02-traces/swarm.html",
+    "label": "Swarm"
+  },
+  "blocks": [
+    {
+      "type": "callout",
+      "variant": "key",
+      "title": "先看它是不是 Research",
+      "text": "路由层只有几个条件会把任务送进 `ResearchWorkflow`：显式研究策略、`force_research`，或研究类角色的早路由。普通 DAG 不会自动变成 Research，反过来也一样。"
+    },
+    {
+      "type": "h2",
+      "text": "四个阶段"
+    },
+    {
+      "type": "table",
+      "head": [
+        "阶段",
+        "做什么",
+        "代码位置",
+        "失败会怎样"
+      ],
+      "rows": [
+        [
+          "定范围",
+          "refiner 把一句 query 改写成带边界的检索范围",
+          "`research.go` 的 `RefineResearchQuery` 调用",
+          "改写失败时沿用原始 query，不中止"
+        ],
+        [
+          "分解",
+          "把范围拆成可执行的子任务",
+          "`DecomposeTask`，工具列表显式传 nil",
+          "失败即返回错误，不造兜底计划"
+        ],
+        [
+          "补查",
+          "按覆盖度评估决定要不要再搜一轮",
+          "`EvaluateCoverage` + 迭代上限",
+          "达到上限或覆盖度够了就退出"
+        ],
+        [
+          "合成",
+          "先得到可返回的回答，再按条件补查",
+          "`SynthesizeResultsLLM`",
+          "首轮失败返回错误，增强成功才替换旧稿"
+        ]
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s1",
+      "title": "改写失败不中止",
+      "text": [
+        "refiner 调用失败或返回空时，`refinedQuery` 保持原始 query，流程继续往下走。"
+      ],
+      "note_target": "research.refine-fallback",
+      "code_target": "research.refine-fallback",
+      "after": [
+        "所以研究任务的第一道模型调用失败，不一定在日志里显眼；结果质量下降但任务仍会完成。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s2",
+      "title": "迭代上限是「补查几轮」",
+      "text": [
+        "默认 3 轮，可由 context 覆盖，硬夹在 1 到 5 之间。这个数字只约束补查轮数，不约束每轮里的工具调用量。"
+      ],
+      "note_target": "research.iter-cap",
+      "code_target": "research.iter-cap",
+      "after": [
+        "估算成本时要把「轮数 × 每轮搜索/抓取次数」一起算；只看 3 会低估。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s3",
+      "title": "分解失败就结束，不兜底",
+      "text": [
+        "与 router 不同，Research 内部调分解失败会直接返回错误；它不会伪造一个单子任务计划继续跑。"
+      ],
+      "note_target": "research.decompose-hard-fail",
+      "code_target": "research.decompose-call",
+      "after": [
+        "两种入口的失败语义不同：Research 自己分解失败会直接返回错误，不像 router 那样造一个兜底计划继续跑。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s4",
+      "title": "覆盖度评估决定要不要再来一轮",
+      "text": [
+        "每轮结束会评估已获得的信息是否覆盖了范围；不够且未到上限，就再补一轮。"
+      ],
+      "note_target": "research.coverage-gate",
+      "code_target": "research.coverage-gate",
+      "after": [
+        "评估本身也是模型调用；补查轮数越多，评估与合成的调用也越多。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s5",
+      "title": "首轮合成失败与补查失败的区别",
+      "text": [
+        "首轮 `SynthesizeResultsLLM` 把结果写入 `synthesis`，`.Get` 返回错误就以失败结果和错误结束。后面补查拿到更多材料时，另一次调用写入 `enhancedSynthesis`，成功才替换已有回答。"
+      ],
+      "note_target": "research.synthesize-fail",
+      "code_target": "research.synthesize-call",
+      "after": [
+        "两次调用的参数和失败出口不同。第一次没有可沿用的合成稿，第二次却有；不要把前一条失败规则套到后一次。"
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "读 Research 时最容易混的两件事"
+    },
+    {
+      "type": "ul",
+      "items": [
+        "把 `research_strategy` 的档位（quick/deep 等）当成不同的 workflow：它只是同一入口下的参数差异。",
+        "把「补查」当成重新分解：补查沿用原计划的范围，不会重新生成一份子任务列表。"
+      ]
+    },
+    {
+      "type": "callout",
+      "variant": "warn",
+      "title": "成本上限不是硬闸",
+      "text": "迭代上限只挡轮数；每轮里发多少搜索、抓多少页面，仍由模型与工具预算决定。要控总成本，得同时看工具预算与 token 预算。"
+    }
+  ]
+}

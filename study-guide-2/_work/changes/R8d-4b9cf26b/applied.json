@@ -1,0 +1,43 @@
+{
+  "batch": "R8d-4b9cf26b",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/registry.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1238,
+      "offset": 676,
+      "orig_sha256": "c5f35f80ec4075f2961cb6dfa41f2451b4a999632c9790aa27e8e06d795af3ec",
+      "new_sha256": "98b62e0f3cbbbb23dd0658da216674e877b9ecfd8cd796d6b100da4c84486d29"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/registry.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1295,
+      "offset": 3865,
+      "orig_sha256": "98b62e0f3cbbbb23dd0658da216674e877b9ecfd8cd796d6b100da4c84486d29",
+      "new_sha256": "9c4a34e9c84b5b06e8c650f25499726868dc20e1aa21f9a711b77467271226dc"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/registry.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1293,
+      "offset": 7919,
+      "orig_sha256": "9c4a34e9c84b5b06e8c650f25499726868dc20e1aa21f9a711b77467271226dc",
+      "new_sha256": "81917843e2cfd96004047114da07dc530bc20cd86b41f01199b15fcb49f642c2"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/registry.py",
+      "before": "c5f35f80ec4075f2961cb6dfa41f2451b4a999632c9790aa27e8e06d795af3ec",
+      "after": "81917843e2cfd96004047114da07dc530bc20cd86b41f01199b15fcb49f642c2",
+      "status": "WRITTEN"
+    }
+  ]
+}

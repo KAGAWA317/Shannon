@@ -1,0 +1,61 @@
+{
+  "batch": "R8i-82585ad9",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.handler.001",
+      "file": "go/orchestrator/internal/workflows/control/handler.go",
+      "syntax": "go/parser",
+      "insert_at_line": 38,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "20261335d62ff7205ca7dbc448aaff0f455d7d439f259ab17c036f325fd95c65",
+      "new_sha256": "4b46e2c218b3440c84261860d2a67258c2b4152bc85202601c7338ab4ff9a944"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.handler.002",
+      "file": "go/orchestrator/internal/workflows/control/handler.go",
+      "syntax": "go/parser",
+      "insert_at_line": 59,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "4b46e2c218b3440c84261860d2a67258c2b4152bc85202601c7338ab4ff9a944",
+      "new_sha256": "89c8c0337bcf9aae2666d35172e4502358f8a6fc1cc693d32a2bf9b3d9f4c007"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "ch.handler.003",
+      "file": "go/orchestrator/internal/workflows/control/handler.go",
+      "syntax": "go/parser",
+      "insert_at_line": 243,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "89c8c0337bcf9aae2666d35172e4502358f8a6fc1cc693d32a2bf9b3d9f4c007",
+      "new_sha256": "70dc5f19c3078e81058cda5b7fd50c7bd4655421efe2651189b9884431637200"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "ch.handler.004",
+      "file": "go/orchestrator/internal/workflows/control/handler.go",
+      "syntax": "go/parser",
+      "insert_at_line": 264,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "70dc5f19c3078e81058cda5b7fd50c7bd4655421efe2651189b9884431637200",
+      "new_sha256": "5fb4a6d1e504bd324dd66272702412f82bf693ebeee49f408196049e369c90af"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/control/handler.go",
+      "before": "20261335d62ff7205ca7dbc448aaff0f455d7d439f259ab17c036f325fd95c65",
+      "after": "5fb4a6d1e504bd324dd66272702412f82bf693ebeee49f408196049e369c90af",
+      "status": "WRITTEN"
+    }
+  ]
+}

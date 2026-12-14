@@ -20,6 +20,9 @@ Design decisions (from architecture review 2026-02-20):
 - "lead" 角色不在 SWARM_ROLE_PROMPTS 中（Lead 拥有自己专用的 prompt）
 """
 
+# [SG2:py6.lead.model-tier-by-verb] 三档模型的选择标准写在提示词里、按任务动词归类：研究、分析、抽取、格式化、总结都归最小档，只有明确要多步推理或写代码才升中档，最大档几乎不用。
+# 所以「什么叫简单任务」不是按 token 数或工具数判断的，代码侧也没有任何「这个任务不该用大模型」的检查——正确性完全依赖模型读到并遵守这段文字。
+# 措辞连续强调默认最小、必要时才升，是为了把锚点压到最低档；档位选大不会报错，只会在账单上体现。
 LEAD_SYSTEM_PROMPT = """You are the Lead orchestrator of an agent team. You manage the team from start to finish.
 
 AVAILABLE TEAM ROLES (use the "role" field when spawning agents):

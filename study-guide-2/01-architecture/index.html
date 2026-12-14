@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN" data-repo-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全局架构：一次任务跨过哪些进程 · Shannon 源码研读</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="topbar"><div class="topbar-inner">
+<a class="brand" href="../index.html">Shannon 源码研读 <span>Study Guide 2</span></a>
+<nav class="topnav"><a href="../index.html">首页</a><a href="../02-traces/index.html">执行链路</a><a href="index.html">架构</a><a href="../11-book-index/index.html">按书章</a></nav>
+<button class="theme-btn" type="button" data-theme-toggle>主题：跟随系统</button>
+</div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="站内导航"><h2>开始</h2><ul><li><a href="../index.html">开始</a></li></ul><h2>01 全局架构</h2><ul><li><a href="index.html" aria-current="page">01 全局架构</a></li></ul><h2>02 执行链路</h2><ul><li><a href="../02-traces/index.html">路线总览</a></li><li><a href="../02-traces/simple-task.html">普通任务</a></li><li><a href="../02-traces/tools.html">工具调用</a></li><li><a href="../02-traces/dag.html">DAG 调度</a></li><li><a href="../02-traces/research.html">Research</a></li><li><a href="../02-traces/swarm.html">Swarm</a></li><li><a href="../02-traces/streaming.html">流式提交</a></li></ul><h2>03 Gateway</h2><ul><li><a href="../03-gateway/index.html">Gateway</a></li></ul><h2>04 Orchestrator</h2><ul><li><a href="../04-orchestrator/index.html">04 Orchestrator</a></li></ul><h2>05 Workflows</h2><ul><li><a href="../05-workflows/index.html">Workflows</a></li></ul><h2>06 Activities</h2><ul><li><a href="../06-activities/index.html">06 Activities</a></li></ul><h2>07 Agent Core</h2><ul><li><a href="../07-agent-core/index.html">07 Agent Core</a></li></ul><h2>08 LLM Service</h2><ul><li><a href="../08-llm-service/index.html">LLM Service</a></li></ul><h2>09 跨层机制</h2><ul><li><a href="../09-cross-cutting/index.html">跨层机制</a></li></ul><h2>10 设计与权衡</h2><ul><li><a href="../10-tradeoffs/index.html">十五处取舍</a></li></ul><h2>11 原书索引</h2><ul><li><a href="../11-book-index/index.html">11 原书索引</a></li></ul></nav>
+<main id="main">
+<nav class="crumbs" aria-label="面包屑"><a href="../index.html">首页</a><span>/</span><strong>全局架构</strong></nav>
+<article class="prose">
+<h1>全局架构：一次任务跨过哪些进程</h1>
+<p class="lede">这份导读不把仓库画成三个框。下面先看进程和协议的边界，再看一次普通任务在边界之间怎么交接，最后看哪些对象归谁管、活多久。</p>
+<details class="step-index" id="step-index"><summary>本页目录 · 3 站</summary><nav aria-label="本页目录"><ol><li><a href="#s1">注册表：名字和实现对上的地方</a></li><li><a href="#s2">跨语言的最后一跳：Rust 把问题交给 Python</a></li><li><a href="#s3">状态归属：查询先问 Temporal</a></li></ol></nav></details>
+<div class="callout key"><span class="callout-title">先分清「装配」和「一次运行」</span><p>装配是进程启动时把客户端、注册表、Worker 接起来；运行是一次请求在这些已经接好的东西之间走一遍。把两者画在同一张图上，最容易误以为每个请求都会重新创建一遍服务。</p></div>
+<figure><div class="diagram-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" role="img" aria-labelledby="arch-t arch-d">
+  <title id="arch-t">Shannon 的服务边界与一次任务的交接顺序</title>
+  <desc id="arch-d">客户端通过 HTTP 进入 Gateway；Gateway 用 gRPC 调 Orchestrator；Orchestrator 把工作流交给 Temporal，Temporal 把任务派给同一进程里的 Worker；Worker 执行 Activity 时用 gRPC 调 Rust agent-core，agent-core 再用 HTTP 调 Python llm-service，最后到外部模型 Provider。Postgres 与 Redis 是两个共享存储。</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--fg-faint)"/>
+    </marker>
+  </defs>
+
+  <g font-family="var(--sans)" font-size="12.5">
+    <!-- 行 1：请求进入与编排 -->
+    <rect x="20" y="40" width="130" height="52" rx="8" fill="var(--bg-soft)" stroke="var(--line-strong)"/>
+    <text x="85" y="62" text-anchor="middle" fill="var(--fg)" font-weight="600">客户端</text>
+    <text x="85" y="79" text-anchor="middle" fill="var(--fg-faint)">HTTP / SSE</text>
+
+    <rect x="200" y="40" width="150" height="52" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="275" y="62" text-anchor="middle" fill="var(--fg)" font-weight="600">Gateway</text>
+    <text x="275" y="79" text-anchor="middle" fill="var(--fg-faint)">Go · :8080</text>
+
+    <rect x="400" y="40" width="170" height="52" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="485" y="62" text-anchor="middle" fill="var(--fg)" font-weight="600">Orchestrator</text>
+    <text x="485" y="79" text-anchor="middle" fill="var(--fg-faint)">Go · gRPC :50052</text>
+
+    <rect x="620" y="40" width="150" height="52" rx="8" fill="var(--bg-soft)" stroke="var(--line-strong)"/>
+    <text x="695" y="62" text-anchor="middle" fill="var(--fg)" font-weight="600">Temporal</text>
+    <text x="695" y="79" text-anchor="middle" fill="var(--fg-faint)">:7233 · 事件历史</text>
+
+    <line x1="150" y1="66" x2="198" y2="66" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="174" y="57" text-anchor="middle" fill="var(--fg-faint)">HTTP</text>
+    <line x1="350" y1="66" x2="398" y2="66" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="374" y="57" text-anchor="middle" fill="var(--fg-faint)">gRPC</text>
+    <line x1="570" y1="66" x2="618" y2="66" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="594" y="57" text-anchor="middle" fill="var(--fg-faint)">ExecuteWorkflow</text>
+
+    <!-- 行 2：Worker 与执行 -->
+    <rect x="620" y="170" width="150" height="52" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="695" y="192" text-anchor="middle" fill="var(--fg)" font-weight="600">Worker</text>
+    <text x="695" y="209" text-anchor="middle" fill="var(--fg-faint)">同进程 · shannon-tasks</text>
+
+    <rect x="400" y="170" width="170" height="52" rx="8" fill="var(--bg-soft)" stroke="var(--line-strong)"/>
+    <text x="485" y="192" text-anchor="middle" fill="var(--fg)" font-weight="600">Workflow / Activity</text>
+    <text x="485" y="209" text-anchor="middle" fill="var(--fg-faint)">Simple · DAG · Research…</text>
+
+    <rect x="200" y="170" width="150" height="52" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="275" y="192" text-anchor="middle" fill="var(--fg)" font-weight="600">agent-core</text>
+    <text x="275" y="209" text-anchor="middle" fill="var(--fg-faint)">Rust · gRPC :50051</text>
+
+    <rect x="20" y="170" width="130" height="52" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="85" y="192" text-anchor="middle" fill="var(--fg)" font-weight="600">llm-service</text>
+    <text x="85" y="209" text-anchor="middle" fill="var(--fg-faint)">Python · :8000</text>
+
+    <line x1="695" y1="92" x2="695" y2="168" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="703" y="135" fill="var(--fg-faint)">派发 workflow task</text>
+    <line x1="620" y1="196" x2="572" y2="196" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="596" y="187" text-anchor="middle" fill="var(--fg-faint)">调度</text>
+    <line x1="400" y1="196" x2="352" y2="196" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="376" y="187" text-anchor="middle" fill="var(--fg-faint)">gRPC</text>
+    <line x1="200" y1="196" x2="152" y2="196" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="176" y="187" text-anchor="middle" fill="var(--fg-faint)">HTTP</text>
+
+    <!-- 行 3：外部 Provider 与共享存储 -->
+    <rect x="20" y="300" width="130" height="52" rx="8" fill="var(--bg-soft)" stroke="var(--line-strong)"/>
+    <text x="85" y="322" text-anchor="middle" fill="var(--fg)" font-weight="600">模型 Provider</text>
+    <text x="85" y="339" text-anchor="middle" fill="var(--fg-faint)">外部 · 按 models.yaml</text>
+
+    <rect x="250" y="300" width="150" height="52" rx="8" fill="var(--bg-sink)" stroke="var(--line-strong)"/>
+    <text x="325" y="322" text-anchor="middle" fill="var(--fg)" font-weight="600">Postgres</text>
+    <text x="325" y="339" text-anchor="middle" fill="var(--fg-faint)">任务 · 会话 · 事件 · 用量</text>
+
+    <rect x="450" y="300" width="150" height="52" rx="8" fill="var(--bg-sink)" stroke="var(--line-strong)"/>
+    <text x="525" y="322" text-anchor="middle" fill="var(--fg)" font-weight="600">Redis</text>
+    <text x="525" y="339" text-anchor="middle" fill="var(--fg-faint)">会话缓存 · 事件流 · 附件</text>
+
+    <rect x="650" y="300" width="150" height="52" rx="8" fill="var(--bg-sink)" stroke="var(--line-strong)"/>
+    <text x="725" y="322" text-anchor="middle" fill="var(--fg)" font-weight="600">Qdrant</text>
+    <text x="725" y="339" text-anchor="middle" fill="var(--fg-faint)">语义记忆 · 可选</text>
+
+    <line x1="85" y1="222" x2="85" y2="298" stroke="var(--fg-faint)" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="93" y="263" fill="var(--fg-faint)">模型请求</text>
+
+    <line x1="275" y1="222" x2="315" y2="298" stroke="var(--line-strong)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#a)"/>
+    <line x1="485" y1="222" x2="500" y2="298" stroke="var(--line-strong)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#a)"/>
+    <line x1="695" y1="222" x2="710" y2="298" stroke="var(--line-strong)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#a)"/>
+
+    <text x="500" y="400" text-anchor="middle" fill="var(--fg-faint)">实线：一次任务的实际交接方向。虚线：共享存储的读写，不参与调用链。</text>
+    <text x="500" y="424" text-anchor="middle" fill="var(--fg-faint)">Orchestrator 与 Worker 是同一进程里的两种角色；Temporal 只保存事件历史与调度，不执行代码。</text>
+  </g>
+</svg>
+</div><figcaption>服务边界与交接方向。实线是调用，虚线是共享存储的读写；Worker 与 Orchestrator 同进程，Temporal 只保存事件历史和调度。</figcaption></figure>
+<h2>五个进程角色，两个必需存储（语义检索的 Qdrant 可选）</h2>
+<p>下表按「谁监听什么、用什么协议、依赖谁」列。端口号来自当前代码或 compose 配置；实际部署可以改，但进程之间的协议不会因此改变。</p>
+<div class="table-wrap"><table><thead><tr><th>角色</th><th>语言 / 入口</th><th>监听</th><th>实际职责</th><th>依赖</th></tr></thead><tbody><tr><td>Gateway</td><td>Go · <code>cmd/gateway/main.go</code></td><td>HTTP :8080</td><td>接入、鉴权、限流、幂等、请求转换、SSE 反向代理</td><td>Orchestrator gRPC、Postgres、Redis、配置文件、技能目录</td></tr><tr><td>Orchestrator</td><td>Go · <code>main.go</code></td><td>gRPC :50052；admin HTTP :8081；metrics :2112</td><td>gRPC 服务 + Temporal Worker + 管理接口</td><td>Temporal、Postgres、Redis、agent-core、llm-service</td></tr><tr><td>agent-core</td><td>Rust · <code>rust/agent-core/src/main.rs</code></td><td>gRPC :50051；metrics :2113</td><td>执行入口、工具执行、沙箱与 enforcement</td><td>llm-service HTTP、配置文件、WASM 解释器</td></tr><tr><td>llm-service</td><td>Python · <code>python/llm-service/main.py</code></td><td>HTTP :8000</td><td>模型调用、Provider 选择、工具循环、规划与分解</td><td>Redis、Postgres、agent-core gRPC（沙箱）、外部 Provider、models.yaml</td></tr><tr><td>playwright-service</td><td>Python · compose profile: browser</td><td>HTTP :8002</td><td>浏览器工具的执行端</td><td>镜像内 Chromium</td></tr><tr><td>Temporal</td><td>官方镜像</td><td>gRPC :7233</td><td>事件历史、任务队列、定时与重试</td><td>Postgres</td></tr><tr><td>Postgres</td><td>pgvector/pg16</td><td>:5432</td><td>任务、会话、事件、工具结果、用量</td><td>—</td></tr><tr><td>Redis</td><td>redis 7</td><td>:6379</td><td>会话缓存、事件流、附件引用</td><td>—</td></tr></tbody></table></div><p class="hint">端口是默认值；<code>PRIORITY_QUEUES</code> 开启时 Orchestrator 会按优先级使用额外队列。</p>
+<h2>一次运行的交接顺序</h2>
+<p>下面这条顺序只描述一次普通提交。每一步的成立条件、失败去向和返回方式，在 02 的具体路线里展开；这里先建立「谁把控制权交给谁」的骨架。</p>
+<ol><li>客户端 <code>POST /api/v1/tasks</code> 到 Gateway。Gateway 只等这次 gRPC 的应答，不等任务跑完。</li><li>Gateway 用 gRPC 调 Orchestrator 的 <code>SubmitTask</code>。请求在这一跳从 HTTP 字段变成 protobuf 消息。</li><li>Orchestrator 拼出 workflow ID，调 Temporal 的 <code>ExecuteWorkflow</code>。Temporal 接受后返回执行句柄，不返回结果。</li><li>Temporal 把 workflow task 派给注册在 <code>shannon-tasks</code> 队列上的 Worker；Worker 与 Orchestrator 在同一进程里。</li><li>Workflow 调 <code>ExecuteActivity</code> 并 <code>.Get</code> 等待；Activity 在 Worker 里执行，需要模型时用 gRPC 调 agent-core。</li><li>agent-core 用 HTTP 调 llm-service 的 <code>/agent/query</code>；llm-service 选 Provider、发模型请求、执行工具，把一轮结果返回。</li><li>结果沿 Activity → Workflow → Temporal 事件历史返回；用户要另发一次查询或订阅才能看到答案。</li></ol>
+<h2>对象归谁管、活多久</h2>
+<div class="table-wrap"><table><thead><tr><th>对象</th><th>创建者</th><th>存在哪里</th><th>生命周期</th><th>谁会读</th></tr></thead><tbody><tr><td>Task</td><td>Gateway Handler → Orchestrator <code>SubmitTask</code></td><td><code>task_executions</code>（id 为 uuid 主键，workflow_id 唯一）</td><td>永久；仓库没有启用分区删除</td><td>状态查询、列表、admin、定时任务关联、用量外键</td></tr><tr><td>Workflow</td><td>Orchestrator 调 <code>ExecuteWorkflow</code></td><td>Temporal 事件历史 + Memo（tenant_id、mode）</td><td>Temporal 保留期；过期后只能读数据库</td><td>Worker、状态查询、控制查询、admin timeline</td></tr><tr><td>Run</td><td>Temporal 每次执行分配</td><td>Temporal 事件历史；只有定时任务触发的执行另有一条 <code>scheduled_task_executions</code> 关联行（<code>schedule_id</code> 非空）</td><td>Temporal 保留期；关联行仅定时任务存在且永久</td><td>看门狗、定时任务</td></tr><tr><td>Session</td><td><code>session.Manager</code> / <code>db.Client</code></td><td>Redis <code>session:&lt;id&gt;</code>（整份 JSON）+ Postgres <code>sessions</code></td><td>Redis 默认 30 天；Postgres 行永久</td><td>后续轮次、记忆与历史装配</td></tr><tr><td>Agent</td><td><code>config/agents.yaml</code> 的静态定义</td><td>进程内缓存 + <code>agent_executions</code> 行</td><td>配置需重启；执行行随任务级联删除</td><td>执行记录、报表</td></tr><tr><td>Message</td><td>提交时追加进会话历史；结束时回写</td><td>Redis history + <code>event_logs</code> 副本</td><td>随 session TTL；history 最多 500 条</td><td>下一轮上下文、事件回放</td></tr><tr><td>ToolResult</td><td><code>PersistToolExecutionStandalone</code></td><td><code>tool_executions</code></td><td>随任务级联删除</td><td>结果展示、记忆检索</td></tr></tbody></table></div>
+<section class="step" id="s1"><h2>注册表：名字和实现对上的地方</h2><p>Workflow 里写的是函数值，Temporal 历史里存的是类型名。两边能对上，靠的是 Worker 启动时把函数登记进注册表。</p><div class="targets"><a class="btn btn-note" href="#" data-path="go/orchestrator/internal/registry/registry.go" data-line="113" data-kind="note" data-target="registry.register-simple">阅读源码批注</a><code class="loc" data-copy="go/orchestrator/internal/registry/registry.go:113">go/orchestrator/internal/registry/registry.go:113</code><a class="btn btn-code" href="#" data-path="go/orchestrator/internal/registry/registry.go" data-line="115" data-kind="call" data-target="registry.register-simple">直达关键代码</a><code class="loc" data-copy="go/orchestrator/internal/registry/registry.go:115">go/orchestrator/internal/registry/registry.go:115</code><p class="hint">未能打开 Zed 时，可手动复制对应的 <code>路径:行号</code>。</p></div><p>注册名和调用名必须由同一规则产出：两侧都用函数值，或两侧都用同一字符串。只把注册侧改成字符串别名、调用侧仍传函数值，名字就对不上——同文件里用别名注册的那 9 处，workflow 侧也用同名常量，所以能匹配。</p><nav class="station-nav" aria-label="本页阅读顺序"><a class="station-index" href="#step-index">目录 · 1 / 3</a><a href="#s2" aria-label="下一站：跨语言的最后一跳：Rust 把问题交给 Python">下一站 →</a></nav></section>
+<section class="step" id="s2"><h2>跨语言的最后一跳：Rust 把问题交给 Python</h2><p>agent-core 不自己调模型。它把请求转成 HTTP，发给 llm-service 的 <code>/agent/query</code>；这一轮的回答、工具结果和用量都从那里回来。</p><div class="targets"><a class="btn btn-note" href="#" data-path="python/llm-service/llm_service/api/agent.py" data-line="1199" data-kind="note" data-target="py.agent-query-entry">阅读源码批注</a><code class="loc" data-copy="python/llm-service/llm_service/api/agent.py:1199">python/llm-service/llm_service/api/agent.py:1199</code><a class="btn btn-code" href="#" data-path="python/llm-service/llm_service/api/agent.py" data-line="1201" data-kind="declaration" data-target="py.agent-query-entry">直达关键代码</a><code class="loc" data-copy="python/llm-service/llm_service/api/agent.py:1201">python/llm-service/llm_service/api/agent.py:1201</code><p class="hint">未能打开 Zed 时，可手动复制对应的 <code>路径:行号</code>。</p></div><p>同名地址在 Rust 里出现两次（普通与流式），但消费方式不同。判断走哪条，要看调用方用的是哪个方法，而不是看 URL。</p><nav class="station-nav" aria-label="本页阅读顺序"><a href="#s1" aria-label="上一站：注册表：名字和实现对上的地方">← 上一站</a><a class="station-index" href="#step-index">目录 · 2 / 3</a><a href="#s3" aria-label="下一站：状态归属：查询先问 Temporal">下一站 →</a></nav></section>
+<section class="step" id="s3"><h2>状态归属：查询先问 Temporal</h2><p>同一条任务，Temporal 和数据库都可能有一份状态。查询路径先读 Temporal，只有它说找不到时才回数据库。</p><div class="targets"><a class="btn btn-note" href="#" data-path="go/orchestrator/internal/server/service.go" data-line="1214" data-kind="note" data-target="svc.status-temporal-first">阅读源码批注</a><code class="loc" data-copy="go/orchestrator/internal/server/service.go:1214">go/orchestrator/internal/server/service.go:1214</code><a class="btn btn-code" href="#" data-path="go/orchestrator/internal/server/service.go" data-line="1216" data-kind="assign" data-target="svc.status-temporal-first">直达关键代码</a><code class="loc" data-copy="go/orchestrator/internal/server/service.go:1216">go/orchestrator/internal/server/service.go:1216</code><p class="hint">未能打开 Zed 时，可手动复制对应的 <code>路径:行号</code>。</p></div><p>所以数据库里的状态可能比接口看到的旧；「Workflow 已结束」「库里已更新」「完整结果可读」是三件事，不能互相替代。</p><nav class="station-nav" aria-label="本页阅读顺序"><a href="#s2" aria-label="上一站：跨语言的最后一跳：Rust 把问题交给 Python">← 上一站</a><a class="station-index" href="#step-index">目录 · 3 / 3</a></nav></section>
+<h2>这份导读照到哪里为止</h2>
+<p>Desktop、SDK、部署脚本只在它们会改变后端行为时出现：比如客户端传了哪个字段、订阅走哪个地址、环境变量怎样覆盖默认值。仓库里找不到的路径，会写清检索范围和结论，不补造函数。</p>
+</article>
+<nav class="stepnav"><a rel="prev" href="../index.html">← 首页</a><a rel="next" class="next" href="../02-traces/index.html">执行链路 →</a></nav>
+</main>
+</div>
+<script src="../assets/guide.js"></script>
+</body>
+</html>

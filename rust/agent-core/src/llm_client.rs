@@ -13,24 +13,11 @@ use crate::config::Config;
 use crate::error::{AgentError, AgentResult};
 
 #[derive(Debug, Serialize)]
-/*
-[CH01][导读] 这个结构体就是 Go→Rust→Python 这条链上最后的契约快照，字段名与 JSON 键并不一一对应。
- 1. 角色：组装发往 llm-service 的 /agent/query 请求体，并用 serde 改名字段（tools -> allowed_tools）。
- 2. 必看：AgentQuery 定义、query_agent 里的 tools_vec 构造、max_tokens 的默认 16384。
- 3. 可跳过：tier 推导与 trace header 传播，属可观测性细节。
- 4. 上下游：上游是 grpc_server 的 tools_option；下游是 Python 的 AgentQuery 模型。
-*/
 pub struct AgentQuery<'a> {
     pub query: Cow<'a, str>,
     pub context: serde_json::Value,
     pub agent_id: Cow<'a, str>,
     pub mode: Cow<'a, str>,
-    /*
-    	[CH01][★核心] 这里把三态彻底压成两态：Option 在 unwrap_or_default 之后只剩「有值」与「空」。
-    	 1. 证据：query_agent 的 tools_vec = tools.unwrap_or_default().into_iter().map(Cow::Owned).collect()，None 与 Some(vec![]) 从此不可区分。
-    	 2. 后果：Python 侧 Optional[list[str]] 的 None 分支（意思是「用 role preset」）在这条路径上永远走不到，只能走「显式空」。
-    	 3. 教训：跨语言接口里凡是「缺省」都有语义，序列化时该用 skip_serializing_if 保留缺失态，而不是在构造阶段就抹平。
-    */
     #[serde(rename = "allowed_tools")]
     pub tools: Vec<Cow<'a, str>>,
     pub max_tokens: u32,
@@ -130,6 +117,9 @@ impl LLMClient {
             std::env::var("LLM_SERVICE_URL").unwrap_or_else(|_| config.llm.base_url.clone())
         });
 
+        // [SG2:rs2.http-no-retry] 整个 agent-core 只有一个 reqwest Client，超时取 llm.request_timeout_secs（缺省 30 秒）；这是「到响应体读完」的总量，流式请求也走它。
+        // 转发只发一次：config 里 llm.max_retries（缺省 3）与 retry_delay_ms（缺省 1000）在这个 crate 里没有任何读取点，失败就是失败。
+        // 误判点：以为配了重试就会重试，或以为 30 秒只管首字节——stream 那条路的 600 秒上限必须先活过这 30 秒。
         let client = Client::builder()
             .timeout(config.llm_timeout())
             .build()
@@ -149,10 +139,15 @@ impl LLMClient {
         context: Option<serde_json::Value>,
         tools: Option<Vec<String>>,
     ) -> AgentResult<AgentQueryResult> {
+        // [SG2:rs.query-agent-url] 这个文件里另有一处也拼出同样的 /agent/query 地址（在 stream_query_agent 里）。
+        // 地址相同不代表请求和消费方式相同：这一处发普通请求、一次读完整响应；那一处按流读取。走哪条要看调用方用的是哪个方法。
         let url = format!("{}/agent/query", self.base_url);
 
         // Use Cow to avoid unnecessary string allocations
         // 用 Cow 避免不必要的字符串分配
+        // [SG2:rs3.tools-none-collapse] tool 列表经 unwrap_or_default 后 None 与 Some(空) 不可区分，Python 的「缺省=用 role preset」分支走不到
+        // query_agent 里 tools_vec = tools.unwrap_or_default().into_iter().map(Cow::Owned).collect()，缺失态在构造阶段被抹平
+        // Python 侧 Optional[list[str]] 的 None 分支在这条路径上永远不成立
         let tools_vec = tools
             .unwrap_or_default()
             .into_iter()
@@ -182,6 +177,8 @@ impl LLMClient {
 
         // Check for max_tokens override in context, otherwise use 16384 default (increased for GPT-5 reasoning models)
         // 检查 context 中是否有 max_tokens 覆盖，否则用 16384 默认值（为 GPT-5 推理模型调大）
+        // [SG2:rs.max-tokens-16384] agent-core 每条 LLM 请求都显式带 max_tokens：context 里没有就用 16384，流式那一份同样是 16384。
+        // Python 侧 4096 的缺省值在这条路上用不到——请求里总有一个具体数字；评估输出上限与截断风险时要按 16384，不是 4096。
         let max_tokens = if let Some(obj) = ctx_val.as_object() {
             obj.get("max_tokens")
                 .and_then(|v| {
@@ -258,6 +255,9 @@ impl LLMClient {
             ))
         })?;
 
+        // [SG2:rs2.success-false-as-ok] HTTP 200 但 success:false 时这里不返回 Err：它返回 Ok，正文是 "Error response for: {原问题}"，用量全 0、model 写 error、provider 写 unknown。
+        // 上游因此拿到 StatusCode::Ok 与 Completed 终态，唯一能看出失败的是这段文本和一条 warn 日志。
+        // 误判点：以为「模型没答成」一定表现为错误——非 2xx 才是 Err，业务失败在这里被翻译成成功。
         if !agent_response.success {
             warn!("LLM service returned unsuccessful response");
             return Ok(AgentQueryResult {
@@ -478,8 +478,12 @@ impl LLMClient {
 /// 从 agent metadata 中提取真实的输入/输出 token 拆分。
 /// Handles both numeric and string-encoded values (Python may serialize either way).
 /// 同时兼容数字和字符串编码的值（Python 两种都可能序列化）。
+// [SG2:rs2.token-split-fabricated] metadata 里没有同时给出 input_tokens 与 output_tokens 时，拆分按 (total/3, total*2/3) 现算；两式各自向下取整，余数被丢掉，total=5 得 1+3=4，相加并不等于 total。
+// 这两个数会作为 prompt_tokens / completion_tokens 回给 Go 的用量记录，而 total 与 cost_usd 取的是另一路数据（tokens_used 与价目表）。
+// 误判点：拿这对数字算输入/输出分别计价的账单——它对总数守恒，对拆分不成立。
 /// Falls back to 1/3 : 2/3 estimate if metadata is missing or unparseable.
 /// metadata 缺失或无法解析时，回退为 1/3 : 2/3 的估算。
+
 fn extract_token_split(metadata: &Option<serde_json::Value>, total: u32) -> (u32, u32) {
     if let Some(meta) = metadata {
         let input = parse_token_value(meta.get("input_tokens"));
@@ -552,6 +556,8 @@ fn pricing_cost_per_1k(model: &str) -> Option<f64> {
         if p.is_empty() {
             continue;
         }
+        // [SG2:rs.pricing-read-per-call] 每次算成本都重新读一遍 models.yaml：候选依次是环境变量给出的路径、/app/config/models.yaml、./config/models.yaml。
+        // 没有缓存，磁盘 I/O 与 YAML 解析按一元响应计；三个路径都读不到时返回 None，成本按 0 记。
         let data = std::fs::read_to_string(p);
         if data.is_err() {
             continue;
@@ -564,6 +570,8 @@ fn pricing_cost_per_1k(model: &str) -> Option<f64> {
                             if let Some(c) = mp.combined_per_1k {
                                 return Some(c);
                             }
+                            // [SG2:rs.cost-average-per-1k] 只有分开的输入/输出单价时，取两者算术平均当作每千 token 的单一价格，再由调用方乘总 token 算成本。
+                            // 输入输出价差越大，这个数与真实账单差得越远；同一模型配有 combined_per_1k 时走上面那一支，不会到这里。
                             if let (Some(i), Some(o)) = (mp.input_per_1k, mp.output_per_1k) {
                                 return Some((i + o) / 2.0);
                             }
@@ -580,3 +588,4 @@ fn pricing_cost_per_1k(model: &str) -> Option<f64> {
     }
     None
 }
+

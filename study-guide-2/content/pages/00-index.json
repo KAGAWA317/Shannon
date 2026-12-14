@@ -1,0 +1,84 @@
+{
+  "id": "index",
+  "path": "study-guide-2/index.html",
+  "module": "00",
+  "nav_order": 0,
+  "nav_title": "开始",
+  "title": "从一次请求读懂 Shannon",
+  "lede": "网关交回任务 ID，Worker 另行执行。两条线从同一次提交开始，却不在同一刻结束。",
+  "crumbs": [
+    [
+      "首页",
+      null
+    ]
+  ],
+  "blocks": [
+    {
+      "type": "html",
+      "text": "<div class=\"entry-line\"><a class=\"btn btn-code\" href=\"02-traces/simple-task.html\">从一次普通任务开始 →</a></div>"
+    },
+    {
+      "type": "h2",
+      "text": "先拿到 ID，再看答案从哪里来"
+    },
+    {
+      "type": "p",
+      "text": "提交请求等的是编排服务确认启动。Temporal 接受启动后，Worker 就可能开始执行，不必等浏览器收到 HTTP 应答。用户查结果和后台保存是另外两条路径。"
+    },
+    {
+      "type": "figure",
+      "file": "diagrams/simple-submit.svg",
+      "scroll": true,
+      "caption": "同一条请求分成两条线：网关等待提交应答，Worker 处理执行任务。两条线的先后不是固定的。"
+    },
+    {
+      "type": "table",
+      "head": [
+        "看到的现象",
+        "直接读这里"
+      ],
+      "rows": [
+        [
+          "拿到任务 ID，响应里没有答案",
+          "[启动和应答](02-traces/simple-task.html#s4)"
+        ],
+        [
+          "看起来简单的请求没有走 Simple",
+          "[分数、形状与提前返回](02-traces/simple-task.html#shape)"
+        ],
+        [
+          "没有指定工具，为什么没走流式 RPC",
+          "[默认工具和 RPC 选择](02-traces/simple-task.html#default-tool)"
+        ],
+        [
+          "任务结束了，查询和持久化仍有区别",
+          "[查询与后台观察](02-traces/simple-task.html#s17)"
+        ]
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "换一个入口"
+    },
+    {
+      "type": "grid",
+      "items": [
+        {
+          "title": "按执行链路",
+          "desc": "六条路线：普通任务、工具、DAG、Research、Swarm、流式提交。",
+          "href": "02-traces/index.html"
+        },
+        {
+          "title": "按代码模块",
+          "desc": "Gateway、Orchestrator、Workflows、Activities、Rust、Python、跨层机制、设计与权衡。",
+          "href": "01-architecture/index.html"
+        },
+        {
+          "title": "按原书章节",
+          "desc": "45 章逐章反查：哪章有直接实现、哪章只是部分对应。",
+          "href": "11-book-index/index.html"
+        }
+      ]
+    }
+  ]
+}

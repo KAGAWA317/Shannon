@@ -55,12 +55,9 @@ def _validate_session_id(session_id: str) -> str:
     # 安全提示：与 Rust 侧校验保持一致——仅允许 ASCII 字母数字、连字符和下划线
     # This prevents path traversal, hidden files, shell metacharacters, and Unicode tricks
     # 这可防止路径穿越、隐藏文件、shell 元字符以及 Unicode 花招
-    # ══════════════════════════════════════════════════════════════════
-    # [CH29][!避坑] 会话标识与用户标识会被直接拼进目录名，这里对它们做的是字符集白名单，不是转义。
-    #   1. 只允许 ASCII 字母数字与少数几个符号，长度封顶，出现两个点或以点开头一律拒绝。
-    #   2. 避开的是路径穿越与隐藏目录：转义写法在不同文件系统上行为不一致，白名单则是「不合规就不给过」。
-    #   3. 代价是上游生成的标识必须自己保证合规，带冒号或中文的会话号会直接失败——这个摩擦力是有意留的。
-    # ══════════════════════════════════════════════════════════════════
+    # [SG2:py6.fileops.id-charset] 会话标识与用户标识会被直接拼进目录名，这里做的是字符集白名单而不是转义；以为它会清理非法字符会误判失败原因——不合规是直接抛错。
+    # 会话标识允许 ASCII 字母数字与 - _ .，长度封顶 128，含两个点或以点开头一律拒绝；用户标识更严，连点都不许。
+    # 空会话标识回落成 default，空用户标识直接报错；带冒号或中文的号会在这里失败，这个摩擦力是有意留的。
     if not all(c.isascii() and (c.isalnum() or c in "-_.") for c in session_id):
         raise ValueError(
             "Invalid session_id: must contain only ASCII alphanumeric, hyphen, or underscore"
@@ -153,6 +150,9 @@ def _get_allowed_dirs(session_context: dict | None = None) -> list[Path]:
         List of allowed base directories
         允许的基础目录列表
     """
+    # [SG2:py6.fileops.allowed-dirs-five-sources] 允许目录不是常量，是这里现拼出来的五路来源：会话工作区、用户记忆目录、环境变量 SHANNON_WORKSPACE、只有开发开关打开时的当前目录、只有显式放行时的 /tmp。
+    # 六个文件工具类都拿这份列表判越界，改这里等于改全部工具的可达范围；把它读成一个固定白名单会漏掉后两项默认关闭的开关。
+    # 用户记忆目录在首次访问时就地创建，所以「列一次允许目录」这个动作本身带副作用。
     allowed_dirs = [_get_session_workspace(session_context)]
 
     # Add user persistent memory directory if user_id is available
@@ -163,13 +163,9 @@ def _get_allowed_dirs(session_context: dict | None = None) -> list[Path]:
         memory_base = Path(
             os.getenv("SHANNON_USER_MEMORY_DIR", "/tmp/shannon-users")
         ).resolve()
-        # ══════════════════════════════════════════════════════════════════
-        # [CH29][★核心] 允许目录不止会话工作区一个，用户级记忆目录是第二个，而且它跨会话共享。
-        #   1. 拼接方式是在用户根目录下按用户标识分一层再挂记忆子目录，同一用户的每次会话都落在同一个物理目录里。
-        #   2. 收益是跨会话的持久记忆有地方放：上一轮会话写下的笔记，下一轮直接能读到，不需要走数据库。
-        #   3. 代价是「会话隔离」在这一条路径上被有意破开：任何拿到同一用户标识的执行，都能读到别人会话写下的内容。
-        #   4. 状态归属要看清：这个目录在宿主机上，进程重启不丢，也没有任何过期时间或容量上限，删不删全靠调用方自觉。
-        # ══════════════════════════════════════════════════════════════════
+        # [SG2:py6.fileops.memory-dir-shared] 允许目录不止会话工作区：用户级记忆目录是第二个，路径是 SHANNON_USER_MEMORY_DIR/<user_id>/memory，跨会话共享；以为隔离覆盖全部路径会误判能读到什么。
+        # 同一 user_id 的每次会话落在同一物理目录，首次访问就 mkdir；上一轮写下的笔记下一轮直接能读，不需要数据库。
+        # 同一函数还会按环境变量追加 SHANNON_WORKSPACE、显式开启的 cwd 与全局 /tmp，最多五个允许目录；记忆目录在宿主机上，重启不丢、没有过期与容量上限。
         memory_dir = memory_base / validated_user_id / "memory"
         # Create memory dir on first access (Rust MemoryManager may not have run yet)
         # 首次访问时创建 memory 目录（Rust 的 MemoryManager 可能尚未执行）
@@ -211,12 +207,9 @@ def _is_allowed(target: Path, base: Path) -> bool:
         目标位于基础目录之内时返回 True，否则返回 False
     """
     try:
-        # ══════════════════════════════════════════════════════════════════
-        # [CH29][!避坑] 判断路径是否越界，最省事的写法是拼成字符串再比前缀，而那正是最容易漏的一种。
-        #   1. 这里用路径对象的相对化来判断：能把目标表示成相对基础目录的路径就算在里面，抛异常就算在外面。
-        #   2. 避开的是同前缀兄弟目录：会话根叫 sessions 时，sessions-evil 在字符串比较下会被当成子目录，相对化则正确判为在外。
-        #   3. 前提是两边都已经解析成真实路径，符号链接在比较之前就被展开了；少这一步，链接指向外面也照样通过。
-        # ══════════════════════════════════════════════════════════════════
+        # [SG2:py6.fileops.relative-check] 判断越界用 target.relative_to(base)：能相对化就在里面，抛 ValueError 就在外面；以为字符串前缀比较等价会漏掉同前缀兄弟目录。
+        # sessions-evil 在字符串前缀下会被当成 sessions 的子目录，相对化则正确判为在外。
+        # 前提是两边都已 resolve：读与编辑先 resolve(strict=True)，写用不带 strict 的 resolve，少这一步符号链接指向外面也照样通过。
         target.relative_to(base)
         return True
     except ValueError:
@@ -425,13 +418,9 @@ class FileReadTool(Tool):
 
             # Apply offset/limit for line-range reads
             # 对按行范围读取应用 offset/limit
-            # ══════════════════════════════════════════════════════════════════
-            # [CH29][★核心] 读回来的东西不是文件本身，这是整章「为什么不能整篇覆写」的第一块证据。
-            #   1. 带偏移或条数时它把内容切成行、每行前面加行号再拼回去，模型拿到的是带编号的视图，不是可以直接写回的原文。
-            #   2. 整篇读时又按扩展名把配置解析成对象、把结构化文本解析成结构，注释、键顺序、引号风格在解析那一刻就消失了。
-            #   3. 收益是模型读代码时能按行定位、读配置时能直接拿到结构；代价是「读到的」和「写回去的」之间不存在可逆关系。
-            #   4. 所以写侧只提供整篇覆盖与追加两档时，任何「读一半再整篇写回」都会把没读到的部分删掉，而且不会报错。
-            # ══════════════════════════════════════════════════════════════════
+            # [SG2:py6.fileops.read-not-verbatim] 带 offset 或 limit 时返回的是加了行号的视图，整篇读时又按扩展名把内容解析成对象；以为读到的就是原文、可以原样写回会丢内容。
+            # 行号是六位右对齐加制表符，每行还做了 rstrip——缩进保留、行尾空格没了；.json 走 json.loads、.yaml/.yml 走 yaml.safe_load，注释、键顺序、引号风格在解析那刻消失。
+            # 解析失败会静默退回原始字符串且不留标记，同一份读结果可能是对象也可能是文本；写侧只有整篇覆盖与追加，读一半再整篇写回会删掉没读到的部分且不报错。
             if offset > 0 or limit > 0:
                 lines = content.splitlines(keepends=True)
                 start = max(0, offset - 1)  # 1-based to 0-based 注：1-based 转为 0-based
@@ -714,11 +703,6 @@ class FileWriteTool(Tool):
             )
 
 
-# ══════════════════════════════════════════════════════════════════
-# [CH29][跳过] 此处到搜索类结束是列表与搜索两个工具，非本章主线，阅读时直接跳过。
-#   1. 它们复用同一套允许目录判断，只是把结果整理成条目；理解了读文件的路径校验，这两段没有新信息。
-#   2. 唯一值得扫一眼的是搜索的上下文行参数，它决定了模型看到的是命中行，还是命中行附近的一整片。
-# ══════════════════════════════════════════════════════════════════
 class FileListTool(Tool):
     """
     List files in a directory with session isolation
@@ -801,11 +785,6 @@ class FileListTool(Tool):
         if is_sandbox_enabled():
             session_id = (session_context or {}).get("session_id", "default")
             user_id = (session_context or {}).get("user_id", "")
-            # ══════════════════════════════════════════════════════════════════
-            # [CH29][→下一站] 走到这里本地实现结束，同一份参数被交给沙箱客户端再走一遍。
-            #   1. 下一站：python/llm-service/llm_service/tools/builtin/sandbox_client.py :: SandboxClient.file_edit ｜ 跨边界字段变化：路径、锚点、替换文本、是否全替换四个字段进 gRPC 请求，会话标识单独带。
-            #   2. 注意这一步前面是「沙箱开着就直接返回」：开关一打开，下面那套本地路径校验根本不会执行，隔离责任整体转移给沙箱。
-            # ══════════════════════════════════════════════════════════════════
             client = get_sandbox_client()
             success, entries, error, metadata = await client.file_list(
                 session_id=session_id,
@@ -849,6 +828,9 @@ class FileListTool(Tool):
         # Fall through to Python implementation if sandbox not enabled
         # 若未启用 sandbox，则落到 Python 实现
         try:
+            # [SG2:py6.fileops.sandbox-shortcut] file_list 里沙箱开关一开就直接返回，本地路径校验与允许目录检查根本不执行；以为两条路走同一套校验会误判隔离由谁负责。
+            # 同一份参数原样交给 SandboxClient.file_list（path/pattern/recursive/include_hidden 加 session_id/user_id），失败只回一句 error。
+            # 成功时把 pattern、recursive 与沙箱返回的 metadata 合并后返回；旧注释把这一步写成 file_edit，实际所在函数是 file_list。
             path = Path(dir_path)
 
             # Resolve and validate path
@@ -1445,18 +1427,14 @@ class FileEditTool(Tool):
 
             # Count occurrences
             # 统计出现次数
-            # ══════════════════════════════════════════════════════════════════
-            # [CH29][★核心] 编辑工具的全部安全性压在这一行：数锚点在全文出现了几次。
-            #   1. 零次就直接失败，并把锚点前一小段回显给模型，让它自己看出记错了哪个字符；多次且没开全替换也失败，提示补更多上下文。
-            #   2. 收益是把「改错地方」变成一次可见的失败，而不是一次语法正确、测试也未必挂的静默修改。
-            #   3. 代价是模型必须精确复现空白与缩进，长锚点容易差一个字符；这是刻意留的摩擦，放宽成模糊匹配就等于允许改错位置。
-            #   4. 注意它数的是字符串不是行，所以同一个词同时出现在注释和代码里时，也会被算成多处命中。
-            # ══════════════════════════════════════════════════════════════════
             count = content.count(old_text)
 
             if count == 0:
                 # Provide context to help the agent fix the match
                 # 提供 context 以帮助 agent 修正匹配
+                # [SG2:py6.fileops.edit-anchor-count] 编辑的全部安全性压在 content.count(old_text) 上：零次失败、多次且没开全替换也失败；以为这里会做模糊匹配或最近邻会误判它的容错。
+                # 零命中把锚点前 100 字符回显给模型（换行显式写成 \n）；多次命中提示补更多上下文或开 replace_all。
+                # 数的是字符串不是行，同一个词在注释和代码里都出现也会被算成多处；代价是模型必须精确复现空白与缩进。
                 snippet = old_text[:100].replace("\n", "\\n")
                 return ToolResult(
                     success=False, output=None,
@@ -1478,18 +1456,14 @@ class FileEditTool(Tool):
             if replace_all:
                 new_content = content.replace(old_text, new_text)
             else:
-                # ══════════════════════════════════════════════════════════════════
-                # [CH29][!防学歪] 这里把「并发安全」简化成了「不依赖行号」：靠字符串定位，就不会因为别人在前面插了几行而改错位置。
-                #   1. 但实现是读全文、数字符串、整篇写回，中间没有锁、没有版本号、也没有比对修改时间，读和写之间隔着一次完整的文件读写。
-                #   2. 照抄会得到一个「看着有冲突检测、实际只检测锚点」的编辑器：两个 agent 同时改同一个文件的不同区域，后写的把先写的整段盖掉，两次都返回成功。
-                #   3. 字符串匹配只挡得住「锚点被别人改过」这一种情况，那时会零命中并报错；挡不住「锚点没动、文件其它部分变了」。
-                #   4. 标准做法是写入前比对内容哈希或修改时间，不一致就拒绝并让模型重读，或者把编辑收敛成一次带条件的原子写。
-                # ══════════════════════════════════════════════════════════════════
                 new_content = content.replace(old_text, new_text, 1)
 
             # Write back
             # 写回文件
             async with aiofiles.open(path_absolute, mode="w", encoding="utf-8") as f:
+                # [SG2:py6.fileops.edit-no-version-check] 「并发安全」在这里只是「不依赖行号」：读全文、数字符串、整篇写回，中间没有锁、没有版本号、不比修改时间；以为它有冲突检测会误判并发写的结果。
+                # 两个执行同时改同一文件的不同区域，后写的把先写的整段盖掉，两次都返回成功。
+                # 字符串匹配只挡得住「锚点被别人改过」（那时零命中报错），挡不住「锚点没动、文件其它部分变了」。
                 await f.write(new_content)
 
             session_id = (session_context or {}).get("session_id", "default")
@@ -1643,12 +1617,6 @@ class FileDeleteTool(Tool):
         # 本地文件系统兜底——仅限 workspace（不含 memory）
         # Explicit /memory/ guard — matches Rust hard-reject pattern (sandbox_service.rs:1223)
         # 显式 /memory/ 防护——与 Rust 的硬拒绝模式一致（sandbox_service.rs:1223）
-        # ══════════════════════════════════════════════════════════════════
-        # [CH29][!避坑] 删除工具单独加了一道记忆目录的硬拒绝，而写入与编辑没有这道。
-        #   1. 判断发生在任何文件系统操作之前，绝对、相对、裸目录名几种写法都覆盖到了，命中就直接返回失败。
-        #   2. 避开的是「模型清理临时文件时顺手把长期记忆删了」：那个目录跨会话共享，删掉不可恢复。
-        #   3. 值得记的是这个不对称：同一个目录，读和写放行、删拒绝——因为删除是这里唯一不可逆的操作。
-        # ══════════════════════════════════════════════════════════════════
         if target_path.startswith("/memory/") or target_path.startswith("/memory") \
                 or target_path.startswith("memory/") or target_path == "memory":
             return ToolResult(
@@ -1659,6 +1627,9 @@ class FileDeleteTool(Tool):
         try:
             workspace = _get_session_workspace(session_context)
 
+            # [SG2:py6.fileops.delete-memory-guard] file_delete 在本地分支开头单独挡了记忆目录：路径以 /memory/、/memory、memory/ 开头或等于 memory 直接失败；以为写入与编辑也有这道会误判谁能改记忆。
+            # 写入与编辑走允许目录清单，记忆目录是放行的；删除的本地分支只用会话工作区，记忆目录本来也过不了越界检查，这道判断是更早的第二层。
+            # 它只在本地分支生效，沙箱开着时删除交给沙箱客户端；它比的是原始路径字符串，绝对路径 /memory/... 正是靠它挡住——工作区拼接对绝对路径不起作用。
             if pattern:
                 # Glob batch mode
                 # glob 批量模式

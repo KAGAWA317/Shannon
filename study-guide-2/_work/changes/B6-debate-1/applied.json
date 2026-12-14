@@ -1,0 +1,37 @@
+{
+  "batch": "B6-debate-1",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.debate.budget-division-twice",
+      "file": "go/orchestrator/internal/workflows/patterns/debate.go",
+      "syntax": "go/parser",
+      "insert_at_line": 148,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "d9a98edf39ce7481430262706cbb022204ad483219d01b11888695e53471d328",
+      "new_sha256": "8c361d6bfa4d50fcd795220feb7788fae37ee2b3a7edef9e9c0a8b106ea42d89"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.debate.record-only-when-unbudgeted",
+      "file": "go/orchestrator/internal/workflows/patterns/debate.go",
+      "syntax": "go/parser",
+      "insert_at_line": 234,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "8c361d6bfa4d50fcd795220feb7788fae37ee2b3a7edef9e9c0a8b106ea42d89",
+      "new_sha256": "75b7cf050da8e6c4a655215c538280acc735510a332d7847d45ab55f3a1b4bc4"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/debate.go",
+      "before": "d9a98edf39ce7481430262706cbb022204ad483219d01b11888695e53471d328",
+      "after": "75b7cf050da8e6c4a655215c538280acc735510a332d7847d45ab55f3a1b4bc4",
+      "status": "WRITTEN"
+    }
+  ]
+}

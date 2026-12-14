@@ -1,0 +1,229 @@
+{
+  "batch": "B6-rw-act3-11",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.p2p.send-mailbox",
+      "file": "go/orchestrator/internal/activities/p2p.go",
+      "syntax": "go/parser",
+      "insert_at_line": 53,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "1f5e3b92e13653d71c29ffc585989573e8259243ebe5f96bf19a42877aabb95b",
+      "new_sha256": "ce82fde20c73e006a199dd12fd9e4dd0ee8e567fa6c4f968192f1c3b37f05121"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.p2p.payload-cap",
+      "file": "go/orchestrator/internal/activities/p2p.go",
+      "syntax": "go/parser",
+      "insert_at_line": 68,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "ce82fde20c73e006a199dd12fd9e4dd0ee8e567fa6c4f968192f1c3b37f05121",
+      "new_sha256": "dc4fe50a338d5c3080ebf8b14ce46bf5d0a5c2ad9783d424ef342858e5c6f0c9"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.p2p.fetch-window",
+      "file": "go/orchestrator/internal/activities/p2p.go",
+      "syntax": "go/parser",
+      "insert_at_line": 146,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "dc4fe50a338d5c3080ebf8b14ce46bf5d0a5c2ad9783d424ef342858e5c6f0c9",
+      "new_sha256": "9c5fecbdb8cef4ccf627fa641bccf759a5b3dcf4f20cc5ec7c909b3ae87e07b6"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "go6.p2p.workspace-listall",
+      "file": "go/orchestrator/internal/activities/p2p.go",
+      "syntax": "go/parser",
+      "insert_at_line": 301,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "9c5fecbdb8cef4ccf627fa641bccf759a5b3dcf4f20cc5ec7c909b3ae87e07b6",
+      "new_sha256": "f41d23933c47eda9322d85da4b1f865231a822f050343c4ab54b9844cd625ede"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "go6.p2p.status-whitelist",
+      "file": "go/orchestrator/internal/activities/p2p.go",
+      "syntax": "go/parser",
+      "insert_at_line": 616,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "f41d23933c47eda9322d85da4b1f865231a822f050343c4ab54b9844cd625ede",
+      "new_sha256": "8b25727821cd99c0703e1a4d05167f13d5c7086a2d8a7d73ec2fd6c08bd7416d"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "go6.researchplan.http-contract",
+      "file": "go/orchestrator/internal/activities/research_plan.go",
+      "syntax": "go/parser",
+      "insert_at_line": 75,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "217c2629b9c052cde867777ba0f689437345df3cc49448b5170c279a7916a7d6",
+      "new_sha256": "194c243657d5326929e75b85c40c4e5337d8caa2876d3d964f9ca44c087d5b50"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "go6.researchplan.review-ttl",
+      "file": "go/orchestrator/internal/activities/research_plan.go",
+      "syntax": "go/parser",
+      "insert_at_line": 194,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "194c243657d5326929e75b85c40c4e5337d8caa2876d3d964f9ca44c087d5b50",
+      "new_sha256": "62483143e208545d48a2c6cf484d43cc1e47abea9d1b3bf44589572f12d0fc8c"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "go6.researchplan.redis-failure-split",
+      "file": "go/orchestrator/internal/activities/research_plan.go",
+      "syntax": "go/parser",
+      "insert_at_line": 216,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "62483143e208545d48a2c6cf484d43cc1e47abea9d1b3bf44589572f12d0fc8c",
+      "new_sha256": "5c31f6f488f0d00733abb758bcdab7a36e4c15bd64584521e4ceaa531a3ef779"
+    },
+    {
+      "op": 8,
+      "status": "INSERT",
+      "note_id": "go6.refine.hitl-consumer",
+      "file": "go/orchestrator/internal/activities/research_refine.go",
+      "syntax": "go/parser",
+      "insert_at_line": 560,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "25f0c692042cd7357c459932e257ae5e3c3907a9512237c05121b08b8471c94c",
+      "new_sha256": "fc5f2747de1226f3762256e68269cd08d328ebc48fd6f634b5c777e32e1c7af6"
+    },
+    {
+      "op": 9,
+      "status": "INSERT",
+      "note_id": "go6.refine.query-type-prompt",
+      "file": "go/orchestrator/internal/activities/research_refine.go",
+      "syntax": "go/parser",
+      "insert_at_line": 563,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "fc5f2747de1226f3762256e68269cd08d328ebc48fd6f634b5c777e32e1c7af6",
+      "new_sha256": "4ed664ad2f19817105fabf473a77bc193ef5f3f60418bec56794185f06249a48"
+    },
+    {
+      "op": 10,
+      "status": "INSERT",
+      "note_id": "go6.streammsg.template-name",
+      "file": "go/orchestrator/internal/activities/stream_messages.go",
+      "syntax": "go/parser",
+      "insert_at_line": 244,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "cdaa22c7c3ef33a322a25ca162832194ad3fc59c3df43bea78b4daed90368424",
+      "new_sha256": "46741c8a36cdcfc0d3ee20095ea4715bb0b06bed33d69edb48ec1b9f97afa2ca"
+    },
+    {
+      "op": 11,
+      "status": "INSERT",
+      "note_id": "go6.streammsg.handoff-strings",
+      "file": "go/orchestrator/internal/activities/stream_messages.go",
+      "syntax": "go/parser",
+      "insert_at_line": 247,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "46741c8a36cdcfc0d3ee20095ea4715bb0b06bed33d69edb48ec1b9f97afa2ca",
+      "new_sha256": "fdf05a1870e6081cb7d3254186d25d36898f6f687b4684a286311b1c464a0ad5"
+    },
+    {
+      "op": 12,
+      "status": "INSERT",
+      "note_id": "go6.streammsg.display-not-control",
+      "file": "go/orchestrator/internal/activities/stream_messages.go",
+      "syntax": "go/parser",
+      "insert_at_line": 250,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "fdf05a1870e6081cb7d3254186d25d36898f6f687b4684a286311b1c464a0ad5",
+      "new_sha256": "d4a4c1394ecd3702e7d537f367fd3205cb8f24263f2e0591bd2c99ad6ba3edb9"
+    },
+    {
+      "op": 13,
+      "status": "INSERT",
+      "note_id": "go6.subquery.fallback",
+      "file": "go/orchestrator/internal/activities/subquery_generator.go",
+      "syntax": "go/parser",
+      "insert_at_line": 210,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "f5c43c12cc4ebc22f01e61f08ec04eade97dfa6e865922235edd8cfd4ca60d01",
+      "new_sha256": "af4098bac553eb49598259980c7b63a73ba214bdbde0bfdf22d30a92459eeb81"
+    },
+    {
+      "op": 14,
+      "status": "INSERT",
+      "note_id": "go6.subquery.hard-cap",
+      "file": "go/orchestrator/internal/activities/subquery_generator.go",
+      "syntax": "go/parser",
+      "insert_at_line": 213,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "af4098bac553eb49598259980c7b63a73ba214bdbde0bfdf22d30a92459eeb81",
+      "new_sha256": "1b71b5f80ba225cb3d8b614c48208dc3f72e7fc965c9943d1a4318f12ed90828"
+    },
+    {
+      "op": 15,
+      "status": "INSERT",
+      "note_id": "go6.subquery.handoff-to-agents",
+      "file": "go/orchestrator/internal/activities/subquery_generator.go",
+      "syntax": "go/parser",
+      "insert_at_line": 215,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "1b71b5f80ba225cb3d8b614c48208dc3f72e7fc965c9943d1a4318f12ed90828",
+      "new_sha256": "446e2dee41a976e55512e0f4f1a0a4c7445517d0e9e827d53f1753dbaa21f109"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/p2p.go",
+      "before": "1f5e3b92e13653d71c29ffc585989573e8259243ebe5f96bf19a42877aabb95b",
+      "after": "8b25727821cd99c0703e1a4d05167f13d5c7086a2d8a7d73ec2fd6c08bd7416d",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/research_plan.go",
+      "before": "217c2629b9c052cde867777ba0f689437345df3cc49448b5170c279a7916a7d6",
+      "after": "5c31f6f488f0d00733abb758bcdab7a36e4c15bd64584521e4ceaa531a3ef779",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/research_refine.go",
+      "before": "25f0c692042cd7357c459932e257ae5e3c3907a9512237c05121b08b8471c94c",
+      "after": "4ed664ad2f19817105fabf473a77bc193ef5f3f60418bec56794185f06249a48",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/stream_messages.go",
+      "before": "cdaa22c7c3ef33a322a25ca162832194ad3fc59c3df43bea78b4daed90368424",
+      "after": "d4a4c1394ecd3702e7d537f367fd3205cb8f24263f2e0591bd2c99ad6ba3edb9",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/subquery_generator.go",
+      "before": "f5c43c12cc4ebc22f01e61f08ec04eade97dfa6e865922235edd8cfd4ca60d01",
+      "after": "446e2dee41a976e55512e0f4f1a0a4c7445517d0e9e827d53f1753dbaa21f109",
+      "status": "WRITTEN"
+    }
+  ]
+}

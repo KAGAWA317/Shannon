@@ -1,0 +1,121 @@
+{
+  "batch": "B6-fin7-1",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.gw.skills.readonly-get",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/skills.go",
+      "syntax": "go/parser",
+      "insert_at_line": 10,
+      "indent": "''",
+      "lines_added": 3,
+      "orig_sha256": "f66b3efa6ea43e4e97e95985ff04fb61a5a75b34732591b670eb8ee9fdf358b9",
+      "new_sha256": "c380ce2baf164d0f2806dcdc624db0caf4ce7f3101902a77558d053d241efb9a"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.p2p.workspace-keys",
+      "file": "go/orchestrator/internal/activities/p2p.go",
+      "syntax": "go/parser",
+      "insert_at_line": 197,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "f526576e5a7c23e0985cf454c7249e858cd6aa5d56913aa9aa16912d275a3d9b",
+      "new_sha256": "11d6569fe023eb5f9fde5e9bcb76aefe08920c6ce10bd865e16661645a206b2a"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.agent-selection.single-call-site",
+      "file": "go/orchestrator/internal/workflows/agent_selection.go",
+      "syntax": "go/parser",
+      "insert_at_line": 10,
+      "indent": "''",
+      "lines_added": 2,
+      "orig_sha256": "a5b9b424b42e1fa6b3e2b8040068524389b318aa845e88c9edaae987af93af7f",
+      "new_sha256": "14c4337801457684722cebecc29b17d0771c93fdfe08a9200849b64f99ec58f6"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "go6.agent-selection.two-activity-split",
+      "file": "go/orchestrator/internal/workflows/agent_selection.go",
+      "syntax": "go/parser",
+      "insert_at_line": 50,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "14c4337801457684722cebecc29b17d0771c93fdfe08a9200849b64f99ec58f6",
+      "new_sha256": "6d7968222d11667590ab2daf99e178c13d0e28356a203f00da5815210cd9515a"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "go6.approval.two-phase",
+      "file": "go/orchestrator/internal/workflows/middleware_approval.go",
+      "syntax": "go/parser",
+      "insert_at_line": 10,
+      "indent": "''",
+      "lines_added": 3,
+      "orig_sha256": "90da72f4149879cd000d0b459a09208766316e14cd4eda5cd331b025a756cefb",
+      "new_sha256": "952a64509579bda02d98c1188780c6f47b87dbd03a7a20a1d67aabf0a75c6373"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "go6.approval.gate-scope",
+      "file": "go/orchestrator/internal/workflows/middleware_approval.go",
+      "syntax": "go/parser",
+      "insert_at_line": 39,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "952a64509579bda02d98c1188780c6f47b87dbd03a7a20a1d67aabf0a75c6373",
+      "new_sha256": "7a1e8368d69df4e104e4557aad477575ad9d400101514e8e9887aecdd7200912"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "go6.persist.exit-path",
+      "file": "go/orchestrator/internal/workflows/persistence_helpers.go",
+      "syntax": "go/parser",
+      "insert_at_line": 10,
+      "indent": "''",
+      "lines_added": 3,
+      "orig_sha256": "94b3939da92bba826fbf1642c89ba2aff8abef49df39e998ceca5586013f0fac",
+      "new_sha256": "4526333742cdfa4052847dcb27b4319821d0f262184a896fa92211e4f9eb1fe6"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/skills.go",
+      "before": "f66b3efa6ea43e4e97e95985ff04fb61a5a75b34732591b670eb8ee9fdf358b9",
+      "after": "c380ce2baf164d0f2806dcdc624db0caf4ce7f3101902a77558d053d241efb9a",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/p2p.go",
+      "before": "f526576e5a7c23e0985cf454c7249e858cd6aa5d56913aa9aa16912d275a3d9b",
+      "after": "11d6569fe023eb5f9fde5e9bcb76aefe08920c6ce10bd865e16661645a206b2a",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/agent_selection.go",
+      "before": "a5b9b424b42e1fa6b3e2b8040068524389b318aa845e88c9edaae987af93af7f",
+      "after": "6d7968222d11667590ab2daf99e178c13d0e28356a203f00da5815210cd9515a",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/middleware_approval.go",
+      "before": "90da72f4149879cd000d0b459a09208766316e14cd4eda5cd331b025a756cefb",
+      "after": "7a1e8368d69df4e104e4557aad477575ad9d400101514e8e9887aecdd7200912",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/persistence_helpers.go",
+      "before": "94b3939da92bba826fbf1642c89ba2aff8abef49df39e998ceca5586013f0fac",
+      "after": "4526333742cdfa4052847dcb27b4319821d0f262184a896fa92211e4f9eb1fe6",
+      "status": "WRITTEN"
+    }
+  ]
+}

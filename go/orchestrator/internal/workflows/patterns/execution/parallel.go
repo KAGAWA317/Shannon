@@ -1,10 +1,3 @@
-/*
-[CH10][导读] 没有依赖的子任务在这里并发跑：信号量限流，收集器统一收口，每个许可要等结果被收走才释放。
- 1. 角色：ExecuteParallel 是 parallel 与 hybrid 共用的执行底座——hybrid 的每个任务最终也是通过它跑的，所以它的并发语义决定了整个引擎的实际吞吐。
- 2. 必看：信号量创建、每任务协程里的 acquire/release 顺序、收集器注册 future 的闭包，以及排空条件。
- 3. 可跳过：文件末尾的 persistAgentExecutionLocal（与其它文件同名函数逐字重复，只为绕开包循环导入）。
- 4. 上下游：上游是 dag.go 的 executeParallelPattern；下游是 ExecuteAgent 或 ExecuteAgentWithBudget 两个 activity，取决于是否传了 budgetPerAgent。
-*/
 package execution
 
 import (
@@ -37,13 +30,6 @@ type ParallelConfig struct {
 
 // ParallelTask represents a task to execute in parallel
 // ParallelTask 表示一个待并行执行的任务
-/*
-[CH10][!坑点] ParallelTask 上有 Dependencies 字段，但并行执行器从不读它——把带依赖的计划送进 parallel，依赖会被静默忽略。
- 1. 触发条件：计划用 produces/consumes 表达先后（P2P 模式）而 dependencies 数组为空；dag.go 的 hasDependencies 只看 Dependencies，于是判定无依赖、走 parallel 分支。
- 2. 静默后果：本应先产出的子任务与消费者同时开跑，消费者拿不到上游结果（context 里没有 dependency_results），输出里出现「缺少输入」式的空洞，但每个 activity 都是 success。
- 3. 正常做法：判定是否有依赖时把 produces/consumes 也算进去，或在 ParallelTask 里真正实现等待；两套表达依赖的字段必须有同一套判定。
- 4. 生产写法：计划进执行前做一次规范化——把 consumes 反查成 dependencies，让下游只认一个字段。
-*/
 type ParallelTask struct {
 	ID             string
 	Description    string
@@ -70,13 +56,6 @@ type ParallelResult struct {
 // ExecuteParallel 在并发控制下并行运行多个任务。
 // It supports optional budget enforcement and streaming events.
 // 支持可选的预算约束与流式事件。
-/*
-[CH14][导读] 并行执行器是这一章的发动机：任务列表进来，协程按许可数放行，结果按完成顺序被收集、按原始位置被放回。
- 1. 角色：无依赖计划的执行底座，混合模式里每个任务最终也走它一次，所以这里的并发语义决定了整个引擎的实际吞吐。
- 2. 必看：信号量容量、协程里取许可与放许可的位置、选择器如何动态登记、以及排空条件。
- 3. 可跳过：token 记账、执行记录落库、记忆写入这三段旁路，它们只影响观测数据。
- 4. 上下游：上游是计划层的并发上限，下游是带预算与不带预算两种 agent 活动。
-*/
 func ExecuteParallel(
 	ctx workflow.Context,
 	tasks []ParallelTask,
@@ -97,13 +76,9 @@ func ExecuteParallel(
 	// Create semaphore if not provided
 	// 未提供信号量时创建
 	if config.Semaphore == nil {
-		/*
-			[CH10][★核心] 并发上限落成一个 Temporal 信号量的容量，而不是进程内 mutex 或 worker 池。
-			 1. 机制：MaxConcurrency 直接成为许可数；每个任务协程在真正发起 activity 之前 Acquire(1)，所以「同时在飞的 agent 数」被严格限制，超出的协程停在 Acquire 上。
-			 2. 为什么用信号量：许可的获取与释放属于 workflow 状态，会写进 Event History；worker 崩溃重启后按历史重放，许可数不会漂移，也不会出现「进程死了但许可没还」的泄漏。
-			 3. 代价：这是协作式并发，所有协程在同一个确定性事件循环里；一个 agent 慢不会阻塞别的协程推进，但 activity 的调度顺序仍由历史决定，不能指望它像线程池那样抢占。
-			 4. 边界：容量为 0 或负数会让信号量永久阻塞；dag.go 只让大于 0 的 concurrency_limit 覆盖，config 兜底 5 兜住了空值。
-		*/
+		// [SG2:go6.exec.parallel-semaphore-capacity] 并发上限落成 Temporal 信号量的容量，不是进程内 mutex 或 worker 池；把它当进程内限流会误判重启后的许可状态。
+		// 许可数是工作流状态、写进事件历史，worker 崩溃重放后不会漂移；容量为 0 或负数时 Acquire 的条件 size-cur>=n 永远不成立，所有任务卡到工作流被取消。
+		// 上游只在 concurrency_limit 大于 0 时整体覆盖，配置默认值是 5，模型写 50 就是 50，这一层没有任何钳制。
 		config.Semaphore = workflow.NewSemaphore(ctx, int64(config.MaxConcurrency))
 	}
 
@@ -131,15 +106,11 @@ func ExecuteParallel(
 
 	// Launch parallel executions
 	// 启动并行执行
+	// [SG2:go6.exec.parallel-ignores-deps] ParallelTask 上有 Dependencies 字段，但这个执行器从头到尾不读它：带依赖的计划送进来，依赖被静默忽略，消费者和生产者同时开跑。
+	// 上游判据只看 Dependencies（dag.go 的 hasDependencies 逐个子任务看该数组），计划若只用 produces/consumes 表达先后、依赖数组为空，就会被判成无依赖直接走并行。
+	// 后果是消费者拿不到 dependency_results，输出里出现缺少输入的空洞，而每个 agent 活动本身都是成功；两套表达依赖的字段必须有同一套判定。
 	for i, task := range tasks {
 
-		/*
-			[CH14][★核心] 协程是一次性全开的：有几个子任务就起几个协程，真正限制同时干活的是许可，不是协程数。
-			 1. 机制：每个协程第一件事是申请一个许可，拿不到就停在那里；拿到之后才发活动、发事件、登记结果。
-			 2. 为什么不用协程池：Temporal 的协程是协作式调度的轻量对象，停一千个也只是历史里的等待点，不需要池化；许可才是成本边界。
-			 3. 收益：并发上限可以远小于任务数，排队发生在工作流内部，而不是把活动全部打出去等对端限流。
-			 4. 代价：所有协程一启动就都进了事件历史，任务特别多时历史体积与重放成本随任务数线性增长，与并发上限无关。
-		*/
 		workflow.Go(ctx, func(ctx workflow.Context) {
 			// Acquire semaphore
 			// 获取信号量
@@ -148,6 +119,9 @@ func ExecuteParallel(
 					"task_id", task.ID,
 					"error", err,
 				)
+				// [SG2:go6.exec.parallel-one-goroutine-per-task] 协程一次性全开：有几个子任务就起几个，限制同时干活的是许可而不是协程数——按协程数估并发会高估实际在跑的 agent。
+				// 每个协程第一件事是 Acquire，拿不到就停在那里，拿到才发活动、发事件、登记结果；任务数远大于并发上限时，排队发生在工作流内部。
+				// 代价是这些协程一启动就都进了事件历史，任务特别多时历史体积与重放成本随任务数线性涨，与并发上限无关。
 				futuresChan.Send(ctx, futureWithIndex{Index: i, Future: nil, Release: nil})
 				return
 			}
@@ -275,13 +249,9 @@ func ExecuteParallel(
 			// Hold the permit until the collector signals that it has finished processing the result
 			// 在收集器确认处理完结果之前一直持有许可
 			var _sig struct{}
-			/*
-				[CH10][★核心] 许可不是在任务结束时释放的，而是在结果被收集器收走之后才释放——中间隔着一个 rel 通道。
-				 1. 机制：每个协程发完 future 后阻塞在 rel.Receive 上，收集器处理完该结果（记账、落库、发事件）才 rel.Send 回一个信号，协程收到后才 Semaphore.Release。
-				 2. 后果：并发上限约束的是「已收口的结果数」而不是「在跑的协程数」，所以慢收集器会反过来压制吞吐，但也保证了不会有一批已完成的 future 堆积在通道里。
-				 3. 排空条件依赖它：循环数的是「已处理」而不是「已收到」，只有握手完成 processed 才加一，所以计数与信号量许可天然同步。
-				 4. 代价：多一个通道往返，且释放顺序与完成顺序不一致；好处是内存里同时存活的 future 数量被硬性限制在并发上限之内。
-			*/
+			// [SG2:go6.exec.parallel-release-handshake] 许可不在任务结束时释放，而在结果被收集器处理完之后才释放——中间隔着一个 rel 通道，协程发完 future 就阻塞在接收上。
+			// 收集器把结果记账、落库、发完事件后回一个信号，协程收到才 Release；于是并发上限约束的是已收口的结果数，慢收集器会反过来压制吞吐。
+			// 好处是内存里同时存活的 future 被限制在并发上限内，排空计数也因此和许可天然同步。
 			rel.Receive(ctx, &_sig)
 			// Now safe to release the semaphore
 			// 在收集器确认已处理完结果之前一直持有许可，之后才可安全释放信号量。
@@ -291,12 +261,9 @@ func ExecuteParallel(
 
 	// Collect results
 	// 收集结果
-	/*
-		[CH14][!防学歪] 并行执行器按任务数预分配结果数组、失败位留空；串行执行器只追加成功项、切片会变短；混合执行器失败项干脆没有键。三种形状交给同一套按下标取结果的上层，只有「并行且全部成功」才对得上。
-		 1. 怎么妥协的：三个执行器各自实现、交回的东西形态不同，装配层只做摊平与追加，没有把任务标识和结果显式绑在一起。
-		 2. 照抄会出什么问题：任何按下标取结果的下游（合成、逐 agent 记账、前端按序展示）在串行或混合路径上会取到另一个任务的输出，而且全程不报错。
-		 3. 标准做法：执行器统一返回「任务标识到结果与状态」的映射，失败也保留一条带错误状态的记录；上层只按标识取，不按位置猜。
-	*/
+	// [SG2:go6.exec.result-shapes] 三种执行器交回的结果形状不同：并行按任务数预分配、失败位留零值；串行只追加成功项、切片会变短；混合以任务标识为键、失败项没有键。
+	// 上层若按下标取第几个任务的结果，只有并行且全部成功时才对得上；串行里中间失败一次，后面每个位置都会挪位，混合则可能直接取不到键。
+	// 全程不报错，错位只能从结果内容看出来；按任务标识对齐、失败也保留一条带状态的记录，三种形状才能对上层一致。
 	results := make([]activities.AgentExecutionResult, len(tasks))
 	totalTokens := 0
 	successCount := 0
@@ -304,13 +271,9 @@ func ExecuteParallel(
 
 	// Use a selector to receive futures and process completions in completion order
 	// 用 selector 接收 future，按完成顺序处理
-	/*
-		[CH14][★核心] 结果收集用的是动态登记的选择器：每收到一条「已提交」消息，才把它的结果句柄注册进去，而不是一开始就把所有句柄都挂上。
-		 1. 机制：生产者把句柄连同自己的位置和一条释放通道发进队列；消费者收到后再注册，回调里取结果、记账、回填数组。
-		 2. 为什么不能预注册：协程是异步起来的，收集开始时句柄还不存在；先收消息再登记，是唯一不依赖调度顺序的写法。
-		 3. 收益：完成顺序与提交顺序解耦，谁先跑完谁先被处理，慢任务不会挡住快任务的结果落库与事件推送。
-		 4. 状态：选择器与队列都是工作流内存状态，重放时按事件历史重建，登记顺序也随历史确定，不会漂。
-	*/
+	// [SG2:go6.exec.parallel-dynamic-selector] 结果收集用动态登记的选择器：每收到一条已提交消息，才把它的结果句柄注册进去，而不是一开始就把所有句柄挂上。
+	// 协程是异步起来的，收集开始时句柄还不存在；先收消息再 AddFuture，是唯一不依赖调度顺序的写法。
+	// 所以完成顺序不必跟提交顺序一致，谁先跑完谁先被处理；选择器与队列都是工作流内存状态，重放时按事件历史重建，登记顺序不会漂。
 	sel := workflow.NewSelector(ctx)
 	received := 0
 	skippedNil := 0
@@ -331,13 +294,9 @@ func ExecuteParallel(
 				fwi := fwi // capture for closure 注：为闭包捕获变量
 				sel.AddFuture(fwi.Future, func(f workflow.Future) {
 					var result activities.AgentExecutionResult
-					/*
-						[CH14][★核心] 单个 agent 失败在这里被就地消化：只把错误数加一、发一条错误事件，不向上返回错误，结果数组里那个位置留成零值。
-						 1. 机制：取结果失败走错误分支，成功才把结果写回原位置；整个过程没有任何一处返回错误，执行器最后总是返回成功。
-						 2. 后果一：一份计划里有节点失败，上层仍会进入合成，合成看到的是一份带空回答的结果列表，最终答案里那一块就是缺的。
-						 3. 后果二：错误只以计数与事件的形式存在，任务状态仍是成功；想知道哪个节点失败，得翻流式事件或执行记录。
-						 4. 这是有意的取舍：多 agent 任务里一个分支失败不该让整份报告作废，但代价是「部分成功」在接口层不可见；失败不落任何状态，重放时按同一份活动历史重新判定。
-					*/
+					// [SG2:go6.exec.parallel-swallow-failure] 单个 agent 失败在这里被就地消化：错误数加一、发一条错误事件，结果数组对应位置留零值，函数最后仍返回 nil 错误。
+					// 所以一份计划里有节点失败，上层照样进入合成，合成看到的是一份带空回答的结果列表，最终答案里那一块就是缺的。
+					// 成败只以计数和流式事件存在，任务状态仍是成功；要知道哪个节点失败得翻事件或执行记录——这是有意的取舍：一个分支失败不该让整份报告作废。
 					err := f.Get(ctx, &result)
 					if err != nil {
 						logger.Error("Agent execution failed",
@@ -375,11 +334,6 @@ func ExecuteParallel(
 						// 注意：budget agent 运行时避免重复记录。
 						// ExecuteAgentWithBudget already records usage inside the activity.
 						// 注意：budget 路径已在 activity 内部记录用量，此处勿重复记录。
-						/*
-							[CH14][跳过] 此处到结果回填之后为 token 记账与成本归集，阅读时直接跳过——它只为账单服务，不影响调度。
-							 1. 值得记的只有一条：带预算的路径已经在活动内部记过账，这里用预算是否大于零来区分，避免重复计费。
-							 2. 其余是输入输出 token 的六四拆分、模型与供应商兜底，都是观测细节。
-						*/
 						if budgetPerAgent <= 0 {
 							wid := workflow.GetInfo(ctx).WorkflowExecution.ID
 							if config.Context != nil {
@@ -387,6 +341,9 @@ func ExecuteParallel(
 									wid = p
 								}
 							}
+							// [SG2:go6.exec.parallel-token-booking] 这段只服务账单、不影响调度：带预算的路径已在活动内部记过账，这里用 budgetPerAgent 大于 0 跳过，避免同一份用量记两次。
+							// 非预算路径在输入输出 token 都缺时按 6:4 拆分总 token；模型或供应商为空时，分别用档位首选模型和按模型名推断补上。
+							// 两者都为 0 时默认不写记录，只有 context 里 record_zero_token 为真才补一条零用量，用来核对调用发生了但没算 token 的情况。
 							inTok := result.InputTokens
 							outTok := result.OutputTokens
 							if inTok == 0 && outTok == 0 && result.TokensUsed > 0 {
@@ -534,13 +491,10 @@ func ExecuteParallel(
 
 	// Event loop: select until all non-nil futures are processed
 	// 事件循环：select 直到所有非 nil future 处理完毕
-	/*
-		[CH14][!避坑] 排空要数「结果已处理完的条数」，别数「消息已收到的条数」——这两个数在并发下并不相等。
-		 1. 平时容易踩的雷：用收到数当循环条件，最后一个句柄刚收到就退出循环，它的结果还没落库、许可还没释放，工作流就往下走了。
-		 2. 这段怎么做：收到消息只增收到数；句柄的回调全部干完才增已处理数，循环等到已处理数等于任务数减去申请许可失败的条数。
-		 3. 避开的后果：合成开始时所有结果都已经在数组里，记账与事件也不会因为工作流提前返回而被截断；代价是多一层计数，读代码时要分清两个变量。
-	*/
 	for processed < (len(tasks) - skippedNil) {
+		// [SG2:go6.exec.parallel-drain-condition] 排空数的是结果已处理完的条数，不是消息已收到的条数：收到只增 received，句柄回调全部干完才增 processed。
+		// 用收到数当循环条件，最后一个句柄刚收到就退出，它的结果还没回填、许可还没释放，工作流就往下走了。
+		// 循环条件是 processed 等于任务数减去抢许可失败的条数——失败那条只发了个空句柄，永远不会有回调，不减掉就会死等。
 		sel.Select(ctx)
 	}
 
@@ -559,10 +513,6 @@ func ExecuteParallel(
 		"failed":      errorCount,
 	}
 
-	/*
-		[CH14][→下一站] 执行器交出的是一份与任务等长的结果数组、总 token 数和成功失败计数；失败节点的空位留在这里，由上层决定怎么处理。
-		 1. 下一站：go/orchestrator/internal/workflows/strategies/dag.go :: executeParallelPattern | 跨边界字段变化：结果数组与总量原样返回，成功失败计数在这一跳被丢掉。
-	*/
 	return &ParallelResult{
 		Results:     results,
 		TotalTokens: totalTokens,
@@ -574,11 +524,6 @@ func ExecuteParallel(
 // persistAgentExecutionLocal 是本地辅助函数，用于规避包循环导入
 // It mirrors the logic from supervisor_workflow.go and sequential.go
 // 本地副本，用于规避包循环导入；逻辑与 supervisor_workflow.go、sequential.go 保持一致。
-/*
-[CH10][跳过] 此处到该函数结束为持久化辅助函数的本地副本，非主线逻辑，不影响理解主链，阅读时直接跳过。
- 1. 它做的事：把一次 agent 执行写进 Postgres 的 agent_executions，错误被吞掉；与 sequential.go、supervisor 里的同名函数逐字重复，注释说是为了绕开包循环导入。
- 2. 结论：只需知道「执行记录是 fire-and-forget 写库的」，具体 SQL 与失败处理不影响调度理解。
-*/
 func persistAgentExecutionLocal(ctx workflow.Context, workflowID, agentID, input string, result activities.AgentExecutionResult) {
 	logger := workflow.GetLogger(ctx)
 
@@ -591,6 +536,12 @@ func persistAgentExecutionLocal(ctx workflow.Context, workflowID, agentID, input
 			MaximumAttempts: 3,
 		},
 	}
+	// [SG2:go6.exec.parallel-return-shape] 交出的是与任务等长的结果数组、总 token 数和成功失败计数；失败节点的空位留在这里，由上层决定怎么处理。
+	// 计数只放在 Metadata 里，上游包装层只取 Results 和 TotalTokens，两个计数在这一跳被丢掉——想知道失败几个，得自己数结果里的 Success。
+	// 零值结果和真的返回空回答在数组里长得一样，只有 Success 字段能区分。
+	// [SG2:go6.exec.persist-local-copy] 这是执行记录落库的本地副本，与 sequential.go、supervisor 里的同名函数逐字重复，只为绕开包循环导入；只读主链可以跳过。
+	// 写库是 fire-and-forget：断开上下文、30 秒活动、重试 3 次，不取结果，活动失败也不会让工作流失败；执行 ID 用 SideEffect 预生成，重放时不会换号。
+	// 它只在成功分支被调用，State 恒写 COMPLETED；失败节点根本没有执行记录落库。
 	detachedCtx = workflow.WithActivityOptions(detachedCtx, activityOpts)
 
 	// Pre-generate agent execution ID using SideEffect for replay safety

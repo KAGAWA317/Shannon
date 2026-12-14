@@ -1,0 +1,23 @@
+{
+  "batch": "R8d5-59d90db5",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 851,
+      "offset": 7881,
+      "orig_sha256": "9f55e7433b86683a2008a0178dc1a62ea5c8c19c613372ac583b4067f69a1ebf",
+      "new_sha256": "877ab4b6ff647b2e4390a6a9bf8eee9c67769a1e04b2c9c5f470adc9468fe56c"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "before": "9f55e7433b86683a2008a0178dc1a62ea5c8c19c613372ac583b4067f69a1ebf",
+      "after": "877ab4b6ff647b2e4390a6a9bf8eee9c67769a1e04b2c9c5f470adc9468fe56c",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "batch": "R8sv-065c2a92",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.swarm-workflow.001",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 707,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "fe9db56ad3300157799562aff85e20ceb70697b3fb582fb235f378e6802a03a9",
+      "new_sha256": "25e346a8fa49dd8f1850924f195e358502035ba0fc8562787ebc1a3e3070ea9b"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.swarm-workflow.002",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1938,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "25e346a8fa49dd8f1850924f195e358502035ba0fc8562787ebc1a3e3070ea9b",
+      "new_sha256": "4bb56d15c84703d1f09e3b6964ffd6c316988a316654ed8cb00cd73c8587e3e5"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "ch.swarm-workflow.003",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2155,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "4bb56d15c84703d1f09e3b6964ffd6c316988a316654ed8cb00cd73c8587e3e5",
+      "new_sha256": "ea444400e53fc6db45aef2ccc4c8c70b8989104ebfebb8c1c688d8a2f59e528c"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "ch.swarm-workflow.004",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2383,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "ea444400e53fc6db45aef2ccc4c8c70b8989104ebfebb8c1c688d8a2f59e528c",
+      "new_sha256": "05a413ead64c19f527ab3ea44915df3c6f7538f3a942e45ac2bac9bd5fccbf02"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "ch.swarm-workflow.005",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2687,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "05a413ead64c19f527ab3ea44915df3c6f7538f3a942e45ac2bac9bd5fccbf02",
+      "new_sha256": "44cd7181c3bc230ad93f3142f44fe2b00b66a0f41efd7023a725637a6a548a81"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "ch.swarm-workflow.006",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2713,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "44cd7181c3bc230ad93f3142f44fe2b00b66a0f41efd7023a725637a6a548a81",
+      "new_sha256": "77bcf37a85720fe8a20cef7938610fe7fc76eed7e496825cccb526d19f5a9bb0"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "ch.swarm-workflow.008",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 4074,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "77bcf37a85720fe8a20cef7938610fe7fc76eed7e496825cccb526d19f5a9bb0",
+      "new_sha256": "96cf572f2829c1f163b255d951fa9b8f5ffbbe0043965b4c2b23da1a72784d7a"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "ch.swarm-workflow.009",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 4101,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "96cf572f2829c1f163b255d951fa9b8f5ffbbe0043965b4c2b23da1a72784d7a",
+      "new_sha256": "57c8364ca7bd53ef9ffe0a4721e0c866c2c543e1f1cf0b7eb6d778116a8d94bb"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "before": "fe9db56ad3300157799562aff85e20ceb70697b3fb582fb235f378e6802a03a9",
+      "after": "57c8364ca7bd53ef9ffe0a4721e0c866c2c543e1f1cf0b7eb6d778116a8d94bb",
+      "status": "WRITTEN"
+    }
+  ]
+}

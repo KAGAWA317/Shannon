@@ -1,12 +1,8 @@
-/*
-[CH21][导读] 这个文件是「等人」的标准写法：先发一个活动去把审批单建出来，再在 workflow 里同时等答复和超时。
- 1. 角色：任务级的人工闸门，调用方在分解完成后问一次「要不要人批」，需要就阻塞在这里等。
- 2. 必看：信号名怎么拼、Selector 怎么让两路只生效一个、超时为什么按拒绝处理。
- 3. 可跳过：开头的策略评估，判据是写死的复杂度阈值与两个高危工具名。
- 4. 上下游：上游是路由或策略 workflow 的审批判断；下游是审批活动与前端控制接口。
-*/
 package workflows
 
+// [SG2:go6.approval.two-phase] 等人分两段：先 ExecuteActivity(RequestApprovalActivity) 把审批单建出来（StartToCloseTimeout 10min，失败直接 return err），再在 workflow 里同时等答复与超时。
+// 建单成功后发 APPROVAL_REQUESTED 事件，Get(ctx, nil) 把错误丢掉：事件没发出去也照常等，排查时不能假设事件流里一定有这条。
+// 两段不能合并：建单是可重试的 activity，答复只能由 workflow 协程收信号，把等待写进 activity 就收不到 SignalWorkflow。
 import (
 	"time"
 
@@ -20,31 +16,18 @@ import (
 // decomposition results and simple policy defaults.
 // CheckApprovalPolicy 依据分解结果与简单 policy 默认值，
 // 判断是否需要人工审批。
-/*
-[CH32][导读] 这个文件是审批的前半段：先判断这次任务要不要叫人，再在下一个函数里等人答复。
- 1. 必看主干：CheckApprovalPolicy 的默认策略、CheckApprovalPolicyWith 的求值、RequestAndWaitApproval 的等待（ch21 已详述等待部分）。
- 2. 可直接跳过：策略结构体的字段与信号名的拼接细节。
- 3. 上游是 orchestrator 提交任务时的路由，下游是 activities 建审批单、gateway 推给客户端。
- 4. 本章的看点只有一个：这道闸门判的是整个任务，判不了某一次工具调用。
-*/
 func CheckApprovalPolicy(_ workflow.Context, input TaskInput, decomp activities.DecompositionResult) (bool, string) {
-	/*
-		[CH21][跳过] 此处到 RequestAndWaitApproval 之前是审批策略评估，阅读时直接跳过。
-		 1. 它只回答「这次要不要叫人」：复杂度阈值与两个高危工具名，都是写死的默认值。
-		 2. 结论：跳过它不影响理解等待逻辑，真正决定体验的是下面信号与定时器怎么赛跑。
-	*/
-	/*
-		[CH32][★核心] 默认策略是写死的两个判据：复杂度超过零点八，或者命中两个高危工具名。
-		 1. 职责：在任务开工前给出一个「要不要人批」的布尔值和一个理由字符串，理由会原样显示给审批人。
-		 2. 收益：高危工具名只在这里出现一次，改动面小；复杂度来自分解结果，不需要额外调用。
-		 3. 状态：策略是每次调用现构造的局部值，不落库、不可配；重启不影响，但也没法不发版就调整。
-		 4. 关键局限：判据里的工具是分解阶段建议的工具名，不是运行时真实调用；模型后来换一个工具，这条判据管不到。
-	*/
+	// [SG2:go6.approval.gate-scope] 这道闸门只回答「整个任务要不要叫人」：CheckApprovalPolicy 现构造默认策略交给 CheckApprovalPolicyWith，判据是 decomp.ComplexityScore 与各子任务 SuggestedTools 的汇总。
+	// 判据里没有运行时真实调用——模型在分解之后换一个工具，这条判据看不见，拦单次调用得靠工具层策略。
+	// 汇总为空时不写 tools_to_use 键，EvaluateApprovalPolicy 的工具判据静默失效，只剩复杂度一条在起作用。
 	policy := activities.ApprovalPolicy{
 		ComplexityThreshold: 0.8,
 		TokenBudgetExceeded: false,
 		RequireForTools:     []string{"file_system", "code_execution"},
 	}
+	// [SG2:go6.approval.default-policy] 默认策略写死两处：ComplexityThreshold 0.8 与 RequireForTools{file_system, code_execution}，每次调用现构造，不落库也不可配——调阈值必须发版。
+	// 求值在 EvaluateApprovalPolicy：复杂度用 >= 比较，命中即返回 true 和理由串，理由原样进审批单给人看，改文案等于改审批人读到的依据。
+	// TokenBudgetExceeded 在该调用点固定 false，token 那条判据在本路径上永不触发。
 	return CheckApprovalPolicyWith(policy, input, decomp)
 }
 
@@ -75,11 +58,10 @@ func CheckApprovalPolicyWith(policy activities.ApprovalPolicy, input TaskInput, 
 // timeout is reached. Returns the final approval result.
 // RequestAndWaitApproval 请求审批并等待 signal，直到
 // 超时；返回最终审批结果。
-/*
-[CH32][→下一站] 判完「要不要叫人」，同一条提交路径上还有第二道闸门。
- 下一站：go/orchestrator/internal/policy/engine.go :: Evaluate | 跨边界字段变化：任务级的「要不要人批」→ 任务级的「允不允许跑」，输入换成 PolicyInput（session/user/agent/query/mode/预算），输出 Decision{Allow,Reason}，被拒时 error 为空。
-*/
 func RequestAndWaitApproval(ctx workflow.Context, input TaskInput, reason string) (*activities.HumanApprovalResult, error) {
+	// [SG2:go6.approval.second-gate] 同一条提交路径上的第二道闸门判的是「这一轮 agent 允不允许跑」：入参换成 PolicyInput（session/user/agent/query/mode/token_budget），出参 Decision{Allow,Reason}，与人批那道互不替代。
+	// 拒绝不是异常：Evaluate 返回 Allow=false 且 err=nil，重试一万次结论不变；调用方把它翻成 Success:false 后继续下一轮，dry-run 模式下更只记一条 would_deny 指标、执行照常。
+	// 两处调用点都在执行侧（activities/agent.go 与 authorization.go），workflow 层看不到这次判定，所以别指望人批闸门能替它兜住工具级越权。
 	logger := workflow.GetLogger(ctx)
 
 	// Request approval via activity with timeout
@@ -118,31 +100,23 @@ func RequestAndWaitApproval(ctx workflow.Context, input TaskInput, reason string
 
 	// Await either signal or timeout
 	// selector 同时等审批信号与 timer，谁先到用谁；timeout 按拒绝处理。
-	/*
-		[CH21][→下一站] 信号名由审批单号拼出来，这是跨进程握手的地址：外部系统必须拿着同一个单号，才能把答复送回这个 workflow。
-		 1. 带过去的是单号与等待窗口；回来的是一份通过或拒绝的决定，以及由谁批的。
-		 2. 下一站：go/orchestrator/internal/activities/human_intervention.go :: RequestApproval | 跨边界字段变化：HumanApprovalInput{WorkflowID, RunID, Query, Reason} → 审批单落库并对外广播，答复经 Temporal SignalWorkflow("human-approval-<id>") 回来。
-	*/
+	// [SG2:go6.approval.signal-address] 信号名由审批单号拼出：sigName = "human-approval-" + approval.ApprovalID，外部拿同一个单号调 SignalWorkflow 才能把答复送回这个 workflow。
+	// 单号来自建单活动的返回而非本地生成；建单失败（10min 超时或活动报错）直接 return err，根本走不到等待。
+	// 名字错一位，本实例的信号通道就收不到，只能等满窗口由定时器收场，表现为「批了也没生效」。
 	sigName := "human-approval-" + approval.ApprovalID
 	ch := workflow.GetSignalChannel(ctx, sigName)
-	/*
-		[CH21][★核心] 等一个可能永远不来的外部事件，唯一稳妥的写法是把「信号」和「定时器」一起交给 Selector，谁先到用谁。
-		 1. 只等信号：没人点审批，workflow 永久挂起，只剩 Temporal 的执行超时兜底；只等定时器：点得再快也不会被处理。两路并存才既响应又收敛。
-		 2. 收益是等待期间不占 worker：阻塞的是一个 workflow 协程，进程照常调度别的任务，这与在 activity 里 sleep 抢活动槽位是两回事。
-		 3. 状态归属：结果只活在这段函数的内存里，重放时由历史里的信号事件或定时器事件还原，不会再去问一次人。
-	*/
+	// [SG2:go6.approval.selector-race] 两路同时挂上 Selector：AddReceive(ch) 收答复、AddFuture(timer) 收到期，sel.Select(ctx) 谁先就绪用谁。
+	// 只挂信号：没人点审批就永久挂起，只剩 Temporal 执行超时这一道；只挂定时器：点得再快也不会被读走。
+	// 结果只活在这段函数的内存里，重放由历史中的信号事件或定时器事件还原，不会再问一次人。
 	sel := workflow.NewSelector(ctx)
 
 	timeout := 60 * time.Minute // Default to 1 hour 注：默认 1 小时
 	if input.ApprovalTimeout > 0 {
 		timeout = time.Duration(input.ApprovalTimeout) * time.Second
 	}
-	/*
-		[CH21][★核心] 定时器不是本地 sleep：它会在事件历史里落一条到期事件，重放时按记录走，不会重新计时。
-		 1. 这决定了超时语义是确定的：worker 重启、机器时钟漂移都不改变「什么时候到期」，到期时刻在第一次执行时就钉死了。
-		 2. 反过来说，用本地时钟或 time.After 做等待，重放会重新开始倒计时，同一个 workflow 两次运行的判定可能不同——这是最隐蔽的不确定性来源。
-		 3. 代价：每个定时器占一条历史事件，所以这里只做「一次性到期」，不写每秒轮询；轮询式等待会迅速把历史撑爆。
-	*/
+	// [SG2:go6.approval.durable-timer] workflow.NewTimer 不是本地 sleep：到期时刻在第一次执行时就写进事件历史，重放按记录走，worker 重启与时钟漂移都不改它。
+	// 缺省 60min，input.ApprovalTimeout > 0 时按秒覆盖；这与建单活动那 10min 是两个窗口，别把两者当成同一个超时。
+	// 代价是每个定时器占一条历史事件，所以这里只做一次性到期、不写轮询。
 	timer := workflow.NewTimer(ctx, timeout)
 
 	var result activities.HumanApprovalResult
@@ -151,13 +125,10 @@ func RequestAndWaitApproval(ctx workflow.Context, input TaskInput, reason string
 	sel.AddReceive(ch, func(c workflow.ReceiveChannel, more bool) {
 		c.Receive(ctx, &result)
 	})
-	/*
-		[CH21][!避坑] 超时了怎么办，是这段代码最值得学的一个决定：按「拒绝」处理，而不是抛错。
-		 1. 平时容易写成超时即返回 error，于是「没人审批」被记成系统故障，报警、重试、失败率全都跟着涨。
-		 2. 这里把结果填成未通过加一句原因，流程继续走拒绝分支，语义是「人没同意」，不是「系统坏了」。
-		 3. 避开的是把业务沉默混进故障统计；代价是超时与明确拒绝在下游看起来一样，只能靠反馈文本区分。
-	*/
 	sel.AddFuture(timer, func(f workflow.Future) {
+		// [SG2:go6.approval.timeout-deny] 超时按拒绝落地而不是抛错：timer 分支填 Approved=false、Feedback="approval timeout"，Select 之后照常 return &result, nil。
+		// 语义是「人没同意」不是「系统坏了」；写成超时即 error 会把没人审批记成系统故障，报警、重试、失败率一起涨。
+		// 决策事件按 result.Approved 记 denied/approved，超时因此记 denied；下游分不出超时与明确拒绝，只能读 Feedback。
 		timedOut = true
 		result = activities.HumanApprovalResult{Approved: false, Feedback: "approval timeout"}
 	})

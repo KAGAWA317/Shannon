@@ -1,0 +1,25 @@
+{
+  "batch": "R8r7-cadb8741",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.session.005",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/session.go",
+      "syntax": "go/parser",
+      "insert_at_line": 177,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "e441e9fe30e3fd6d1f08c0803409771983466e4bd6ca7b87006bc0e7fe702642",
+      "new_sha256": "d8d65cc79c536ab847a2da36795fe73f1b7660ef5348c180bb20c452af50eded"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/session.go",
+      "before": "e441e9fe30e3fd6d1f08c0803409771983466e4bd6ca7b87006bc0e7fe702642",
+      "after": "d8d65cc79c536ab847a2da36795fe73f1b7660ef5348c180bb20c452af50eded",
+      "status": "WRITTEN"
+    }
+  ]
+}

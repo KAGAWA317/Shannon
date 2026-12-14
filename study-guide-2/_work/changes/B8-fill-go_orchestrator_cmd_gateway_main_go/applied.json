@@ -1,0 +1,73 @@
+{
+  "batch": "B8-fill-go_orchestrator_cmd_gateway_main_go",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "gw.blob-proxy-trusts-upstream",
+      "file": "go/orchestrator/cmd/gateway/main.go",
+      "syntax": "go/parser",
+      "insert_at_line": 962,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "1bbbf023a2bdd3fc92715b8209bc06db9a1e28bd8126f1e665ed17f5d66aef70",
+      "new_sha256": "370d87ad78e7897e4afd22f34c5e2f1aff9482503d71bbc1b4a1c19d89b26321"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "gw.cors-origin-list",
+      "file": "go/orchestrator/cmd/gateway/main.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1085,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "370d87ad78e7897e4afd22f34c5e2f1aff9482503d71bbc1b4a1c19d89b26321",
+      "new_sha256": "61636285536b9f98cf172b8bf894c8286a9092160640362fb9dcfcacc7960880"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "gw.openai-routes-optional",
+      "file": "go/orchestrator/cmd/gateway/main.go",
+      "syntax": "go/parser",
+      "insert_at_line": 217,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "61636285536b9f98cf172b8bf894c8286a9092160640362fb9dcfcacc7960880",
+      "new_sha256": "2134f149f44948c3d980ef7aac425321e7bfd390ad4d32240766c8afc793eaef"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "gw.timeline-default-client",
+      "file": "go/orchestrator/cmd/gateway/main.go",
+      "syntax": "go/parser",
+      "insert_at_line": 995,
+      "indent": "'\\t\\t\\t\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "2134f149f44948c3d980ef7aac425321e7bfd390ad4d32240766c8afc793eaef",
+      "new_sha256": "ced081f32bf9704365f07e120da7518e2ae3767fc0fea468cc192f29eb0867bd"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "gw.write-timeout-zero-global",
+      "file": "go/orchestrator/cmd/gateway/main.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1023,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "ced081f32bf9704365f07e120da7518e2ae3767fc0fea468cc192f29eb0867bd",
+      "new_sha256": "4de5f11a2d40713ceb65b2140b2c51f59ef76dadb5fcfb85f665d9a8a26d79a1"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/main.go",
+      "before": "1bbbf023a2bdd3fc92715b8209bc06db9a1e28bd8126f1e665ed17f5d66aef70",
+      "after": "4de5f11a2d40713ceb65b2140b2c51f59ef76dadb5fcfb85f665d9a8a26d79a1",
+      "status": "WRITTEN"
+    }
+  ]
+}

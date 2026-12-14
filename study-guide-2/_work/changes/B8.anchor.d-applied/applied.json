@@ -1,0 +1,25 @@
+{
+  "batch": "B8.anchor.d-applied",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "gw.auth-skip-header-identity",
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/auth.go",
+      "syntax": "go/parser",
+      "insert_at_line": 46,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "47a192c82faf59cf98ab37fa14c25e49484c9ec35431a60bd667905f817a5fe4",
+      "new_sha256": "8df7d7c071c73b1c20a87afa9c83f2985e7edebf5ccb7eef79e5e91ca0a84b78"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/auth.go",
+      "before": "47a192c82faf59cf98ab37fa14c25e49484c9ec35431a60bd667905f817a5fe4",
+      "after": "8df7d7c071c73b1c20a87afa9c83f2985e7edebf5ccb7eef79e5e91ca0a84b78",
+      "status": "WRITTEN"
+    }
+  ]
+}

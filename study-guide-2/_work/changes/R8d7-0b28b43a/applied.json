@@ -1,0 +1,23 @@
+{
+  "batch": "R8d7-0b28b43a",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/enforcement.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 881,
+      "offset": 4568,
+      "orig_sha256": "d30fedf1c9344257370b48d887d21b08e55986f51a6955c2558e0face37e6182",
+      "new_sha256": "f7fa6acfd7ee5a89cdc1c7805d991d9ba795319345c3f2eab05ebf702a51329b"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/enforcement.rs",
+      "before": "d30fedf1c9344257370b48d887d21b08e55986f51a6955c2558e0face37e6182",
+      "after": "f7fa6acfd7ee5a89cdc1c7805d991d9ba795319345c3f2eab05ebf702a51329b",
+      "status": "WRITTEN"
+    }
+  ]
+}

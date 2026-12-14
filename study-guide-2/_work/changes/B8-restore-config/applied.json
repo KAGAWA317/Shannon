@@ -1,0 +1,37 @@
+{
+  "batch": "B8-restore-config",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.config-default-tier-unread",
+      "file": "python/llm-service/llm_service/config.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 45,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "0f04373551f66d16daa9a7ca8c2faaf16aee7c25f37af8d5c2ab5ff81533a9cd",
+      "new_sha256": "9463a150e9167900e7434122684ec2181cb21965bb2271e884ddd33a2f0cdcd5"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.config-stage-override",
+      "file": "python/llm-service/llm_service/config.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 52,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "9463a150e9167900e7434122684ec2181cb21965bb2271e884ddd33a2f0cdcd5",
+      "new_sha256": "047a6291f814fd35bbd1aa977a1a64aa8d8455450e84f91e06829d15c6b34a5f"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/config.py",
+      "before": "0f04373551f66d16daa9a7ca8c2faaf16aee7c25f37af8d5c2ab5ff81533a9cd",
+      "after": "047a6291f814fd35bbd1aa977a1a64aa8d8455450e84f91e06829d15c6b34a5f",
+      "status": "WRITTEN"
+    }
+  ]
+}

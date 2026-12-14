@@ -1,0 +1,289 @@
+{
+  "batch": "B6-rw-strat-9",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.strat.browser-use.model-tier-locked",
+      "file": "go/orchestrator/internal/workflows/strategies/browser_use.go",
+      "syntax": "go/parser",
+      "insert_at_line": 97,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "389e1229a6f1d18e8ff6ecf64aa539cc758b307f7e721710157a61352c341a0d",
+      "new_sha256": "95d6ab417ed0920bf92f3dcb38e4c4cee01a7c5d1b365207732ec27a5c0718f7"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.strat.browser-use.iter-timeout-hardcoded",
+      "file": "go/orchestrator/internal/workflows/strategies/browser_use.go",
+      "syntax": "go/parser",
+      "insert_at_line": 132,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "95d6ab417ed0920bf92f3dcb38e4c4cee01a7c5d1b365207732ec27a5c0718f7",
+      "new_sha256": "316dbfa154b6cdfe8598d662d664676430003103e35e1764703bb9eae0157ec8"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.strat.browser-use.loop-error-fails-task",
+      "file": "go/orchestrator/internal/workflows/strategies/browser_use.go",
+      "syntax": "go/parser",
+      "insert_at_line": 173,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "316dbfa154b6cdfe8598d662d664676430003103e35e1764703bb9eae0157ec8",
+      "new_sha256": "d18bdfa863c629e2bb8a2d95da8832037b1514d7610f90baf4ea2fc604a32906"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "go6.strat.browser-use.tail-errors-swallowed",
+      "file": "go/orchestrator/internal/workflows/strategies/browser_use.go",
+      "syntax": "go/parser",
+      "insert_at_line": 195,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "d18bdfa863c629e2bb8a2d95da8832037b1514d7610f90baf4ea2fc604a32906",
+      "new_sha256": "e43f99b021b8903864b15437fdd2f69239a0fd5c9f4967a3ba9d2cb57e7f26f7"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "go6.strat.browser-use.screenshot-paths-version-gate",
+      "file": "go/orchestrator/internal/workflows/strategies/browser_use.go",
+      "syntax": "go/parser",
+      "insert_at_line": 264,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "e43f99b021b8903864b15437fdd2f69239a0fd5c9f4967a3ba9d2cb57e7f26f7",
+      "new_sha256": "3d66755a8ae551aff87e17a1c920631bc99fa414b9a7f6f5096a9a5478af3e40"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "go6.strat.exploratory.tot-unit-translation",
+      "file": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 105,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "2e15dec0e159f375766bd64fa58d6837e1bc647eed17a4facad6487b3ed564cc",
+      "new_sha256": "0d399b39971d2d31c95ff0d0684b9dcb66bc10ffb0eda10ba1b929404aaeaf16"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "go6.strat.exploratory.memory-gate-precedence",
+      "file": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 121,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "0d399b39971d2d31c95ff0d0684b9dcb66bc10ffb0eda10ba1b929404aaeaf16",
+      "new_sha256": "7a176ff5aaa8d85cfb187e83051afb23ca743330f5d5519c81c95b735e5fc860"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "go6.strat.exploratory.tot-never-errors",
+      "file": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 248,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "7a176ff5aaa8d85cfb187e83051afb23ca743330f5d5519c81c95b735e5fc860",
+      "new_sha256": "9a372b63ce5f95fbe54bf9ac338bc001013a0e6363fc3b602d67f1474f18f552"
+    },
+    {
+      "op": 8,
+      "status": "INSERT",
+      "note_id": "go6.strat.exploratory.debate-confidence-gate",
+      "file": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 291,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "9a372b63ce5f95fbe54bf9ac338bc001013a0e6363fc3b602d67f1474f18f552",
+      "new_sha256": "9334f30519cbf91e68157ea75dc6d61b7ea5ece2c1ae2fd74324b2c7c580f658"
+    },
+    {
+      "op": 9,
+      "status": "INSERT",
+      "note_id": "go6.strat.exploratory.debate-config-from-tree",
+      "file": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 322,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "9334f30519cbf91e68157ea75dc6d61b7ea5ece2c1ae2fd74324b2c7c580f658",
+      "new_sha256": "9957cc8a66009ecc3e1a9650e8ceffc696aeaa83e161211c618682d3cd733801"
+    },
+    {
+      "op": 10,
+      "status": "INSERT",
+      "note_id": "go6.strat.exploratory.debate-failure-keeps-tree",
+      "file": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 360,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "9957cc8a66009ecc3e1a9650e8ceffc696aeaa83e161211c618682d3cd733801",
+      "new_sha256": "19ab96372abb5717f91b0581f3a23738397695dc8a426382f6819a1a3daaea8d"
+    },
+    {
+      "op": 11,
+      "status": "INSERT",
+      "note_id": "go6.strat.exploratory.debate-confidence-constant",
+      "file": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 371,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "19ab96372abb5717f91b0581f3a23738397695dc8a426382f6819a1a3daaea8d",
+      "new_sha256": "2e271fac9deb9f871bdb095a340844999ed4da9948d32bf3247b78eadf2a5917"
+    },
+    {
+      "op": 12,
+      "status": "INSERT",
+      "note_id": "go6.strat.react.no-tool-calls-outer",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "insert_at_line": 46,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "5f6c1c2227104cb17520c3ff10394e6b172d2d22cef5f8dd8d06d3748d754fa3",
+      "new_sha256": "b9b17107bb41954466d89337f02a5882df54e5a978625bab86721519de378aaf"
+    },
+    {
+      "op": 13,
+      "status": "INSERT",
+      "note_id": "go6.strat.react.activity-options-scope",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "insert_at_line": 78,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "b9b17107bb41954466d89337f02a5882df54e5a978625bab86721519de378aaf",
+      "new_sha256": "e805dd8ca3e868bb794a4b6a0087134b6516c23f55cba1d31fae540b9092d941"
+    },
+    {
+      "op": 14,
+      "status": "INSERT",
+      "note_id": "go6.strat.react.session-ctx-wins",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "insert_at_line": 125,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "e805dd8ca3e868bb794a4b6a0087134b6516c23f55cba1d31fae540b9092d941",
+      "new_sha256": "c98d7e622fd6d8dbcb35ac08202a55450f287fd73a3734dec9ac44925bb767fa"
+    },
+    {
+      "op": 15,
+      "status": "INSERT",
+      "note_id": "go6.strat.react.memory-either-or",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "insert_at_line": 179,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "c98d7e622fd6d8dbcb35ac08202a55450f287fd73a3734dec9ac44925bb767fa",
+      "new_sha256": "b31a89881ca414cf6b16a650e561c0cd4cd4eeaba8925659eb99b434f04ca394"
+    },
+    {
+      "op": 16,
+      "status": "INSERT",
+      "note_id": "go6.strat.react.compress-count-gate",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "insert_at_line": 208,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "b31a89881ca414cf6b16a650e561c0cd4cd4eeaba8925659eb99b434f04ca394",
+      "new_sha256": "6b5c892b138b47224c3591d7ea61d383203c021c939170e42478c08f8a3eaeae"
+    },
+    {
+      "op": 17,
+      "status": "INSERT",
+      "note_id": "go6.strat.react.compress-ratio-hardcoded",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "insert_at_line": 275,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "6b5c892b138b47224c3591d7ea61d383203c021c939170e42478c08f8a3eaeae",
+      "new_sha256": "c9bb134fe88c736706e57ae855ed73802308e1bf4d14740d1ad00d1e8d7a636f"
+    },
+    {
+      "op": 18,
+      "status": "INSERT",
+      "note_id": "go6.strat.react.summary-not-written-back",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "insert_at_line": 278,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "c9bb134fe88c736706e57ae855ed73802308e1bf4d14740d1ad00d1e8d7a636f",
+      "new_sha256": "978278ac1baa08a91da1cb0fe7de65c2c02917e2174b36f5e34451ba3d7963d6"
+    },
+    {
+      "op": 19,
+      "status": "INSERT",
+      "note_id": "go6.strat.react.loop-inputs-shallow-copy",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "insert_at_line": 380,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "978278ac1baa08a91da1cb0fe7de65c2c02917e2174b36f5e34451ba3d7963d6",
+      "new_sha256": "42fd7a2113ef2741bbebf4998c01ed19465942e2496b91aa81bd2a72a6a4d8ad"
+    },
+    {
+      "op": 20,
+      "status": "INSERT",
+      "note_id": "go6.strat.react.history-role-encoding",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "insert_at_line": 383,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "42fd7a2113ef2741bbebf4998c01ed19465942e2496b91aa81bd2a72a6a4d8ad",
+      "new_sha256": "48f80faea6e4812b3e15dfab160cd78fb816a20d46a6d594ea99ad4c8b212276"
+    },
+    {
+      "op": 21,
+      "status": "INSERT",
+      "note_id": "go6.strat.react.reflection-after-loop",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "insert_at_line": 412,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "48f80faea6e4812b3e15dfab160cd78fb816a20d46a6d594ea99ad4c8b212276",
+      "new_sha256": "f8d2ba23504fce02c7f49aa02e5d5c7825cc9a7f830525acfcedbbf7bf890d33"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/browser_use.go",
+      "before": "389e1229a6f1d18e8ff6ecf64aa539cc758b307f7e721710157a61352c341a0d",
+      "after": "3d66755a8ae551aff87e17a1c920631bc99fa414b9a7f6f5096a9a5478af3e40",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+      "before": "2e15dec0e159f375766bd64fa58d6837e1bc647eed17a4facad6487b3ed564cc",
+      "after": "2e271fac9deb9f871bdb095a340844999ed4da9948d32bf3247b78eadf2a5917",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "before": "5f6c1c2227104cb17520c3ff10394e6b172d2d22cef5f8dd8d06d3748d754fa3",
+      "after": "f8d2ba23504fce02c7f49aa02e5d5c7825cc9a7f830525acfcedbbf7bf890d33",
+      "status": "WRITTEN"
+    }
+  ]
+}

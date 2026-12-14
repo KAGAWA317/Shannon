@@ -1,0 +1,313 @@
+{
+  "batch": "B6-rw-bmc-2",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.budget.precheck",
+      "file": "go/orchestrator/internal/budget/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 244,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "43b6d88ae63781522bb9a17f594229eeab80d7a264c48cde9b2e1677f589137a",
+      "new_sha256": "341f8b82fc6e0c71c1396d53f9baade8d5e7a63ad579d9198669a110ddc1401b"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.budget.session-default",
+      "file": "go/orchestrator/internal/budget/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 394,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "341f8b82fc6e0c71c1396d53f9baade8d5e7a63ad579d9198669a110ddc1401b",
+      "new_sha256": "cb756f39dd3ff6322e363e9c307ba6d62e8f20bfcfb809861db42ddb4b94c455"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.budget.hard-soft",
+      "file": "go/orchestrator/internal/budget/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 397,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "cb756f39dd3ff6322e363e9c307ba6d62e8f20bfcfb809861db42ddb4b94c455",
+      "new_sha256": "bf5d1a48dba0638981be6c076b1184917d49b707f10db85a31ee69d531d57866"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "go6.budget.record-usage",
+      "file": "go/orchestrator/internal/budget/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 400,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "bf5d1a48dba0638981be6c076b1184917d49b707f10db85a31ee69d531d57866",
+      "new_sha256": "3d271963fa9d52dacb0d5ccddd7cc9d825b0cbdf9030ab39856d170870aadb1b"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "go6.budget.cache-total",
+      "file": "go/orchestrator/internal/budget/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 437,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "3d271963fa9d52dacb0d5ccddd7cc9d825b0cbdf9030ab39856d170870aadb1b",
+      "new_sha256": "62ebff7de9e8fb1cdd5a2f4d5e84b4e2f4ca8b1aee8c5ce460328e1c30d91bed"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "go6.budget.store-usage",
+      "file": "go/orchestrator/internal/budget/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 645,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "62ebff7de9e8fb1cdd5a2f4d5e84b4e2f4ca8b1aee8c5ce460328e1c30d91bed",
+      "new_sha256": "f79a5acd604d94b9dadf8419ad13985eca0de1783710168b73128dd74acdcf26"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "go6.budget.backpressure",
+      "file": "go/orchestrator/internal/budget/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 949,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "f79a5acd604d94b9dadf8419ad13985eca0de1783710168b73128dd74acdcf26",
+      "new_sha256": "ec7356d7606f64111b51c25cdaa8263aff47fdb64ab81346238a714f9ea4a215"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "go6.budget.threshold-event",
+      "file": "go/orchestrator/internal/budget/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1304,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "ec7356d7606f64111b51c25cdaa8263aff47fdb64ab81346238a714f9ea4a215",
+      "new_sha256": "4720eaa93dcce157bcac5f6cae11410fcc11b7e87bd707316a1bddff6a55e756"
+    },
+    {
+      "op": 8,
+      "status": "INSERT",
+      "note_id": "go6.cb.execute",
+      "file": "go/orchestrator/internal/circuitbreaker/circuit_breaker.go",
+      "syntax": "go/parser",
+      "insert_at_line": 123,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "768c0cdea3182f7b83cc411ee2fbb02e1cdeb16e3be51f89f505f548359df89f",
+      "new_sha256": "57c635c8755d5b6555a7d8f0358f0ec9e4a398c05f90e7d8187dcabc514e5b9b"
+    },
+    {
+      "op": 9,
+      "status": "INSERT",
+      "note_id": "go6.cb.lazy-state",
+      "file": "go/orchestrator/internal/circuitbreaker/circuit_breaker.go",
+      "syntax": "go/parser",
+      "insert_at_line": 206,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "57c635c8755d5b6555a7d8f0358f0ec9e4a398c05f90e7d8187dcabc514e5b9b",
+      "new_sha256": "9200037a646c0916256b24fccc4ea608fb20b043d065b97c455b628253e7aea9"
+    },
+    {
+      "op": 10,
+      "status": "INSERT",
+      "note_id": "go6.cb.halfopen-recover",
+      "file": "go/orchestrator/internal/circuitbreaker/circuit_breaker.go",
+      "syntax": "go/parser",
+      "insert_at_line": 230,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "9200037a646c0916256b24fccc4ea608fb20b043d065b97c455b628253e7aea9",
+      "new_sha256": "e00cedc703505a7cb7fb0ac90377770ee0fe7abab5e51a66615fec7900a7f250"
+    },
+    {
+      "op": 11,
+      "status": "INSERT",
+      "note_id": "go6.cb.consecutive",
+      "file": "go/orchestrator/internal/circuitbreaker/circuit_breaker.go",
+      "syntax": "go/parser",
+      "insert_at_line": 268,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "e00cedc703505a7cb7fb0ac90377770ee0fe7abab5e51a66615fec7900a7f250",
+      "new_sha256": "0621c23e2c426a6c9aa9fb912c367fa2232655298b4bd42c0769b6b148a46ffa"
+    },
+    {
+      "op": 12,
+      "status": "INSERT",
+      "note_id": "go6.cb.generation",
+      "file": "go/orchestrator/internal/circuitbreaker/circuit_breaker.go",
+      "syntax": "go/parser",
+      "insert_at_line": 305,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "0621c23e2c426a6c9aa9fb912c367fa2232655298b4bd42c0769b6b148a46ffa",
+      "new_sha256": "a01a8bc4ada09f0d0c8fbc64eb1af0ecd281835839e5bd03cfbf7f66757fb9b4"
+    },
+    {
+      "op": 13,
+      "status": "INSERT",
+      "note_id": "go6.metrics.catalog",
+      "file": "go/orchestrator/internal/metrics/metrics.go",
+      "syntax": "go/parser",
+      "insert_at_line": 623,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "2d94a40cc38bb40da5fb15eb93c2bce32f64cd03f579f9fb135e98ef869a3725",
+      "new_sha256": "210546005fbb6bed6f86f27cf91d5922b9aa9b63c6420ea72dca09ad2b6cba1a"
+    },
+    {
+      "op": 14,
+      "status": "INSERT",
+      "note_id": "go6.metrics.replay",
+      "file": "go/orchestrator/internal/metrics/metrics.go",
+      "syntax": "go/parser",
+      "insert_at_line": 626,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "210546005fbb6bed6f86f27cf91d5922b9aa9b63c6420ea72dca09ad2b6cba1a",
+      "new_sha256": "7ed0ff83ed04ad13f193e56a2328f68005e426f239fb1bee7362a59afef641a7"
+    },
+    {
+      "op": 15,
+      "status": "INSERT",
+      "note_id": "go6.metrics.completed",
+      "file": "go/orchestrator/internal/metrics/metrics.go",
+      "syntax": "go/parser",
+      "insert_at_line": 629,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "7ed0ff83ed04ad13f193e56a2328f68005e426f239fb1bee7362a59afef641a7",
+      "new_sha256": "6c417e08500deaff29d260fa4051507362b4aadffbc6837f44ecfd1ba2e426ee"
+    },
+    {
+      "op": 16,
+      "status": "INSERT",
+      "note_id": "go6.metrics.mem-skip",
+      "file": "go/orchestrator/internal/metrics/metrics.go",
+      "syntax": "go/parser",
+      "insert_at_line": 632,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "6c417e08500deaff29d260fa4051507362b4aadffbc6837f44ecfd1ba2e426ee",
+      "new_sha256": "fc5d3fddd231e7a849a840d934b868ba25216424f23283480fc4c7746bb9c0ac"
+    },
+    {
+      "op": 17,
+      "status": "INSERT",
+      "note_id": "go6.metrics.session-cardinality",
+      "file": "go/orchestrator/internal/metrics/metrics.go",
+      "syntax": "go/parser",
+      "insert_at_line": 634,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "fc5d3fddd231e7a849a840d934b868ba25216424f23283480fc4c7746bb9c0ac",
+      "new_sha256": "dca3889310d449dcb7e44e86a62a899c8db27e513ad0b97b03e31280b1eb7fce"
+    },
+    {
+      "op": 18,
+      "status": "INSERT",
+      "note_id": "go6.metrics.tier-counters",
+      "file": "go/orchestrator/internal/metrics/metrics.go",
+      "syntax": "go/parser",
+      "insert_at_line": 637,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "dca3889310d449dcb7e44e86a62a899c8db27e513ad0b97b03e31280b1eb7fce",
+      "new_sha256": "9a4b6bd0420aa8f56ccf102dcef600e0a168a9ce1c19b508b19e25ce03c2aafb"
+    },
+    {
+      "op": 19,
+      "status": "INSERT",
+      "note_id": "go6.metrics.drift",
+      "file": "go/orchestrator/internal/metrics/metrics.go",
+      "syntax": "go/parser",
+      "insert_at_line": 640,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "9a4b6bd0420aa8f56ccf102dcef600e0a168a9ce1c19b508b19e25ce03c2aafb",
+      "new_sha256": "89eddaa4295975cb855a94e39b2b300ac621d8cd530577c56a5593937c76d2ec"
+    },
+    {
+      "op": 20,
+      "status": "INSERT",
+      "note_id": "go6.metrics.record-workflow",
+      "file": "go/orchestrator/internal/metrics/metrics.go",
+      "syntax": "go/parser",
+      "insert_at_line": 665,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "89eddaa4295975cb855a94e39b2b300ac621d8cd530577c56a5593937c76d2ec",
+      "new_sha256": "efd23c496d3fc8faaeede65f80c97b7e1684b88a32407b2244d0d67c11291999"
+    },
+    {
+      "op": 21,
+      "status": "INSERT",
+      "note_id": "go6.metrics.agent-unwired",
+      "file": "go/orchestrator/internal/metrics/metrics.go",
+      "syntax": "go/parser",
+      "insert_at_line": 675,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "efd23c496d3fc8faaeede65f80c97b7e1684b88a32407b2244d0d67c11291999",
+      "new_sha256": "8c6bc6a30c7375e21109a5c9ecb7086661eb9fa9af5a63e3a441e5338e72f925"
+    },
+    {
+      "op": 22,
+      "status": "INSERT",
+      "note_id": "go6.metrics.tier-map",
+      "file": "go/orchestrator/internal/metrics/metrics.go",
+      "syntax": "go/parser",
+      "insert_at_line": 775,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "8c6bc6a30c7375e21109a5c9ecb7086661eb9fa9af5a63e3a441e5338e72f925",
+      "new_sha256": "61ca28e18889ad99a638e441f7c5d45db7aa98b92af451967c1d5220ce9d12ae"
+    },
+    {
+      "op": 23,
+      "status": "INSERT",
+      "note_id": "go6.metrics.drift-guard",
+      "file": "go/orchestrator/internal/metrics/metrics.go",
+      "syntax": "go/parser",
+      "insert_at_line": 778,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "61ca28e18889ad99a638e441f7c5d45db7aa98b92af451967c1d5220ce9d12ae",
+      "new_sha256": "cd482d525fe7708c766c92a3afe738912a551d1a1b17bb20b552a83955bc7fd6"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/budget/manager.go",
+      "before": "43b6d88ae63781522bb9a17f594229eeab80d7a264c48cde9b2e1677f589137a",
+      "after": "4720eaa93dcce157bcac5f6cae11410fcc11b7e87bd707316a1bddff6a55e756",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/circuitbreaker/circuit_breaker.go",
+      "before": "768c0cdea3182f7b83cc411ee2fbb02e1cdeb16e3be51f89f505f548359df89f",
+      "after": "a01a8bc4ada09f0d0c8fbc64eb1af0ecd281835839e5bd03cfbf7f66757fb9b4",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/metrics/metrics.go",
+      "before": "2d94a40cc38bb40da5fb15eb93c2bce32f64cd03f579f9fb135e98ef869a3725",
+      "after": "cd482d525fe7708c766c92a3afe738912a551d1a1b17bb20b552a83955bc7fd6",
+      "status": "WRITTEN"
+    }
+  ]
+}

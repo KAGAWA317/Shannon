@@ -1,0 +1,93 @@
+{
+  "batch": "R8d4-e3a807d3",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "bytes_removed": 705,
+      "offset": 29383,
+      "orig_sha256": "57c8364ca7bd53ef9ffe0a4721e0c866c2c543e1f1cf0b7eb6d778116a8d94bb",
+      "new_sha256": "7b7fd697fe5f7e599aa6043b4c0aaaac49839e3bf6eee699068a8ee8da26cff4"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "bytes_removed": 901,
+      "offset": 84849,
+      "orig_sha256": "7b7fd697fe5f7e599aa6043b4c0aaaac49839e3bf6eee699068a8ee8da26cff4",
+      "new_sha256": "ebe0814410964b8308663d4a5fe6094c931e069d4c6bd7cfbd8cfd43ca4d0e75"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1054,
+      "offset": 96104,
+      "orig_sha256": "ebe0814410964b8308663d4a5fe6094c931e069d4c6bd7cfbd8cfd43ca4d0e75",
+      "new_sha256": "16a84a40ae13df34c94dc35507e751a3aae0dd4bce3db70c5f6f82c5806df25f"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1075,
+      "offset": 105529,
+      "orig_sha256": "16a84a40ae13df34c94dc35507e751a3aae0dd4bce3db70c5f6f82c5806df25f",
+      "new_sha256": "e8399d01d43f171c10a020423de20ef57696c4180f5ddc49b030cadbdc142930"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "bytes_removed": 879,
+      "offset": 119623,
+      "orig_sha256": "e8399d01d43f171c10a020423de20ef57696c4180f5ddc49b030cadbdc142930",
+      "new_sha256": "cb4e45fa94e0c187d0a437627ee4ef053c059cf42198d9151d06eb04746ff591"
+    },
+    {
+      "op": 5,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1013,
+      "offset": 120858,
+      "orig_sha256": "cb4e45fa94e0c187d0a437627ee4ef053c059cf42198d9151d06eb04746ff591",
+      "new_sha256": "d29be6d5b3199d82530aa6c7ee16ccc88d31eec1a6d7e95beafdc1f1d532867e"
+    },
+    {
+      "op": 6,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "bytes_removed": 882,
+      "offset": 179554,
+      "orig_sha256": "d29be6d5b3199d82530aa6c7ee16ccc88d31eec1a6d7e95beafdc1f1d532867e",
+      "new_sha256": "a5984758170021c505ad1eb2eb7999e35faa0dde880fdeef499d90a38acc842a"
+    },
+    {
+      "op": 7,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "bytes_removed": 692,
+      "offset": 180640,
+      "orig_sha256": "a5984758170021c505ad1eb2eb7999e35faa0dde880fdeef499d90a38acc842a",
+      "new_sha256": "6cee5b7b655f89f07613b0cade2056c04865be3128ea7994543bd9a62227cf23"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "before": "57c8364ca7bd53ef9ffe0a4721e0c866c2c543e1f1cf0b7eb6d778116a8d94bb",
+      "after": "6cee5b7b655f89f07613b0cade2056c04865be3128ea7994543bd9a62227cf23",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "batch": "B6-recut-insert",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.config-default-tier-unread",
+      "file": "python/llm-service/llm_service/config.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 56,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "caee8af290e7dbc5d44ebdb21bc4268418370374389c0766a72f4fe09c80b3c4",
+      "new_sha256": "26f73a8aff15954f611d672da31befc35d7193286e0b1e5c5b507807bc6697ec"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.config-stage-override",
+      "file": "python/llm-service/llm_service/config.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 73,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "26f73a8aff15954f611d672da31befc35d7193286e0b1e5c5b507807bc6697ec",
+      "new_sha256": "7cdbac78f25de683bf938f23aaa9f9755a7e276ef8207e28d81d09656064550e"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "py6.clamp-silent",
+      "file": "python/llm-service/llm_service/tools/base.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 295,
+      "indent": "'                    '",
+      "lines_added": 3,
+      "orig_sha256": "443d16121ade034108f82717179ff0204225f8695a3d6bfa18635b52a4b58801",
+      "new_sha256": "4ce5e78764b7593848ca37cddb2cbcd0a42bb30ec06ecc79a05310608d37651c"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "py6.bash-not-sandboxed",
+      "file": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 131,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "47d80bb99315e454b549a36469d2453f5a7d283eed784f6e19841701797269bd",
+      "new_sha256": "992c215bddaae8391d5bef943a423a486609635f5eb0d1f1685f0a6c638925fa"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "py6.wasi-not-dangerous",
+      "file": "python/llm-service/llm_service/tools/builtin/python_wasi_executor.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 123,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "a26829f449a2ee4c5ea36af669e3d0a26a9e67fe84c813b426e9d207a9e95af6",
+      "new_sha256": "2fc3f9ddf9bd37704c5bf3c84747e98d5706553fddd8d966c79c369c9734b856"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/config.py",
+      "before": "caee8af290e7dbc5d44ebdb21bc4268418370374389c0766a72f4fe09c80b3c4",
+      "after": "7cdbac78f25de683bf938f23aaa9f9755a7e276ef8207e28d81d09656064550e",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/tools/base.py",
+      "before": "443d16121ade034108f82717179ff0204225f8695a3d6bfa18635b52a4b58801",
+      "after": "4ce5e78764b7593848ca37cddb2cbcd0a42bb30ec06ecc79a05310608d37651c",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+      "before": "47d80bb99315e454b549a36469d2453f5a7d283eed784f6e19841701797269bd",
+      "after": "992c215bddaae8391d5bef943a423a486609635f5eb0d1f1685f0a6c638925fa",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/python_wasi_executor.py",
+      "before": "a26829f449a2ee4c5ea36af669e3d0a26a9e67fe84c813b426e9d207a9e95af6",
+      "after": "2fc3f9ddf9bd37704c5bf3c84747e98d5706553fddd8d966c79c369c9734b856",
+      "status": "WRITTEN"
+    }
+  ]
+}

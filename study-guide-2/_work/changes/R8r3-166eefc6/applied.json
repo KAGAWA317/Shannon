@@ -1,0 +1,25 @@
+{
+  "batch": "R8r3-166eefc6",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.tools.002",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/tools.go",
+      "syntax": "go/parser",
+      "insert_at_line": 304,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "3a6af9462dd1b233c0b47a35659fed83ab96d40f3dca9aa1df7f790b9d173a8b",
+      "new_sha256": "d6538d80136914d21de20c0d5b392c2c804938bc1623fa8baffcc2efab205702"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/tools.go",
+      "before": "3a6af9462dd1b233c0b47a35659fed83ab96d40f3dca9aa1df7f790b9d173a8b",
+      "after": "d6538d80136914d21de20c0d5b392c2c804938bc1623fa8baffcc2efab205702",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,311 @@
+{
+ "batch": "P4-indent-fix",
+ "files": [
+  {
+   "file": "go/orchestrator/cmd/gateway/internal/proxy/streaming.go",
+   "before_sha256": "0c1c87e5a283a279c485e211d3063dcf76b5c4b01d2a03e636474d27a60f4d16",
+   "after_sha256": "210c190161981886ee521c2109077d15d92eacdc2e3792f7a65773ab2d79bb47",
+   "ops": [
+    {
+     "op": "reindent",
+     "rel": "go/orchestrator/cmd/gateway/internal/proxy/streaming.go",
+     "lines": [
+      [
+       41,
+       2,
+       1
+      ],
+      [
+       42,
+       2,
+       1
+      ]
+     ],
+     "indent_len": 1
+    }
+   ]
+  },
+  {
+   "file": "go/orchestrator/internal/server/service.go",
+   "before_sha256": "a2f214650178933c76eb89d8f197f136d8ae846508039c6854fc84e966bb442c",
+   "after_sha256": "9391191a84b6be0dc481cb2c26e7ee052fc1b64ee66c95c20d3160442b40d6d5",
+   "ops": [
+    {
+     "op": "reindent",
+     "rel": "go/orchestrator/internal/server/service.go",
+     "lines": [
+      [
+       951,
+       2,
+       1
+      ],
+      [
+       952,
+       2,
+       1
+      ]
+     ],
+     "indent_len": 1
+    },
+    {
+     "op": "reindent",
+     "rel": "go/orchestrator/internal/server/service.go",
+     "lines": [
+      [
+       1103,
+       5,
+       3
+      ],
+      [
+       1104,
+       5,
+       3
+      ]
+     ],
+     "indent_len": 3
+    },
+    {
+     "op": "reindent",
+     "rel": "go/orchestrator/internal/server/service.go",
+     "lines": [
+      [
+       1236,
+       4,
+       2
+      ],
+      [
+       1237,
+       4,
+       2
+      ]
+     ],
+     "indent_len": 2
+    }
+   ]
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+   "before_sha256": "990f238960eec80ac265663df5dc69c0a6909bd1364ef73468173af922946a7d",
+   "after_sha256": "f90df74a3e7351ad20cbe5284520277450145b4d692968f0544968557a2adb29",
+   "ops": [
+    {
+     "op": "reindent",
+     "rel": "go/orchestrator/internal/workflows/orchestrator_router.go",
+     "lines": [
+      [
+       815,
+       7,
+       3
+      ],
+      [
+       816,
+       7,
+       3
+      ],
+      [
+       817,
+       7,
+       3
+      ]
+     ],
+     "indent_len": 3
+    }
+   ]
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+   "before_sha256": "01385d70147d990973f7fd660036686b0e5143430c20d11677a0a5b09d27b8a2",
+   "after_sha256": "01a4b46bf5d52b6f73fd5bde31715f06e7c4ad69b3e420431239643a35263961",
+   "ops": [
+    {
+     "op": "reindent",
+     "rel": "go/orchestrator/internal/workflows/strategies/dag.go",
+     "lines": [
+      [
+       162,
+       6,
+       3
+      ],
+      [
+       163,
+       6,
+       3
+      ]
+     ],
+     "indent_len": 3
+    },
+    {
+     "op": "reindent",
+     "rel": "go/orchestrator/internal/workflows/strategies/dag.go",
+     "lines": [
+      [
+       1294,
+       4,
+       2
+      ],
+      [
+       1295,
+       4,
+       2
+      ]
+     ],
+     "indent_len": 2
+    }
+   ]
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/strategies/research.go",
+   "before_sha256": "5824bdc0369c3c0ae541573acd73be742aaa88486e08ea9276ad7cf125efa395",
+   "after_sha256": "d4e39cf85e77032d94dc2eaaf833193fd34aef57d330ca2ea074aeda1b751794",
+   "ops": [
+    {
+     "op": "reindent",
+     "rel": "go/orchestrator/internal/workflows/strategies/research.go",
+     "lines": [
+      [
+       2604,
+       2,
+       1
+      ],
+      [
+       2605,
+       2,
+       1
+      ]
+     ],
+     "indent_len": 1
+    },
+    {
+     "op": "reindent",
+     "rel": "go/orchestrator/internal/workflows/strategies/research.go",
+     "lines": [
+      [
+       5447,
+       4,
+       2
+      ],
+      [
+       5448,
+       4,
+       2
+      ]
+     ],
+     "indent_len": 2
+    },
+    {
+     "op": "relocate",
+     "rel": "go/orchestrator/internal/workflows/strategies/research.go",
+     "lines": [
+      5618,
+      5619
+     ],
+     "before_line": 5617,
+     "indent": "\t\t\t",
+     "texts": [
+      "// [SG2:research.coverage-gate] 这一轮是否继续补查，由覆盖度评估的返回字段决定；评估本身也调模型，所以「再补一轮」同时增加检索与评估两类成本。",
+      "// 达到迭代上限时即使评估说不够也会退出，上限是硬闸，覆盖度是软判据。"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+   "before_sha256": "693f0bc80935ab122a42efb8afb50650231bc01b9b6b3991954999c132637ed2",
+   "after_sha256": "43f7dcf046e3845a40a88fde02ce18354e0d68aae306e9db60f296a07466c32d",
+   "ops": [
+    {
+     "op": "reindent",
+     "rel": "go/orchestrator/internal/workflows/swarm_workflow.go",
+     "lines": [
+      [
+       761,
+       4,
+       2
+      ],
+      [
+       762,
+       4,
+       2
+      ]
+     ],
+     "indent_len": 2
+    },
+    {
+     "op": "reindent",
+     "rel": "go/orchestrator/internal/workflows/swarm_workflow.go",
+     "lines": [
+      [
+       2397,
+       5,
+       2
+      ],
+      [
+       2398,
+       5,
+       2
+      ]
+     ],
+     "indent_len": 2
+    },
+    {
+     "op": "reindent",
+     "rel": "go/orchestrator/internal/workflows/swarm_workflow.go",
+     "lines": [
+      [
+       3103,
+       4,
+       2
+      ],
+      [
+       3104,
+       4,
+       2
+      ]
+     ],
+     "indent_len": 2
+    }
+   ]
+  },
+  {
+   "file": "go/orchestrator/main.go",
+   "before_sha256": "c6c7981603f073196644a92b6697315025d0349bcd538ae77e393e53dfee24aa",
+   "after_sha256": "f99b72dceee9c98852ddb5f540a6173c25dfd4066fcc6458cb782211d008afec",
+   "ops": [
+    {
+     "op": "reindent",
+     "rel": "go/orchestrator/main.go",
+     "lines": [
+      [
+       447,
+       2,
+       1
+      ],
+      [
+       448,
+       2,
+       1
+      ]
+     ],
+     "indent_len": 1
+    },
+    {
+     "op": "reindent",
+     "rel": "go/orchestrator/main.go",
+     "lines": [
+      [
+       837,
+       6,
+       3
+      ],
+      [
+       838,
+       6,
+       3
+      ]
+     ],
+     "indent_len": 3
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+{
+  "batch": "B8-restore-agent",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.agent-budget-scope",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 2218,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "8253a5afda9071a370efae8bef4e4e79475f844fce36cb9d3a0a4e189e126d12",
+      "new_sha256": "c56b60808d11917f0c7da60027db592536a3ab5f20c3af7d811bedbbcc94d496"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.agent-no-tool-call-exit",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 2349,
+      "indent": "'                    '",
+      "lines_added": 3,
+      "orig_sha256": "c56b60808d11917f0c7da60027db592536a3ab5f20c3af7d811bedbbcc94d496",
+      "new_sha256": "97453ac8785060e217209b14a5aba21841938bdecdcae358def223686c904d1a"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "py6.agent-breaker-batch-only",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 2486,
+      "indent": "'                    '",
+      "lines_added": 3,
+      "orig_sha256": "97453ac8785060e217209b14a5aba21841938bdecdcae358def223686c904d1a",
+      "new_sha256": "5e4a998180b1f4a94944dc5d1e8b63364521ff0336133f6f2aa57d732b20742b"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "before": "8253a5afda9071a370efae8bef4e4e79475f844fce36cb9d3a0a4e189e126d12",
+      "after": "5e4a998180b1f4a94944dc5d1e8b63364521ff0336133f6f2aa57d732b20742b",
+      "status": "WRITTEN"
+    }
+  ]
+}

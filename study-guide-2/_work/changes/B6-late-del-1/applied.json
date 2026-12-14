@@ -1,0 +1,55 @@
+{
+  "batch": "B6-late-del-1",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+      "syntax": "go/parser",
+      "bytes_removed": 655,
+      "offset": 13670,
+      "orig_sha256": "2315cbdff0abd152535311cde99084abecd619fbbcdc4df71086148f30e3d136",
+      "new_sha256": "a6cd3bd5fa1448cb78fba44f474028fb1f6d08320cc145bc1f8ade6f2409b82f"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "syntax": "go/parser",
+      "bytes_removed": 727,
+      "offset": 13675,
+      "orig_sha256": "8a8c4785bde2e6083b26fb65664d2cc0c00775c8097df26cd90fde17beb522d3",
+      "new_sha256": "88144fdfe5c08fa7bddcb26908e86d2e2d36b67beca781eb99761a1890b4bfdc"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1442,
+      "offset": 1463,
+      "orig_sha256": "2c3591763f06a64c13f185acdee34506d8d6469756bd37862dcfa84be5ef495c",
+      "new_sha256": "9d449a44c21c78eca06011964e9f0dbdcc0ed25e0ac06f5e4e53fedabaebaa14"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/exploratory.go",
+      "before": "2315cbdff0abd152535311cde99084abecd619fbbcdc4df71086148f30e3d136",
+      "after": "a6cd3bd5fa1448cb78fba44f474028fb1f6d08320cc145bc1f8ade6f2409b82f",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/react.go",
+      "before": "8a8c4785bde2e6083b26fb65664d2cc0c00775c8097df26cd90fde17beb522d3",
+      "after": "88144fdfe5c08fa7bddcb26908e86d2e2d36b67beca781eb99761a1890b4bfdc",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/bash_executor.py",
+      "before": "2c3591763f06a64c13f185acdee34506d8d6469756bd37862dcfa84be5ef495c",
+      "after": "9d449a44c21c78eca06011964e9f0dbdcc0ed25e0ac06f5e4e53fedabaebaa14",
+      "status": "WRITTEN"
+    }
+  ]
+}

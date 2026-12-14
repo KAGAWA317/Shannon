@@ -3,13 +3,6 @@ Base Tool interface for Shannon platform
 Shannon 平台的基础 tool 接口
 """
 
-# ══════════════════════════════════════════════════════════════════
-# [CH03][导读] 工具契约的定义处：参数怎么声明、schema 怎么长出来、错误怎么变成观察值。
-#  1. 角色：Tool 抽象基类加 ToolParameter / ToolMetadata / ToolResult 三个数据类。全系统工具长什么样由这里决定，其余文件只是消费者。
-#  2. 前置：知道 OpenAI function calling 的 name / description / parameters 三件套即可，不要求读过任何具体工具。
-#  3. 读完应能回答：模型看到的 schema 是手写还是生成的？参数错了谁报错、报给谁？工具抛异常后模型看到什么？
-#  4. 去向：先看 schema 生成规则（决定模型看到什么），再看强转与校验（决定模型意图被改写成什么），最后去 api/agent.py 看这些字段如何被包装上送。
-# ══════════════════════════════════════════════════════════════════
 import asyncio
 import json
 import time
@@ -183,13 +176,6 @@ class Tool(ABC):
         try:
             # Coerce and validate parameters
             # 强制转换并校验参数
-            # ══════════════════════════════════════════════════════════════════
-            # [CH03][★核心] 参数校验真实发生在这里，而不是在 Go 或 Rust；所有入口都汇到这一行。
-            #  1. 责任边界：agent 工具循环、/tools/execute 直连、forced_tool_calls 三条路径都调用同一个 execute，因此参数级检查只有这一处；Go 的 ToolParameters 与 Rust 的名字白名单都不做类型校验。
-            #  2. 顺序：先强转再校验；强转是尽力而为，失败就保留原值交给校验抛错，于是错误的类型能一路活到校验阶段才被点名。
-            #  3. 错误收敛：任何异常都被捕获并包成 success=False 的 ToolResult，不向上抛；HTTP 层因此永远是 200，调用方拿到的是数据不是异常。
-            #  4. 后果：模型看到的不是 400 invalid arguments，而是一段 Error executing X 的文本观察值，它可以据此自我修正，也可能反复重试同一个错误参数。
-            # ══════════════════════════════════════════════════════════════════
             kwargs = self._coerce_parameters(kwargs)
             self._validate_parameters(kwargs)
 
@@ -197,6 +183,9 @@ class Tool(ABC):
             # 从 context 中提取 session_id 和 agent_id
             session_id = None
             agent_id = None
+            # [SG2:py7.tool.validate-at-execute] 参数校验真实发生在这里，不在 Go 也不在 Rust：先 _coerce_parameters 再 _validate_parameters（:186-187），agent 工具循环（agent.py:3379）与 /tools/execute 直连（tools.py:828）都汇到同一个 execute。
+            # 顺序是先强转后校验，强转尽力而为、失败就保留原值交给校验抛错，所以错误类型能一路活到校验阶段才被点名；BOOLEAN 认 "true"/"false" 字符串，INTEGER 认 3.0 与数字串。
+            # 任何异常都被 except Exception 包成 success=False 的 ToolResult（:247-253），不向上抛，HTTP 层因此永远 200：模型拿到的不是 400 invalid arguments，而是一段 Error executing X 的文本观察值。
             if session_context and isinstance(session_context, dict):
                 session_id = session_context.get("session_id")
                 agent_id = session_context.get("agent_id")
@@ -290,15 +279,11 @@ class Tool(ABC):
                         # 处理简单数字字符串（不含区域格式/分隔符）
                         if s.isdigit() or (s.startswith("-") and s[1:].isdigit()):
                             out[name] = int(s)
-                    # ══════════════════════════════════════════════════════════════════
-                    # [CH03][!坑点] 数值参数会被静默裁剪到 min/max，模型以为按原值执行。
-                    #  1. 触发条件：模型给出超界数值，例如 bash 的 timeout=60（schema 上限 30）、web_fetch 的 max_length 越界；强转阶段直接改成边界值，不报错也不告知。
-                    #  2. 静默后果：语义被悄悄改写——想要 60 秒的命令在 30 秒被杀，模型只看到超时，会以为是命令本身慢，下一轮加重试或换命令，永远收敛不到参数被改这个真相。
-                    #  3. 协议对比：OpenAI / Anthropic 把 schema 当契约，越界应由执行方回结构化错误让模型看见我越界了；裁剪等于替模型做了一个它不知情的决定。
-                    #  4. 规避：把裁剪降级为校验失败并回传含 min/max 与实际值的 error；确需容错时把裁过的值写进 metadata 并在观察文本里显式回显。
-                    # ══════════════════════════════════════════════════════════════════
                     # Clamp to allowed min/max to avoid validation failures on oversized inputs
                     # 按允许的最小/最大值裁剪，避免超限输入导致校验失败
+                    # [SG2:py6.clamp-silent] 数值参数越界时这里直接改成 min/max，不报错也不回显：调 bash 的 timeout=60（schema 上限 30）会被悄悄改成 30。
+                    # 后果是语义被改写而模型不知情——命令 30 秒被杀，它只看到超时，会以为是命令慢，下一轮加重试或换命令，永远推不到「参数被改」这个真相。
+                    # 与 OpenAI/Anthropic 把 schema 当契约的做法相反：越界应回结构化错误让模型看见自己越界，而不是替它做决定。
                     if isinstance(out[name], int):
                         if param.max_value is not None and out[name] > param.max_value:
                             out[name] = param.max_value
@@ -381,13 +366,6 @@ class Tool(ABC):
         known_params = {p.name for p in self.parameters}
         unknown = set(kwargs.keys()) - known_params
         if unknown:
-            # ══════════════════════════════════════════════════════════════════
-            # [CH03][!坑点] 多传一个字段会让整次工具调用失败，而这个约束在 schema 里看不见。
-            #  1. 触发条件：模型按习惯补了未声明的键（explain、reason，或把 timeout 塞给 file_read），差集检查直接抛错。
-            #  2. 静默后果：异常被收敛成 success=False 的文本观察值，模型看到 Unknown parameters，得先学会少写字段，否则每轮撞同一面墙，而错误信息里没有 schema 可对照。
-            #  3. 协议对比：JSON Schema 默认允许额外字段，OpenAI / Anthropic 的严格模式才显式写 additionalProperties=false；这里在代码里当严格模式用，schema 里却仍是宽松形状，契约与实现不一致。
-            #  4. 规避：get_schema 输出补上 additionalProperties=false，让模型在生成阶段就知道；或在校验层改为丢弃未知键并在 metadata 里记 dropped 字段。
-            # ══════════════════════════════════════════════════════════════════
             raise ValueError(f"Unknown parameters: {unknown}")
 
     def _validate_type(self, value: Any, expected_type: ToolParameterType) -> bool:
@@ -404,6 +382,9 @@ class Tool(ABC):
         }
 
         expected = type_map.get(expected_type)
+        # [SG2:py7.tool.unknown-params-hard-fail] 多传一个字段会让整次工具调用失败：known_params 差集非空即 raise ValueError("Unknown parameters: …")，而这个约束在 schema 里看不见——JSON Schema 默认允许额外字段。
+        # 模型按习惯补 explain、reason，或把 timeout 塞给 file_read 就会撞上；异常被压成文本观察值，模型只看到 Unknown parameters，没有 schema 可对照，容易每轮撞同一面墙。
+        # 严格模式在 OpenAI/Anthropic 要显式写 additionalProperties=false，这里在代码里当严格模式用、schema 里仍是宽松形状；要一致就在 get_schema 补上，或改成丢弃未知键并记 dropped。
         if expected:
             return isinstance(value, expected)
         return False
@@ -491,14 +472,6 @@ class Tool(ABC):
         remaining = min_interval - elapsed
         return remaining.total_seconds()
 
-    # ══════════════════════════════════════════════════════════════════
-    # [CH03][★核心] schema 是从参数声明生成的，不是手写的；这一步决定了模型眼里的工具长什么样。
-    #  1. 责任边界：name/type/description/required/enum/min/max/pattern 被逐项翻译成 JSON Schema 关键字，properties 与 required 两层结构在此定型。
-    #  2. 字段变形一：FILE 类型的字面量是字符串 file，不是合法 JSON Schema 类型，供应商侧按未知类型处理，等于没有类型约束。
-    #  3. 字段变形二：ARRAY 的 items 默认硬编码为字符串元素，除非显式传 items；模型被告知数组元素一定是字符串，可能与实现不符。
-    #  4. 字段变形三：default 为 None 时整个 default 键被省略，显式默认 null 无法表达，模型只能靠 description 猜。
-    #  5. 状态落点：schema 每次现算不缓存，缓存发生在上层 provider；因此改一个 description 会立刻改变 prompt 前缀并打掉 tools 缓存。
-    # ══════════════════════════════════════════════════════════════════
     def get_schema(self) -> dict[str, Any]:
         """
         Get JSON schema for this tool (compatible with OpenAI function calling)
@@ -515,6 +488,9 @@ class Tool(ABC):
 
             # Add items for ARRAY type (required by OpenAI schema validation)
             # 为 ARRAY 类型添加 items（OpenAI schema 校验要求）
+            # [SG2:py7.tool.schema-from-declaration] 模型眼里的工具长什么样由这段生成：schema 从参数声明逐项翻译，不是手写，properties 与 required 在此定型（:495-537）；以为 schema 是手工维护的，会去改一个不存在的静态定义。
+            # 三处字段变形：FILE 的字面量就是字符串 file（:387 的 type_map 与 param.type.value），不是合法 JSON Schema 类型，等于没有类型约束；ARRAY 的 items 默认硬编码 {"type": "string"}（:502-503）；default 为 None 时整键省略（:513-514），显式默认 null 无法表达。
+            # required 只由 param.required 决定（:520-521），不检查是否有 default；schema 每次现算不缓存，改一个 description 立刻改变提示词前缀，上游 provider 的 tools 缓存随之失效。
             if param.type == ToolParameterType.ARRAY:
                 prop["items"] = {"type": "string"}  # Default to string, can be extended 注：默认字符串，可扩展
 
@@ -539,13 +515,6 @@ class Tool(ABC):
         return {
             "name": self.metadata.name,
             "description": self.metadata.description,
-            # ══════════════════════════════════════════════════════════════════
-            # [CH03][→下一站] schema 从这里出发，到模型手里要换三次形状。
-            #  1. 本文件产出 name / description / parameters{type,properties,required}。
-            #  2. 到 api/agent.py 被包成 OpenAI 的 type=function + function{...}；provider 为 OpenAI 系则原样透传。
-            #  3. 到 anthropic_provider._convert_functions_to_tools 时 parameters 改名 input_schema，且只保留 properties 与 required，其余顶层键被丢弃。
-            #  4. 记住这条链：这里多写的键未必到达模型——OpenAI 看得到，Anthropic 看不到。
-            # ══════════════════════════════════════════════════════════════════
             "parameters": {
                 "type": "object",
                 "properties": properties,
@@ -554,4 +523,7 @@ class Tool(ABC):
         }
 
     def __repr__(self) -> str:
+        # [SG2:py6.tool.schema-reshaped-thrice] 这里产出的 parameters 是 OpenAI 形状（type/properties/required），到 api/agent.py 被包成 {"type":"function","function":{...}}，OpenAI 系 provider 原样透传。
+        # 到 Anthropic 侧 parameters 改名 input_schema，只取 properties 与 required，其余顶层键（additionalProperties、$defs、strict）全被丢掉，工具按名字排序后冻结缓存。
+        # 所以这里多写的键未必到达模型：OpenAI 看得到、Anthropic 看不到；要跨 provider 一致的约束只能写进单个属性的 schema。
         return f"<Tool: {self.metadata.name} v{self.metadata.version}>'"

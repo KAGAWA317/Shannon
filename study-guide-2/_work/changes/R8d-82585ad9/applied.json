@@ -1,0 +1,53 @@
+{
+  "batch": "R8d-82585ad9",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/control/handler.go",
+      "syntax": "go/parser",
+      "bytes_removed": 700,
+      "offset": 1239,
+      "orig_sha256": "75e08e22cfd2c6ecef8bd002cb727a37fc4c8f5c3491f8afeb5dc85b2a00a608",
+      "new_sha256": "75dc36fb7d07b9ff77ad2d31024ac7ca314728ddaafdd46f22e6442790154506"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/control/handler.go",
+      "syntax": "go/parser",
+      "bytes_removed": 696,
+      "offset": 1784,
+      "orig_sha256": "75dc36fb7d07b9ff77ad2d31024ac7ca314728ddaafdd46f22e6442790154506",
+      "new_sha256": "b557554ac44b4b5dabfbeff02b6e64d01e17ddacc2b7030c5ad3b4519506b70a"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/control/handler.go",
+      "syntax": "go/parser",
+      "bytes_removed": 578,
+      "offset": 9302,
+      "orig_sha256": "b557554ac44b4b5dabfbeff02b6e64d01e17ddacc2b7030c5ad3b4519506b70a",
+      "new_sha256": "3f6f2f9d13db5849779a3974ecc0c6315eeffc69fdfb6b3863f05f990c931053"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/control/handler.go",
+      "syntax": "go/parser",
+      "bytes_removed": 607,
+      "offset": 10246,
+      "orig_sha256": "3f6f2f9d13db5849779a3974ecc0c6315eeffc69fdfb6b3863f05f990c931053",
+      "new_sha256": "20261335d62ff7205ca7dbc448aaff0f455d7d439f259ab17c036f325fd95c65"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/control/handler.go",
+      "before": "75e08e22cfd2c6ecef8bd002cb727a37fc4c8f5c3491f8afeb5dc85b2a00a608",
+      "after": "20261335d62ff7205ca7dbc448aaff0f455d7d439f259ab17c036f325fd95c65",
+      "status": "WRITTEN"
+    }
+  ]
+}

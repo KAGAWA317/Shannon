@@ -1,0 +1,25 @@
+{
+  "batch": "B8.gap.swarm-applied",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "wf.swarm-terminal-checkpoint-only",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 3111,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "ee58a8d0fff6d5daf1af1b4ebe0a8bcbdba70dc228205c5eb1ee0e7eca8e2f60",
+      "new_sha256": "6b14523f328db378ceeb37eb865c4baf4b129c77de4281ae6717a8c5b9a54ce1"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "before": "ee58a8d0fff6d5daf1af1b4ebe0a8bcbdba70dc228205c5eb1ee0e7eca8e2f60",
+      "after": "6b14523f328db378ceeb37eb865c4baf4b129c77de4281ae6717a8c5b9a54ce1",
+      "status": "WRITTEN"
+    }
+  ]
+}

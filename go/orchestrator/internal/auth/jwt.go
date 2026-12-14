@@ -1,10 +1,3 @@
-/*
-[CH26][导读] 这个文件决定租户身份的第一站：签发时写进 token，校验时原样读出来；它不做任何权限判断，只负责把身份装包与拆包。
- 1. 角色：token 的工厂与验签器，顺带按角色给一组 scope；租户在这里只是 claims 里的一个字符串字段。
- 2. 必看：claims 里放了哪些身份字段、验签时对算法与签发方做了什么检查、解出来的结构与上层期望是否一致。
- 3. 可跳过：refresh token 的随机数生成与两个哈希比较小函数，它们是同一条路上的会话续期细节，与租户无关。
- 4. 上下游：上游是登录与注册服务，下游是 HTTP 与 gRPC 两个认证中间件——它们都从这里拿同一个结构，再往 ctx 里放。
-*/
 package auth
 
 import (
@@ -86,12 +79,6 @@ func (j *JWTManager) generateAccessToken(user *User) (string, error) {
 	// 按 role 定义 scope
 	scopes := j.getScopesForRole(user.Role)
 
-	/*
-		[CH26][★核心] 租户在这里被拍成快照塞进 token，之后整个系统认的都是这张快照，而不是数据库里的现值。
-		 1. 这样做的收益是无状态：每一次请求都能从 token 直接得到租户，不用为鉴权多查一次库，网关与编排层可以各自独立校验。
-		 2. 代价是把「改租户」变成一个延迟生效的操作：用户被迁移到另一个租户、或者租户被停用之后，旧 token 仍然带着旧租户，直到过期为止；判断租户是否还有效的能力被排除在 token 之外。
-		 3. 状态归属：快照活在调用方手里，服务端不持有、也无法吊销——除非另建一张吊销表，而这里没有。所以「租户」在这一层是凭据的属性，不是系统的实时事实。
-	*/
 	claims := CustomClaims{
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   user.ID.String(),
@@ -108,27 +95,19 @@ func (j *JWTManager) generateAccessToken(user *User) (string, error) {
 		Scopes:   scopes,
 	}
 
+	// [SG2:go6.auth.tenant-snapshot-claims] 签发时把用户当时的租户、角色、scope 抄进 token 并 HS256 签名，之后全系统认的都是这张快照；当成「改库即生效」会做出错误的迁移或停用假设。
+	// 有效期是 now+accessTokenExpiry、NotBefore 也是 now，没有时钟偏移容忍；jti 是随机 UUID，但全仓没有按 jti 的吊销表，access token 只能等自然过期。
+	// 租户被迁移或停用后旧 token 仍带旧 TenantID 通过校验，因为中间件不回查库；唯一带 revoked 列的是 refresh_tokens（auth/service.go 的刷新链路），吊销能力只覆盖刷新那一侧。
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	return token.SignedString(j.signingKey)
 }
 
 // ValidateAccessToken validates and parses a JWT access token
 // ValidateAccessToken 校验并解析 JWT access token
-/*
-[CH26][→下一站] token 拆完就交棒：这个函数把 claims 变成一个带租户的统一身份结构，谁调用它，谁就负责把结构传下去。
- 1. 下一站：go/orchestrator/internal/auth/middleware.go :: UnaryServerInterceptor ｜ 跨边界字段变化：JWT 字符串 → UserContext（租户从 claim 变成结构体字段）。
- 2. 注意这里解出来的结构没有任何来源标记，也就是说它既能来自 token，也能来自 API key 那条路——下游看到的是同一种身份，分不出凭据类型。
-*/
 func (j *JWTManager) ValidateAccessToken(tokenString string) (*UserContext, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &CustomClaims{}, func(token *jwt.Token) (any, error) {
 		// Validate signing method
 		// 校验签名算法
-		/*
-			[CH26][!避坑] 平时用 JWT 库最省事的写法是只调一次解析、看返回的 valid 就放行，那等于把「用什么算法验」的决定权交给了 token 自己。
-			 1. 这段先断言签名方法属于 HMAC 家族，不匹配就立刻报错，连密钥都不会被交出去；随后还核对签发方，两道都过才解析身份字段。
-			 2. 避开的是算法混淆：攻击者把头部改成无签名或换成一族非对称算法，库可能按声明去换一种验证方式，token 内容一个字没改，门就开了。
-			 3. 收益是验签策略由服务端写死；代价是将来要换签名算法必须改代码，而这类改动本来就应该走发布流程。
-		*/
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 		}
@@ -181,6 +160,9 @@ func (j *JWTManager) ValidateAccessToken(tokenString string) (*UserContext, erro
 // RefreshAccessToken generates a new access token using a refresh token
 // RefreshAccessToken 使用 refresh token 生成新的 access token
 func (j *JWTManager) RefreshAccessToken(user *User) (string, error) {
+	// [SG2:go6.auth.validate-returns-usercontext] 验签通过后把 claims 摊平成 UserContext 返回，用户与租户从字符串解析成 UUID，任一解析失败整条 token 判无效，不返回半成品身份。
+	// 「没有任何来源标记」这个说法是错的：结构带 TokenType="jwt" 与 IsAPIKey 字段，API key 那条路置 TokenType="api_key"，只是下游只有网关的限流与 key 管理两处读 IsAPIKey；失败分支全部只回 error，调用方（HTTP/gRPC 中间件）一律折成 401 或 Unauthenticated，分不出是过期、算法不符还是 issuer 不对。
+	// [SG2:go6.auth.hmac-method-pin] 先断言签名算法属于 HMAC 家族才把密钥交出去，算法不符立刻报错——只信库返回的 valid，等于让 token 自己决定用什么算法验；断言的是家族而不是 HS256，HS384/HS512 用同一把密钥签的 token 同样能过，签发方在解析之后另判 claims.Issuer != "shannon-platform"，算法锁与 issuer 锁分两步，缺任一步都能被绕过。
 	return j.generateAccessToken(user)
 }
 

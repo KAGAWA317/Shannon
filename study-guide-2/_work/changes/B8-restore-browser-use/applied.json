@@ -1,0 +1,25 @@
+{
+  "batch": "B8-restore-browser-use",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py7.browser.remote-no-identity",
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 123,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "1373fa8ef59f031480de10cbde777c811095dad05cc69851f87c743731673aed",
+      "new_sha256": "e367ee1fc0c993aff901924a076431c788171936760047ebc318a48be9b82d04"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "before": "1373fa8ef59f031480de10cbde777c811095dad05cc69851f87c743731673aed",
+      "after": "e367ee1fc0c993aff901924a076431c788171936760047ebc318a48be9b82d04",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "batch": "B6-rw-gwm2-1-del",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+      "syntax": "go/parser",
+      "bytes_removed": 577,
+      "offset": 1235,
+      "orig_sha256": "99c72dfc425c1550a0dae407687891985dfb6505292ece720c02dbe0e1f13ad4",
+      "new_sha256": "39af118b864e6e25a738be2e107dbcb45ac1122de0264c11315e8925615f47e1"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+      "syntax": "go/parser",
+      "bytes_removed": 338,
+      "offset": 2351,
+      "orig_sha256": "39af118b864e6e25a738be2e107dbcb45ac1122de0264c11315e8925615f47e1",
+      "new_sha256": "107bab2b2178822e96101ca46c0a869e97580d83ccf8c63b030765266d6e8703"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+      "syntax": "go/parser",
+      "bytes_removed": 669,
+      "offset": 5462,
+      "orig_sha256": "107bab2b2178822e96101ca46c0a869e97580d83ccf8c63b030765266d6e8703",
+      "new_sha256": "069f1bdc325de172274cbf787028c615026d15a646b0bc9647d9aaba00177e47"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+      "syntax": "go/parser",
+      "bytes_removed": 627,
+      "offset": 10314,
+      "orig_sha256": "069f1bdc325de172274cbf787028c615026d15a646b0bc9647d9aaba00177e47",
+      "new_sha256": "249faed134ca44040e5760d5282a2843551d94767fa075813134fae614b1b70d"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+      "before": "99c72dfc425c1550a0dae407687891985dfb6505292ece720c02dbe0e1f13ad4",
+      "after": "249faed134ca44040e5760d5282a2843551d94767fa075813134fae614b1b70d",
+      "status": "WRITTEN"
+    }
+  ]
+}

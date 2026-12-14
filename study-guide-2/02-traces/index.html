@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN" data-repo-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>选一条路线 · Shannon 源码研读</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="topbar"><div class="topbar-inner">
+<a class="brand" href="../index.html">Shannon 源码研读 <span>Study Guide 2</span></a>
+<nav class="topnav"><a href="../index.html">首页</a><a href="index.html">执行链路</a><a href="../01-architecture/index.html">架构</a><a href="../11-book-index/index.html">按书章</a></nav>
+<button class="theme-btn" type="button" data-theme-toggle>主题：跟随系统</button>
+</div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="站内导航"><h2>开始</h2><ul><li><a href="../index.html">开始</a></li></ul><h2>01 全局架构</h2><ul><li><a href="../01-architecture/index.html">01 全局架构</a></li></ul><h2>02 执行链路</h2><ul><li><a href="index.html" aria-current="page">路线总览</a></li><li><a href="simple-task.html">普通任务</a></li><li><a href="tools.html">工具调用</a></li><li><a href="dag.html">DAG 调度</a></li><li><a href="research.html">Research</a></li><li><a href="swarm.html">Swarm</a></li><li><a href="streaming.html">流式提交</a></li></ul><h2>03 Gateway</h2><ul><li><a href="../03-gateway/index.html">Gateway</a></li></ul><h2>04 Orchestrator</h2><ul><li><a href="../04-orchestrator/index.html">04 Orchestrator</a></li></ul><h2>05 Workflows</h2><ul><li><a href="../05-workflows/index.html">Workflows</a></li></ul><h2>06 Activities</h2><ul><li><a href="../06-activities/index.html">06 Activities</a></li></ul><h2>07 Agent Core</h2><ul><li><a href="../07-agent-core/index.html">07 Agent Core</a></li></ul><h2>08 LLM Service</h2><ul><li><a href="../08-llm-service/index.html">LLM Service</a></li></ul><h2>09 跨层机制</h2><ul><li><a href="../09-cross-cutting/index.html">跨层机制</a></li></ul><h2>10 设计与权衡</h2><ul><li><a href="../10-tradeoffs/index.html">十五处取舍</a></li></ul><h2>11 原书索引</h2><ul><li><a href="../11-book-index/index.html">11 原书索引</a></li></ul></nav>
+<main id="main">
+<nav class="crumbs" aria-label="面包屑"><a href="../index.html">首页</a><span>/</span><strong>执行链路</strong></nav>
+<article class="prose">
+<h1>选一条路线</h1>
+<p class="lede">路线页回答的是「这次请求为什么会走这条路」。挑一条和你手上问题最像的进去。</p>
+<h2>已完成的路线</h2>
+<div class="table-wrap"><table><thead><tr><th>路线</th><th>什么请求会走它</th><th>你会看到什么</th></tr></thead><tbody><tr><td><a href="simple-task.html">普通任务</a></td><td>提交一句话，没有预分解、没有指定工具参数，路由判定为简单任务</td><td>任务 ID 怎么来的、为什么 HTTP 先返回、结果怎么回来</td></tr><tr><td><a href="tools.html">工具调用</a></td><td>模型要用工具，或调用方预构造了工具参数</td><td>工具从哪来、谁选、谁执行、结果怎么回灌</td></tr><tr><td><a href="dag.html">DAG 调度</a></td><td>分解出多个子任务，可能带依赖</td><td>计划从哪来、三路执行器、部分失败怎么算</td></tr><tr><td><a href="research.html">Research</a></td><td>研究策略或研究类角色</td><td>定范围、分解、补查、合成</td></tr><tr><td><a href="swarm.html">Swarm</a></td><td>显式要求 swarm，或角色路由到 swarm</td><td>每轮一步、起人上限、完成计数</td></tr><tr><td><a href="streaming.html">流式提交</a></td><td>走 <code>/tasks/stream</code> 或订阅 SSE</td><td>提交、订阅、事件、最终结果各自独立</td></tr></tbody></table></div>
+<div class="callout warn"><span class="callout-title">选错路线很常见</span><p>同名的地方不少：<code>SimpleTaskWorkflow</code> 既能被直接启动，也能被父流程当子流程拉起来；<code>ExecuteSimpleTask</code> 在三个文件里都有调用点。路线页写的是「这次走的是哪一条」，不是「哪个名字更常见」。</p></div>
+</article>
+<nav class="stepnav"><a rel="prev" href="../index.html">← 首页</a><a rel="next" class="next" href="simple-task.html">普通任务 →</a></nav>
+</main>
+</div>
+<script src="../assets/guide.js"></script>
+</body>
+</html>

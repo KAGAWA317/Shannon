@@ -1,0 +1,61 @@
+{
+  "batch": "B8-restore-file-ops",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.fileops.id-charset",
+      "file": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 58,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "1aa974858d7c7ff7a048e5b1fd23f424200b7766ce3d6c4de777fa09c721a3db",
+      "new_sha256": "090344fd0b5c759eac47515cdc5f870efbff3d86688c21b225fadacc5113419a"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.fileops.memory-dir-shared",
+      "file": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 166,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "090344fd0b5c759eac47515cdc5f870efbff3d86688c21b225fadacc5113419a",
+      "new_sha256": "73bc3c875d28e8d9ab3080db620a30c52978a00efc80bfd18d7e17d549c04124"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "py6.fileops.relative-check",
+      "file": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 210,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "73bc3c875d28e8d9ab3080db620a30c52978a00efc80bfd18d7e17d549c04124",
+      "new_sha256": "a028813040bb043ff9bf97c59cb7c7eaf454b8cf4c5674827e0c08814cd7de86"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "py6.fileops.read-not-verbatim",
+      "file": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 421,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "a028813040bb043ff9bf97c59cb7c7eaf454b8cf4c5674827e0c08814cd7de86",
+      "new_sha256": "78a7ad329b0780920d1fd653a08ac9b332c8ad76774ff58843de2b2eab9bfd53"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/file_ops.py",
+      "before": "1aa974858d7c7ff7a048e5b1fd23f424200b7766ce3d6c4de777fa09c721a3db",
+      "after": "78a7ad329b0780920d1fd653a08ac9b332c8ad76774ff58843de2b2eab9bfd53",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,10 +1,3 @@
-/*
-[CH23][导读] 这个文件是账本与 workflow 之间的唯一桥：预检、记账、带预算执行三件事都以活动形式暴露，账本本身藏在里面。
- 1. 角色：把预算操作翻译成 Temporal 活动，让 workflow 能在事件历史里留下「查过额度」「记过用量」的痕迹，而不是在 workflow 里直接改内存。
- 2. 必看：活动实例怎么被创建与注册、记账活动怎么拼幂等键、以及「零 token 也要落库」那个判定。
- 3. 可跳过：三个查额度的包装方法形态完全一样，只是转手调用账本的不同变体。
- 4. 上下游：上游是 workflow 里的活动调用，下游是 budget 包；这里是唯一把配置里的默认额度注入账本的地方。
-*/
 package activities
 
 import (
@@ -52,15 +45,12 @@ func NewBudgetActivities(db *sql.DB, logger *zap.Logger) *BudgetActivities {
 
 // NewBudgetActivitiesWithDefaults allows setting default task/session budgets from typed config.
 // NewBudgetActivitiesWithDefaults 允许从 typed config 设置默认 task/session 预算。
-/*
-[CH23][★核心] 账本的创建点就在这里，而且整个进程只创建一次：注册活动时把这个实例的方法挂上去，之后所有预检与记账都打到同一份内存。
- 1. 数据怎么流：配置里的默认任务额度与会话额度在这里被塞进账本，会话额度取任务额度的四倍；之后每个会话第一次被访问时，用它作为自己的上限。
- 2. 为什么必须共用同一实例：预检读的和记账写的必须是同一份 map，否则查到的永远是零；这也是账本不能按请求新建的原因。
- 3. 状态归属：一份进程内存，没有持久化、没有跨副本同步；同一个 workflow 的重放会重新调用活动，但账本里的数字不会因为重放而回滚。
-*/
 func NewBudgetActivitiesWithDefaults(db *sql.DB, logger *zap.Logger, defaultTaskBudget, defaultSessionBudget int) *BudgetActivities {
 	var features *cfg.Features
 	if f, err := cfg.Load(); err == nil {
+		// [SG2:ch.budget.001] 账本的创建点就在这里，而且整个进程只创建一次：注册活动时把这个实例的方法挂上去，之后所有预检与记账都打到同一份内存。
+		// 数据怎么流：配置里的默认任务额度与会话额度在这里被塞进账本，会话额度取任务额度的四倍；之后每个会话第一次被访问时，用它作为自己的上限。
+		// 为什么必须共用同一实例：预检读的和记账写的必须是同一份 map，否则查到的永远是零；这也是账本不能按请求新建的原因。
 		features = f
 	}
 	bcfg := cfg.BudgetFromEnvOrDefaults(features)
@@ -96,11 +86,6 @@ type BudgetCheckInput struct {
 
 // CheckTokenBudget checks if an operation can proceed within budget
 // CheckTokenBudget 检查某次操作是否在预算内可继续。
-/*
-[CH23][跳过] 此处往上是三个查额度的包装：普通查、带背压查、带熔断查，形态一致，只是转手调用账本的不同变体。
- 1. 唯一值得记的是它们都不改账本，也不在活动里睡——延迟一律回传给 workflow 去等。
- 2. 跳过它们不影响主线：预检真正用到的是带背压那个，另外两个在这套代码里没有接入点。
-*/
 func (b *BudgetActivities) CheckTokenBudget(ctx context.Context, input BudgetCheckInput) (*budget.BudgetCheckResult, error) {
 	b.logger.Info("Checking token budget",
 		zap.String("user_id", input.UserID),
@@ -243,15 +228,12 @@ type TokenUsageInput struct {
 
 // RecordTokenUsage records actual token usage
 // RecordTokenUsage 记录实际的 token 用量。
-/*
-[CH23][★核心] 记账活动做三件事：拼一个能挡住重复投递的键、把缺的供应商从模型名反推出来、然后交给账本落账。
- 1. 为什么必须是活动而不是直接调：记账要落库，落库会失败、会重试；放进活动，Temporal 才能替我们重试并把结果写进事件历史，workflow 侧只看到成功或失败。
- 2. 幂等键由工作流标识、活动标识与尝试序号拼成：同一份用量被重复投递时命中同一个键，账本直接跳过；换一次尝试就是新键。
- 3. 供应商回填是防御性设计：上游只保证给了模型名，定价却要按供应商分档，缺了就在入口补齐，避免账本里出现一堆无主的成本。
-*/
 func (b *BudgetActivities) RecordTokenUsage(ctx context.Context, input TokenUsageInput) error {
 	// Get activity info for idempotency key
 	// 获取 activity info 以生成幂等 key。
+	// [SG2:ch.budget.002] 记账活动做三件事：拼一个能挡住重复投递的键、把缺的供应商从模型名反推出来、然后交给账本落账。
+	// 为什么必须是活动而不是直接调：记账要落库，落库会失败、会重试；放进活动，Temporal 才能替我们重试并把结果写进事件历史，workflow 侧只看到成功或失败。
+	// 幂等键由工作流标识、活动标识与尝试序号拼成：同一份用量被重复投递时命中同一个键，账本直接跳过；换一次尝试就是新键。
 	info := activity.GetInfo(ctx)
 
 	b.logger.Info("Recording token usage",
@@ -266,12 +248,9 @@ func (b *BudgetActivities) RecordTokenUsage(ctx context.Context, input TokenUsag
 	// 用 workflow ID、activity ID 与 attempt 号生成幂等 key，
 	// This ensures retries of the same activity won't double-count tokens
 	// 确保同一 activity 的重试不会重复计入 token。
-	/*
-		[CH23][!避坑] 记账是「至少一次」的，所以写账之前必须先有一个幂等键——这段用一个字符串把三件事钉在一起。
-		 1. 平时写用量统计最容易直接累加，结果是超时重投、worker 重启都会让同一笔用量记两遍；账本虚高之后，正常任务会被误判超额。
-		 2. 这里的做法是：活动入口先拼键，账本侧在动任何计数器之前查这张表，命中就返回成功，调用方看不出区别。
-		 3. 边界要清楚：键里带尝试序号，所以跨尝试的重试不会被挡住；数据库那张流水表也没有对应唯一约束，落库仍可能多行。要真正防重，得让键不含尝试序号并在库上加唯一索引。
-	*/
+	// [SG2:ch.budget.003] 记账是「至少一次」的，所以写账之前必须先有一个幂等键——这段用一个字符串把三件事钉在一起。
+	// 平时写用量统计最容易直接累加，结果是超时重投、worker 重启都会让同一笔用量记两遍；账本虚高之后，正常任务会被误判超额。
+	// 这里的做法是：活动入口先拼键，账本侧在动任何计数器之前查这张表，命中就返回成功，调用方看不出区别。
 	idempotencyKey := fmt.Sprintf("%s-%s-%d", info.WorkflowExecution.ID, info.ActivityID, info.Attempt)
 
 	usage := &budget.BudgetTokenUsage{
@@ -341,13 +320,10 @@ func detectProviderFromModel(model string) string {
 // 1) 消耗了 input/output token；2) 调用方要求零 token 审计（record_zero_token）；
 // 3) 有 tool 成本需要归集；4) 读写过 prompt cache——即使 input+output 为 0 也必须计费，
 // 这里防的失败模式正是 cache 成本漏记。
-/*
-[CH23][!避坑] 这个判定回答的是「什么情况下必须落一条用量」：不只看输入输出，还要看缓存与工具成本。
- 1. 平时写统计容易写成「有 token 才记」，于是只用缓存的调用、只有工具费用的调用全都消失，账单上少一截而日志里毫无异常。
- 2. 这里列了四个条件：有输入输出、调用方要求零 token 审计、有工具成本、读写过缓存；任一成立就落库。
- 3. 避开的是缓存成本漏记：命中缓存的请求输入可能接近零，但缓存写入是实打实的开销，漏掉之后偏差只在上了 prompt cache 的模型上出现。
-*/
 func shouldRecordUsage(inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens int, recordZeroToken, hasToolCosts bool) bool {
+	// [SG2:ch.budget.004] 这个判定回答的是「什么情况下必须落一条用量」：不只看输入输出，还要看缓存与工具成本。
+	// 平时写统计容易写成「有 token 才记」，于是只用缓存的调用、只有工具费用的调用全都消失，账单上少一截而日志里毫无异常。
+	// 这里列了四个条件：有输入输出、调用方要求零 token 审计、有工具成本、读写过缓存；任一成立就落库。
 	if (inputTokens + outputTokens) > 0 {
 		return true
 	}
@@ -359,11 +335,6 @@ func shouldRecordUsage(inputTokens, outputTokens, cacheReadTokens, cacheCreation
 
 // ExecuteAgentWithBudget executes an agent with token budget constraints
 // ExecuteAgentWithBudget 在 token 预算约束下执行 agent。
-/*
-[CH23][→下一站] 除了「先查后记」，还有一条「带着预算执行」的路：活动内部先查一次额度，不够就直接返回，不启动 agent。
- 1. 下一站：go/orchestrator/internal/activities/agent.go :: ExecuteAgent ｜ 跨边界字段变化：BudgetedAgentInput 的单次调用上限与模型档位被拆成执行参数，上限最终变成一次模型调用的最大输出。
- 2. 两条路互斥：走带预算这条就不再手工补记，走普通执行才补记；同一笔用量记两遍的后果是账本虚高，所以调用方必须二选一。
-*/
 func (b *BudgetActivities) ExecuteAgentWithBudget(ctx context.Context, input BudgetedAgentInput) (*AgentExecutionResult, error) {
 	b.logger.Info("Executing agent with budget constraints",
 		zap.String("agent_id", input.AgentInput.AgentID),
@@ -385,6 +356,9 @@ func (b *BudgetActivities) ExecuteAgentWithBudget(ctx context.Context, input Bud
 		return nil, fmt.Errorf("budget check failed: %w", err)
 	}
 
+	// [SG2:act.budget-exceeded-nil-error] 预算预检不通过时，这里返回 Success=false、Error 写着原因的结果，但 error 是 nil：Temporal 认为这次 activity 正常完成，不重试也不上抛。
+	// 走预算的 pattern 都会拿到这个结果：browser 把空结果当一轮空动作继续循环；chain_of_thought 解析空响应得到零个推理步骤与空答案，scientific 策略还会再花半额预算问一次澄清，同样空着回来。
+	// 只看 error 的调用方会把「被预算拦住」当成「agent 跑完没说话」，最终报告可能缺一整块而没有失败信号。
 	if !budgetCheck.CanProceed {
 		return &AgentExecutionResult{
 			AgentID: input.AgentInput.AgentID,
@@ -428,6 +402,8 @@ func (b *BudgetActivities) ExecuteAgentWithBudget(ctx context.Context, input Bud
 			zap.Int("used", result.TokensUsed),
 			zap.Int("max", input.MaxTokens),
 		)
+		// [SG2:budget.cap-not-bill] 超出预算时，账本记的是上限而不是实际消耗：这一行把 TokensUsed 改写掉，后面落账用的就是这个被改过的数。
+		// provider 仍按真实用量计费，所以走这条路径时「剩余额度」和「账单金额」本来就会分叉；拿 TokensUsed 当实际消耗会低估成本。
 		result.TokensUsed = input.MaxTokens // Cap at max budget 注：截断到最大预算
 	}
 
@@ -453,6 +429,8 @@ func (b *BudgetActivities) ExecuteAgentWithBudget(ctx context.Context, input Bud
 	// Get activity info for idempotency key
 	// 获取 activity info 以生成幂等 key。
 	info := activity.GetInfo(ctx)
+	// [SG2:cross.budget-key] 幂等键把 workflow、activity、attempt 钉在一起：同一次尝试被重复投递会命中进程内 map 直接返回，换 attempt 就是新键、重新入账。
+	// 这张 map 只活在这个副本里，重启或换副本后是空的，同一笔用量会再记一次；token_usage 的 INSERT 本身也没有唯一约束，挡不住库里的重复行。
 	idempotencyKey := fmt.Sprintf("%s-%s-%d", info.WorkflowExecution.ID, info.ActivityID, info.Attempt)
 
 	// Populate input/output tokens in result if not already provided by agent
@@ -499,6 +477,9 @@ func (b *BudgetActivities) ExecuteAgentWithBudget(ctx context.Context, input Bud
 	hasToolCosts := result.Metadata != nil &&
 		func() bool { _, ok := result.Metadata["tool_cost_entries"].([]any); return ok }()
 
+	// [SG2:act.budget-nooutput-flips-success] 响应为空、没有 tool 执行、token 全零三件事同时成立时，这里把 result.Success 写成 false，并填一句错误文本。
+	// 改写之后仍然 return &result, nil；默认（没开 record_zero_token、也没有 tool 成本）直接跳过记账，token_usage 里不会留下这次执行。
+	// 于是「agent 明明跑了、库里却没有这行」有两种可能：真的没跑，或跑了但没产出；要分清只能看这条判定和上游日志。
 	noOutput := strings.TrimSpace(result.Response) == "" &&
 		len(result.ToolExecutions) == 0 &&
 		result.TokensUsed == 0 &&
@@ -544,6 +525,8 @@ func (b *BudgetActivities) ExecuteAgentWithBudget(ctx context.Context, input Bud
 	})
 
 	if err != nil {
+		// [SG2:act2.budget.record-usage-swallowed] 记账失败到此为止：只打一条 Error，result 原样返回，这次 activity 仍然算成功。
+		// 同一个动作在 RecordTokenUsage 里是返回 fmt.Errorf，会被 Temporal 重试；两条路对「没记上」的处理相反，账本少一笔时先确认走的是哪条。
 		b.logger.Error("Failed to record usage after agent execution", zap.Error(err))
 	}
 
@@ -566,6 +549,9 @@ func (b *BudgetActivities) ExecuteAgentWithBudget(ctx context.Context, input Bud
 				costModel, _ := em["cost_model"].(string)
 				provider, _ := em["provider"].(string)
 				toolName, _ := em["tool"].(string)
+				// [SG2:go6.budget-synthetic-tool-tokens] 每个 tool_cost_entry 落账时，输出 token 默认填 7500（可被 entry 里的 synthetic_tokens 覆盖），输入 token 写 0。
+				// 后果：一次工具调用在用量表里就是 7500 个输出 token，会话限额、配额判定与成本报表全按这个虚拟数走，和真实消耗无关。
+				// 这是「工具没有 token 计量、又要在同一张表里计价」的折中；读用量数据时不能把这一列当真实生成量。
 				syntheticTokens := 7500
 				if st, ok := em["synthetic_tokens"].(float64); ok && int(st) > 0 {
 					syntheticTokens = int(st)
@@ -587,6 +573,9 @@ func (b *BudgetActivities) ExecuteAgentWithBudget(ctx context.Context, input Bud
 					InputTokens:    0,
 					OutputTokens:   syntheticTokens,
 					CostOverride:   costOverride,
+					// [SG2:act2.budget.tool-cost-key] 工具成本另用一套键：task_id、agent_id、工具名、数组下标，四个里没有 attempt。
+					// 于是同一笔 token 用量会因重试换键重新入账，工具成本却因键不变被幂等挡掉——一次重试，两本账的结论相反。
+					// 代价落在下标上：上游把 tool_cost_entries 的顺序或条数改了，同一个键就指到另一次调用，账上会少一条或错配一条。
 					IdempotencyKey: fmt.Sprintf("%s-%s-tool-%s-%d",
 						input.TaskID, input.AgentInput.AgentID, toolName, i),
 				}

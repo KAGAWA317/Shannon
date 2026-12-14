@@ -1,0 +1,25 @@
+{
+  "batch": "R8r2a-eb142cdb",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.enforcement.002",
+      "file": "rust/agent-core/src/enforcement.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 114,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "dd823698d6b5c2cae7c2abe18876c23a0821223106536266045495f1618f2b7c",
+      "new_sha256": "a7e288baace55932ef7522ed0d2fbe40c14e09269e18a6e40229ef248cb81b88"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/enforcement.rs",
+      "before": "dd823698d6b5c2cae7c2abe18876c23a0821223106536266045495f1618f2b7c",
+      "after": "a7e288baace55932ef7522ed0d2fbe40c14e09269e18a6e40229ef248cb81b88",
+      "status": "WRITTEN"
+    }
+  ]
+}

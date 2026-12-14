@@ -1,10 +1,3 @@
-/*
-[CH11][导读] 反思的「重写」不是新写的代码，而是复用综合（synthesis）那条路：同一个 activity 既做首次汇总，也做带反馈的重写，区别只在 context 里多没多三个键。
- 1. 角色：把 N 份 agent 结果合成一份最终答案；被 reflection 复用时，额外把「上一版不行」写进 prompt 最前面。
- 2. 必看：reflection_feedback 的注入点（prompt 的第一段）、max_tokens 的算法（请求体组装前的最后一处计算）、以及请求体里 allowed_tools 被清空这件事。
- 3. 可跳过：templateUsed := false 往后的模板选择与 research 字数指令，那是综合质量调优，不是反思语义。
- 4. 上下游：上游 patterns/reflection.go 的 activity 调用 → 本文件 → 下游 llm-service 的 POST /agent/query（跨进程，Go → Python）。
-*/
 package activities
 
 import (
@@ -38,11 +31,6 @@ import (
 // to avoid sending the same URLs/citations twice (once in agent output, once in Available Citations)
 // sanitizeAgentOutput 去掉 agent 输出里重复的引用，
 // 避免同一个 URL/citation 出现两次（agent 输出一次、Available Citations 再一次）。
-/*
-[CH19][跳过] 此处到 `func preprocessAgentResults` 之前是文本清洗小工具（去代码围栏、抽 JSON、语言归一、低质行判断），阅读时直接跳过——它们只影响进模型前的文本干净程度。
- 1. 值得带走一句：低质过滤会把没有信息量的套话行整行删掉，这是报告不出现大量废话的原因之一。
- 2. 跳过不影响主链：这些函数没有分支会影响流程走向。
-*/
 func sanitizeAgentOutput(text string) string {
 	// Filter out XML tool tags that may have leaked into agent responses
 	// Include all known tool-calling tag patterns: search, query, search_query, web_fetch, web_search, tool
@@ -117,6 +105,9 @@ func sanitizeAgentOutput(text string) string {
 }
 
 func extractFirstJSONResponse(text string) string {
+	// [SG2:go6.synthesis.sanitize-sources-drop] 进综合前先洗 agent 文本：剥掉漏出的 XML tool 标签，再把整个 ## Sources 小节连同裸 URL、[n] 链接行、只含链接的列表项一起删掉。
+	// 删 Sources 是按节跳过、遇到下一个 ## 才恢复，所以 agent 自己列的来源不会进 prompt；真正的来源靠 savedCitations 在综合后追加，误以为模型读过来源就会高估它的引用能力。
+	// normalizeLanguage 只认十个语言名，其余返回空串；调用处按空串等于未指定处理，语言字段静默退化而不是报错。
 	trimmed := strings.TrimSpace(text)
 	if trimmed == "" {
 		return ""
@@ -707,13 +698,6 @@ func formatWorkspaceMaterials(materials []WorkspaceMaterial) string {
 
 // SynthesizeResultsLLM synthesizes results using the LLM service, with fallback to simple synthesis
 // SynthesizeResultsLLM 调用 LLM service 做综合，失败时回退到简单拼接。
-/*
-[CH19][导读] 这个文件是终稿的生产车间：去重、降噪、选模板、拼提示、调模型，必要时退回本地拼装。
- 1. 角色：所有研究结果的唯一出口，首稿与重写共用同一条路径。
- 2. 必看：进入模型前的去重与低质过滤、模板选择失败时的回退、以及模型调用失败时的本地兜底。
- 3. 可跳过：模板选择与字数指令那一段（前面章节已标注）、以及各类文本清洗小函数。
- 4. 上下游：上游是研究 workflow 的结果集合与引用清单；下游是 LLM 服务的查询端点，以及格式化模块（把引用清单拼成来源段）。
-*/
 func SynthesizeResultsLLM(ctx context.Context, input SynthesisInput) (SynthesisResult, error) {
 	// Use activity logger for Temporal correlation
 	// 使用 activity logger，便于和 Temporal 关联
@@ -837,13 +821,6 @@ func SynthesizeResultsLLM(ctx context.Context, input SynthesisInput) (SynthesisR
 	// Include reflection feedback if present
 	// 有 reflection 反馈就一并带上
 	if input.Context != nil {
-		/*
-			[CH11][★核心] 反馈注入只有两行格式化：先写 IMPORTANT 行把 feedback 原样贴进去，再写「Previous response (needs improvement):」加上一版全文。
-			 1. 机制：位置在「Please synthesize the following agent results for the query」之前，也就是模型先看到批评、再看到证据与要求；这是 prompt 工程里典型的「批评前置」。
-			 2. 跨层变形：真正进 prompt 的是 Go 侧拼好的 query 文本——synthesis.go 读 context["reflection_feedback"] 后把它写进 query 首段；context 里的同名键 Python 侧不读（/agent/query 的 system prompt 走白名单，reflection_feedback 不在表里），改键名只会让 Go 侧那段拼接失效。
-			 3. 语义边界：模型拿到的是「你的上一版有这些问题」加「上一版全文」，但拿不到「上一版为什么这么写」的推理过程——中间步骤在综合时就已经丢了。
-			 4. 为什么这样设计：综合 activity 本来就无状态，靠 context 传一切；复用它可以省掉一条新的 activity 注册与一整套 prompt 维护成本。
-		*/
 		if feedback, ok := input.Context["reflection_feedback"].(string); ok && feedback != "" {
 			fmt.Fprintf(&b, "IMPORTANT: The previous response needs improvement. Feedback: %s\n\n", feedback)
 		}
@@ -1064,12 +1041,6 @@ func SynthesizeResultsLLM(ctx context.Context, input SynthesisInput) (SynthesisR
 
 	// Try template-based synthesis (Phase 3: Template System)
 	// 尝试基于 template 的 synthesis（阶段三：模板系统）
-	/*
-		[CH11][跳过] 从 `templateUsed := false` 到 `base := getenv("LLM_SERVICE_URL", ...)` 之前，是综合模板选择、research 字数指令、citation 指令拼装与 prompt 统计，属于综合质量调优的非主线逻辑，阅读时直接跳过。
-		 1. 它做的事：按 context 里的 synthesis_template_override / 模板名 / isResearch 决定用哪份 prompt 骨架，再算 targetWords 与每个 agent 的截断上限（research 30000 字符、普通 4000 字符）。
-		 2. 唯一与反思有关的副作用：research 风格会把 maxPerAgentChars 放大到 30000，于是重写时塞进 prompt 的证据更多、更贵。
-		 3. 跳过它不影响理解反思：模板内容改了只是措辞不同，反馈注入的机制不变。
-	*/
 	templateUsed := false
 	if input.Context != nil {
 		templateName, explicit := SelectSynthesisTemplate(input.Context)
@@ -1519,13 +1490,6 @@ Section requirements:
 
 	// Use /agent/query to leverage role presets and proper model selection
 	// 走 /agent/query，以复用 role preset 与正确的 model 选择逻辑。
-	/*
-		[CH11][!坑点] 重写用的是同一批 agentResults——没有新工具调用、没有新检索，只是把旧证据重新组织一遍；这意味着反思在原理上无法修复「查错了」的错误。
-		 1. 触发条件：任何一次真正发生的重写（exploratory 的 0.9 阈值，或 MaxRetries=2 的调用方遇到短答案的 0.3 分）。
-		 2. 静默后果：答案变得更长、更像报告，但事实错误照旧；对 research 这类任务，重写还会重排引用，所以代码里专门把反思放在 Citation Agent 之前，并留了「重写会丢引用」的注释。
-		 3. 业界做法：真正的事后改进应当允许「带着批评重新检索」（self-refine 的工具增强变体），而不只是重写；否则质量上限就是第一次检索的质量。
-		 4. 生产规避：把 reflection 定位成「格式与完整性修补」，不要写进质量 SLA；需要事实纠错时走 VerifyClaims 那条独立链路。
-	*/
 	base := getenv("LLM_SERVICE_URL", "http://llm-service:8000")
 
 	// Calculate max_tokens for synthesis without a hard ceiling.
@@ -1534,13 +1498,6 @@ Section requirements:
 	// 估算 synthesis 的 max_tokens，不设硬上限；
 	// 每个 agent 结果都额外给额度，降低提前截断的风险。
 	// 基数 10240，每个 agent 结果再加 2048。
-	/*
-		[CH11][★核心] 重写的输出预算按 10240 + 2048×agent 数 计算，comprehensive 风格再抬到 50000 的下限——这是全仓最贵的一次单调用。
-		 1. 机制：max_tokens 直接进请求体，llm-service 侧不再二次收敛（Python 的预算开关默认关闭，额度由 Go 编排层负责）；agent 越多，单次重写越贵。
-		 2. 关键后果：一个 5 agent 的 research 任务，重写一次就是 20480 tokens 的输出额度；MaxRetries=2 只够一次重写（评估→重写→评估），所以最多一次这样的调用。
-		 3. 状态落点：返回的 SynthesisResult 带回 TokensUsed / InputTokens / CompletionTokens / ModelUsed / Provider，reflection.go 再用这些字段补记账（inTok 为 0 时按 6:4 反推）。
-		 4. 为什么这样设计：综合是最容易截断的一步，宁可多给额度也不要在报告中途停；代价是账单不可预测，只能靠事后看 token_usage 表。
-	*/
 	maxTokens := 10240 + (len(input.AgentResults) * 2048)
 	// For deep research (comprehensive style), enforce a 50k floor before provider headroom clamp.
 	// comprehensive 风格的 deep research 先保底 50k，再做 provider 的 headroom 收敛。
@@ -1552,11 +1509,6 @@ Section requirements:
 		zap.Int("max_tokens", maxTokens),
 	)
 
-	/*
-		[CH11][→下一站] 请求体里 allowed_tools 被显式置空，agent_id 固定成 synthesis，context.mode 固定成 synthesis——这三处决定了重写「只写不查」。
-		 1. 可观测性：这次调用在 llm-service 侧看起来和普通综合一模一样，没有任何 reflection 标记；要区分只能靠 Go 侧的 activity 名与 metadata.phase=reflection_synth。
-		 2. 下一站：python/llm-service/llm_service/api/agent.py :: /agent/query | 跨边界字段变化：HTTP JSON {query,context,max_tokens,model_tier} -> Python QueryRequest；query（已含 IMPORTANT 段与上一版全文）变成最后一条 user message，context 里的 reflection_feedback 落在白名单外、不进 prompt。
-	*/
 	reqBody := map[string]any{
 		"query":         b.String(),
 		"context":       contextMap,
@@ -1634,13 +1586,6 @@ Section requirements:
 
 	// fallback 统一回退：跑轻量 synthesis 并发出标准事件序列。
 	// recovery 为 true 时先发 ErrorRecovery；withCitations 为 true 时在 payload 里带上 citations。
-	/*
-		[CH19][!避坑] 综合是一份报告的最后一公里，这里的原则是宁可给一份粗糙的，也不要给一个错误。
-		 1. 模型调用超时、返回非成功状态、解析失败，全部走同一个本地兜底：把各 agent 的回答按标题拼起来，附上引用清单，仍然返回成功。
-		 2. 意图很清楚：前面已经花掉几十次检索与模型调用，不能因为最后一次写作失败让整份研究归零。
-		 3. 兜底会发一条恢复事件，前端能看到这是降级结果，而不是把拼装稿伪装成模型写的报告。
-		 4. 避开的是全链最贵的一次失败：研究做完，报告没有。
-	*/
 	fallback := func(recovery bool, summaryMsg string, withCitations bool) (SynthesisResult, error) {
 		if recovery && wfID != "" {
 			// Emit fallback warning to SSE stream
@@ -2108,6 +2053,24 @@ Section requirements:
 // truncateForLog returns s truncated to max characters for safe logging
 // truncateForLog 把字符串截到 max 字符，便于安全打日志。
 func truncateForLog(s string, max int) string {
+	// [SG2:go6.synthesis.feedback-injection] 反思重写只注入两段：IMPORTANT 行原样贴 feedback，再贴「Previous response (needs improvement):」加上一版全文，都排在证据与要求之前，且不含上一版当时的推理，模型只能改文字、改不了证据。
+	// 重写拿的是同一批 agentResults，allowed_tools 是空数组，没有新工具调用也没有新检索，修不了「查错了」，research 任务还会重排引用、必须排在补引用之前；research 风格另把单个 agent 进 prompt 的上限从 4000 字符抬到 30000，targetWords 按 area 数×800、下限 3000。
+	// 输出额度按 10240 + 2048×agent 数 算，comprehensive 不足 50000 时抬到 50000，直接进请求体、llm-service 不改这个数，只为防截断不控成本；四条失败（HTTP 出错、非 2xx、读 body 失败、JSON 解不开）都落到同一个本地保底：按标题拼各 agent 回答并仍返回成功，其中读 body 失败那条 recovery=false，前端看不出是降级。
+	// [SG2:go6.synthesis.research-budget] research 风格把单个 agent 进 prompt 的上限从 4000 字符抬到 30000，targetWords 按 area 数×800 算、下限 3000，直接决定重写塞多少证据。
+	// isResearch 由 force_research、research_mode 非空、或 context 里「存在」enable_citations 键三条任一成立；第三条只看键在不在、不看值，传 false 也算 research。
+	// citationAgentEnabled 默认 true，此时 synthesis 不自己加行内角标、留给 Citation Agent；把它关掉才会让模型自己写引用。
+	// [SG2:go6.synthesis.rewrite-no-new-evidence] 重写拿的是同一批 agentResults，请求里 allowed_tools 是空数组，没有新工具调用也没有新检索，只能把旧证据重新组织一遍。
+	// 后果是重写修不了「查错了」：答案更长更像报告，事实错误照旧；research 任务重写会重排引用，所以它必须排在补引用之前，否则角标对不上正文。
+	// 该不该重写由调用方按评估分决定，本 activity 只按传入的 feedback 再写一遍；重写次数越多只是同一批证据反复重排，不会多出事实。
+	// [SG2:go6.synthesis.max-tokens] 输出额度按 10240 + 2048×agent 数 算，comprehensive 风格不足 50000 时抬到 50000；普通风格没有上限，agent 越多额度线性涨。
+	// max_tokens 直接进请求体、llm-service 不会再核一次上限，所以 5 个 agent 重写一次就是 20480 的输出额度；额度只为防截断，不控成本。
+	// 成本只能事后从返回的 TokensUsed / InputTokens / CompletionTokens 与 token_usage 表看，调用前拿不到预估。
+	// [SG2:go6.synthesis.request-shape] 重写请求把 allowed_tools 置成空数组、agent_id 固定 synthesis、context.mode 固定 synthesis，三处一起保证它只写不查。
+	// llm-service 侧看不出这是重写：没有 reflection 标记，要区分只能靠 Go 侧 activity 名与 metadata.phase=reflection_synth。
+	// model_tier 不传会默认落到 small，所以 context 里有就显式透传；agent_model_override / agent_provider_override 同样透传，否则 swarm 实验会混用模型。
+	// [SG2:go6.synthesis.fallback-events] HTTP 出错、非 2xx、读 body 失败、JSON 解不开，四条失败都落到同一个本地改写分支：按标题拼各 agent 回答，仍返回成功。
+	// 只有三条会发 ErrorRecovery（recovery=true）；读 body 失败那条 recovery=false，前端看到的是一次正常收尾，分不清是降级。
+	// 这条改写路径一律把 savedCitations 拼回正文，但只有读 body 失败那条的 payload 带 citations 字段，其余三条事件里没有引用清单。
 	runes := []rune(s)
 	if len(runes) <= max {
 		return s

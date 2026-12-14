@@ -1,0 +1,54 @@
+{
+ "batch": "C-legacy-main",
+ "applied_at": "2026-12-12T21:53:51",
+ "steps": [
+  {
+   "op": 0,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/main.go",
+   "bytes_removed": 1402,
+   "orig_sha256": "bd5384cf478fccedeba0ddbcf0aa3c5244c48553fab3ce8fa239bda190787f5b",
+   "new_sha256": "e914b7e4180f54040d6b3ec03f5abdfd78aa2b53ab3608432b89a333017ef7e3"
+  },
+  {
+   "op": 1,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/main.go",
+   "bytes_removed": 901,
+   "orig_sha256": "e914b7e4180f54040d6b3ec03f5abdfd78aa2b53ab3608432b89a333017ef7e3",
+   "new_sha256": "a254f367dc7302c768350830a9760b1debb69278916924c20e7b42fe201c0691"
+  },
+  {
+   "op": 2,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/main.go",
+   "bytes_removed": 842,
+   "orig_sha256": "a254f367dc7302c768350830a9760b1debb69278916924c20e7b42fe201c0691",
+   "new_sha256": "7d3af214e0ddbbb569b65f0c3663cead63ddcbccbc3b116fca65ef33b3b33bd4"
+  },
+  {
+   "op": 3,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/main.go",
+   "bytes_removed": 486,
+   "orig_sha256": "7d3af214e0ddbbb569b65f0c3663cead63ddcbccbc3b116fca65ef33b3b33bd4",
+   "new_sha256": "ee0e8d0430e88332d3af3ce5da0bb1ccec4e4532f680858112df069f14879962"
+  },
+  {
+   "op": 4,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/main.go",
+   "bytes_removed": 632,
+   "orig_sha256": "ee0e8d0430e88332d3af3ce5da0bb1ccec4e4532f680858112df069f14879962",
+   "new_sha256": "1bbbf023a2bdd3fc92715b8209bc06db9a1e28bd8126f1e665ed17f5d66aef70"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/cmd/gateway/main.go",
+   "before": "bd5384cf478fccedeba0ddbcf0aa3c5244c48553fab3ce8fa239bda190787f5b",
+   "after": "1bbbf023a2bdd3fc92715b8209bc06db9a1e28bd8126f1e665ed17f5d66aef70",
+   "status": "WRITTEN"
+  }
+ ]
+}

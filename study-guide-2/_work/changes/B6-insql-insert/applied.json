@@ -1,0 +1,55 @@
+{
+  "batch": "B6-insql-insert",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.insql-strategy-or-scope",
+      "file": "go/orchestrator/internal/activities/supervisor_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 422,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "78f05da1f9f34e69815f0caa6eaea875ecd56e4d5e2a6508a3f0e77c067be59b",
+      "new_sha256": "2e1aa820527e2117742fd46c08eba5fb7c13bdf18fc2ae09940dd3a3ad4e3be3"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.insql-strategy-stats-groupby",
+      "file": "go/orchestrator/internal/activities/supervisor_memory.go",
+      "syntax": "go/parser",
+      "insert_at_line": 393,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "2e1aa820527e2117742fd46c08eba5fb7c13bdf18fc2ae09940dd3a3ad4e3be3",
+      "new_sha256": "727ed94211820e27947c8f01d69ac247ee42b65be611a3979d44c4b4ed524bdd"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.insql-eventlog-seq-zero",
+      "file": "go/orchestrator/internal/db/event_log.go",
+      "syntax": "go/parser",
+      "insert_at_line": 48,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "5b1d9a6c8c4caf76673bf869761a7dcdfad1d97c69b224851f527de7737d315f",
+      "new_sha256": "127dedc149d09df7ed56eb6b30a7423104246d9677f9fbed8406372c2ce91d93"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/supervisor_memory.go",
+      "before": "78f05da1f9f34e69815f0caa6eaea875ecd56e4d5e2a6508a3f0e77c067be59b",
+      "after": "727ed94211820e27947c8f01d69ac247ee42b65be611a3979d44c4b4ed524bdd",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/db/event_log.go",
+      "before": "5b1d9a6c8c4caf76673bf869761a7dcdfad1d97c69b224851f527de7737d315f",
+      "after": "127dedc149d09df7ed56eb6b30a7423104246d9677f9fbed8406372c2ce91d93",
+      "status": "WRITTEN"
+    }
+  ]
+}

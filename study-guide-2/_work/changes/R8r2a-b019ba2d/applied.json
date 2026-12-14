@@ -1,0 +1,25 @@
+{
+  "batch": "R8r2a-b019ba2d",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.wasi-sandbox.004",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 634,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "52d44348490af65de2ce559d63c8682794d8cbd433323ba72ac8fe5b747b37a0",
+      "new_sha256": "e58c3ce5a4fd8abbc5c2e688204cc5320468eb3784a1b0b2ca5553eae73ee7f9"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "before": "52d44348490af65de2ce559d63c8682794d8cbd433323ba72ac8fe5b747b37a0",
+      "after": "e58c3ce5a4fd8abbc5c2e688204cc5320468eb3784a1b0b2ca5553eae73ee7f9",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "batch": "R8i-b7c50f4c",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.main.001",
+      "file": "go/orchestrator/main.go",
+      "syntax": "go/parser",
+      "insert_at_line": 801,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "14b6754d841ea82815b5927bd424cc9e66519788f4ca46c6d048c7d8623cb911",
+      "new_sha256": "da8e33b1165cc7704d414f7599bd4be3b01e95f1e4d483bd39be6888be0cc04f"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.main.002",
+      "file": "go/orchestrator/main.go",
+      "syntax": "go/parser",
+      "insert_at_line": 811,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "da8e33b1165cc7704d414f7599bd4be3b01e95f1e4d483bd39be6888be0cc04f",
+      "new_sha256": "c1f008da71b0a2df73e95b8ee69f3c56092c5aa7b154c76eac70efc146e65586"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/main.go",
+      "before": "14b6754d841ea82815b5927bd424cc9e66519788f4ca46c6d048c7d8623cb911",
+      "after": "c1f008da71b0a2df73e95b8ee69f3c56092c5aa7b154c76eac70efc146e65586",
+      "status": "WRITTEN"
+    }
+  ]
+}

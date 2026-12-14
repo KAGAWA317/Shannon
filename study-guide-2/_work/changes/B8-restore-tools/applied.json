@@ -1,0 +1,25 @@
+{
+  "batch": "B8-restore-tools",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py7.tool-registered-not-reachable",
+      "file": "python/llm-service/llm_service/api/tools.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 373,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "928676d43447cddad1eb029b3faf6994b7b1c2771994f4ef701b41c789adb516",
+      "new_sha256": "ce30e57cb02631b94eb97e7c789fa5903e8ecb117d38402d1420eedcf6940e5b"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/tools.py",
+      "before": "928676d43447cddad1eb029b3faf6994b7b1c2771994f4ef701b41c789adb516",
+      "after": "ce30e57cb02631b94eb97e7c789fa5903e8ecb117d38402d1420eedcf6940e5b",
+      "status": "WRITTEN"
+    }
+  ]
+}

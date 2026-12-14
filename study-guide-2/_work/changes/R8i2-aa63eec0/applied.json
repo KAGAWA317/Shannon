@@ -1,0 +1,61 @@
+{
+  "batch": "R8i2-aa63eec0",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.ratelimit.001",
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+      "syntax": "go/parser",
+      "insert_at_line": 149,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "4459ec4b702f2d074bd3f6193a2e2ce29ea99239c511f6401e4722ace0782cfc",
+      "new_sha256": "3f1926ddba86ef6616e231b083528f814c6c9a4c45cef3938b3c8404b9ca9f87"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.ratelimit.002",
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+      "syntax": "go/parser",
+      "insert_at_line": 162,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "3f1926ddba86ef6616e231b083528f814c6c9a4c45cef3938b3c8404b9ca9f87",
+      "new_sha256": "00862ffd97aec101866534e3298f1e85eeba8d1ca6e68a4ba7727abe123376af"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "ch.ratelimit.003",
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+      "syntax": "go/parser",
+      "insert_at_line": 229,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "00862ffd97aec101866534e3298f1e85eeba8d1ca6e68a4ba7727abe123376af",
+      "new_sha256": "b3d8b55a214624cae1a32984994af9e7f61178de0018d20e1e93291993be541d"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "ch.ratelimit.004",
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+      "syntax": "go/parser",
+      "insert_at_line": 278,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "b3d8b55a214624cae1a32984994af9e7f61178de0018d20e1e93291993be541d",
+      "new_sha256": "c9dbbda2b5eeb4df3da135f9e10a376daac4235c237c1baf4af0b5f906ff3c63"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+      "before": "4459ec4b702f2d074bd3f6193a2e2ce29ea99239c511f6401e4722ace0782cfc",
+      "after": "c9dbbda2b5eeb4df3da135f9e10a376daac4235c237c1baf4af0b5f906ff3c63",
+      "status": "WRITTEN"
+    }
+  ]
+}

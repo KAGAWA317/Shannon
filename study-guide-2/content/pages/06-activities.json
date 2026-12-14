@@ -1,0 +1,182 @@
+{
+  "id": "06-activities",
+  "path": "study-guide-2/06-activities/index.html",
+  "module": "06",
+  "nav_order": 10,
+  "nav_title": "06 Activities",
+  "title": "Activities：真正干活的那一层",
+  "lede": "Workflow 决定下一步做什么，Activity 负责把这一步做完。这一页按职责分组看 activities 包，再挑六个会影响结果或重试的点读进去。",
+  "crumbs": [
+    [
+      "首页",
+      "study-guide-2/index.html"
+    ],
+    [
+      "Activities",
+      null
+    ]
+  ],
+  "prev": {
+    "path": "study-guide-2/05-workflows/index.html",
+    "label": "05 Workflows"
+  },
+  "next": {
+    "path": "study-guide-2/07-agent-core/index.html",
+    "label": "Rust agent-core"
+  },
+  "blocks": [
+    {
+      "type": "callout",
+      "variant": "key",
+      "title": "先分清「函数」和「注册过的 Activity」",
+      "text": "这个包里有 53 个 .go 文件，导出函数远多于注册成 Activity 的名字。只有 `w.RegisterActivity(...)` 登记过的函数，Temporal 才能按名调度；其余只是被 Activity 内部调用的普通函数。"
+    },
+    {
+      "type": "h2",
+      "text": "按职责分组，不按文件名"
+    },
+    {
+      "type": "table",
+      "head": [
+        "职责",
+        "代表文件 / 函数",
+        "主要副作用",
+        "重试时会再发生什么"
+      ],
+      "rows": [
+        [
+          "执行",
+          "`simple_task.go` · `ExecuteSimpleTask`；`agent.go` · `executeAgentCore` / `ExecuteAgent`；`agent.go` · `ExecuteAgentWithForcedTools`（2247 行）",
+          "调 agent-core，最终调模型与工具；写会话与执行记录",
+          "模型会被再调一次；工具可能被执行两次"
+        ],
+        [
+          "分解与合成",
+          "`decompose.go`、`synthesis.go`；research 的 refiner 与 coverage",
+          "调 LLM 生成计划或最终答案",
+          "多一次模型调用与计费"
+        ],
+        [
+          "记忆与会话",
+          "`semantic_memory.go`、`session_memory.go`、`record_query.go`",
+          "写 Qdrant / Redis；读分层记忆",
+          "重复写入同一段记忆，可能产生重复条目"
+        ],
+        [
+          "预算",
+          "`budget.go` · `RecordTokenUsage` / `ExecuteAgentWithBudget`",
+          "记账本；超预算时截断",
+          "`RecordTokenUsage` 幂等键含尝试号，跨尝试会重复计入"
+        ],
+        [
+          "事件",
+          "`stream_events.go` · `EmitTaskUpdate`",
+          "发 Redis Stream、通知流、落库队列",
+          "重复事件；消费端需要按事件 ID 去重"
+        ],
+        [
+          "存储",
+          "`persistence.go` · `PersistAgentExecutionStandalone` / `PersistToolExecutionStandalone`",
+          "把执行与工具结果写库",
+          "重试会多写一行（工具记录每次新 UUID）"
+        ],
+        [
+          "其他",
+          "审批、取消、workspace、会话文件等",
+          "各自的局部状态",
+          "取决于实现；读代码确认"
+        ]
+      ],
+      "caption": "「已注册」以 `internal/registry/registry.go` 为准；导出但未注册的函数不会被 Temporal 直接调度。"
+    },
+    {
+      "type": "step",
+      "id": "s1",
+      "title": "没给工具时，默认塞进一个执行器",
+      "text": [
+        "进入 `executeAgentCore` 时，如果没有建议工具，代码不会把白名单留空，而是填成只含 `python_executor` 的一项。"
+      ],
+      "note_target": "agent.default-python-tool",
+      "code_target": "act.default-tool",
+      "after": [
+        "这一步同时在改变后面两条路：工具集合非空会让流式路径被关掉，所以「今天没有流式」可能不是开关问题，而是这里补了默认工具。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s2",
+      "title": "流式开关不是只看环境变量",
+      "text": [
+        "`ENABLE_AGENT_STREAMING` 只是第一道条件；角色白名单、选中的工具调用、预构造的工具参数，任一非空都会把 `useStreaming` 改成 false。"
+      ],
+      "note_target": "agent.streaming-gate",
+      "code_target": "act.stream-flag",
+      "after": [
+        "所以同一个部署里，不同任务可能走不同路径。判断一次调用是不是流式，要看这次请求的这几个字段，不能只看配置。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s3",
+      "title": "截掉的是返回总数，还是账本中的用量？",
+      "text": [
+        "`ExecuteAgentWithBudget` 在执行返回后才将过大的 `TokensUsed` 改为 `MaxTokens`。这不会撤回已经发出的请求。"
+      ],
+      "note_target": "budget.cap-not-bill",
+      "code_target": "cross.budget-cap",
+      "after": [
+        "后面的 `RecordUsage` 传入 `InputTokens` 和 `OutputTokens`。二者都为零时才按总数估算；已经有分项时不能断言账本按上限记。这里要区分返回总数、记账分项和供应方实际计费。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s4",
+      "title": "事件发送不看成败",
+      "text": [
+        "`EmitTaskUpdate` 把事件交给 streaming manager 后无条件返回 nil；发送失败不会让 Activity 失败。"
+      ],
+      "note_target": "stream.emit-unconditional",
+      "code_target": "act.event-return",
+      "after": [
+        "所以「结果算出来了」和「前端看到了事件」是两件事。事件丢了，任务本身仍然可能成功。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s5",
+      "title": "提交写入不等于执行记录已保存",
+      "text": [
+        "`PersistAgentExecution` 把记录和回调交给 `QueueWrite`。回调拿到错误会记日志；入队本身报错也会记日志，这个函数随后仍返回 `nil`。因此没有收到 Activity 错误并不能证明数据库已有该行。"
+      ],
+      "note_target": "persist.queue-noncritical",
+      "code_target": "act.persist-queue",
+      "after": [
+        "[队列满时两种处理](../09-cross-cutting/index.html#s3)"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s6",
+      "title": "强制工具条件相同，失败时返回什么",
+      "text": [
+        "这里先看 `ExecuteSimpleTask`。建议工具和参数都非空才走指定工具的入口，缺一项就直接调用 `executeAgentCore`。另一个调用者 `ExecuteAgentWithBudget` 对自己的 `AgentInput` 也做这两项检查。"
+      ],
+      "note_target": "simple.choose-forced-tools",
+      "code_target": "simple.choose-forced-tools",
+      "after": [
+        "错误返回不同：前者同时给出失败结果和 error，后者包装成 `agent execution failed` 并返回空结果。[回到工具路线](../02-traces/tools.html#s5)"
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "读 Activities 时最容易漏的两件事"
+    },
+    {
+      "type": "ul",
+      "items": [
+        "Activity 返回 `error` 才触发 Temporal 重试；返回 `Success:false` 但 error 为 nil，不会重试。",
+        "同一个 Activity 在不同 Workflow 里的 `ActivityOptions` 可能不同（超时、重试次数），读重试边界时要看调用点，不只看 Activity 实现。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "task": "shannon-study-guide-2",
+  "prompt_version": "Shannon-Study-Guide-2-DeepSeek.md",
+  "created_utc": "2026-12-12T09:30:00Z",
+  "repo": {
+    "git_root": "D:/F/ZedProjects/Shannon",
+    "git_root_posix": "/d/F/ZedProjects/Shannon",
+    "remote_redacted": "KAGAWA317/Shannon",
+    "branch": "study/reading-guide",
+    "head": "cf77a039fd4c518fc33950b223c6e4b4c070d99c",
+    "worktree_status": "clean",
+    "dirty_files": 0,
+    "go_module": "github.com/Kocoro-lab/Shannon/go/orchestrator"
+  },
+  "tooling": {
+    "python": { "path": "C:/Users/Administrator/AppData/Local/hermes/tools/python-3.14.9+20261021-win32-x64/python", "version": "3.14.9", "usable": true },
+    "go": { "path": "C:/Program Files/Go/bin/go", "version": "go1.27.4 windows/amd64", "usable": true, "notes": "go/parser available; go run works with local go.mod, stdlib only, no network needed" },
+    "node": { "usable": true },
+    "cargo": { "usable": false, "reason": "cargo/rustc not on PATH; no Rust toolchain installed. Rust verification limited to lexical scanning." },
+    "zed": { "exe": "D:/E/Zed/Zed.exe", "cli": "D:/E/Zed/bin/zed", "version": "Zed 1.32.0", "protocol_registered": true, "protocol_command": "\"D:\\E\\Zed\\Zed.exe\" \"%1\"", "cli_position_syntax": "path:line:column" },
+    "browser": { "tool": "browser_exec (local Chromium profile)", "usable": true }
+  },
+  "scale": {
+    "go_files": 244,
+    "py_files": 134,
+    "rs_files": 41,
+    "proto_files": 7,
+    "files_with_legacy_guide_markers": 130
+  },
+  "protected_baseline": {
+    "rule": "The startup worktree (HEAD cf77a03, clean) is the protection baseline. No user modifications existed at start.",
+    "business_logic_writes_forbidden": true,
+    "legacy_dir": "study-guide/",
+    "legacy_dir_policy": "preserve byte-identical; do not refresh links; do not run its generator scripts"
+  },
+  "gitignore_findings": [
+    { "pattern": "build/", "source": ".gitignore:190", "consequence": "study-guide-2/build/ would be ignored; do NOT place generated output there. Generated HTML goes directly into module dirs; intermediates go to study-guide-2/_work/." }
+  ],
+  "authorised_write_roots": ["study-guide-2/", "targeted annotation edits in go/ python/ rust/ source files only"],
+  "forbidden": ["services", "docker", "live DB/cache", "business API calls", "installing software", "git add/commit/push/branch/stash/reset/clean", "editing .gitignore", "modifying study-guide/"]
+}

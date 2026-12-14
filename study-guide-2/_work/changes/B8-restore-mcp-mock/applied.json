@@ -1,0 +1,37 @@
+{
+  "batch": "B8-restore-mcp-mock",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.mcp-mock.endpoint",
+      "file": "python/llm-service/llm_service/api/mcp_mock.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 6,
+      "indent": "''",
+      "lines_added": 3,
+      "orig_sha256": "dec55bb1d9cbc13e8509b7b057913c4cdf2dfeb6fc78aec294a1e27ea1ff6648",
+      "new_sha256": "6e788333971f29ad20271c43695961b18395d84bdb0aa101b75f8e8a92dda632"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.mcp-mock.400-retried",
+      "file": "python/llm-service/llm_service/api/mcp_mock.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 34,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "6e788333971f29ad20271c43695961b18395d84bdb0aa101b75f8e8a92dda632",
+      "new_sha256": "26bf4d6b18354016844bef829bbf76d85dcd805dd2cd690c07c8a0ef27c0f3aa"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/mcp_mock.py",
+      "before": "dec55bb1d9cbc13e8509b7b057913c4cdf2dfeb6fc78aec294a1e27ea1ff6648",
+      "after": "26bf4d6b18354016844bef829bbf76d85dcd805dd2cd690c07c8a0ef27c0f3aa",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "batch": "B8-restore-base",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py7.base.sanitize-merge-keeps-later",
+      "file": "python/llm-service/llm_provider/base.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 778,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "4539d7d6d634cdeef387b4c0cd36186fce2aa57d5f2a0416bc500af55d5b935b",
+      "new_sha256": "385bab714ae1608bfe033731ad8775bcf181c23f268344114488cf36e01931b7"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_provider/base.py",
+      "before": "4539d7d6d634cdeef387b4c0cd36186fce2aa57d5f2a0416bc500af55d5b935b",
+      "after": "385bab714ae1608bfe033731ad8775bcf181c23f268344114488cf36e01931b7",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "batch": "R8d4-bdf72ef9",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/memory.go",
+      "syntax": "go/parser",
+      "bytes_removed": 979,
+      "offset": 1950,
+      "orig_sha256": "e22d7a723bc84974917a2cee53e512914f507c5968d2c947b90953989e2eb43d",
+      "new_sha256": "9a26433fcffd7a974470622b15b78e22483217d6057f2d8a1f2f058566f02319"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/memory.go",
+      "before": "e22d7a723bc84974917a2cee53e512914f507c5968d2c947b90953989e2eb43d",
+      "after": "9a26433fcffd7a974470622b15b78e22483217d6057f2d8a1f2f058566f02319",
+      "status": "WRITTEN"
+    }
+  ]
+}

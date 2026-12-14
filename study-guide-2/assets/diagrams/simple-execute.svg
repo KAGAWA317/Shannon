@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 904 627" role="img" aria-labelledby="sg2-exec-t sg2-exec-d" style="min-width:804px;font-family:var(--sans,sans-serif)">
+  <title id="sg2-exec-t">从路由器到普通 Activity，再到模型服务</title>
+  <desc id="sg2-exec-d">Temporal 调度 Workflow 和 Activity。Go 选择普通 RPC 时，Rust 可通过 HTTP 调用 Python，结果沿原路返回。后台观察者不在这条调用链内。</desc>
+  <defs><marker id="sg2-exec-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="var(--accent,#2463ac)"/></marker></defs>
+  <rect x="11" y="6" width="204" height="32" rx="5" fill="var(--accent-soft,#e8f0fe)" stroke="var(--line-strong,#a9bed3)"/>
+  <text x="113" y="27" font-size="13" fill="var(--fg,#1c1f23)" text-anchor="middle">Temporal</text>
+  <line x1="113" x2="113" y1="39" y2="547" stroke="var(--line-strong,#b6c5d0)" stroke-dasharray="3 5"/>
+  <rect x="237" y="6" width="204" height="32" rx="5" fill="var(--accent-soft,#e8f0fe)" stroke="var(--line-strong,#a9bed3)"/>
+  <text x="339" y="27" font-size="13" fill="var(--fg,#1c1f23)" text-anchor="middle">orchestrator Worker</text>
+  <line x1="339" x2="339" y1="39" y2="547" stroke="var(--line-strong,#b6c5d0)" stroke-dasharray="3 5"/>
+  <rect x="463" y="6" width="204" height="32" rx="5" fill="var(--accent-soft,#e8f0fe)" stroke="var(--line-strong,#a9bed3)"/>
+  <text x="565" y="27" font-size="13" fill="var(--fg,#1c1f23)" text-anchor="middle">agent-core · Rust</text>
+  <line x1="565" x2="565" y1="39" y2="547" stroke="var(--line-strong,#b6c5d0)" stroke-dasharray="3 5"/>
+  <rect x="689" y="6" width="204" height="32" rx="5" fill="var(--accent-soft,#e8f0fe)" stroke="var(--line-strong,#a9bed3)"/>
+  <text x="791" y="27" font-size="13" fill="var(--fg,#1c1f23)" text-anchor="middle">llm-service · Python</text>
+  <line x1="791" x2="791" y1="39" y2="547" stroke="var(--line-strong,#b6c5d0)" stroke-dasharray="3 5"/>
+  <path d="M115 76 H334" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-exec-arr)"/>
+  <text x="226" y="69" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">调度根工作流任务</text>
+  <path d="M337 121 H118" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-exec-arr)"/>
+  <text x="226" y="114" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">路由器请求启动 Simple 子流程</text>
+  <path d="M115 166 H334" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-exec-arr)"/>
+  <text x="226" y="159" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">调度子流程任务</text>
+  <path d="M337 211 H118" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-exec-arr)"/>
+  <text x="226" y="204" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">子流程请求调度 Activity</text>
+  <path d="M115 256 H334" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-exec-arr)"/>
+  <text x="226" y="249" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">派发 ExecuteSimpleTask</text>
+  <path d="M341 301 H560" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-exec-arr)"/>
+  <text x="452" y="294" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">gRPC · ExecuteTask</text>
+  <path d="M567 346 H786" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-exec-arr)"/>
+  <text x="678" y="339" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">HTTP · POST /agent/query</text>
+  <path d="M789 391 H570" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#sg2-exec-arr)"/>
+  <text x="678" y="384" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">回答和用量</text>
+  <path d="M563 436 H344" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#sg2-exec-arr)"/>
+  <text x="452" y="429" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">RPC 结果</text>
+  <path d="M337 481 H118" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-exec-arr)"/>
+  <text x="226" y="474" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">报告 Activity 完成</text>
+  <path d="M115 526 H334" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-exec-arr)"/>
+  <text x="226" y="519" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">后续工作流任务读取完成事件</text>
+  <text x="14" y="575" fill="var(--fg,#1c1f23)" font-size="12.5">实线为调度或调用，虚线为下游返回。Worker 一栏代表相应队列上的处理角色，不要求每次由同一实例执行。</text>
+  <text x="14" y="597" fill="var(--fg,#1c1f23)" font-size="12.5">这里画的是普通 RPC 的成功路径。子流程与父流程各自等待；查询和后台保存是另外两条路径。</text>
+</svg>

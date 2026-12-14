@@ -1,0 +1,59 @@
+{
+ "batch": "P4-traces",
+ "applied_at": "2026-12-12T20:39:50",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "research.iter-cap",
+   "file": "go/orchestrator/internal/workflows/strategies/research.go",
+   "insert_at_line": 5445,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "13ce0ad0c02922ecb901173aaaf26e28217449d18c1240a2b53399c96f87d394",
+   "new_sha256": "b799fb3f843941c6cc84b37289afe945e7e914aa015798bd059438fe4b7ee920"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "swarm.loop-step",
+   "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+   "insert_at_line": 761,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "fcc5938cd62d0f33dbf8a17558ca51390c63533238ca9b9e50dfc1cf12ac552c",
+   "new_sha256": "305c1a9c16291b7200622fd2d6aa1189add21bc0f0404cbfdc306fd556be52d0"
+  },
+  {
+   "op": 2,
+   "status": "INSERT",
+   "note_id": "stream.proxy-role",
+   "file": "go/orchestrator/cmd/gateway/internal/proxy/streaming.go",
+   "insert_at_line": 41,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "673b03dbd2d89e592ea810666a3c2c4ae16e225a4f0149faab022bfffe9e681c",
+   "new_sha256": "0c1c87e5a283a279c485e211d3063dcf76b5c4b01d2a03e636474d27a60f4d16"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/workflows/strategies/research.go",
+   "before": "13ce0ad0c02922ecb901173aaaf26e28217449d18c1240a2b53399c96f87d394",
+   "after": "b799fb3f843941c6cc84b37289afe945e7e914aa015798bd059438fe4b7ee920",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+   "before": "fcc5938cd62d0f33dbf8a17558ca51390c63533238ca9b9e50dfc1cf12ac552c",
+   "after": "305c1a9c16291b7200622fd2d6aa1189add21bc0f0404cbfdc306fd556be52d0",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/cmd/gateway/internal/proxy/streaming.go",
+   "before": "673b03dbd2d89e592ea810666a3c2c4ae16e225a4f0149faab022bfffe9e681c",
+   "after": "0c1c87e5a283a279c485e211d3063dcf76b5c4b01d2a03e636474d27a60f4d16",
+   "status": "WRITTEN"
+  }
+ ]
+}

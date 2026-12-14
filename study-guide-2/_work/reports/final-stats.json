@@ -1,0 +1,22 @@
+{
+  "pages": 18,
+  "elements": 180,
+  "errors": 0,
+  "warnings": 3,
+  "steps": 90,
+  "targets": 150,
+  "targets_ok": 150,
+  "notes": 123,
+  "notes_ok": 124,
+  "notes_failed": 1,
+  "sg2": 118,
+  "sg2_files": 38,
+  "sg2_by_lang": {
+    ".go": 81,
+    ".rs": 18,
+    ".py": 19
+  },
+  "legacy_ch": 929,
+  "book_chapters": 45,
+  "book_link_occurrences": 26
+}

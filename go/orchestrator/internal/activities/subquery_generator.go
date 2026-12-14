@@ -63,13 +63,6 @@ type SubqueryGeneratorResult struct {
 
 // GenerateSubqueries generates new subqueries to fill coverage gaps
 // GenerateSubqueries 针对覆盖缺口生成新的 subquery。
-/*
-[CH27][导读] 这个活动把「缺什么」翻译成「去查什么」，是每轮迭代真正产生新证据的地方。
- 1. 角色：拿缺口列表与当前综合，产出最多三条带来源指引的补查查询。
- 2. 必看：解析失败时的兜底生成，以及上限截断——两处都决定这一轮会不会白跑。
- 3. 可跳过：提示词模板与来源类型配置的拼装细节，它们只影响查询措辞。
- 4. 上下游：上游是覆盖评估的缺口，下游是 workflow 的补查并行段——每条查询一个 agent。
-*/
 func (a *Activities) GenerateSubqueries(ctx context.Context, input SubqueryGeneratorInput) (*SubqueryGeneratorResult, error) {
 	logger := activity.GetLogger(ctx)
 	logger.Info("GenerateSubqueries: starting",
@@ -173,33 +166,16 @@ func (a *Activities) GenerateSubqueries(ctx context.Context, input SubqueryGener
 		)
 		// Fallback: generate basic subqueries from gaps
 		// 兜底：直接按缺口生成基础 subquery。
-		/*
-			[CH27][★核心] 模型不吐结构化结果时，这里不返回空列表，而是按缺口与来源类型用代码生成兜底查询。
-			 1. 兜底逻辑会识别缺口属于哪类信息（财务、技术、人事、舆情等），再套对应的来源模板，保证每条查询都有明确指向。
-			 2. 收益是迭代不会空转：覆盖评估说缺、补查却一条没发，是最隐蔽的浪费——轮数照走，证据没涨。
-			 3. 状态归属：兜底查询与模型生成的查询在返回值里没有区别，下游一视同仁；这让「模型失效」降级成「查询质量差一点」，而不是「这一轮作废」。
-		*/
 		result.Subqueries = generateFallbackSubqueries(input, maxSub)
 		result.Reasoning = "Fallback generation due to parse error"
 	}
 
 	// Enforce max limit
 	// 强制截断到上限。
-	/*
-		[CH27][!避坑] 无论模型给几条，最后都按上限硬截断，多的直接丢。
-		 1. 模型被要求给三条时经常给五条，若不截断，一轮的并发数与 token 会随模型心情波动。
-		 2. 截断放在活动里而不是调用方，保证任何调用者拿到的都不会超过约定上限。
-		 3. 收益是成本可预期：每轮补查的规模由代码定，不由模型定。
-	*/
 	if len(result.Subqueries) > maxSub {
 		result.Subqueries = result.Subqueries[:maxSub]
 	}
 
-	/*
-		[CH27][→下一站] 查询生成完就交棒给 workflow 的补查并行段，每条查询起一个 agent。
-		 1. 下一站：go/orchestrator/internal/workflows/strategies/research.go :: ResearchWorkflow 的补查分支 | 跨边界字段变化：{查询文本, 目标缺口, 来源类型} 变成 agent 的检索任务，回来的是新的工具执行记录与引用。
-		 2. 注意这里不带上一轮的上下文：补查 agent 拿到的是基础上下文的副本，避免把已经写好的结论喂回去，让它只会复述。
-	*/
 	result.TotalGenerated = len(result.Subqueries)
 
 	logger.Info("GenerateSubqueries: complete",
@@ -211,12 +187,16 @@ func (a *Activities) GenerateSubqueries(ctx context.Context, input SubqueryGener
 
 // buildSubqueryGenerationPrompt creates the system prompt
 // buildSubqueryGenerationPrompt 构造 system prompt。
-/*
-[CH27][跳过] 从这里到文件末尾是补查提示词与来源类型模板的拼装，属于措辞调优，不影响迭代结构，阅读时直接跳过。
-*/
 func buildSubqueryGenerationPrompt(input SubqueryGeneratorInput, maxSub int) string {
 	var sb strings.Builder
 
+	// [SG2:go6.subquery.fallback] 结构化解析失败时不返回空列表：按 CoverageGaps 逐条用 gap.Area 或它的第一个问题拼查询，来源类型取 gap.SourceTypes，缺了查 source-types 配置的维度映射，再缺就 aggregator 加 news。
+	// 只有 EntityName 非空且配置加载成功时才走信息类型分支（detectGapInfoType 认财务、技术、人事、舆情等），同一类型一轮只查一次；配置加载失败则整段退回基础拼法。
+	// 这种查询与模型查询在返回值里无法区分，只在 Reasoning 里留一句 Fallback generation due to parse error；下游不读这个字段，解析失败的实际表现只是查询变糙。
+	// [SG2:go6.subquery.hard-cap] 无论模型给几条，最后都 result.Subqueries[:maxSub] 硬截断：保留的是模型输出顺序最前的几条，不是评分最高的几条，多出来的直接丢、不提示。
+	// maxSub 来自调用的 MaxSubqueries，为零才取默认 3；截断放在活动里，所以任何调用方拿到的都不会超过这个数，一轮的并发与 token 由代码定、不由模型定。
+	// [SG2:go6.subquery.handoff-to-agents] 生成完就交棒：每条 subquery 在 workflow 的补查并行段各起一个 agent，{查询文本, 目标缺口, 来源类型} 变成检索任务，回来的是新的工具执行记录与引用。
+	// 补查 agent 拿的是基础上下文的副本、不带上一轮已写好的结论，避免让它照着结论复述；TotalGenerated 在截断之后才赋值，所以它等于实际发出去的条数。
 	sb.WriteString(`You are a research query generator. Your task is to generate targeted subqueries
 to fill specific coverage gaps identified in the research.
 

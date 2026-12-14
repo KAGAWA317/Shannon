@@ -1,0 +1,37 @@
+{
+  "batch": "B8-fill2-go_orchestrator_internal_workflows_simple_wo",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "simple.second-compression",
+      "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 287,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "7f3e8d4b719942e76294a2afd46466a4a4c9dc596ce433a885794e33fab21f03",
+      "new_sha256": "8f0cef210506ca53f280c0b30f3a8f273e0aa1010f5d4a887d1769b946e92037"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "simple.synthesis-json-trigger",
+      "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 521,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "8f0cef210506ca53f280c0b30f3a8f273e0aa1010f5d4a887d1769b946e92037",
+      "new_sha256": "45069168a29aa31f0779a0b050ce8e69f486268d30765133d1677978e0f04e8d"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+      "before": "7f3e8d4b719942e76294a2afd46466a4a4c9dc596ce433a885794e33fab21f03",
+      "after": "45069168a29aa31f0779a0b050ce8e69f486268d30765133d1677978e0f04e8d",
+      "status": "WRITTEN"
+    }
+  ]
+}

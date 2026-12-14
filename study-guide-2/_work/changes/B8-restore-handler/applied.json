@@ -1,0 +1,25 @@
+{
+  "batch": "B8-restore-handler",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "cross.pause-yield",
+      "file": "go/orchestrator/internal/workflows/control/handler.go",
+      "syntax": "go/parser",
+      "insert_at_line": 227,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "9e957cbbe8bcfb9655389b5b553e402baad75e2f514344305abfb2729e7ac032",
+      "new_sha256": "d2d2a46302ace25b2d1e0468c08e758b7b8e2505607a4b1a4a7fd08a0e86d8c0"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/control/handler.go",
+      "before": "9e957cbbe8bcfb9655389b5b553e402baad75e2f514344305abfb2729e7ac032",
+      "after": "d2d2a46302ace25b2d1e0468c08e758b7b8e2505607a4b1a4a7fd08a0e86d8c0",
+      "status": "WRITTEN"
+    }
+  ]
+}

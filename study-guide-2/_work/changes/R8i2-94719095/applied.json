@@ -1,0 +1,49 @@
+{
+  "batch": "R8i2-94719095",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.budget.001",
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "syntax": "go/parser",
+      "insert_at_line": 57,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "bc0a32d7d522ad70c86fb44fb2df0d97eb76f2b1b663ff63d69beb13dc57a423",
+      "new_sha256": "9caf6ed9803437a24cacf4ff38318ac3316b3516afa25cf861aea0870f682088"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.budget.002",
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "syntax": "go/parser",
+      "insert_at_line": 246,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "9caf6ed9803437a24cacf4ff38318ac3316b3516afa25cf861aea0870f682088",
+      "new_sha256": "44bd5857ed7c367429886786caabafcc3aacf6b5eab0665d3522734253257d8c"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "ch.budget.003",
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "syntax": "go/parser",
+      "insert_at_line": 269,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "44bd5857ed7c367429886786caabafcc3aacf6b5eab0665d3522734253257d8c",
+      "new_sha256": "b7eab0ec79ce027afe77f6b95e5e17cf5dc5dc39d0da35ffd4ddc51a27f0a9b6"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/budget.go",
+      "before": "bc0a32d7d522ad70c86fb44fb2df0d97eb76f2b1b663ff63d69beb13dc57a423",
+      "after": "b7eab0ec79ce027afe77f6b95e5e17cf5dc5dc39d0da35ffd4ddc51a27f0a9b6",
+      "status": "WRITTEN"
+    }
+  ]
+}

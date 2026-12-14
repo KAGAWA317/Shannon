@@ -1,0 +1,25 @@
+{
+  "batch": "B8-restore-manager",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.budget.report",
+      "file": "go/orchestrator/internal/budget/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 479,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "fe209ac9bbdbc1d06b85133d222790cdadec9cb73ffc4dd1cb718a899e86bf2a",
+      "new_sha256": "e64bf60fe8442104693472a94678d58b0bd7c5ee6cb7da5ed487363b4986ba6c"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/budget/manager.go",
+      "before": "fe209ac9bbdbc1d06b85133d222790cdadec9cb73ffc4dd1cb718a899e86bf2a",
+      "after": "e64bf60fe8442104693472a94678d58b0bd7c5ee6cb7da5ed487363b4986ba6c",
+      "status": "WRITTEN"
+    }
+  ]
+}

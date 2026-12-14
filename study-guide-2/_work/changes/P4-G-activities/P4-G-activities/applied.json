@@ -1,0 +1,87 @@
+{
+ "batch": "P4-G-activities",
+ "applied_at": "2026-12-12T20:23:43",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "agent.default-python-tool",
+   "file": "go/orchestrator/internal/activities/agent.go",
+   "insert_at_line": 1124,
+   "indent": "'\\t\\t\\t'",
+   "lines_added": 3,
+   "orig_sha256": "07150ce73ba941623dca2b496d735be56ea975c68ce0f83c9004399d5d7ff46b",
+   "new_sha256": "6818c56c0e80a9aff9857cf031655af40dfdb17d7a701e6b3038972a3eb49aeb"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "agent.streaming-gate",
+   "file": "go/orchestrator/internal/activities/agent.go",
+   "insert_at_line": 1591,
+   "indent": "'\\t'",
+   "lines_added": 3,
+   "orig_sha256": "6818c56c0e80a9aff9857cf031655af40dfdb17d7a701e6b3038972a3eb49aeb",
+   "new_sha256": "c7b212cbce84b44264ecdf473792a08d187f0f5cff3ebad2b018e79f4ea0e50b"
+  },
+  {
+   "op": 2,
+   "status": "INSERT",
+   "note_id": "budget.cap-not-bill",
+   "file": "go/orchestrator/internal/activities/budget.go",
+   "insert_at_line": 431,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "76e691ef10b24fee27938efba7fed21bf90a53d8d3ed3dd6453bd6c712001918",
+   "new_sha256": "55222301265019fab32b5d9159b604c6096efda30c62554f5237d61340218d67"
+  },
+  {
+   "op": 3,
+   "status": "INSERT",
+   "note_id": "stream.emit-unconditional",
+   "file": "go/orchestrator/internal/activities/stream_events.go",
+   "insert_at_line": 127,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "d48655372be5d411af7e3c0128bc920ec7801b0200ff7f5fe2df10242ee93933",
+   "new_sha256": "ae8a2be9e3f4389d9b1bcad9bb8abd9c003d8bc4102e942da1bf35d6a3254c9a"
+  },
+  {
+   "op": 4,
+   "status": "INSERT",
+   "note_id": "persist.queue-noncritical",
+   "file": "go/orchestrator/internal/activities/persistence.go",
+   "insert_at_line": 156,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "7b3bf558cabbdaa568f1da51f78aebdc59f8b6632dc61fa6b2ca04d1cdeba094",
+   "new_sha256": "42278a9388f737d89594619c928c273409890bceab673788067529c857e26dbe"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/activities/agent.go",
+   "before": "07150ce73ba941623dca2b496d735be56ea975c68ce0f83c9004399d5d7ff46b",
+   "after": "c7b212cbce84b44264ecdf473792a08d187f0f5cff3ebad2b018e79f4ea0e50b",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/budget.go",
+   "before": "76e691ef10b24fee27938efba7fed21bf90a53d8d3ed3dd6453bd6c712001918",
+   "after": "55222301265019fab32b5d9159b604c6096efda30c62554f5237d61340218d67",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/stream_events.go",
+   "before": "d48655372be5d411af7e3c0128bc920ec7801b0200ff7f5fe2df10242ee93933",
+   "after": "ae8a2be9e3f4389d9b1bcad9bb8abd9c003d8bc4102e942da1bf35d6a3254c9a",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/activities/persistence.go",
+   "before": "7b3bf558cabbdaa568f1da51f78aebdc59f8b6632dc61fa6b2ca04d1cdeba094",
+   "after": "42278a9388f737d89594619c928c273409890bceab673788067529c857e26dbe",
+   "status": "WRITTEN"
+  }
+ ]
+}

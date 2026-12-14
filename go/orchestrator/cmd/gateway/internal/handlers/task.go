@@ -1,17 +1,3 @@
-/*
-[CH05][导读] 全章唯一让技能真正生效的地方，藏在一个普通的 context 拼装函数里——它不改流程、不选工具，只写一个字符串和一个 role。
- 1. 角色：把请求里顶层的 skill 名字翻成三件上下文事实（system_prompt、role、budget_max），顺带做 enabled 与 dangerous 两道准入；文件其余部分全是 model、provider、research 的注入与校验。
- 2. 必看：applyTaskContextAndLabels（技能块只占 241–332 行：Get 认 name 与 name@version 两种键，未命中 400、disabled 400、dangerous 要求 admin/owner 或 skills:dangerous scope 否则 403，通过后把正文整篇写进 system_prompt）；SubmitTask 与 SubmitTaskAndGetStreamURL（两个入口都调同一个函数，同步与流式共用这段技能逻辑，不存在只覆盖一半的情况）；NewTaskHandler（registry 允许传 nil，此时条件里的 h.skills != nil 直接短路——带 skill 的请求不报错，只是技能被静默忽略）。
- 3. 可跳过：从 `Validate and inject model_tier` 到函数末尾——model_tier、model_override、provider_override、research_strategy 的校验与 disable_ai 冲突检查，跟技能没有一行关系。
- 4. 上下游：上游 registry.go::Get（main.go 把同一 registry 注入进来）→ 本文件 → 下游 python/llm-service/api/agent.py::agent_query（context 经 gRPC 与 Rust 透传后落到 system 消息）。
-*/
-/*
-[CH07][导读] 上下文工程的第一段不在模型侧，而在网关：请求一进来，附件被换成 Redis 引用，散装字段被塞进一个 context map，然后整包交给 gRPC。
- 1. 角色：SubmitTask 是唯一入口，它做三件与上下文有关的事——把 base64 附件外置到 Redis、把 model_tier 与 max_iterations 等顶层字段合并进 ctxMap、按 40 MB 上限收口请求体。
- 2. 必看：extractAndStoreContextAttachments（1653 行的 TTL、1694 行的解码、1705 行的 25 MB 总量闸、1732 行的类型闸）；applyTaskContextAndLabels 里的 model_tier 覆盖（336）；structpb 转换（454）。
- 3. 可跳过：max_iterations 与 max_concurrent_agents 的范围校验，它们只决定 400，不改变上下文内容。
- 4. 上下游：上游是 HTTP 客户端与 auth 中间件；下游是 server/service.go 的 SubmitTask，再往后进 Temporal。
-*/
 package handlers
 
 import (
@@ -50,13 +36,6 @@ import (
 
 // ErrWorkspaceQuotaExceeded is returned when tenant workspace quota is exceeded
 // ErrWorkspaceQuotaExceeded 表示 tenant 的 workspace 配额已超限。
-/*
-[CH23][导读] 网关这一层没有 token 预算，只有 workspace 的存储配额；这个错误值是它唯一与「配额」有关的声明。
- 1. 角色：网关做鉴权、会话补全、附件外置，然后把请求转发；token 额度它既不算也不拦。
- 2. 必看：这个错误值声明之后有没有真正用于准入，以及配额检查在提交路径上的位置。
- 3. 可跳过：workspace 配额的具体算法（按活跃会话数估算存储），它和 token 用量无关。
- 4. 上下游：上游是 HTTP 请求，下游是 gRPC 提交；预算拦截发生在更下游的 workflow 里，网关只把下游错误码翻译成 HTTP 状态。
-*/
 var ErrWorkspaceQuotaExceeded = errors.New("workspace quota exceeded")
 
 // TaskHandler handles task-related HTTP requests
@@ -245,13 +224,6 @@ func (h *TaskHandler) applyTaskContextAndLabels(req *TaskRequest, grpcReq *orchp
 
 	// Expand skill into context if specified
 	// 若指定了 skill，则把它展开到 context 中。
-	/*
-		[CH05][★核心] 技能名是任务级参数：一次查表、两道闸门、四件写入——全部判定发生在创建 workflow 之前。
-		 1. 两种命名空间：req.Skill 是顶层字符串，`name` 命中 latest 别名、`name@version` 命中事实键——同一个 map 两种查法，`@version` 能钉住旧版本，`name` 永远跟着 latest 走；选版因此发生在请求时刻而不是加载时刻。
-		 2. 顺序即语义：Get 未命中 400 → enabled=false 400 → dangerous 403，三道判定同步做完；因此把技能改成 disabled 只影响之后的提交，已在 workflow 里的任务仍带着当时注入的正文。
-		 3. 安全门读的是 authMiddleware 写进 request context 的 UserContext（role 与 scopes），不是技能文件的自述——技能无法自我提权；反过来 admin/owner 调用任何 dangerous 技能都不再经第二道审核，只留一行 Warn 日志。
-		 4. 落点：四件写入全落在 ctxMap 一个 map 上（system_prompt、role、skill/skill_version、budget_max），转 proto Struct 后 gateway 不再持有引用；h.skills 为 nil 时整个 if 短路，带 skill 的请求照跑但什么都不注入。
-	*/
 	if skillName := strings.TrimSpace(req.Skill); skillName != "" && h.skills != nil {
 		entry, ok := h.skills.Get(skillName)
 		if !ok {
@@ -301,13 +273,6 @@ func (h *TaskHandler) applyTaskContextAndLabels(req *TaskRequest, grpcReq *orchp
 
 		// Skill content becomes the system prompt override
 		// skill 内容会作为 system prompt 的覆盖值。
-		/*
-			[CH05][★核心] 注入方式是把技能正文整体写成 system_prompt，模型的系统提示被整段替换——不是追加，不是工具，而是一次 prompt 覆盖。
-			 1. 跨层链路：ctxMap 进 SubmitTaskRequest.context 的 Struct，service.go:726 用 AsMap 取出，进 workflow 的 TaskInput.Context，activities/agent.go:1349 的 validateContext 清洗并截断超长字符串，转 structpb 后由 Rust 的 llm_client 原样透传，最后由 agent.py:1295 优先取这个键，压过 role preset。
-			 2. 语义后果：技能的 markdown 正文（含标题、列表、示例）就是系统提示；role preset 的 system_prompt 被完全丢弃，但 role 本身仍决定工具白名单——于是「说话的人」与「能用的工具」来自两个不同的声明。
-			 3. 限制：只有 /agent/query 这条路径读它；swarm 走 /agent/loop，build_agent_messages 从 role 重新拼 prompt，从不读 context 里的 system_prompt，技能在 swarm 下静默失效。
-			 4. 对比：Anthropic Agent Skills 是把 SKILL.md 正文作为「技能激活时的上下文片段」插入，保留系统提示与工具定义；这里是单字段覆盖，没有任何叠加机制。
-		*/
 		ctxMap["system_prompt"] = skill.Content
 
 		// If skill declares a role, set it (bypasses decomposition)
@@ -323,14 +288,6 @@ func (h *TaskHandler) applyTaskContextAndLabels(req *TaskRequest, grpcReq *orchp
 
 		// Apply budget_max if specified and not already set
 		// 若指定了 budget_max 且尚未设置，则应用它。
-		/*
-			[CH05][!坑点] budget_max 与 requires_tools 都是「写了但没人读」：一个进 context 后无人消费，一个只被 JSON 回显。
-			 1. budget_max：这里写 ctxMap 的 budget_max，但全仓读取的是 token_budget（activities/agent.go:696）与 budget_agent_max（策略层），budget_max 没有任何读者。
-			 2. requires_tools：只在 List/ListByCategory 的 Summary 投影（registry.go:189、243）与版本端点（skills.go:123）回显；工具授权走的是 role → roles.AllowedTools → AvailableTools 这条 CH03 的名字白名单，全仓没有一行拿它求交集。
-			 3. 具体矛盾：test-driven-dev.md 声明 requires_tools 含 file_write、requires_role 为 generalist，而 generalist 的白名单是 file_read/file_list/bash/web_search——技能正文教模型用 file_write，平台却不给这个工具。
-			 4. 业界对照：Anthropic Agent Skills 的 allowed-tools frontmatter 在激活技能时收窄可用工具集，是授权声明而不是注释；这里既没有该字段，也没有任何代码读 requires_tools 去做交集。
-			 5. 规避：要么在提交时把 requires_tools 与 role 白名单求交集写进 SuggestedTools，要么删掉这个字段，别让技能作者误以为声明即生效。
-		*/
 		if skill.BudgetMax > 0 {
 			if _, exists := ctxMap["budget_max"]; !exists {
 				ctxMap["budget_max"] = skill.BudgetMax
@@ -347,13 +304,6 @@ func (h *TaskHandler) applyTaskContextAndLabels(req *TaskRequest, grpcReq *orchp
 
 	// Validate and inject model_tier from top-level (top-level wins)
 	// 校验并写入顶层的 model_tier（顶层优先）。
-	/*
-		[CH07][★核心] 顶层 model_tier 覆盖 context 里的同名键，这是「顶层赢」在上下文里的唯一实现，也是模型档位进入 prompt 预算的起点。
-		 1. 顺序：preset 先按 agent_model_tier 补一个默认值（194 行，只在缺失时写），随后顶层字段到这里无条件覆盖；同一个请求里 preset 说 small、顶层说 large，最后生效的是 large。
-		 2. 变形：字符串先转小写再 trim，只认 small/medium/large，其它值直接 400；这个值进 ctxMap 后经 structpb 变成 proto 值，到 Python 再映射成档位枚举，决定用哪个窗口常量与哪张价目表。
-		 3. 后果：档位不只选模型，它还决定 GetModelWindowSize 的返回值（8k/32k/128k），进而决定压缩阈值与目标大小；填 small 的任务在 6k token 就被判定该压缩。
-		 4. 缺口：这里不接受 xlarge，而窗口表里认 xlarge——从 HTTP 进不来，只有内部代码能传，两处枚举已经对不上。
-	*/
 	if mt := strings.TrimSpace(strings.ToLower(req.ModelTier)); mt != "" {
 		switch mt {
 		case "small", "medium", "large":
@@ -472,12 +422,6 @@ func (h *TaskHandler) applyTaskContextAndLabels(req *TaskRequest, grpcReq *orchp
 	// Add context if present
 	// 存在 context 时附加到 request 上。
 	if len(ctxMap) > 0 {
-		/*
-			[CH07][→下一站] 到这一行，context 已经是一个 proto Struct，网关再也不持有它的引用；后面所有的清洗都发生在 orchestrator 进程里。
-			 1. 跨边界：map 转 proto 时数字统一变成 double，整数超过 2^53 会丢精度；只要有一个值无法转换（比如 nil 或 NaN），整包 context 被丢弃，代码只 Warn 一行，请求继续。
-			 2. 下一站：go/orchestrator/internal/server/service.go::SubmitTask —— 它把 session 历史、压缩比例、primers 与 recents 一并塞进同一个 map，并在交给 Temporal 之前做一次 1.5 MB 的 payload 裁剪。
-			 3. 再往后：go/orchestrator/internal/activities/agent.go::validateContext 才是真正会改写用户上下文的地方。
-		*/
 		st, err := structpb.NewStruct(ctxMap)
 		if err != nil {
 			h.logger.Warn("Failed to convert context to struct", zap.Error(err))
@@ -506,13 +450,6 @@ func (h *TaskHandler) applyTaskContextAndLabels(req *TaskRequest, grpcReq *orchp
 
 // NewTaskHandler creates a new task handler
 // NewTaskHandler 创建一个新的 task handler。
-/*
-[CH20][导读] 构造函数最能说明这一层的定位：它拿到的是四个客户端加一个会话管理器，没有任何执行器、沙箱或模型凭据。
- 1. 角色：HTTP 边缘层——鉴权、参数补全、附件外置、把请求翻成 gRPC，然后把控制权交出去。
- 2. 必看：`SubmitTask`（唯一写路径）、`SubmitTaskAndGetStreamURL`（只回地址不回结果）、`GetTaskEvents`（读路径直连缓存）、`checkWorkspaceQuota`（本层唯一自己做的业务判断）。
- 3. 可跳过：状态查询、取消、暂停这些转发型 handler，形状完全一样，看一个就够。
- 4. 上下游：上游是浏览器与 SDK 的 HTTP；下游只有 orchestrator 的 gRPC 客户端与 Redis，它不直连任何执行面。
-*/
 func NewTaskHandler(
 	orchClient orchpb.OrchestratorServiceClient,
 	db *sqlx.DB,
@@ -544,11 +481,6 @@ type TaskRequest struct {
 	// Optional skill name to apply (expands into system_prompt + role).
 	// Skills are markdown-based task definitions loaded from config/skills/.
 	// 可选的 skill 名称（会展开为 system_prompt + role）；skill 是 Markdown 形式的 task 定义，从 config/skills/ 加载。
-	/*
-		[CH05][跳过] TaskRequest 的 skill 字段本身只是一行声明，行为全在上面那个 if 块里。
-		 1. 唯一值得注意的是它是顶层字段而非 context 里的键——客户端必须知道这个约定，OpenAI 兼容端点并不透传它。
-		 2. 读一眼字段名与 json tag 即可。
-	*/
 	Skill string `json:"skill,omitempty"`
 	// Optional model tier hint; if provided, inject into context
 	// so downstream services can honor it (small|medium|large).
@@ -569,11 +501,6 @@ type TaskRequest struct {
 
 // TaskResponse represents a task submission response
 // TaskResponse 表示一次 task 提交的 response。
-/*
-[CH05][→下一站] 下一站：python/llm-service/llm_service/api/agent.py :: agent_query | 跨边界字段变化：context["system_prompt"]（string）-> messages[0].role=system -> provider 请求
- 1. 至此技能正文已经变成 context 里的一个字符串，接下来看它怎么落到 messages。
- 2. 关注点：Python 侧完全不认识「skill」这个概念，它只认 system_prompt 这个键。
-*/
 type TaskResponse struct {
 	TaskID    string    `json:"task_id"`
 	Status    string    `json:"status"`
@@ -628,13 +555,6 @@ type TaskSummary struct {
 
 // SubmitTask handles POST /api/v1/tasks
 // SubmitTask 处理 POST /api/v1/tasks。
-/*
-[CH16][导读] 这个函数是整条链的入口：一次 HTTP 提交在这里被补全、瘦身，然后交给 orchestrator。
- 1. 角色：门卫加打包工。鉴权、限制体积、补会话 ID、把内联附件换成引用，然后只发七个字段过去。
- 2. 必看：会话 ID 的补全、附件外置、gRPC 请求的字段清单、提交失败的错误映射。
- 3. 可跳过：请求体校验与响应头拼装，纯样板。
- 4. 上下游：上游是 HTTP 客户端；下游是 orchestrator 服务的 SubmitTask，之后才是 Temporal。
-*/
 func (h *TaskHandler) SubmitTask(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -668,6 +588,8 @@ func (h *TaskHandler) SubmitTask(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	// [SG2:gw.submit-required-query] 整个提交体没有 schema，唯一必填的只有 query；只有 context.attachments 是非空数组时才能省，这时会被替换成占位文本。
+	// 其余字段的校验要等 applyTaskContextAndLabels 才发生，所以「少传或传错」的 400 出现在更靠后的位置，不在这行附近。
 	if req.Query == "" && !hasAttachments {
 		h.sendError(w, "Query is required", http.StatusBadRequest)
 		return
@@ -679,24 +601,12 @@ func (h *TaskHandler) SubmitTask(w http.ResponseWriter, r *http.Request) {
 	// Generate session ID if not provided
 	// 未提供 session ID 时生成一个。
 	if req.SessionID == "" {
-		/*
-			[CH16][★核心] 没带会话 ID 不是错误，而是当场生成一个：这样单次调用也能走完整条链，不必先建会话。
-			 1. 代价是下游分不清「新会话」与「没传」——两种情况在这里变成同一个值，想做「续接失败要提示」的产品逻辑就失去依据。
-			 2. 生成的值随响应头返回，客户端下一轮带上它就能续接；不带就永远是新的，服务端不会替你记住。
-			 3. 状态：这个 ID 同时是 Redis 会话键、Postgres 会话主键、Temporal workflow ID 的来源，一处生成、三处使用。
-		*/
 		req.SessionID = uuid.New().String()
 	}
 
 	// Extract and store inline base64 attachments from context.attachments.
 	// Replace raw data with lightweight Redis references before forwarding.
 	// 从 context.attachments 中取出内联 base64 附件并存储，转发前把原始数据替换为轻量的 Redis 引用。
-	/*
-		[CH16][★核心] 附件在转发前必须离开请求体：内联的 base64 会被抽出来落进 Redis，原地换成一个轻量引用。
-		 1. 原因是下游那一跳有硬上限，一张图就能把整个请求顶爆；换成引用之后，上下文里只留一个键，真正的内容按需再取。
-		 2. 这一步是静默的：下游看到的是引用而不是数据，任何直接读附件字段的代码都会拿到一个字符串而不是内容。
-		 3. 状态：内容在 Redis 有过期时间，引用进会话历史；过期之后历史里那条引用就指向空，不会报错。
-	*/
 	if err := h.extractAndStoreContextAttachments(ctx, req.SessionID, req.Context); err != nil {
 		h.sendError(w, err.Error(), http.StatusBadRequest)
 		return
@@ -708,12 +618,6 @@ func (h *TaskHandler) SubmitTask(w http.ResponseWriter, r *http.Request) {
 
 	// Build gRPC request
 	// 构造 gRPC request。
-	/*
-		[CH16][!避坑] 这一层只装七个字段：身份元数据、查询、上下文、自动与手动分解、会话上下文、审批开关。预算与模型档都不在这里。
-		 1. 平时写网关容易顺手把业务参数加进 proto，结果是每加一个参数就要改三个服务；这里的口径是网关不解析业务语义，只做鉴权与转发。
-		 2. 预算和模型档被塞进 context 这个自由映射里，所以它们没有 schema、没有校验，拼错键名不会报错，只会静默失效。
-		 3. 代价：想加一个强类型参数，要么改 proto（跨语言契约），要么接受映射的隐式约定，没有中间选项。
-	*/
 	grpcReq := &orchpb.SubmitTaskRequest{
 		Metadata: &commonpb.TaskMetadata{
 			UserId:    userCtx.UserID.String(),
@@ -736,30 +640,14 @@ func (h *TaskHandler) SubmitTask(w http.ResponseWriter, r *http.Request) {
 
 	// Submit task to orchestrator
 	// 把 task 提交给 orchestrator。
-	/*
-		[CH16][★核心] 真正的交接点是这一行：HTTP 请求在这里结束，控制权交给 orchestrator 的 Temporal workflow，返回的只是任务标识而不是结果。
-		 1. 所以网关是无状态的：提交成功后它不再持有任何东西，后续进度靠事件流与状态查询，进程重启不影响在跑的任务。
-		 2. 失败语义在这一层被翻译一次：参数错、限流、内部错分成三种 HTTP 状态，调用方据此决定改请求还是重试。
-		 3. 状态：任务一旦提交，归属就转移到 Temporal，网关只剩下一个 ID。
-	*/
-	/*
-		[CH20][→下一站] 这一行是边缘层的终点：本地变量组装完毕，后面全部是网络与错误翻译，没有任何业务分支。
-		 1. 传出去的东西已经被瘦身过——附件变引用、会话补齐、上下文压成一个结构体，网关不再持有原始请求。
-		 2. 从这里开始失败只有三种归宿：参数错、配额耗尽、其余；三种对应三种 HTTP 状态，客户端据此决定改请求还是退避。
-		 3. 下一站：go/orchestrator/internal/server/service.go :: SubmitTask | 跨边界字段变化：SubmitTaskRequest（七个字段 + 一个 context 结构体）-> TaskInput（补上历史、持久上下文、策略与队列），再变成 Temporal 的 workflow 输入。
-	*/
+	// [SG2:gw.grpc-call] 真正的提交在这里跨进程发出。网关这一侧到这一步为止没有任何「等结果」的逻辑，它只等这次 RPC 的应答。
+	// 应答里带的是任务标识，不是任务结果；拿到标识之后网关立刻返回 HTTP 200，模型那一侧还没开始跑。
 	resp, err := h.orchClient.SubmitTask(ctx, grpcReq)
 	if err != nil {
 		if st, ok := status.FromError(err); ok {
 			switch st.Code() {
 			case codes.InvalidArgument:
 				h.sendError(w, st.Message(), http.StatusBadRequest)
-			/*
-				[CH16][!避坑] 交接失败必须让调用方看出「该改请求」还是「该重试」：参数错误映射成四百，配额耗尽映射成四百二十九，其余一律五百。
-				 1. 平时写网关容易把所有下游错误都包成五百，客户端只能盲目重试，于是限流期间流量越重试越大。
-				 2. 这段把配额耗尽单独拎出来，客户端看到四百二十九就知道要退避；参数错误看到四百就知道重试没用。
-				 3. 代价是映射表是手写的，下游新增一个错误码不会自动出现在这里，默认落进五百。
-			*/
 			case codes.ResourceExhausted:
 				h.sendError(w, "Rate limit exceeded", http.StatusTooManyRequests)
 			default:
@@ -781,6 +669,8 @@ func (h *TaskHandler) SubmitTask(w http.ResponseWriter, r *http.Request) {
 
 	// Prepare response
 	// 准备 response。
+	// [SG2:gw.submit-response-ids] 响应体只有 task_id、status、message、created_at 四个字段；workflow_id 不在 body 里，只写在响应头 X-Workflow-ID。
+	// 两个值是同一个字符串，但浏览器的 JS 读不到这个头（CORS 没暴露它），前端只能用 body 里的 task_id；created_at 是网关本地的当前时间。
 	taskResp := TaskResponse{
 		TaskID:    resp.TaskId,
 		Status:    resp.Status.String(),
@@ -790,11 +680,6 @@ func (h *TaskHandler) SubmitTask(w http.ResponseWriter, r *http.Request) {
 
 	// Add workflow ID header for tracing
 	// 添加 workflow ID header，便于链路追踪。
-	/*
-		[CH16][→下一站] 交接完成后网关只回两个标识：任务与 workflow 是同一个 ID，会话 ID 也回传，客户端靠它们续接与订阅。
-		 1. 把 workflow ID 放进响应头而不是响应体，是为了让代理与前端不必解析正文就能拿到追踪标识。
-		 2. 下一站：go/orchestrator/internal/server/service.go :: OrchestratorService.SubmitTask | 跨边界字段变化：七个字段的 gRPC 请求 → 会话取回与输入组装，返回任务标识、状态与 workflow ID。
-	*/
 	w.Header().Set("X-Workflow-ID", resp.WorkflowId)
 	w.Header().Set("X-Session-ID", req.SessionID)
 
@@ -808,12 +693,6 @@ func (h *TaskHandler) SubmitTask(w http.ResponseWriter, r *http.Request) {
 // SubmitTaskAndGetStreamURL handles POST /api/v1/tasks/stream
 // Submits a task and returns a stream URL for SSE consumption.
 // SubmitTaskAndGetStreamURL 处理 POST /api/v1/tasks/stream：提交 task 并返回供 SSE 消费的 stream URL。
-/*
-[CH20][!避坑] 流式接口最容易写成「先提交再在这里等结果」，连接一挂任务就白跑；这段是提交完立刻返回一个地址，把长连接交给独立的订阅端点。
- 1. 好处是提交与消费解耦：客户端断线重连只是重新订阅事件流，不会重新触发一次任务。
- 2. 也意味着这一层必须能回答「事件从哪读」——地址里带的是任务标识，数据在缓存流里，网关只做搬运。
- 3. 反过来如果在这里等，网关就成了长连接服务器，实例数要按并发连接而不是按请求量规划。
-*/
 func (h *TaskHandler) SubmitTaskAndGetStreamURL(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -928,6 +807,8 @@ func (h *TaskHandler) SubmitTaskAndGetStreamURL(w http.ResponseWriter, r *http.R
 	// 便于发现该接口的 header。
 	w.Header().Set("X-Workflow-ID", resp.WorkflowId)
 	w.Header().Set("X-Session-ID", req.SessionID)
+	// [SG2:gw.stream-submit-201] 流式提交回 201 加三个字符串，另加这个 Link 头；stream_url 指向 /api/v1/stream/sse，不是本文件的 /tasks/{id}/stream。
+	// 地址是相对路径且不带凭证，客户端要拿它再发一次 GET 才建立 SSE；这个响应写完就结束，不等任务。
 	w.Header().Set("Link", fmt.Sprintf("<%s>; rel=stream", streamURL))
 	w.Header().Set("Content-Type", "application/json")
 
@@ -1023,6 +904,8 @@ func (h *TaskHandler) GetTaskStatus(w http.ResponseWriter, r *http.Request) {
 		responseJSON     []byte
 		metadataJSON     []byte
 	)
+	// [SG2:gw.status-db-enrich] gRPC 只回了状态和结果；query、会话、mode、模型、用量、成本是网关自己直连 task_executions 补的，条件只有 workflow_id = $1。
+	// 扫描失败只打一条 Warn，响应照样 200：缺字段说明这行没查到，不说明任务不存在。
 	row := h.db.QueryRowxContext(ctx, `
 		SELECT
 			query,
@@ -1140,6 +1023,9 @@ func (h *TaskHandler) ListTasks(w http.ResponseWriter, r *http.Request) {
 	// 解析 query 参数。
 	q := r.URL.Query()
 	limit := parseIntDefault(q.Get("limit"), 20)
+	// [SG2:gw2.list-limit-fallback] 这段限值改写分支在 HTTP 路径上到不了：validation 中间件对 GET /api/v1/tasks 强制 limit 在 1..100，越界直接 400，所以传 limit=500 是报错而不是拿回 20 条。
+	// 它只在绕过中间件的内部调用上生效（limit<=0 或 >100 被改写成 20），是一段不会被外部请求触发的防御代码；误以为它解释了「翻页少数据」会查错方向——那种现象来自 total_count 与当页条数的口径差。
+	// 「没传」在中间件里被跳过、到这里 parseIntDefault 已经是 20；「传错」在中间件就 400 了，两者在响应上完全可区分。
 	if limit <= 0 || limit > 100 {
 		limit = 20
 	}
@@ -1229,12 +1115,6 @@ func (h *TaskHandler) ListTasks(w http.ResponseWriter, r *http.Request) {
 
 // GetTaskEvents handles GET /api/v1/tasks/{id}/events
 // GetTaskEvents 处理 GET /api/v1/tasks/{id}/events。
-/*
-[CH20][★核心] 读路径不经过编排层：事件从缓存的流里直接读，编排层只负责写，两边靠键名约定对齐。
- 1. 这是有意的：查询历史事件是高频、低价值、可重复的操作，让它穿过 Temporal 会把读压力加到唯一的状态记录上。
- 2. 状态归属因此很清楚——Temporal 是执行的权威记录，缓存里是给人看的投影，两者不一致时以 Temporal 为准。
- 3. 后果：缓存里的流有存活期，过期就查不到；想要长期回放只能读数据库的事件表，而那是另一个接口。
-*/
 func (h *TaskHandler) GetTaskEvents(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -1256,6 +1136,8 @@ func (h *TaskHandler) GetTaskEvents(w http.ResponseWriter, r *http.Request) {
 	}
 	offset := max(parseIntDefault(q.Get("offset"), 0), 0)
 
+	// [SG2:gw.events-no-ownership] 这条查询只按 workflow_id 读 event_logs 并分页，没有 user_id/tenant_id 条件；函数开头只确认 ctx 里有身份，没有拿它去核对这条 workflow 属于谁。
+	// 它不经过 orchestrator，所以 GetTaskStatus 里那段 memo 租户比较也不在这条路径上；limit 越界会被压回 50，offset 负数按 0 处理。
 	rows, err := h.db.QueryxContext(ctx, `
         SELECT workflow_id, type, COALESCE(agent_id,''), COALESCE(message,''), timestamp, COALESCE(seq,0), COALESCE(stream_id,''), COALESCE(payload, '{}')
         FROM event_logs
@@ -1744,13 +1626,6 @@ func (h *TaskHandler) extractAndStoreContextAttachments(ctx context.Context, ses
 		return nil
 	}
 
-	/*
-		[CH07][★核心] 附件外置的落点是 Redis 单键，TTL 30 分钟，键名只带一个 12 位随机 id——文件从此不在请求里，也不在任何持久存储里。
-		 1. 变形：请求体里的 base64 字符串先解码成字节，再由 attachments.Store 序列化成 JSON（里面仍然带 base64 的 data）写进 shannon:att:<id>；ctxMap 里只留 id、media_type、filename、size_bytes 四个字段。
-		 2. 落点：Redis 是唯一副本，30 分钟后自动消失；Python 读到时会把 TTL 再续 30 分钟（attachments.py 的 ATTACHMENT_TTL 也是 1800 秒），所以只要一直没人读、任务又跑得久，文件会在模型看到它之前过期。
-		 3. 后果：Python 的解析器读到空值只打一行 warning 就跳过，附件被静默丢弃，模型照着没有文件的 prompt 回答，用户以为文件被看过了。
-		 4. 为什么这样切：把几 MB 的 base64 从 proto 与 Temporal payload 里挪走，避免单条 Event History 超限；代价是附件的可用性绑在一个缓存上。
-	*/
 	attStore := attachments.NewStore(h.redis, 30*time.Minute)
 	var refs []any
 	var totalDecodedBytes int
@@ -1792,13 +1667,6 @@ func (h *TaskHandler) extractAndStoreContextAttachments(ctx context.Context, ses
 			continue
 		}
 
-		/*
-			[CH07][★核心] base64 解码这一步同时决定三件事：谁能进来、进来多大、文件名长什么样。
-			 1. 谁能进来：media_type 必须存在，且必须落在可提取名单里（PDF、Office、图片、text/*）；可执行文件先被挡掉。URL 形式的附件反而宽松——只查危险类型，压缩包、音视频都放行。
-			 2. 进来多大：解码后总量卡在 25 MB，超了直接 400；请求体本身另有 40 MB 上限。两个数字一个管编码前、一个管解码后，配置时容易只看其中一个。
-			 3. 文件名：filepath.Base 只留最后一段，去掉路径，防止 ../../etc/passwd 这类穿越；空文件名允许，下游显示成 file。
-			 4. 静默点：缩略图超过 50 KB 会被直接丢掉（sanitizeAttachmentThumbnail），不报错也不提示，客户端以为缩略图存下来了。
-		*/
 		decoded, err := base64.StdEncoding.DecodeString(dataStr)
 		if err != nil {
 			// Try raw (no-padding) variant.
@@ -1837,13 +1705,6 @@ func (h *TaskHandler) extractAndStoreContextAttachments(ctx context.Context, ses
 		if attachments.IsDangerous(mediaType) {
 			return fmt.Errorf("rejected attachment type: %s (executables / installers are not accepted)", mediaType)
 		}
-		/*
-			[CH07][!坑点] 同一份文件，内联上传和 URL 引用走两套准入：内联必须在可提取白名单里，URL 只要不危险就放行。
-			 1. 触发条件：客户端把 zip、mp4、octet-stream 直接 base64 塞进附件的 data 字段，网关返回 400 unsupported attachment type；改成把同一份文件挂到 URL 再传，就通过了。
-			 2. 静默后果：错误信息只是提示改用 URL 引用，很多 SDK 会把 400 原样抛给用户；客户端于是只有两条路——自己找地方托管文件，或者放弃上传。
-			 3. 业界做法：Anthropic 与 OpenAI 都是「先上传拿 file id，再在消息里引用」，上传端点与消息端点分离，类型检查只做一次且两侧规则一致；这里把检查塞在消息入口，两条路径规则还不同。
-			 4. 规避：把准入判定收敛到一个函数，内联与 URL 共用；对不可提取但可透传的类型，自动转成 URL 引用而不是拒绝。
-		*/
 		if !attachments.IsExtractable(mediaType) {
 			return fmt.Errorf("unsupported attachment type for inline upload: %s (use URL-based file_ref instead)", mediaType)
 		}
@@ -1880,22 +1741,11 @@ func sanitizeAttachmentThumbnail(raw any) (string, bool) {
 	return thumb, true
 }
 
-/*
-[CH23][跳过] 此处往下是 workspace 配额检查：按租户的活跃会话数估算存储占用，超了就返回一个专门的错误。
- 1. 它与 token 预算没有关系，单位是存储不是用量；两处提交路径上的调用点还写着推迟到下一阶段。
- 2. 跳过它不影响本章主线，只需要记住结论：网关不拦 token 超额。
-*/
 // checkWorkspaceQuota checks if the tenant has exceeded their workspace quota.
 // Uses count-based approach: count active sessions for tenant, compare to workspace_max_size_gb.
 // This is a simple proxy since each workspace uses approximately 1GB of storage.
 // checkWorkspaceQuota 检查 tenant 是否超出 workspace 配额：按活跃 session 数估算
 // （假设每个 workspace 约占 1GB），与 workspace_max_size_gb 比较。
-/*
-[CH20][!避坑] 配额判断放在边缘层而不是编排层，因为它要用数据库里的租户事实，而编排层只该看到已授权的任务。
- 1. 估算方式很土：数活跃会话，按每个约一吉字节折算，再和租户上限比——注释里写明了这是近似值。
- 2. 好处是拒绝发生在创建 workflow 之前：超额的租户连任务记录都不会产生，不会在事件历史里留一堆必然失败的执行。
- 3. 代价是这条规则只有网关知道，绕过网关直接调 gRPC 的路径不受它约束；这是分层留下的缝隙，不是偶然的 bug。
-*/
 func (h *TaskHandler) checkWorkspaceQuota(ctx context.Context, tenantID uuid.UUID) error {
 	// Skip quota check if db is not configured (e.g., in tests)
 	// 未配置 db 时跳过配额检查（如测试环境）。

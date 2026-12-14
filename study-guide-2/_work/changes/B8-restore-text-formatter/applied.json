@@ -1,0 +1,85 @@
+{
+  "batch": "B8-restore-text-formatter",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.textformatter.dispatch-table",
+      "file": "python/llm-service/llm_service/tools/text_formatter.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 65,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "615b9cc7ded142f4eef3f1e6c2d92e81a991ebf26c5a873ad66a8f25687ba150",
+      "new_sha256": "fc1c8e16b31af579b58076a1146d8eed2e0d5f07947faf231a349d43b1661b17"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.textformatter.display-fold",
+      "file": "python/llm-service/llm_service/tools/text_formatter.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 68,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "fc1c8e16b31af579b58076a1146d8eed2e0d5f07947faf231a349d43b1661b17",
+      "new_sha256": "bb4c7d523e73dbb901a7750ca882f827d81cf02b3d91056af40eedfe0c4834d9"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "py6.textformatter.two-paths",
+      "file": "python/llm-service/llm_service/tools/text_formatter.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 74,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "bb4c7d523e73dbb901a7750ca882f827d81cf02b3d91056af40eedfe0c4834d9",
+      "new_sha256": "df22783544d0ebdbde742352511d4c0ae74ce2ac9c061dbf325616ce3786db00"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "py6.textformatter.never-raises",
+      "file": "python/llm-service/llm_service/tools/text_formatter.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 81,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "df22783544d0ebdbde742352511d4c0ae74ce2ac9c061dbf325616ce3786db00",
+      "new_sha256": "16e7a79cc04607ef2056adcb810ab73c1baa4890b3c71711b80cf81e13f9f4fe"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "py6.textformatter.strip-keys",
+      "file": "python/llm-service/llm_service/tools/text_formatter.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 174,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "16e7a79cc04607ef2056adcb810ab73c1baa4890b3c71711b80cf81e13f9f4fe",
+      "new_sha256": "51f93fc71578712bd2a3b2a84b30d926c3c9bf0936bcb992d2c3e77eb73a149d"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "py6.textformatter.value-500",
+      "file": "python/llm-service/llm_service/tools/text_formatter.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 189,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "51f93fc71578712bd2a3b2a84b30d926c3c9bf0936bcb992d2c3e77eb73a149d",
+      "new_sha256": "29f70812ad9bcdb08d76c0708372497741b3f56ed8a58bc423512ad5029ed6e7"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/text_formatter.py",
+      "before": "615b9cc7ded142f4eef3f1e6c2d92e81a991ebf26c5a873ad66a8f25687ba150",
+      "after": "29f70812ad9bcdb08d76c0708372497741b3f56ed8a58bc423512ad5029ed6e7",
+      "status": "WRITTEN"
+    }
+  ]
+}

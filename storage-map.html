@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shannon 把数据存在哪 · 五层存储对照</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#f6f7f9; --panel:#ffffff; --panel2:#eef1f5; --text:#161a20; --muted:#5c6673;
+  --line:#d9dfe7; --line2:#c3ccd8; --accent:#1a63f4; --accent-soft:#e7efff;
+  --warn:#8a5300; --warn-soft:#fff4e2; --danger:#a3224b; --danger-soft:#ffe9ef;
+  --ok:#0b7439; --ok-soft:#e6f7ee;
+  --c-mem:#6b4bd6; --c-mem-bg:#efeaff;
+  --c-redis:#c0392b; --c-redis-bg:#ffeceb;
+  --c-pg:#1a63f4; --c-pg-bg:#e7efff;
+  --c-qd:#0b7439; --c-qd-bg:#e6f7ee;
+  --c-oth:#6b7280; --c-oth-bg:#eceff3;
+  --code-bg:#f2f5f9; --code-ink:#1f2937;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0c1015; --panel:#141a21; --panel2:#1a222b; --text:#e5ecf3; --muted:#93a0af;
+    --line:#242e39; --line2:#33404e; --accent:#5b9bff; --accent-soft:#16243a;
+    --warn:#e0a94a; --warn-soft:#2a2113; --danger:#ff7a9c; --danger-soft:#2c1620;
+    --ok:#4ecb8a; --ok-soft:#12261c;
+    --c-mem:#a996ff; --c-mem-bg:#201c33;
+    --c-redis:#ff8d7e; --c-redis-bg:#2c1815;
+    --c-pg:#7fb2ff; --c-pg-bg:#131f31;
+    --c-qd:#5fd39b; --c-qd-bg:#11241b;
+    --c-oth:#9aa6b4; --c-oth-bg:#1b222a;
+    --code-bg:#0f151c; --code-ink:#cfd9e4;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1080px; margin:0 auto; padding:40px 22px 90px}
+header.top{margin-bottom:34px}
+.eyebrow{font-size:13.5px; letter-spacing:.08em; color:var(--accent); text-transform:uppercase; font-weight:700}
+h1{font-size:34px; line-height:1.3; margin:10px 0 12px; letter-spacing:-.01em}
+.lede{font-size:17px; color:var(--text); opacity:.88; max-width:76ch}
+h2{font-size:24px; margin:56px 0 14px; padding-bottom:9px; border-bottom:1px solid var(--line)}
+h3{font-size:18px; margin:32px 0 10px}
+p{margin:12px 0; max-width:82ch}
+ul,ol{margin:12px 0; padding-left:22px; max-width:82ch}
+li{margin:6px 0}
+code{background:var(--code-bg); color:var(--code-ink); padding:1px 5px; border-radius:4px;
+  font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; word-break:break-word}
+.small{font-size:13px; color:var(--muted)}
+.mono{font:12.5px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+
+/* 介质徽标 */
+.badge{display:inline-block; padding:2px 9px; border-radius:999px; font-size:12.5px;
+  font-weight:600; white-space:nowrap; border:1px solid transparent}
+.b-mem{background:var(--c-mem-bg); color:var(--c-mem); border-color:var(--c-mem)}
+.b-redis{background:var(--c-redis-bg); color:var(--c-redis); border-color:var(--c-redis)}
+.b-pg{background:var(--c-pg-bg); color:var(--c-pg); border-color:var(--c-pg)}
+.b-qd{background:var(--c-qd-bg); color:var(--c-qd); border-color:var(--c-qd)}
+.b-oth{background:var(--c-oth-bg); color:var(--c-oth); border-color:var(--c-oth)}
+
+/* 卡片 */
+.cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin:22px 0}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:15px 16px}
+.card .t{font-weight:700; font-size:15px; margin-bottom:5px}
+.card .d{font-size:13.5px; color:var(--muted); line-height:1.6}
+
+/* 表格 */
+.tw{overflow-x:auto; margin:18px 0; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel)}
+table{border-collapse:collapse; width:100%; min-width:640px; font-size:14.5px}
+th,td{text-align:left; padding:11px 13px; border-bottom:1px solid var(--line); vertical-align:top}
+th{background:var(--panel2); font-weight:650; font-size:13.5px; color:var(--text); white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td code{font-size:12.5px; white-space:nowrap}
+tbody tr:hover{background:var(--panel2)}
+table td:first-child{min-width:150px}
+
+/* 提示块 */
+.note{border-left:3px solid var(--accent); background:var(--accent-soft); padding:14px 16px;
+  border-radius:0 var(--radius) var(--radius) 0; margin:20px 0}
+.note.warn{border-color:var(--warn); background:var(--warn-soft)}
+.note.danger{border-color:var(--danger); background:var(--danger-soft)}
+.note.ok{border-color:var(--ok); background:var(--ok-soft)}
+.note b{display:block; margin-bottom:4px; font-size:14.5px}
+.note p{margin:6px 0; font-size:14.5px}
+
+/* 时间线 */
+.tl{margin:24px 0; border-left:2px solid var(--line2); padding-left:0; list-style:none}
+.tl li{position:relative; padding:0 0 26px 26px; margin:0}
+.tl li::before{content:""; position:absolute; left:-7px; top:7px; width:12px; height:12px;
+  border-radius:50%; background:var(--panel); border:2px solid var(--accent)}
+.tl .when{font:12.5px/1.6 ui-monospace,Consolas,monospace; color:var(--accent); font-weight:700}
+.tl .what{font-weight:650; margin:3px 0 6px}
+.tl .writes{margin:0; padding-left:0; list-style:none; font-size:14.5px}
+.tl .writes li{margin:5px 0; padding-left:0}
+
+/* 目录 */
+.toc{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+  padding:16px 20px; margin:30px 0}
+.toc b{display:block; font-size:13.5px; letter-spacing:.06em; color:var(--text); font-weight:700;
+  padding-bottom:8px; border-bottom:1px solid var(--line);}
+.toc ol{margin:8px 0 0; padding-left:20px; font-size:14.5px; columns:2; column-gap:28px}
+.toc a{color:var(--text); text-decoration:none; border-bottom:1px dotted var(--line2)}
+.toc a:hover{color:var(--accent)}
+
+.src{color:var(--muted); font-size:12.5px; margin-left:5px; word-break:break-word}
+.kv{font-weight:650}
+hr{border:none; border-top:1px solid var(--line); margin:44px 0}
+footer{margin-top:60px; padding-top:20px; border-top:1px solid var(--line); color:var(--muted); font-size:13px}
+
+
+/* 字段明细折叠块 */
+.tblset{margin:12px 0 26px}
+details.tbl{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin:8px 0; overflow:hidden}
+details.tbl>summary{cursor:pointer; padding:11px 15px; font-size:14.5px; list-style:none; display:flex;
+  align-items:baseline; gap:9px; user-select:none}
+details.tbl>summary::-webkit-details-marker{display:none}
+details.tbl>summary::before{content:"▸"; color:var(--accent); font-size:13px; line-height:1;
+  transition:transform .15s; flex:none}
+details.tbl[open]>summary::before{transform:rotate(90deg)}
+details.tbl[open]>summary{border-bottom:1px solid var(--line); background:var(--panel2)}
+details.tbl .cnt{color:var(--muted); font-size:12.5px; margin-left:auto; padding-left:16px;
+  flex:none; white-space:nowrap}
+.tw.flat{margin:0; border:none; border-radius:0; background:transparent}
+table.sch{min-width:560px; font-size:14px}
+table.sch th{font-size:12.5px; font-weight:600; color:var(--muted); background:var(--panel2)}
+table.sch td{padding:8px 13px; border-bottom:1px solid var(--line)}
+table.sch td:nth-child(1){min-width:150px}
+table.sch td.ty{color:var(--muted); font-size:12.5px; min-width:180px; white-space:normal; word-break:break-word}
+table.sch tr:last-child td{border-bottom:none}
+
+@media (max-width:640px){
+  h1{font-size:26px} h2{font-size:20px} .wrap{padding:26px 15px 60px}
+  .toc ol{columns:1}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Shannon · 存储与状态</div>
+  <h1>数据到底存在哪：五层存储对照</h1>
+  <p class="lede">
+    这一页只回答两个问题：<b>每样东西存在哪一层</b>，以及<b>做了哪个动作，哪一层会跟着变</b>。
+    所有结论都指到源码里的具体语句；行号会随代码移动，读的时候以语句内容为准。
+  </p>
+</header>
+
+<div class="toc">
+  <b>目录</b>
+  <ol>
+    <li><a href="#overview">五层是什么</a></li>
+    <li><a href="#mem">进程内的东西</a></li>
+    <li><a href="#redis">Redis 里的东西</a></li>
+    <li><a href="#pg">Postgres 里的东西</a></li>
+    <li><a href="#schema">25 张表逐张字段</a></li>
+    <li><a href="#qdrant">Qdrant 里的东西</a></li>
+    <li><a href="#other">另外两个落点</a></li>
+    <li><a href="#timeline">一次任务的写入轨迹</a></li>
+    <li><a href="#traps">四个名字会骗人的地方</a></li>
+    <li><a href="#delete">谁负责删除</a></li>
+    <li><a href="#judge">判断口诀</a></li>
+  </ol>
+</div>
+
+<h2 id="overview">一、五层是什么</h2>
+
+<p>
+同一个值常常同时出现在好几层里，但每一层的职责完全不同。先记住一句话：
+<b>越靠上的层越快，越靠下的层越算数</b>。
+</p>
+
+<div class="cards">
+  <div class="card">
+    <div class="t"><span class="badge b-mem">进程内</span></div>
+    <div class="d">进程活着才有。重启即清零。用来省一次计算或一次查询，不算数。</div>
+  </div>
+  <div class="card">
+    <div class="t"><span class="badge b-redis">Redis</span></div>
+    <div class="d">跨进程共享的热数据。带过期时间，到期自动消失。算「正在进行中」的状态。</div>
+  </div>
+  <div class="card">
+    <div class="t"><span class="badge b-pg">Postgres</span></div>
+    <div class="d">唯一算数的历史。任务跑完、进程重启、换一台机器，都以这里的为准。</div>
+  </div>
+  <div class="card">
+    <div class="t"><span class="badge b-qd">Qdrant</span></div>
+    <div class="d">按意思找东西用。存的是向量，不是原文。只增不删。</div>
+  </div>
+  <div class="card">
+    <div class="t"><span class="badge b-oth">其他</span></div>
+    <div class="d">Temporal 的执行历史和 agent 写出来的真实文件。前者决定能不能恢复，后者是产物。</div>
+  </div>
+</div>
+
+<div class="note">
+  <b>最容易搞错的一点</b>
+  <p>
+    「写进 Redis 了」不等于「记录下来了」。会话在 Redis 里是热的，在 Postgres 里才有一行正式记录，
+    而且这两笔写入是分开做的、分开失败的。下面 <a href="#trap1">第一个坑</a> 讲的就是这件事。
+  </p>
+</div>
+
+<h2 id="mem">二、进程内的东西</h2>
+
+<p>
+这些全部活在单个进程的内存里。进程一重启，全部归零，没有任何持久化。它们存在的唯一理由是
+「同一样东西不想算第二遍」。
+</p>
+
+<div class="tw">
+<table>
+<thead>
+<tr><th>存什么</th><th>在哪</th><th>什么时候写进去</th><th>什么时候消失</th></tr>
+</thead>
+<tbody>
+<tr>
+  <td>每个工具的价格</td>
+  <td><code>toolCostCache</code><br><span class="src">activities/agent.go:59</span></td>
+  <td>第一次用到某个工具、去配置里查到单价之后缓存下来</td>
+  <td>进程退出。没有过期时间，配置改了也不会自动更新</td>
+</tr>
+<tr>
+  <td>文本转向量之后的结果</td>
+  <td>本地 LRU 表<br><span class="src">embeddings/service.go:101、:165、:289</span></td>
+  <td>调用一次向量服务之后，把结果留一份</td>
+  <td>30 分钟没人用就被挤掉；进程退出也清零</td>
+</tr>
+<tr>
+  <td>权限判定的结果</td>
+  <td><code>decisionCache</code><br><span class="src">policy/engine.go:428</span></td>
+  <td>每次按策略判完「这个动作允不允许」之后留一份</td>
+  <td>容量满了淘汰；进程退出清零</td>
+</tr>
+<tr>
+  <td>某条消息是否已经初始化过</td>
+  <td><code>initState</code><br><span class="src">daemon/conn_handler.go:18</span></td>
+  <td>开始处理一条消息时记一笔</td>
+  <td>处理完主动清掉，源码里特意写了「始终清理，避免泄漏」<span class="src">:260</span></td>
+</tr>
+<tr>
+  <td>限流令牌桶、失败次数窗口</td>
+  <td>Rust 侧的哈希表<br><span class="src">rust/agent-core/src/enforcement.rs:19</span></td>
+  <td>每次请求过来时更新计数</td>
+  <td>进程退出清零</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note warn">
+  <b>进程内缓存有一个隐藏代价</b>
+  <p>
+    多副本部署时，每个副本各有一份。A 副本刚缓存了工具价格，B 副本还要再查一次；
+    改了配置想让它生效，只能重启或者等它自然被挤掉。
+    凡是要「所有副本看到同一个值」的东西，都不能只放这一层。
+  </p>
+</div>
+
+<h2 id="redis">三、Redis 里的东西</h2>
+
+<p>
+Redis 存的是<b>「现在正在发生的事」</b>。它有两个特点：跨进程可见，而且大多带过期时间。
+过期时间是这一层最重要的属性——它决定了「崩溃之后还能不能接着来」。
+</p>
+
+<div class="tw">
+<table>
+<thead>
+<tr><th>键的样子</th><th>存什么</th><th>什么时候写</th><th>多久消失</th></tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>session:*</code></td>
+  <td>会话的热数据：最近的消息、上下文、累计用量</td>
+  <td>每次提交任务；每次往会话里追加消息</td>
+  <td>跟着会话的到期时间走，由剩余时间反算<span class="src">session/manager.go:466</span></td>
+</tr>
+<tr>
+  <td><code>wf:{任务}:ws:*</code></td>
+  <td>多 agent 协作时的共享工作区文件</td>
+  <td>agent 往工作区写文件时</td>
+  <td>24 小时<span class="src">activities/p2p.go:398</span></td>
+</tr>
+<tr>
+  <td><code>wf:{任务}:tasklist</code></td>
+  <td>协作任务看板：谁领了哪条、做到什么状态</td>
+  <td>建任务、领任务、改状态</td>
+  <td>跟工作区一起过期</td>
+</tr>
+<tr>
+  <td><code>wf:{任务}:mbox:{agent}:msgs</code></td>
+  <td>agent 之间的信箱</td>
+  <td>一个 agent 给另一个发消息</td>
+  <td>48 小时<span class="src">activities/p2p.go:100、:222</span></td>
+</tr>
+<tr>
+  <td><code>wf:{任务}:file_registry</code></td>
+  <td>这次任务产出了哪些文件</td>
+  <td>文件登记时</td>
+  <td>24 小时</td>
+</tr>
+<tr>
+  <td><code>agent:{agent}:shutdown</code></td>
+  <td>叫某个 agent 停下来的信号</td>
+  <td>请求停止时</td>
+  <td>很短，只为把信号送到</td>
+</tr>
+<tr>
+  <td><code>wf:{任务}:ws:seq</code></td>
+  <td>流式事件的编号，保证前端按顺序收</td>
+  <td>每产生一个事件就加一</td>
+  <td>48 小时<span class="src">streaming/manager.go:501</span></td>
+</tr>
+<tr>
+  <td>流本身</td>
+  <td>这次任务已经产生的所有事件</td>
+  <td>每产生一个事件就追加一条</td>
+  <td>24 小时<span class="src">streaming/manager.go:497</span></td>
+</tr>
+<tr>
+  <td><code>review:{任务}</code></td>
+  <td>人工评审的锁，防止两个人同时点通过</td>
+  <td>提交评审决定时抢锁<span class="src">handlers/review.go:213</span></td>
+  <td>锁的租期</td>
+</tr>
+<tr>
+  <td><code>idempotency:*</code></td>
+  <td>「这个请求我是不是已经处理过」的凭据</td>
+  <td>带着重复提交标记的请求进来时</td>
+  <td>一段时间后自动失效</td>
+</tr>
+<tr>
+  <td>附件内容</td>
+  <td>最近上传的文件本体</td>
+  <td>上传时写入<span class="src">attachments/store.go:85</span></td>
+  <td>固定的存活时间</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="pg">四、Postgres 里的东西</h2>
+
+<p>
+这一层是<b>唯一算数的地方</b>。任务成没成功、花了多少钱、某个 agent 说了什么，只认这里。
+表分成五组，按用途记比按表名记容易得多。
+</p>
+
+<h3>4.1 任务主线：一件事从开始到结束</h3>
+<div class="tw">
+<table>
+<thead><tr><th>表</th><th>一行代表什么</th><th>什么时候新增</th><th>什么时候改</th></tr></thead>
+<tbody>
+<tr>
+  <td><code>task_executions</code></td>
+  <td>用户提交的一次任务</td>
+  <td>提交成功后立刻插一行，状态是「运行中」<span class="src">server/service.go:1149</span></td>
+  <td>暂停改暂停<span class="src">:2266</span>、恢复改运行<span class="src">:2331</span>、结束时写终态</td>
+</tr>
+<tr>
+  <td><code>agent_executions</code></td>
+  <td>某个 agent 的一次执行</td>
+  <td>agent 跑完一轮之后，进队列等着写<span class="src">db/client.go:230</span></td>
+  <td>一般不改，一行就是一次结果</td>
+</tr>
+<tr>
+  <td><code>tool_executions</code></td>
+  <td>一次工具调用的记录</td>
+  <td>工具调用返回之后，进队列等着写<span class="src">db/client.go:234</span></td>
+  <td>一般不改</td>
+</tr>
+<tr>
+  <td><code>tool_calls</code></td>
+  <td>工具调用的明细参数</td>
+  <td>与上面同一次调用</td>
+  <td>一般不改</td>
+</tr>
+<tr>
+  <td><code>event_logs</code></td>
+  <td>推给前端的每一条事件</td>
+  <td>事件产生之后进一个容量 400 的队列<span class="src">streaming/manager.go:821</span></td>
+  <td>只增不改</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h3>4.2 账本：花了多少钱</h3>
+<div class="tw">
+<table>
+<thead><tr><th>表</th><th>一行代表什么</th><th>什么时候新增</th></tr></thead>
+<tbody>
+<tr>
+  <td><code>token_usage</code></td>
+  <td>一次模型调用消耗的量</td>
+  <td>有三条路会写：预算模块<span class="src">budget/manager.go:732</span>、直接调用工具的入口<span class="src">handlers/tools.go:459</span>、OpenAI 兼容代理<span class="src">openai/handler.go:943</span></td>
+</tr>
+<tr>
+  <td><code>usage_daily_aggregates</code></td>
+  <td>按天汇总的用量</td>
+  <td>汇总时写入</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note">
+  <b>为什么账本单独强调「三条路」</b>
+  <p>
+    三处写入的字段并不完全一致：走工具直连那条路时，后面四个缓存字段填的是 0，合成的用量被塞进了
+    「输出量」里<span class="src">handlers/tools.go:452-460</span>。
+    对着表算总额时如果不看这个差别，会以为缓存那几列永远没有数据。
+  </p>
+</div>
+
+<h3>4.3 会话与归档</h3>
+<div class="tw">
+<table>
+<thead><tr><th>表</th><th>一行代表什么</th><th>写入时机</th></tr></thead>
+<tbody>
+<tr>
+  <td><code>sessions</code></td>
+  <td>一个会话的正式记录</td>
+  <td>新建会话时<span class="src">server/service.go:588</span>；注意与 Redis 里的会话是两笔独立写入</td>
+</tr>
+<tr>
+  <td><code>session_archives</code></td>
+  <td>会话结束后的归档</td>
+  <td>归档时<span class="src">db/client.go:238</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h3>4.4 认证与审计</h3>
+<div class="tw">
+<table>
+<thead><tr><th>表</th><th>存什么</th></tr></thead>
+<tbody>
+<tr><td><code>auth.users</code>、<code>auth.tenants</code></td><td>账号与租户</td></tr>
+<tr><td><code>auth.api_keys</code></td><td>长期有效的调用凭据，只存前缀和哈希</td></tr>
+<tr><td><code>auth.refresh_tokens</code></td><td>换新令牌用的凭据</td></tr>
+<tr><td><code>auth.audit_logs</code>、<code>audit_logs</code></td><td>谁在什么时候做了什么</td></tr>
+<tr><td><code>users</code>、<code>user_preferences</code></td><td>用户资料与偏好</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>4.5 学习与调度</h3>
+<div class="tw">
+<table>
+<thead><tr><th>表</th><th>存什么</th></tr></thead>
+<tbody>
+<tr><td><code>decomposition_patterns</code></td><td>过去怎么把任务拆开的经验，用来下次拆得更好</td></tr>
+<tr><td><code>strategy_performance</code>、<code>failure_patterns</code>、<code>learning_cases</code></td><td>哪种做法成功率高、哪种老失败</td></tr>
+<tr><td><code>team_compositions</code></td><td>哪种 agent 组合效果好</td></tr>
+<tr><td><code>prompts</code></td><td>各个角色的提示词版本</td></tr>
+<tr><td><code>scheduled_tasks</code>、<code>scheduled_task_executions</code></td><td>定时任务的定义与每次执行</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="schema">五、25 张表逐张字段</h2>
+
+<p>
+这一节把每张表的字段列全。点标题展开，不展开时只看表名和字段数量。
+类型和约束是从迁移文件里直接解析出来的最终形态——包括后面几个迁移补上的列，不是初版建表语句。
+</p>
+
+<div class="note warn">
+  <b>先说三处会对不上的地方</b>
+  <p>
+    <code>sessions.id</code> 是 UUID，但 <code>task_executions.session_id</code>、
+    <code>agent_executions.task_id</code>、<code>decomposition_patterns.session_id</code>
+    都是 VARCHAR。想让它们对上，必须显式转型，直接 JOIN 会报类型不匹配。
+  </p>
+  <p>
+    同样地，<code>task_executions.id</code> 是 UUID，而 <code>agent_executions</code> 里同时存在
+    <code>task_execution_id</code>（UUID，正规外键）和 <code>task_id</code>（字符串，实际存的是 workflow id）。
+    两张表都有值时，先看清用的是哪一个。
+  </p>
+</div>
+
+<h3>任务主线</h3>
+<div class="tblset">
+<details class="tbl">
+<summary><code>task_executions</code><span class="cnt">31 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 uuid_generate_v4()</td><td>主键</td></tr>
+<tr><td><code>workflow_id</code></td><td class="ty">VARCHAR(255)｜非空</td><td>执行句柄，对外返回的任务号就是它</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">UUID｜→users</td><td>谁提交的任务</td></tr>
+<tr><td><code>session_id</code></td><td class="ty">VARCHAR(255)</td><td>属于哪个会话；是字符串，不是 sessions.id 那个 UUID</td></tr>
+<tr><td><code>query</code></td><td class="ty">TEXT｜非空</td><td>用户原话</td></tr>
+<tr><td><code>mode</code></td><td class="ty">VARCHAR(50)</td><td>走了哪条策略</td></tr>
+<tr><td><code>status</code></td><td class="ty">VARCHAR(50)｜非空</td><td>任务状态，全大写：RUNNING / COMPLETED / FAILED / PAUSED / CANCELLED</td></tr>
+<tr><td><code>started_at</code></td><td class="ty">TIMESTAMPTZ｜默认 NOW()，非空</td><td>开始的时间</td></tr>
+<tr><td><code>completed_at</code></td><td class="ty">TIMESTAMPTZ</td><td>结束的时间，没结束就是空</td></tr>
+<tr><td><code>result</code></td><td class="ty">TEXT</td><td>最终答案正文</td></tr>
+<tr><td><code>error_message</code></td><td class="ty">TEXT</td><td>整个任务为什么失败</td></tr>
+<tr><td><code>total_tokens</code></td><td class="ty">INTEGER｜默认 0</td><td>整个任务的合计</td></tr>
+<tr><td><code>prompt_tokens</code></td><td class="ty">INTEGER｜默认 0</td><td>整个任务的输入合计</td></tr>
+<tr><td><code>completion_tokens</code></td><td class="ty">INTEGER｜默认 0</td><td>整个任务的输出合计</td></tr>
+<tr><td><code>total_cost_usd</code></td><td class="ty">DECIMAL(10,6)｜默认 0</td><td>整个任务花了多少</td></tr>
+<tr><td><code>duration_ms</code></td><td class="ty">INTEGER</td><td>整个任务耗时</td></tr>
+<tr><td><code>agents_used</code></td><td class="ty">INTEGER｜默认 0</td><td>用了几个 agent</td></tr>
+<tr><td><code>tools_invoked</code></td><td class="ty">INTEGER｜默认 0</td><td>调了几次工具</td></tr>
+<tr><td><code>cache_hits</code></td><td class="ty">INTEGER｜默认 0</td><td>缓存命中几次</td></tr>
+<tr><td><code>complexity_score</code></td><td class="ty">DECIMAL(3,2)</td><td>拆分时打的分，决定走简单还是复杂路径</td></tr>
+<tr><td><code>metadata</code></td><td class="ty">JSONB</td><td>自由字段，什么都能塞</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMPTZ｜默认 NOW()</td><td>创建时间</td></tr>
+<tr><td><code>tenant_id</code></td><td class="ty">UUID</td><td>属于哪个租户</td></tr>
+<tr><td><code>response</code></td><td class="ty">JSONB｜默认 '{}'</td><td>结构化回复</td></tr>
+<tr><td><code>model_used</code></td><td class="ty">VARCHAR(100)</td><td>用了哪个模型</td></tr>
+<tr><td><code>provider</code></td><td class="ty">VARCHAR(50)</td><td>整个任务用了哪家</td></tr>
+<tr><td><code>trigger_type</code></td><td class="ty">VARCHAR(32)｜默认 'api'，非空</td><td>api 表示用户直接提交，schedule 表示定时任务触发</td></tr>
+<tr><td><code>schedule_id</code></td><td class="ty">UUID</td><td>由哪个定时任务触发的</td></tr>
+<tr><td><code>cache_read_tokens</code></td><td class="ty">INTEGER｜默认 0</td><td>从缓存读到的量</td></tr>
+<tr><td><code>cache_creation_tokens</code></td><td class="ty">INTEGER｜默认 0</td><td>写进缓存的量</td></tr>
+<tr><td><code>cache_aware_total_tokens</code></td><td class="ty">INTEGER｜默认 0</td><td>含缓存的合计，供对账用</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>agent_executions</code><span class="cnt">21 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 uuid_generate_v4()</td><td>主键</td></tr>
+<tr><td><code>task_execution_id</code></td><td class="ty">UUID｜→task_executions</td><td>正规外键，指向任务表主键</td></tr>
+<tr><td><code>agent_id</code></td><td class="ty">VARCHAR(255)｜非空</td><td>是哪个 agent</td></tr>
+<tr><td><code>execution_order</code></td><td class="ty">INTEGER｜非空</td><td>这一轮里排第几个</td></tr>
+<tr><td><code>input</code></td><td class="ty">TEXT｜非空</td><td>交给这个 agent 的输入</td></tr>
+<tr><td><code>output</code></td><td class="ty">TEXT</td><td>它交回的结果</td></tr>
+<tr><td><code>mode</code></td><td class="ty">VARCHAR(50)</td><td>这一次走的是什么模式</td></tr>
+<tr><td><code>state</code></td><td class="ty">VARCHAR(50)</td><td>这一次执行的结果状态</td></tr>
+<tr><td><code>tokens_used</code></td><td class="ty">INTEGER｜默认 0</td><td>这一次执行用掉多少</td></tr>
+<tr><td><code>cost_usd</code></td><td class="ty">DECIMAL(10,6)｜默认 0</td><td>这一次花多少钱</td></tr>
+<tr><td><code>model_used</code></td><td class="ty">VARCHAR(100)</td><td>用的哪个模型</td></tr>
+<tr><td><code>duration_ms</code></td><td class="ty">INTEGER</td><td>这一次执行的耗时</td></tr>
+<tr><td><code>memory_used_mb</code></td><td class="ty">INTEGER</td><td>占用多少内存</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMPTZ｜默认 NOW()</td><td>什么时候开始的</td></tr>
+<tr><td><code>completed_at</code></td><td class="ty">TIMESTAMPTZ</td><td>什么时候结束的</td></tr>
+<tr><td><code>workflow_id</code></td><td class="ty">VARCHAR(255)</td><td>属于哪一次执行</td></tr>
+<tr><td><code>task_id</code></td><td class="ty">VARCHAR(255)</td><td>存的是 workflow id，不是任务表主键</td></tr>
+<tr><td><code>error_message</code></td><td class="ty">TEXT</td><td>这个 agent 为什么失败</td></tr>
+<tr><td><code>metadata</code></td><td class="ty">JSONB｜默认 '{}'</td><td>自由字段</td></tr>
+<tr><td><code>updated_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 NOW()</td><td>什么时候更新的</td></tr>
+<tr><td><code>strategy</code></td><td class="ty">VARCHAR(100)</td><td>这个 agent 用的哪套策略</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>tool_executions</code><span class="cnt">19 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 uuid_generate_v4()</td><td>主键</td></tr>
+<tr><td><code>agent_execution_id</code></td><td class="ty">UUID｜→agent_executions</td><td>挂在哪个 agent 执行下</td></tr>
+<tr><td><code>task_execution_id</code></td><td class="ty">UUID｜→task_executions</td><td>正规外键，指向任务表主键</td></tr>
+<tr><td><code>tool_name</code></td><td class="ty">VARCHAR(255)｜非空</td><td>调的是哪个工具</td></tr>
+<tr><td><code>tool_version</code></td><td class="ty">VARCHAR(50)</td><td>工具的版本</td></tr>
+<tr><td><code>category</code></td><td class="ty">VARCHAR(100)</td><td>工具的分类</td></tr>
+<tr><td><code>input_params</code></td><td class="ty">JSONB</td><td>调用时传的参数</td></tr>
+<tr><td><code>output</code></td><td class="ty">JSONB</td><td>工具返回的内容</td></tr>
+<tr><td><code>success</code></td><td class="ty">BOOLEAN｜默认 true</td><td>这次调用成功没有</td></tr>
+<tr><td><code>error_message</code></td><td class="ty">TEXT</td><td>工具报的错</td></tr>
+<tr><td><code>duration_ms</code></td><td class="ty">INTEGER</td><td>这一次工具调用的耗时</td></tr>
+<tr><td><code>tokens_consumed</code></td><td class="ty">INTEGER｜默认 0</td><td>这次调用消耗多少</td></tr>
+<tr><td><code>sandboxed</code></td><td class="ty">BOOLEAN｜默认 true</td><td>是不是在沙箱里跑的</td></tr>
+<tr><td><code>memory_used_mb</code></td><td class="ty">INTEGER</td><td>占用多少内存</td></tr>
+<tr><td><code>executed_at</code></td><td class="ty">TIMESTAMPTZ｜默认 NOW()</td><td>什么时候执行的</td></tr>
+<tr><td><code>workflow_id</code></td><td class="ty">VARCHAR(255)</td><td>属于哪一次执行</td></tr>
+<tr><td><code>agent_id</code></td><td class="ty">VARCHAR(255)</td><td>哪个 agent 调的</td></tr>
+<tr><td><code>metadata</code></td><td class="ty">JSONB｜默认 '{}'</td><td>自由字段</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 NOW()</td><td>记录写入的时间</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>tool_calls</code><span class="cnt">9 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 uuid_generate_v4()</td><td>主键</td></tr>
+<tr><td><code>tool_name</code></td><td class="ty">VARCHAR(255)｜非空</td><td>调的是哪个工具</td></tr>
+<tr><td><code>parameters</code></td><td class="ty">JSONB｜默认 '{}'</td><td>调用时传的参数</td></tr>
+<tr><td><code>result</code></td><td class="ty">JSONB</td><td>工具返回的内容</td></tr>
+<tr><td><code>status</code></td><td class="ty">VARCHAR(50)｜默认 'pending'</td><td>这次工具调用走到哪一步，默认 pending</td></tr>
+<tr><td><code>execution_time_ms</code></td><td class="ty">INTEGER</td><td>这次调用花了多久</td></tr>
+<tr><td><code>error</code></td><td class="ty">TEXT</td><td>报的什么错</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>创建时间</td></tr>
+<tr><td><code>agent_execution_id</code></td><td class="ty">UUID｜→agent_executions</td><td>挂在哪个 agent 执行下</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>event_logs</code><span class="cnt">11 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 uuid_generate_v4()</td><td>主键</td></tr>
+<tr><td><code>workflow_id</code></td><td class="ty">VARCHAR(255)｜非空</td><td>属于哪一次执行</td></tr>
+<tr><td><code>task_id</code></td><td class="ty">UUID</td><td>这条事件属于哪个任务</td></tr>
+<tr><td><code>type</code></td><td class="ty">VARCHAR(100)｜非空</td><td>事件类型，前端按它决定怎么显示</td></tr>
+<tr><td><code>agent_id</code></td><td class="ty">VARCHAR(255)</td><td>这条事件来自哪个 agent</td></tr>
+<tr><td><code>message</code></td><td class="ty">TEXT</td><td>给人看的一句话</td></tr>
+<tr><td><code>payload</code></td><td class="ty">JSONB｜默认 '{}'</td><td>结构化内容</td></tr>
+<tr><td><code>timestamp</code></td><td class="ty">TIMESTAMPTZ｜默认 NOW()，非空</td><td>事件发生的时间</td></tr>
+<tr><td><code>seq</code></td><td class="ty">BIGINT</td><td>第几号事件，前端靠它排序</td></tr>
+<tr><td><code>stream_id</code></td><td class="ty">VARCHAR(64)</td><td>属于哪一条流</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMPTZ｜默认 NOW()，非空</td><td>创建时间</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+</div>
+<h3>账本</h3>
+<div class="tblset">
+<details class="tbl">
+<summary><code>token_usage</code><span class="cnt">15 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 uuid_generate_v4()</td><td>主键</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">UUID｜→users</td><td>这笔账算在谁头上</td></tr>
+<tr><td><code>provider</code></td><td class="ty">VARCHAR(50)｜非空</td><td>哪家模型供应商</td></tr>
+<tr><td><code>model</code></td><td class="ty">VARCHAR(255)｜非空</td><td>用的哪个模型</td></tr>
+<tr><td><code>prompt_tokens</code></td><td class="ty">INTEGER｜非空</td><td>输入部分花了多少</td></tr>
+<tr><td><code>completion_tokens</code></td><td class="ty">INTEGER｜非空</td><td>输出部分；工具直连那条路把合成用量也存在这里</td></tr>
+<tr><td><code>total_tokens</code></td><td class="ty">INTEGER｜非空</td><td>这一次调用的合计</td></tr>
+<tr><td><code>cost_usd</code></td><td class="ty">DECIMAL(10, 6)｜非空</td><td>这一次花多少钱</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>创建时间</td></tr>
+<tr><td><code>task_id</code></td><td class="ty">UUID｜→task_executions</td><td>这笔用量算在哪个任务头上</td></tr>
+<tr><td><code>agent_id</code></td><td class="ty">VARCHAR(255)</td><td>哪个 agent 花掉的</td></tr>
+<tr><td><code>cache_read_tokens</code></td><td class="ty">INTEGER｜默认 0</td><td>从缓存读到的量</td></tr>
+<tr><td><code>cache_creation_tokens</code></td><td class="ty">INTEGER｜默认 0</td><td>写进缓存的量</td></tr>
+<tr><td><code>call_sequence</code></td><td class="ty">INTEGER｜默认 0</td><td>这是本次任务里的第几次模型调用</td></tr>
+<tr><td><code>cache_aware_total_tokens</code></td><td class="ty">INTEGER｜默认 0</td><td>含缓存的合计</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>usage_daily_aggregates</code><span class="cnt">14 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 uuid_generate_v4()</td><td>主键</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">UUID｜→users</td><td>统计的是谁的用量</td></tr>
+<tr><td><code>date</code></td><td class="ty">DATE｜非空</td><td>统计的是哪一天</td></tr>
+<tr><td><code>total_tasks</code></td><td class="ty">INTEGER｜默认 0</td><td>当天跑了多少个任务</td></tr>
+<tr><td><code>successful_tasks</code></td><td class="ty">INTEGER｜默认 0</td><td>成功几个</td></tr>
+<tr><td><code>failed_tasks</code></td><td class="ty">INTEGER｜默认 0</td><td>失败几个</td></tr>
+<tr><td><code>total_tokens</code></td><td class="ty">INTEGER｜默认 0</td><td>当天的合计</td></tr>
+<tr><td><code>total_cost_usd</code></td><td class="ty">DECIMAL(10,6)｜默认 0</td><td>当天花了多少</td></tr>
+<tr><td><code>model_usage</code></td><td class="ty">JSONB</td><td>按模型拆开的用量</td></tr>
+<tr><td><code>tools_invoked</code></td><td class="ty">INTEGER｜默认 0</td><td>当天调了多少次工具</td></tr>
+<tr><td><code>tool_distribution</code></td><td class="ty">JSONB</td><td>按工具拆开的分布</td></tr>
+<tr><td><code>avg_duration_ms</code></td><td class="ty">INTEGER</td><td>当天任务的平均耗时</td></tr>
+<tr><td><code>cache_hit_rate</code></td><td class="ty">DECIMAL(3,2)</td><td>缓存命中比例</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMPTZ｜默认 NOW()</td><td>创建时间</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+</div>
+<h3>会话与归档</h3>
+<div class="tblset">
+<details class="tbl">
+<summary><code>sessions</code><span class="cnt">11 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 uuid_generate_v4()</td><td>主键</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">UUID｜→users</td><td>这个会话属于谁</td></tr>
+<tr><td><code>context</code></td><td class="ty">JSONB｜默认 '{}'</td><td>会话上下文，一大坨自由结构</td></tr>
+<tr><td><code>token_budget</code></td><td class="ty">INTEGER｜默认 10000</td><td>这个会话的额度上限</td></tr>
+<tr><td><code>tokens_used</code></td><td class="ty">INTEGER｜默认 0</td><td>这个会话已经用掉多少</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>创建时间</td></tr>
+<tr><td><code>updated_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>更新时间</td></tr>
+<tr><td><code>expires_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE</td><td>会话什么时候过期</td></tr>
+<tr><td><code>tenant_id</code></td><td class="ty">UUID</td><td>属于哪个租户</td></tr>
+<tr><td><code>deleted_at</code></td><td class="ty">TIMESTAMPTZ｜默认 NULL</td><td>软删除标记：有值就算删了，行还在</td></tr>
+<tr><td><code>deleted_by</code></td><td class="ty">UUID｜默认 NULL</td><td>谁删的</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>session_archives</code><span class="cnt">10 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 uuid_generate_v4()</td><td>主键</td></tr>
+<tr><td><code>session_id</code></td><td class="ty">VARCHAR(255)｜非空</td><td>归档的是哪个会话</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">UUID｜→users</td><td>会话属于谁</td></tr>
+<tr><td><code>snapshot_data</code></td><td class="ty">JSONB</td><td>整份会话快照</td></tr>
+<tr><td><code>message_count</code></td><td class="ty">INTEGER</td><td>快照里有多少条消息</td></tr>
+<tr><td><code>total_tokens</code></td><td class="ty">INTEGER</td><td>打快照时的累计</td></tr>
+<tr><td><code>total_cost_usd</code></td><td class="ty">DECIMAL(10,6)</td><td>到这个快照为止花了多少</td></tr>
+<tr><td><code>session_started_at</code></td><td class="ty">TIMESTAMPTZ</td><td>会话是什么时候开始的</td></tr>
+<tr><td><code>snapshot_taken_at</code></td><td class="ty">TIMESTAMPTZ｜默认 NOW()</td><td>快照是什么时候打的</td></tr>
+<tr><td><code>ttl_expires_at</code></td><td class="ty">TIMESTAMPTZ</td><td>归档什么时候可以清掉</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+</div>
+<h3>认证与审计</h3>
+<div class="tblset">
+<details class="tbl">
+<summary><code>auth.users</code><span class="cnt">14 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 gen_random_uuid()</td><td>主键</td></tr>
+<tr><td><code>email</code></td><td class="ty">VARCHAR(255)｜非空</td><td>登录邮箱</td></tr>
+<tr><td><code>username</code></td><td class="ty">VARCHAR(100)｜非空</td><td>登录名</td></tr>
+<tr><td><code>password_hash</code></td><td class="ty">VARCHAR(255)｜非空</td><td>口令的哈希，原文不存</td></tr>
+<tr><td><code>full_name</code></td><td class="ty">VARCHAR(255)</td><td>显示名</td></tr>
+<tr><td><code>tenant_id</code></td><td class="ty">UUID｜→auth.tenants，非空</td><td>属于哪个租户</td></tr>
+<tr><td><code>role</code></td><td class="ty">VARCHAR(50)｜默认 'user'</td><td>角色：owner / admin / user …</td></tr>
+<tr><td><code>is_active</code></td><td class="ty">BOOLEAN｜默认 true</td><td>账号还能不能登录</td></tr>
+<tr><td><code>is_verified</code></td><td class="ty">BOOLEAN｜默认 false</td><td>邮箱验证过没有</td></tr>
+<tr><td><code>email_verified_at</code></td><td class="ty">TIMESTAMP</td><td>什么时候验证的</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP｜默认 NOW()</td><td>创建时间</td></tr>
+<tr><td><code>updated_at</code></td><td class="ty">TIMESTAMP｜默认 NOW()</td><td>更新时间</td></tr>
+<tr><td><code>last_login</code></td><td class="ty">TIMESTAMP</td><td>最近一次登录</td></tr>
+<tr><td><code>metadata</code></td><td class="ty">JSONB｜默认 '{}'::jsonb</td><td>自由字段</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>auth.tenants</code><span class="cnt">13 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 gen_random_uuid()</td><td>主键</td></tr>
+<tr><td><code>name</code></td><td class="ty">VARCHAR(255)｜非空</td><td>租户名字</td></tr>
+<tr><td><code>slug</code></td><td class="ty">VARCHAR(100)｜非空</td><td>短标识，全站唯一</td></tr>
+<tr><td><code>plan</code></td><td class="ty">VARCHAR(50)｜默认 'free'</td><td>套餐档位</td></tr>
+<tr><td><code>token_limit</code></td><td class="ty">INTEGER｜默认 10000</td><td>额度上限</td></tr>
+<tr><td><code>monthly_token_usage</code></td><td class="ty">INTEGER｜默认 0</td><td>本月已经用了多少</td></tr>
+<tr><td><code>rate_limit_per_hour</code></td><td class="ty">INTEGER｜默认 1000</td><td>每小时允许多少次</td></tr>
+<tr><td><code>is_active</code></td><td class="ty">BOOLEAN｜默认 true</td><td>租户还在不在服务</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP｜默认 NOW()</td><td>创建时间</td></tr>
+<tr><td><code>updated_at</code></td><td class="ty">TIMESTAMP｜默认 NOW()</td><td>更新时间</td></tr>
+<tr><td><code>metadata</code></td><td class="ty">JSONB｜默认 '{}'::jsonb</td><td>自由字段</td></tr>
+<tr><td><code>workspace_retention_days</code></td><td class="ty">INTEGER｜默认 7</td><td>工作区保留多少天</td></tr>
+<tr><td><code>workspace_max_size_gb</code></td><td class="ty">INTEGER｜默认 5</td><td>工作区最大多少 G</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>auth.api_keys</code><span class="cnt">14 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 gen_random_uuid()</td><td>主键</td></tr>
+<tr><td><code>key_hash</code></td><td class="ty">VARCHAR(255)｜非空</td><td>密钥的哈希，原文不存</td></tr>
+<tr><td><code>key_prefix</code></td><td class="ty">VARCHAR(20)｜非空</td><td>密钥前缀，用来快速认出是哪一把</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">UUID｜→auth.users</td><td>这把密钥属于哪个账号</td></tr>
+<tr><td><code>tenant_id</code></td><td class="ty">UUID｜→auth.tenants，非空</td><td>属于哪个租户</td></tr>
+<tr><td><code>name</code></td><td class="ty">VARCHAR(100)｜非空</td><td>给这把密钥起的名字，给人看的</td></tr>
+<tr><td><code>description</code></td><td class="ty">TEXT</td><td>这把密钥是干什么用的</td></tr>
+<tr><td><code>scopes</code></td><td class="ty">TEXT[]｜默认 workflows:read, workflows:write, agents:execute</td><td>这把密钥能做什么</td></tr>
+<tr><td><code>rate_limit_per_hour</code></td><td class="ty">INTEGER｜默认 1000</td><td>每小时允许多少次</td></tr>
+<tr><td><code>last_used</code></td><td class="ty">TIMESTAMP</td><td>最近一次什么时候用的</td></tr>
+<tr><td><code>expires_at</code></td><td class="ty">TIMESTAMP</td><td>密钥什么时候失效</td></tr>
+<tr><td><code>is_active</code></td><td class="ty">BOOLEAN｜默认 true</td><td>这把密钥还能不能用</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP｜默认 NOW()</td><td>创建时间</td></tr>
+<tr><td><code>metadata</code></td><td class="ty">JSONB｜默认 '{}'::jsonb</td><td>自由字段</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>auth.refresh_tokens</code><span class="cnt">10 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 gen_random_uuid()</td><td>主键</td></tr>
+<tr><td><code>token_hash</code></td><td class="ty">VARCHAR(255)｜非空</td><td>令牌的哈希</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">UUID｜→auth.users</td><td>这张令牌属于哪个账号</td></tr>
+<tr><td><code>tenant_id</code></td><td class="ty">UUID｜→auth.tenants，非空</td><td>属于哪个租户</td></tr>
+<tr><td><code>expires_at</code></td><td class="ty">TIMESTAMP｜非空</td><td>这张令牌什么时候失效</td></tr>
+<tr><td><code>revoked</code></td><td class="ty">BOOLEAN｜默认 false</td><td>是否已经作废</td></tr>
+<tr><td><code>revoked_at</code></td><td class="ty">TIMESTAMP</td><td>什么时候作废的</td></tr>
+<tr><td><code>ip_address</code></td><td class="ty">INET</td><td>签发时的来源地址</td></tr>
+<tr><td><code>user_agent</code></td><td class="ty">TEXT</td><td>签发时的客户端标识</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP｜默认 NOW()</td><td>创建时间</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>auth.audit_logs</code><span class="cnt">8 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 gen_random_uuid()</td><td>主键</td></tr>
+<tr><td><code>event_type</code></td><td class="ty">VARCHAR(100)｜非空</td><td>认证事件类型：登录、刷新、失败…</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">UUID｜→auth.users</td><td>是哪个账号</td></tr>
+<tr><td><code>tenant_id</code></td><td class="ty">UUID｜→auth.tenants</td><td>属于哪个租户</td></tr>
+<tr><td><code>ip_address</code></td><td class="ty">INET</td><td>来源地址</td></tr>
+<tr><td><code>user_agent</code></td><td class="ty">TEXT</td><td>客户端标识</td></tr>
+<tr><td><code>details</code></td><td class="ty">JSONB｜默认 '{}'::jsonb</td><td>这一步的细节</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP｜默认 NOW()</td><td>创建时间</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>users</code><span class="cnt">8 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 uuid_generate_v4()</td><td>主键</td></tr>
+<tr><td><code>external_id</code></td><td class="ty">VARCHAR(255)｜非空</td><td>外部系统里的用户标识</td></tr>
+<tr><td><code>email</code></td><td class="ty">VARCHAR(255)</td><td>外部系统里的邮箱</td></tr>
+<tr><td><code>tenant_id</code></td><td class="ty">UUID</td><td>属于哪个租户</td></tr>
+<tr><td><code>metadata</code></td><td class="ty">JSONB｜默认 '{}'</td><td>自由字段</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>创建时间</td></tr>
+<tr><td><code>updated_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>更新时间</td></tr>
+<tr><td><code>auth_user_id</code></td><td class="ty">UUID｜→auth.users</td><td>对应认证体系里的账号</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>user_preferences</code><span class="cnt">13 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 gen_random_uuid()</td><td>主键</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">VARCHAR(255)｜非空</td><td>这是哪个用户的偏好</td></tr>
+<tr><td><code>tenant_id</code></td><td class="ty">VARCHAR(255)</td><td>属于哪个租户</td></tr>
+<tr><td><code>expertise_level</code></td><td class="ty">VARCHAR(50)｜默认 'intermediate'</td><td>用户熟练度</td></tr>
+<tr><td><code>preferred_style</code></td><td class="ty">VARCHAR(50)｜默认 'balanced'</td><td>偏好的回答风格</td></tr>
+<tr><td><code>domain_focus</code></td><td class="ty">JSONB｜默认 '[]'</td><td>关注哪些领域</td></tr>
+<tr><td><code>speed_vs_accuracy</code></td><td class="ty">DOUBLE PRECISION｜默认 0.7</td><td>更看重快还是更看重准</td></tr>
+<tr><td><code>avg_query_complexity</code></td><td class="ty">DOUBLE PRECISION｜默认 5.0</td><td>平均问题复杂度</td></tr>
+<tr><td><code>avg_response_length</code></td><td class="ty">INTEGER｜默认 1000</td><td>平均回答长度</td></tr>
+<tr><td><code>interaction_count</code></td><td class="ty">INTEGER｜默认 0</td><td>互动过多少次</td></tr>
+<tr><td><code>metadata</code></td><td class="ty">JSONB｜默认 '{}'</td><td>自由字段</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>创建时间</td></tr>
+<tr><td><code>updated_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>更新时间</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>audit_logs</code><span class="cnt">9 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 uuid_generate_v4()</td><td>主键</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">UUID｜→users</td><td>谁做的这个动作</td></tr>
+<tr><td><code>action</code></td><td class="ty">VARCHAR(255)｜非空</td><td>做了什么动作</td></tr>
+<tr><td><code>resource_type</code></td><td class="ty">VARCHAR(100)</td><td>操作的是哪类东西</td></tr>
+<tr><td><code>resource_id</code></td><td class="ty">VARCHAR(255)</td><td>操作的是哪一个</td></tr>
+<tr><td><code>changes</code></td><td class="ty">JSONB</td><td>改了什么</td></tr>
+<tr><td><code>ip_address</code></td><td class="ty">INET</td><td>来源地址</td></tr>
+<tr><td><code>user_agent</code></td><td class="ty">TEXT</td><td>客户端标识</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>创建时间</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+</div>
+<h3>学习与调度</h3>
+<div class="tblset">
+<details class="tbl">
+<summary><code>decomposition_patterns</code><span class="cnt">16 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 gen_random_uuid()</td><td>主键</td></tr>
+<tr><td><code>session_id</code></td><td class="ty">VARCHAR(255)｜非空</td><td>这条经验来自哪个会话</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">VARCHAR(255)</td><td>谁产生的这条经验</td></tr>
+<tr><td><code>tenant_id</code></td><td class="ty">VARCHAR(255)</td><td>属于哪个租户</td></tr>
+<tr><td><code>query_pattern</code></td><td class="ty">TEXT｜非空</td><td>问题长什么样</td></tr>
+<tr><td><code>subtasks</code></td><td class="ty">JSONB｜非空</td><td>拆成了哪几条</td></tr>
+<tr><td><code>strategy</code></td><td class="ty">VARCHAR(100)</td><td>当时选了哪套策略</td></tr>
+<tr><td><code>success_rate</code></td><td class="ty">DOUBLE PRECISION｜默认 0</td><td>这类拆分的成功率</td></tr>
+<tr><td><code>avg_duration_ms</code></td><td class="ty">BIGINT｜默认 0</td><td>这类拆分的平均耗时</td></tr>
+<tr><td><code>total_runs</code></td><td class="ty">INTEGER｜默认 1</td><td>总共跑过几次</td></tr>
+<tr><td><code>tokens_used</code></td><td class="ty">INTEGER｜默认 0</td><td>这类拆分累计用掉多少</td></tr>
+<tr><td><code>error_message</code></td><td class="ty">TEXT</td><td>上次为什么没拆好</td></tr>
+<tr><td><code>metadata</code></td><td class="ty">JSONB｜默认 '{}'</td><td>自由字段</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>创建时间</td></tr>
+<tr><td><code>updated_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>更新时间</td></tr>
+<tr><td><code>last_used</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>最近一次什么时候用上</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>strategy_performance</code><span class="cnt">14 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 gen_random_uuid()</td><td>主键</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">VARCHAR(255)｜非空</td><td>统计的是谁的表现</td></tr>
+<tr><td><code>tenant_id</code></td><td class="ty">VARCHAR(255)</td><td>属于哪个租户</td></tr>
+<tr><td><code>strategy</code></td><td class="ty">VARCHAR(100)｜非空</td><td>统计的是哪套策略</td></tr>
+<tr><td><code>total_runs</code></td><td class="ty">INTEGER｜默认 0</td><td>总共跑过几次</td></tr>
+<tr><td><code>successful_runs</code></td><td class="ty">INTEGER｜默认 0</td><td>成功几次</td></tr>
+<tr><td><code>failed_runs</code></td><td class="ty">INTEGER｜默认 0</td><td>失败几次</td></tr>
+<tr><td><code>success_rate</code></td><td class="ty">DOUBLE PRECISION｜默认 0</td><td>成功率</td></tr>
+<tr><td><code>avg_duration_ms</code></td><td class="ty">BIGINT｜默认 0</td><td>这套策略的平均耗时</td></tr>
+<tr><td><code>avg_tokens_used</code></td><td class="ty">INTEGER｜默认 0</td><td>平均用掉多少</td></tr>
+<tr><td><code>avg_cost_usd</code></td><td class="ty">DOUBLE PRECISION｜默认 0</td><td>平均花多少</td></tr>
+<tr><td><code>metadata</code></td><td class="ty">JSONB｜默认 '{}'</td><td>自由字段</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>创建时间</td></tr>
+<tr><td><code>updated_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>更新时间</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>team_compositions</code><span class="cnt">13 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 gen_random_uuid()</td><td>主键</td></tr>
+<tr><td><code>session_id</code></td><td class="ty">VARCHAR(255)｜非空</td><td>这个组合来自哪个会话</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">VARCHAR(255)</td><td>谁的任务</td></tr>
+<tr><td><code>tenant_id</code></td><td class="ty">VARCHAR(255)</td><td>属于哪个租户</td></tr>
+<tr><td><code>task_type</code></td><td class="ty">VARCHAR(255)｜非空</td><td>这是哪类任务</td></tr>
+<tr><td><code>agent_roles</code></td><td class="ty">JSONB｜非空</td><td>配了哪些角色</td></tr>
+<tr><td><code>coordination_mode</code></td><td class="ty">VARCHAR(100)</td><td>这些角色怎么协作</td></tr>
+<tr><td><code>performance_score</code></td><td class="ty">DOUBLE PRECISION｜默认 0</td><td>这个组合的效果打分</td></tr>
+<tr><td><code>tokens_used</code></td><td class="ty">INTEGER｜默认 0</td><td>这个组合用掉多少</td></tr>
+<tr><td><code>duration_ms</code></td><td class="ty">BIGINT｜默认 0</td><td>这个组合的耗时</td></tr>
+<tr><td><code>success</code></td><td class="ty">BOOLEAN｜默认 TRUE</td><td>这个组合成没成</td></tr>
+<tr><td><code>metadata</code></td><td class="ty">JSONB｜默认 '{}'</td><td>自由字段</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>创建时间</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>failure_patterns</code><span class="cnt">11 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 gen_random_uuid()</td><td>主键</td></tr>
+<tr><td><code>pattern_name</code></td><td class="ty">VARCHAR(255)｜非空</td><td>失败模式的名字</td></tr>
+<tr><td><code>pattern_description</code></td><td class="ty">TEXT</td><td>这种失败长什么样</td></tr>
+<tr><td><code>indicators</code></td><td class="ty">JSONB｜非空</td><td>出现时会有什么迹象</td></tr>
+<tr><td><code>mitigation_strategy</code></td><td class="ty">TEXT｜非空</td><td>该怎么应对</td></tr>
+<tr><td><code>occurrence_count</code></td><td class="ty">INTEGER｜默认 1</td><td>出现过几次</td></tr>
+<tr><td><code>last_occurred</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>最近一次什么时候出现</td></tr>
+<tr><td><code>severity</code></td><td class="ty">VARCHAR(50)｜默认 'medium'</td><td>严重程度</td></tr>
+<tr><td><code>metadata</code></td><td class="ty">JSONB｜默认 '{}'</td><td>自由字段</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>创建时间</td></tr>
+<tr><td><code>updated_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>更新时间</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>learning_cases</code><span class="cnt">10 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 uuid_generate_v4()</td><td>主键</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">UUID｜→users</td><td>哪个用户产生的</td></tr>
+<tr><td><code>input_hash</code></td><td class="ty">VARCHAR(64)｜非空</td><td>输入的指纹，用来判重</td></tr>
+<tr><td><code>input_summary</code></td><td class="ty">TEXT</td><td>输入摘要</td></tr>
+<tr><td><code>action_taken</code></td><td class="ty">JSONB｜非空</td><td>当时是怎么做的</td></tr>
+<tr><td><code>outcome</code></td><td class="ty">JSONB｜非空</td><td>结果如何</td></tr>
+<tr><td><code>reward</code></td><td class="ty">FLOAT</td><td>给这个结果打的分</td></tr>
+<tr><td><code>metadata</code></td><td class="ty">JSONB｜默认 '{}'</td><td>自由字段</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>创建时间</td></tr>
+<tr><td><code>task_id</code></td><td class="ty">UUID｜→task_executions</td><td>这条经验来自哪个任务</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>prompts</code><span class="cnt">9 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 uuid_generate_v4()</td><td>主键</td></tr>
+<tr><td><code>name</code></td><td class="ty">VARCHAR(255)｜非空</td><td>提示词的名字</td></tr>
+<tr><td><code>version</code></td><td class="ty">VARCHAR(50)｜非空</td><td>版本号</td></tr>
+<tr><td><code>content</code></td><td class="ty">TEXT｜非空</td><td>提示词正文</td></tr>
+<tr><td><code>metadata</code></td><td class="ty">JSONB｜默认 '{}'</td><td>自由字段</td></tr>
+<tr><td><code>is_active</code></td><td class="ty">BOOLEAN｜默认 false</td><td>这个版本是不是当前生效的</td></tr>
+<tr><td><code>rollout_percentage</code></td><td class="ty">INTEGER｜默认 0</td><td>灰度到百分之多少的用户</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 CURRENT_TIMESTAMP</td><td>创建时间</td></tr>
+<tr><td><code>created_by</code></td><td class="ty">UUID｜→users</td><td>谁建的</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>scheduled_tasks</code><span class="cnt">20 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 gen_random_uuid()</td><td>主键</td></tr>
+<tr><td><code>user_id</code></td><td class="ty">UUID｜非空</td><td>谁建的</td></tr>
+<tr><td><code>tenant_id</code></td><td class="ty">UUID</td><td>属于哪个租户</td></tr>
+<tr><td><code>name</code></td><td class="ty">VARCHAR(255)｜非空</td><td>定时任务的名字</td></tr>
+<tr><td><code>description</code></td><td class="ty">TEXT</td><td>这个定时任务是干什么的</td></tr>
+<tr><td><code>cron_expression</code></td><td class="ty">VARCHAR(100)｜非空</td><td>什么时候跑</td></tr>
+<tr><td><code>timezone</code></td><td class="ty">VARCHAR(50)｜默认 'UTC'</td><td>按哪个时区算</td></tr>
+<tr><td><code>task_query</code></td><td class="ty">TEXT｜非空</td><td>每次跑的时候问什么</td></tr>
+<tr><td><code>task_context</code></td><td class="ty">JSONB｜默认 '{}'::jsonb</td><td>每次带上什么上下文</td></tr>
+<tr><td><code>max_budget_per_run_usd</code></td><td class="ty">DECIMAL(10, 4)</td><td>单次最多花多少</td></tr>
+<tr><td><code>timeout_seconds</code></td><td class="ty">INTEGER｜默认 3600</td><td>超过多久算超时</td></tr>
+<tr><td><code>temporal_schedule_id</code></td><td class="ty">VARCHAR(255)｜非空</td><td>在调度系统里的编号</td></tr>
+<tr><td><code>status</code></td><td class="ty">VARCHAR(20)｜默认 'ACTIVE'，非空</td><td>定时任务现在是 ACTIVE 还是 PAUSED</td></tr>
+<tr><td><code>created_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 NOW()</td><td>创建时间</td></tr>
+<tr><td><code>updated_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 NOW()</td><td>更新时间</td></tr>
+<tr><td><code>last_run_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE</td><td>上次什么时候跑的</td></tr>
+<tr><td><code>next_run_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE</td><td>下次什么时候跑</td></tr>
+<tr><td><code>total_runs</code></td><td class="ty">INTEGER｜默认 0</td><td>总共跑过几次</td></tr>
+<tr><td><code>successful_runs</code></td><td class="ty">INTEGER｜默认 0</td><td>成功几次</td></tr>
+<tr><td><code>failed_runs</code></td><td class="ty">INTEGER｜默认 0</td><td>失败几次</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="tbl">
+<summary><code>scheduled_task_executions</code><span class="cnt">4 个字段</span></summary>
+<div class="tw flat">
+<table class="sch">
+<thead><tr><th>字段</th><th>类型与约束</th><th>这是什么</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td class="ty">UUID｜主键，默认 gen_random_uuid()</td><td>主键</td></tr>
+<tr><td><code>schedule_id</code></td><td class="ty">UUID｜→scheduled_tasks，非空</td><td>属于哪个定时任务</td></tr>
+<tr><td><code>task_id</code></td><td class="ty">VARCHAR(255)｜非空</td><td>这次触发产生的任务号</td></tr>
+<tr><td><code>triggered_at</code></td><td class="ty">TIMESTAMP WITH TIME ZONE｜默认 NOW()</td><td>什么时候触发的</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+</div>
+
+<div class="note">
+  <b>怎么读这张清单</b>
+  <p>
+    「类型与约束」里的「→某表」表示外键指向；「默认 …」表示不写这一列时数据库自己填什么。
+    带软删除的表（<code>sessions</code>）看 <code>deleted_at</code>，不看行在不在。
+    同名字段在不同表里含义可能不同，说明是按表写的——例如 <code>status</code> 在任务表是任务状态，
+    在工具调用表是这次调用的进度。
+  </p>
+</div>
+
+<h2 id="qdrant">六、Qdrant 里的东西</h2>
+
+<p>
+这一层不存原文，存的是把文本变成一串数字之后的「意思」。用途只有一个：<b>按相似度找东西</b>。
+它的特点是<b>只增不删</b>——找到一个旧条目，不代表它是最新的。
+</p>
+
+<div class="tw">
+<table>
+<thead><tr><th>集合</th><th>存什么</th><th>写入时机</th></tr></thead>
+<tbody>
+<tr>
+  <td><code>task_embeddings</code></td>
+  <td>任务的问题与答案、会话里的记忆条目</td>
+  <td>一次任务结束后把问题记录进去；名字带 session 的那个函数读的也是这个集合<span class="src">activities/session_memory.go:35</span></td>
+</tr>
+<tr>
+  <td><code>summaries</code></td>
+  <td>对话压缩之后的摘要</td>
+  <td>压缩时写入；没配这个集合就退回到 <code>task_embeddings</code><span class="src">vectordb/client.go:249</span></td>
+</tr>
+<tr>
+  <td><code>decomposition_patterns</code></td>
+  <td>任务拆分的模式</td>
+  <td>每次拆分完成后写入；写失败时退回 <code>task_embeddings</code><span class="src">activities/supervisor_memory.go:922、:976</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="other">七、另外两个落点</h2>
+
+<h3>6.1 Temporal 的执行历史</h3>
+<p>
+任务的每一步、每次等待、每个分支决定，都记在这里。它不是缓存，也不是业务数据，而是
+<b>让任务能在崩溃后接着跑的唯一依据</b>。
+</p>
+<p>
+有一个细节值得单独记：像「这次执行用哪个 ID」这种必须「只生成一次、重放时读到同一个值」的东西，
+是靠写进这段历史来保证的，而不是靠数据库<span class="src">workflows/persistence_helpers.go:44</span>。
+数据库里只存结果，历史里存的是「当时为什么这么决定」。
+</p>
+
+<h3>6.2 工作区里的真实文件</h3>
+<p>
+agent 读写出来的文件落在工作目录里。Redis 里那份 <code>file_registry</code> 只是索引，
+真正的文件在文件系统上；索引进过期了，文件不会跟着消失。
+</p>
+
+<h2 id="timeline">八、一次任务的写入轨迹</h2>
+
+<p>
+下面按时间顺序列出「做一个动作，哪一层会变」。这是这一页最该记住的部分：
+任何一个动作都不是只写一层。
+</p>
+
+<ol class="tl">
+
+<li>
+  <div class="when">T0 · 提交</div>
+  <div class="what">用户按下提交</div>
+  <ul class="writes">
+    <li><span class="badge b-redis">Redis</span> 读会话；没有就新建，并把会话热数据写进去。</li>
+    <li><span class="badge b-pg">Postgres</span> <code>sessions</code> 插一行正式记录<span class="src">server/service.go:588</span>。</li>
+    <li><span class="badge b-pg">Postgres</span> <code>task_executions</code> 插一行「运行中」<span class="src">:1149</span>。这一笔失败只记警告，不撤销任务。</li>
+    <li><span class="badge b-oth">Temporal</span> 启动执行，历史开始记录。</li>
+  </ul>
+</li>
+
+<li>
+  <div class="when">T1 · 拆任务</div>
+  <div class="what">判断这活儿是简单还是复杂，拆成几条子任务</div>
+  <ul class="writes">
+    <li><span class="badge b-qd">Qdrant</span> 把这次的拆分方式写成一条经验<span class="src">activities/supervisor_memory.go:922</span>。</li>
+    <li><span class="badge b-pg">Postgres</span> 拆分模式的统计信息。</li>
+  </ul>
+</li>
+
+<li>
+  <div class="when">T2 · 每个 agent 开跑</div>
+  <div class="what">取出这个 agent 要用的提示词、历史、可用工具</div>
+  <ul class="writes">
+    <li><span class="badge b-redis">Redis</span> 读会话历史，读工作区里的共享文件。</li>
+    <li><span class="badge b-mem">进程内</span> 工具价格命中缓存就不再查配置<span class="src">activities/agent.go:59</span>。</li>
+    <li><span class="badge b-qd">Qdrant</span> 读历史记忆。这一步只读。</li>
+  </ul>
+</li>
+
+<li>
+  <div class="when">T3 · 每次模型调用</div>
+  <div class="what">调用大模型，拿到回复和用量</div>
+  <ul class="writes">
+    <li><span class="badge b-pg">Postgres</span> <code>token_usage</code> 插一行<span class="src">budget/manager.go:732</span>。</li>
+    <li><span class="badge b-mem">进程内</span> 记下「这笔已经算过了」，避免同一笔被重复扣两次。</li>
+  </ul>
+</li>
+
+<li>
+  <div class="when">T4 · 每次工具调用</div>
+  <div class="what">工具真的执行了一次（搜索、读文件、跑命令）</div>
+  <ul class="writes">
+    <li><span class="badge b-pg">Postgres</span> <code>tool_executions</code> 进队列等着写<span class="src">db/client.go:234</span>。</li>
+    <li><span class="badge b-redis">Redis</span> 有些工具会顺带更新工作区或信箱。</li>
+  </ul>
+</li>
+
+<li>
+  <div class="when">T5 · 每个 agent 跑完</div>
+  <div class="what">一个 agent 交回结果</div>
+  <ul class="writes">
+    <li><span class="badge b-pg">Postgres</span> <code>agent_executions</code> 进队列等着写<span class="src">db/client.go:230</span>。</li>
+    <li><span class="badge b-oth">工作区</span> 它写出来的文件落在磁盘上。</li>
+  </ul>
+</li>
+
+<li>
+  <div class="when">T6 · 全程 · 每一个事件</div>
+  <div class="what">前端要看到进度</div>
+  <ul class="writes">
+    <li><span class="badge b-redis">Redis</span> 事件追加到流里，编号加一。</li>
+    <li><span class="badge b-pg">Postgres</span> <code>event_logs</code> 进容量 400 的队列<span class="src">streaming/manager.go:821</span>。队列满了就丢，不重试。</li>
+  </ul>
+</li>
+
+<li>
+  <div class="when">T7 · 暂停 / 恢复 / 取消</div>
+  <div class="what">用户中途插手</div>
+  <ul class="writes">
+    <li><span class="badge b-pg">Postgres</span> <code>task_executions</code> 状态改成暂停或运行<span class="src">server/service.go:2266、:2331</span>。</li>
+    <li><span class="badge b-oth">Temporal</span> 收到信号，历史里留下这一笔。</li>
+  </ul>
+</li>
+
+<li>
+  <div class="when">T8 · 结束</div>
+  <div class="what">任务成功或失败</div>
+  <ul class="writes">
+    <li><span class="badge b-pg">Postgres</span> <code>task_executions</code> 写终态。</li>
+    <li><span class="badge b-qd">Qdrant</span> 把这次的问题写进记忆，下次能被检索到。</li>
+  </ul>
+</li>
+
+<li>
+  <div class="when">T9 · 之后几十小时</div>
+  <div class="what">没人再动它</div>
+  <ul class="writes">
+    <li><span class="badge b-redis">Redis</span> 流 24 小时、编号 48 小时、信箱 48 小时，自动消失。</li>
+    <li><span class="badge b-pg">Postgres</span> 一行都不删。</li>
+    <li><span class="badge b-qd">Qdrant</span> 一行都不删。</li>
+  </ul>
+</li>
+</ol>
+
+<h2 id="traps">九、四个名字会骗人的地方</h2>
+
+<div class="note danger" id="trap1">
+  <b>坑一：名字叫 session 的函数，读的不是 Redis 也不是数据库</b>
+  <p>
+    <code>session_memory</code> 这个函数，看起来该去读 Redis 里的会话，实际读的是
+    <b>Qdrant 的 <code>task_embeddings</code></b>，而且不走向量检索，只是按条件取条目
+    <span class="src">activities/session_memory.go:35</span>。
+    想查「为什么它记得上次的事」，去 Redis 里翻是找不到的。
+  </p>
+</div>
+
+<div class="note danger">
+  <b>坑二：写进 Redis 不等于记住了</b>
+  <p>
+    会话在 Redis 里是随时可用的热数据，但正式那一行在 Postgres 的 <code>sessions</code> 表里，
+    由另一处代码单独写入<span class="src">server/service.go:588</span>。
+    Redis 清空之后，热数据没了；Postgres 那一行还在。
+    反过来，如果那次数据库写入失败，任务照样能跑，只是历史记录里少了一个会话。
+  </p>
+</div>
+
+<div class="note danger">
+  <b>坑三：返回给用户的任务编号，不是数据库的主键</b>
+  <p>
+    提交成功时返回的那个编号来自执行句柄，而数据库里 <code>task_executions</code> 用自己的主键；
+    两者靠 <code>workflow_id</code> 这一列对上<span class="src">server/service.go:1121、:1175</span>。
+    拿返回的编号直接去查主键，是查不到的。
+  </p>
+</div>
+
+<div class="note warn">
+  <b>坑四：有四个写库方法看起来没人调用，其实有人调用</b>
+  <p>
+    静态分析工具会把 <code>SaveAgentExecution</code>、<code>SaveToolExecution</code>、
+    <code>SaveSessionArchive</code> 判定成「从未被调用」，因为调用点长这样：
+    队列里取出一个「类型 + 任意数据」的包裹，按类型分支，再把数据还原成具体类型才调用
+    <span class="src">db/client.go:223-240</span>。
+    工具看不到这条路径，但运行时每天都会走到。
+    <b>凡是经过队列、反射、字符串注册的调用，静态分析都会误判</b>——这一条比我上一轮给的死代码清单更重要。
+  </p>
+</div>
+
+<h2 id="delete">十、谁负责删除</h2>
+
+<div class="tw">
+<table>
+<thead><tr><th>层</th><th>怎么消失</th><th>会不会误删</th></tr></thead>
+<tbody>
+<tr>
+  <td><span class="badge b-mem">进程内</span></td>
+  <td>进程退出就没了；有容量上限的被新数据挤掉</td>
+  <td>不会，因为丢了可以重算</td>
+</tr>
+<tr>
+  <td><span class="badge b-redis">Redis</span></td>
+  <td>到期自动消失；少数情况主动删（例如删会话）</td>
+  <td>会。所以这里的任何东西都必须能重建</td>
+</tr>
+<tr>
+  <td><span class="badge b-pg">Postgres</span></td>
+  <td>基本不删。会话是软删除——打一个删除时间标记，行还在；归档另存一张表</td>
+  <td>不会，但会一直长</td>
+</tr>
+<tr>
+  <td><span class="badge b-qd">Qdrant</span></td>
+  <td>不删，只追加</td>
+  <td>不会丢，但会搜到旧版本</td>
+</tr>
+<tr>
+  <td><span class="badge b-oth">Temporal</span></td>
+  <td>按保留期回收</td>
+  <td>过了保留期就再也恢复不了</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note">
+  <b>两条容易忽略的「会丢」</b>
+  <p>
+    一是事件落库那条队列：容量 400，满了直接丢，单条不重试<span class="src">streaming/manager.go:822</span>。
+    数据库一慢，队列几十毫秒就满。所以「前端看到了但库里没有」是正常现象。
+  </p>
+  <p>
+    二是业务写队列：容量 1000，满了不是丢，而是改成在调用方当场同步写
+    <span class="src">db/client.go:139</span>。表现是这次调用变慢，不是少一行。
+    两条队列的行为正好相反，别记混。
+  </p>
+</div>
+
+<h2 id="judge">十一、判断口诀</h2>
+
+<p>以后要改一个字段，按这个顺序问四句，基本不会漏：</p>
+
+<ol>
+  <li><b>这个值丢了能不能重算？</b> 能 → 只放进程内就够了。</li>
+  <li><b>它是不是只在「这次任务进行中」有用？</b> 是 → 放 Redis，并设过期时间。</li>
+  <li><b>任务结束三个月后还要能查吗？</b> 要 → 必须落 Postgres，Redis 只能当加速。</li>
+  <li><b>将来要靠「意思相近」把它找出来吗？</b> 要 → 额外写一份到 Qdrant，并接受它只增不删。</li>
+</ol>
+
+<div class="tw">
+<table>
+<thead><tr><th>你改的东西</th><th>会脏的层</th></tr></thead>
+<tbody>
+<tr><td>会话的过期时间</td><td>Redis 的 <code>session:*</code>、Postgres 的 <code>sessions</code>（两处都要改，且是两笔写入）</td></tr>
+<tr><td>工具价格</td><td>进程内缓存不会自动更新，要重启才生效</td></tr>
+<tr><td>任务的终态写法</td><td>Postgres 的 <code>task_executions</code>；前端读的是流，不是库</td></tr>
+<tr><td>事件的保留时长</td><td>Redis 的流与编号（两个不同的过期时间）</td></tr>
+<tr><td>记忆的检索方式</td><td>Qdrant 的两个集合：主集合与拆分模式集合，各有回退路径</td></tr>
+<tr><td>账本的统计方式</td><td>Postgres 的 <code>token_usage</code>，注意有三条写入路径、字段填法不一致</td></tr>
+</tbody>
+</table>
+</div>
+
+<hr>
+
+<p class="small">
+  本页为独立文档，不参与 study-guide-2 的构建流程，也不改动任何源码。
+  文中路径均相对于仓库根目录；行号随代码变动会漂移，定位时以语句内容为准。
+</p>
+
+<footer>
+  Shannon 存储对照 · 依据当前工作树实际代码整理
+</footer>
+
+</div>
+</body>
+</html>

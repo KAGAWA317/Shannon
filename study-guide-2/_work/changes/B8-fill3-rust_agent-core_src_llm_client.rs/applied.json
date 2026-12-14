@@ -1,0 +1,37 @@
+{
+  "batch": "B8-fill3-rust_agent-core_src_llm_client.rs",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "rs.cost-average-per-1k",
+      "file": "rust/agent-core/src/llm_client.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 568,
+      "indent": "'                            '",
+      "lines_added": 2,
+      "orig_sha256": "779c0cc943330a6cc12192bc01dc82947c6bbef9c69bf2312e93c4ec0e1fd46c",
+      "new_sha256": "c3ed561c884faa2f287e5facf8f3218d1c7ce27ebfd07a7572f49377cbca4a25"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "rs.pricing-read-per-call",
+      "file": "rust/agent-core/src/llm_client.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 556,
+      "indent": "'        '",
+      "lines_added": 2,
+      "orig_sha256": "c3ed561c884faa2f287e5facf8f3218d1c7ce27ebfd07a7572f49377cbca4a25",
+      "new_sha256": "fe6a2977f648c257eab64611f88b9c08ffc7a69887a949f645c6fd70b0896a64"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/llm_client.rs",
+      "before": "779c0cc943330a6cc12192bc01dc82947c6bbef9c69bf2312e93c4ec0e1fd46c",
+      "after": "fe6a2977f648c257eab64611f88b9c08ffc7a69887a949f645c6fd70b0896a64",
+      "status": "WRITTEN"
+    }
+  ]
+}

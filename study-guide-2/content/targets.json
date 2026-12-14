@@ -1,0 +1,2159 @@
+[
+ {
+  "target_id": "simple.start-activity",
+  "note_id": "simple.activity-call",
+  "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "workflows",
+   "function": "SimpleTaskWorkflow"
+  },
+  "snippet": "err := workflow.ExecuteActivity(ctx, activities.ExecuteSimpleTask, activities.ExecuteSimpleTaskInput{",
+  "parent_condition": null
+ },
+ {
+  "target_id": "simple.await-result",
+  "note_id": "simple.activity-call",
+  "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+  "lang": "go",
+  "kind": "wait",
+  "scope": {
+   "package": "workflows",
+   "function": "SimpleTaskWorkflow"
+  },
+  "snippet": "ParentWorkflowID: workflowID,\n\t}).Get(ctx, &result)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "simple.workflowid-source",
+  "note_id": "simple.workflowid-source",
+  "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "workflows",
+   "function": "SimpleTaskWorkflow"
+  },
+  "snippet": "workflowID := input.ParentWorkflowID",
+  "parent_condition": null
+ },
+ {
+  "target_id": "simple.history-source",
+  "note_id": null,
+  "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "workflows",
+   "function": "SimpleTaskWorkflow"
+  },
+  "snippet": "historyForAgent := convertHistoryForAgent(input.History)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "simple.persist-gate",
+  "note_id": null,
+  "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "workflows",
+   "function": "SimpleTaskWorkflow"
+  },
+  "snippet": "if result.Success {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "simple.persist-agent",
+  "note_id": null,
+  "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "workflows",
+   "function": "SimpleTaskWorkflow"
+  },
+  "snippet": "activities.PersistAgentExecutionStandalone,",
+  "parent_condition": "if result.Success"
+ },
+ {
+  "target_id": "simple.final-return",
+  "note_id": null,
+  "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+  "lang": "go",
+  "kind": "return",
+  "scope": {
+   "package": "workflows",
+   "function": "SimpleTaskWorkflow"
+  },
+  "snippet": "return TaskResult{\n\t\tResult:     finalResult,",
+  "parent_condition": null
+ },
+ {
+  "target_id": "simple.merge-context",
+  "note_id": "simple.merge-context",
+  "path": "go/orchestrator/internal/activities/simple_task.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "activities",
+   "function": "ExecuteSimpleTask"
+  },
+  "snippet": "maps.Copy(mergedContext, input.SessionCtx)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "simple.userid-inject",
+  "note_id": "simple.userid-inject",
+  "path": "go/orchestrator/internal/activities/simple_task.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "activities",
+   "function": "ExecuteSimpleTask"
+  },
+  "snippet": "if _, exists := mergedContext[\"user_id\"]; !exists {",
+  "parent_condition": "if input.UserID != \"\""
+ },
+ {
+  "target_id": "simple.choose-forced-tools",
+  "note_id": "simple.choose-forced-tools",
+  "path": "go/orchestrator/internal/activities/simple_task.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "activities",
+   "function": "ExecuteSimpleTask"
+  },
+  "snippet": "if len(agentInput.ToolParameters) > 0 && len(agentInput.SuggestedTools) > 0 {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "simple.call-forced-tools",
+  "note_id": "simple.choose-forced-tools",
+  "path": "go/orchestrator/internal/activities/simple_task.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "activities",
+   "function": "ExecuteSimpleTask"
+  },
+  "snippet": "agentResult, err = ExecuteAgentWithForcedTools(ctx, agentInput)",
+  "parent_condition": "len(agentInput.ToolParameters) > 0 && len(agentInput.SuggestedTools) > 0"
+ },
+ {
+  "target_id": "simple.call-core",
+  "note_id": "simple.choose-forced-tools",
+  "path": "go/orchestrator/internal/activities/simple_task.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "activities",
+   "function": "ExecuteSimpleTask"
+  },
+  "snippet": "agentResult, err = executeAgentCore(ctx, agentInput, logger)",
+  "parent_condition": "else（双非空条件不成立）"
+ },
+ {
+  "target_id": "simple.error-return",
+  "note_id": "simple.error-return",
+  "path": "go/orchestrator/internal/activities/simple_task.go",
+  "lang": "go",
+  "kind": "return",
+  "scope": {
+   "package": "activities",
+   "function": "ExecuteSimpleTask"
+  },
+  "snippet": "Success: false,\n\t\t\tError:   err.Error(),\n\t\t}, err",
+  "parent_condition": "if err != nil"
+ },
+ {
+  "target_id": "simple.success-construct",
+  "note_id": "simple.success-construct",
+  "path": "go/orchestrator/internal/activities/simple_task.go",
+  "lang": "go",
+  "kind": "return",
+  "scope": {
+   "package": "activities",
+   "function": "ExecuteSimpleTask"
+  },
+  "snippet": "Success:         true,",
+  "parent_condition": null
+ },
+ {
+  "target_id": "registry.register-simple",
+  "note_id": "registry.register-simple",
+  "path": "go/orchestrator/internal/registry/registry.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "registry",
+   "function": "RegisterActivities"
+  },
+  "snippet": "w.RegisterActivity(activities.ExecuteSimpleTask)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "simple.streaming-gate",
+  "note_id": "agent.streaming-gate",
+  "path": "go/orchestrator/internal/activities/agent.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "activities",
+   "function": "executeAgentCore"
+  },
+  "snippet": "useStreaming := getenvInt(\"ENABLE_AGENT_STREAMING\", 1) > 0",
+  "parent_condition": null
+ },
+ {
+  "target_id": "simple.streaming-fallback",
+  "note_id": null,
+  "path": "go/orchestrator/internal/activities/agent.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "activities",
+   "function": "executeAgentCore"
+  },
+  "snippet": "if res, serr := runStreaming(); serr == nil {",
+  "parent_condition": "if useStreaming"
+ },
+ {
+  "target_id": "submit.workflow-id-expr",
+  "note_id": "submit.workflow-id-expr",
+  "path": "go/orchestrator/internal/server/service.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "server",
+   "function": "SubmitTask"
+  },
+  "snippet": "workflowID := fmt.Sprintf(\"task-%s-%d\", userID, time.Now().Unix())",
+  "parent_condition": null
+ },
+ {
+  "target_id": "submit.response-build",
+  "note_id": "submit.response-build",
+  "path": "go/orchestrator/internal/server/service.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "server",
+   "function": "SubmitTask"
+  },
+  "snippet": "response := &pb.SubmitTaskResponse{",
+  "parent_condition": null,
+  "before_alias": "submit.response-ids"
+ },
+ {
+  "target_id": "submit.execute-workflow",
+  "note_id": "submit.execute-workflow",
+  "path": "go/orchestrator/internal/server/service.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "server",
+   "function": "SubmitTask"
+  },
+  "snippet": "workflowExecution, err = s.temporalClient.ExecuteWorkflow(ctx, workflowOptions, wfFn, input)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py.agent-query-entry",
+  "note_id": "py.agent-query-entry",
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "lang": "python",
+  "kind": "declaration",
+  "scope": {
+   "function": "agent_query"
+  },
+  "snippet": "async def agent_query(request: Request, query: AgentQuery):",
+  "parent_condition": null
+ },
+ {
+  "target_id": "rs.query-agent-url",
+  "note_id": "rs.query-agent-url",
+  "path": "rust/agent-core/src/llm_client.rs",
+  "lang": "rust",
+  "kind": "assign",
+  "scope": {
+   "function": "query_agent"
+  },
+  "snippet": "let url = format!(\"{}/agent/query\", self.base_url);",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw.route-register",
+  "note_id": "gw.route-register",
+  "path": "go/orchestrator/cmd/gateway/main.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "function": "main"
+  },
+  "snippet": "mux.Handle(\"POST /api/v1/tasks\",",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw.grpc-call",
+  "note_id": "gw.grpc-call",
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "function": "SubmitTask"
+  },
+  "snippet": "resp, err := h.orchClient.SubmitTask(ctx, grpcReq)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "svc.watch-persist",
+  "note_id": "svc.watch-persist",
+  "path": "go/orchestrator/internal/server/service.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "function": "SubmitTask"
+  },
+  "snippet": "go s.watchAndPersist(workflowExecution.GetID(), workflowExecution.GetRunID())",
+  "parent_condition": null
+ },
+ {
+  "target_id": "svc.status-temporal-first",
+  "note_id": "svc.status-temporal-first",
+  "path": "go/orchestrator/internal/server/service.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "function": "GetTaskStatus"
+  },
+  "snippet": "desc, err := s.temporalClient.DescribeWorkflowExecution(ctx, req.TaskId, \"\")",
+  "parent_condition": null
+ },
+ {
+  "target_id": "router.simple-branch",
+  "note_id": "router.simple-branch",
+  "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "function": "OrchestratorWorkflow"
+  },
+  "snippet": "case isSimple && !forceP2P:",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw.route-handler",
+  "note_id": "gw.route-register",
+  "path": "go/orchestrator/cmd/gateway/main.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "main",
+   "function": "main"
+  },
+  "snippet": "http.HandlerFunc(taskHandler.SubmitTask),",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw.submit-query-gate",
+  "note_id": "gw.submit-required-query",
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "handlers",
+   "function": "SubmitTask"
+  },
+  "snippet": "if req.Query == \"\" && !hasAttachments {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw.submit-grpc-request",
+  "note_id": "gw.submit-required-query",
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "handlers",
+   "function": "SubmitTask"
+  },
+  "snippet": "grpcReq := &orchpb.SubmitTaskRequest{",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw.submit-response",
+  "note_id": "gw.submit-response-ids",
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "handlers",
+   "function": "SubmitTask"
+  },
+  "snippet": "taskResp := TaskResponse{",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw.submit-headers",
+  "note_id": "gw.submit-response-ids",
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "handlers",
+   "function": "SubmitTask"
+  },
+  "snippet": "w.Header().Set(\"X-Workflow-ID\", resp.WorkflowId)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw.stream-link",
+  "note_id": "gw.stream-submit-201",
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "handlers",
+   "function": "SubmitTaskAndGetStreamURL"
+  },
+  "snippet": "w.Header().Set(\"Link\", fmt.Sprintf(\"<%s>; rel=stream\", streamURL))",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw.stream-201",
+  "note_id": "gw.stream-submit-201",
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "handlers",
+   "function": "SubmitTaskAndGetStreamURL"
+  },
+  "snippet": "w.WriteHeader(http.StatusCreated)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw.redirect-307",
+  "note_id": null,
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "handlers",
+   "function": "StreamTask"
+  },
+  "snippet": "http.Redirect(w, r, redirectURL, http.StatusTemporaryRedirect)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw.query-token-gate",
+  "note_id": "gw.query-token-scope",
+  "path": "go/orchestrator/cmd/gateway/internal/middleware/auth.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "middleware",
+   "function": "extractToken"
+  },
+  "snippet": "isStreamingEndpoint := r.Method == http.MethodGet && (strings.HasPrefix(path, \"/api/v1/stream/\") || strings.HasPrefix(path, \"/v1/ws/\"))",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw.status-db",
+  "note_id": "gw.status-db-enrich",
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "handlers",
+   "function": "GetTaskStatus"
+  },
+  "snippet": "row := h.db.QueryRowxContext(ctx, `",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw.status-timestamps",
+  "note_id": "gw.status-db-enrich",
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "handlers",
+   "function": "GetTaskStatus"
+  },
+  "snippet": "statusResp.CreatedAt = time.Now()",
+  "parent_condition": null
+ },
+ {
+  "target_id": "router.simple-shape",
+  "note_id": "router.simple-shape",
+  "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "workflows",
+   "function": "OrchestratorWorkflow"
+  },
+  "snippet": "simpleByShape := len(decomp.Subtasks) == 0 || (len(decomp.Subtasks) == 1 && !needsTools)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "router.simple-is-simple",
+  "note_id": "router.simple-shape",
+  "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "workflows",
+   "function": "OrchestratorWorkflow"
+  },
+  "snippet": "isSimple := decomp.ComplexityScore < simpleThreshold && simpleByShape",
+  "parent_condition": null
+ },
+ {
+  "target_id": "router.role-complexity",
+  "note_id": "router.role-complexity",
+  "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "workflows",
+   "function": "OrchestratorWorkflow"
+  },
+  "snippet": "ComplexityScore:   0.5,\nExecutionStrategy: \"sequential\",",
+  "parent_condition": null
+ },
+ {
+  "target_id": "dag.preplanned-gate",
+  "note_id": "dag.preplanned-gate",
+  "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "strategies",
+   "function": "DAGWorkflow"
+  },
+  "snippet": "if input.PreplannedDecomposition != nil {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "dag.preplanned-copy",
+  "note_id": null,
+  "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "strategies",
+   "function": "DAGWorkflow"
+  },
+  "snippet": "decomp = *input.PreplannedDecomposition",
+  "parent_condition": null
+ },
+ {
+  "target_id": "dag.decompose-fail-return",
+  "note_id": "dag.decompose-hard-fail",
+  "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+  "lang": "go",
+  "kind": "return",
+  "scope": {
+   "package": "strategies",
+   "function": "DAGWorkflow"
+  },
+  "snippet": "return TaskResult{\n\tSuccess:      false,\n\tErrorMessage: fmt.Sprintf(\"Failed to decompose task: %v\", err),\n}, err",
+  "parent_condition": "if err != nil"
+ },
+ {
+  "target_id": "dag.executor-swallow",
+  "note_id": "dag.executor-swallow-note",
+  "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+  "lang": "go",
+  "kind": "return",
+  "scope": {
+   "package": "strategies",
+   "function": "executeParallelPattern"
+  },
+  "snippet": "return nil, 0",
+  "parent_condition": "if err != nil"
+ },
+ {
+  "target_id": "dag.hybrid-wins",
+  "note_id": "dag.hybrid-wins",
+  "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "strategies",
+   "function": "DAGWorkflow"
+  },
+  "snippet": "if hasDependencies {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "control.checkpoint-yield",
+  "note_id": "control.checkpoint-yield",
+  "path": "go/orchestrator/internal/workflows/control/handler.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "control",
+   "function": "CheckPausePoint"
+  },
+  "snippet": "_ = workflow.Sleep(ctx, 0)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "control.canceled-error",
+  "note_id": "control.checkpoint-yield",
+  "path": "go/orchestrator/internal/workflows/control/handler.go",
+  "lang": "go",
+  "kind": "return",
+  "scope": {
+   "package": "control",
+   "function": "CheckPausePoint"
+  },
+  "snippet": "return temporal.NewCanceledError(fmt.Sprintf(\"workflow cancelled: %s\", h.State.CancelReason))",
+  "parent_condition": "if h.State.IsCancelled"
+ },
+ {
+  "target_id": "act.forced-predicate-dup",
+  "note_id": null,
+  "path": "go/orchestrator/internal/activities/budget.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "activities",
+   "function": "ExecuteAgentWithBudget"
+  },
+  "snippet": "if len(input.AgentInput.ToolParameters) > 0 && len(input.AgentInput.SuggestedTools) > 0 {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "act.default-tool",
+  "note_id": "agent.default-python-tool",
+  "path": "go/orchestrator/internal/activities/agent.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "activities",
+   "function": "executeAgentCore"
+  },
+  "snippet": "allowedByRole = []string{\"python_executor\"}",
+  "parent_condition": "else（无建议工具且 DISABLE_DEFAULT_TOOLS 未开启）"
+ },
+ {
+  "target_id": "act.stream-flag",
+  "note_id": "agent.streaming-gate",
+  "path": "go/orchestrator/internal/activities/agent.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "activities",
+   "function": "executeAgentCore"
+  },
+  "snippet": "useStreaming = false",
+  "parent_condition": "if len(allowedByRole) > 0 || len(selectedToolCalls) > 0 || len(input.ToolParameters) > 0"
+ },
+ {
+  "target_id": "act.budget-record",
+  "note_id": "budget.cap-not-bill",
+  "path": "go/orchestrator/internal/activities/budget.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "activities",
+   "function": "ExecuteAgentWithBudget"
+  },
+  "snippet": "err = b.budgetManager.RecordUsage(ctx, &budget.BudgetTokenUsage{",
+  "parent_condition": null
+ },
+ {
+  "target_id": "act.event-return",
+  "note_id": "stream.emit-unconditional",
+  "path": "go/orchestrator/internal/activities/stream_events.go",
+  "lang": "go",
+  "kind": "return",
+  "scope": {
+   "package": "activities",
+   "function": "EmitTaskUpdate"
+  },
+  "snippet": "return nil",
+  "parent_condition": null
+ },
+ {
+  "target_id": "act.persist-return",
+  "note_id": "persist.queue-noncritical",
+  "path": "go/orchestrator/internal/activities/persistence.go",
+  "lang": "go",
+  "kind": "return",
+  "scope": {
+   "package": "activities",
+   "function": "PersistAgentExecution"
+  },
+  "snippet": "return nil",
+  "parent_condition": "在 if err != nil 之后（QueueWrite 入队失败）"
+ },
+ {
+  "target_id": "orch.grpc-port",
+  "note_id": "orch.grpc-port-fixed",
+  "path": "go/orchestrator/main.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "main",
+   "function": "main"
+  },
+  "snippet": "lis, err := net.Listen(\"tcp\", \":50052\")",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch.per-worker-registry",
+  "note_id": "orch.per-worker-registry",
+  "path": "go/orchestrator/main.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "main",
+   "function": "main"
+  },
+  "snippet": "if err := orchestratorRegistry.RegisterActivities(wk); err != nil {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch.taskinput-build",
+  "note_id": "orch.taskinput-build",
+  "path": "go/orchestrator/internal/server/service.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "server",
+   "function": "SubmitTask"
+  },
+  "snippet": "input := workflows.TaskInput{",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch.mode-precedence",
+  "note_id": "orch.mode-precedence",
+  "path": "go/orchestrator/internal/server/service.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "server",
+   "function": "SubmitTask"
+  },
+  "snippet": "if wf, ok := labels[\"workflow\"]; ok {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch.db-pk",
+  "note_id": "orch.db-pk",
+  "path": "go/orchestrator/internal/server/service.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "server",
+   "function": "SubmitTask"
+  },
+  "snippet": "taskID := uuid.New()",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch.initial-save",
+  "note_id": "submit.execute-workflow",
+  "path": "go/orchestrator/internal/server/service.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "server",
+   "function": "SubmitTask"
+  },
+  "snippet": "if err := s.dbClient.SaveTaskExecution(ctx, initial); err != nil {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch.watch-get",
+  "note_id": "svc.watch-persist",
+  "path": "go/orchestrator/internal/server/service.go",
+  "lang": "go",
+  "kind": "wait",
+  "scope": {
+   "package": "server",
+   "function": "watchAndPersist"
+  },
+  "snippet": "waitErr := we.Get(waitCtx, &tmp)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "rs.exit-tool-calls",
+  "note_id": "rs.exit-order",
+  "path": "rust/agent-core/src/grpc_server.rs",
+  "lang": "rust",
+  "kind": "condition",
+  "scope": {
+   "function": "execute_task"
+  },
+  "snippet": "if let Some(tc_list) = context.fields.get(\"tool_calls\") {",
+  "parent_condition": "if let Some(context) = &req.context {"
+ },
+ {
+  "target_id": "rs.exit-tool-params",
+  "note_id": "rs.exit-tool-params",
+  "path": "rust/agent-core/src/grpc_server.rs",
+  "lang": "rust",
+  "kind": "condition",
+  "scope": {
+   "function": "execute_task"
+  },
+  "snippet": "if let Some(tool_params) = context.fields.get(\"tool_parameters\") {",
+  "parent_condition": "if let Some(context) = &req.context {"
+ },
+ {
+  "target_id": "rs.simple-context-gate",
+  "note_id": "rs.simple-tools-collapse",
+  "path": "rust/agent-core/src/grpc_server.rs",
+  "lang": "rust",
+  "kind": "condition",
+  "scope": {
+   "function": "execute_task"
+  },
+  "snippet": "if let Some(ctx) = &req.context {",
+  "parent_condition": "proto::common::ExecutionMode::Simple | proto::common::ExecutionMode::Standard => {"
+ },
+ {
+  "target_id": "rs.complex-query-agent",
+  "note_id": "rs.complex-history-only",
+  "path": "rust/agent-core/src/grpc_server.rs",
+  "lang": "rust",
+  "kind": "assign",
+  "scope": {
+   "function": "execute_task"
+  },
+  "snippet": "llm.query_agent(\n                    &q,\n                    \"agent-core\",\n                    mode_str,\n                    Some(ctx_json),\n                    tools_option.clone(),\n                )",
+  "parent_condition": null
+ },
+ {
+  "target_id": "rs.enforce-timeout",
+  "note_id": "rs.enforce-four-gates",
+  "path": "rust/agent-core/src/enforcement.rs",
+  "lang": "rust",
+  "kind": "assign",
+  "scope": {
+   "function": "enforce"
+  },
+  "snippet": "let res = timeout(Duration::from_secs(self.cfg.per_request_timeout_secs), f()).await;",
+  "parent_condition": null
+ },
+ {
+  "target_id": "rs.stream-usage-toolresult",
+  "note_id": "rs.stream-direct-llm",
+  "path": "rust/agent-core/src/grpc_server.rs",
+  "lang": "rust",
+  "kind": "call",
+  "scope": {
+   "function": "stream_execute_task"
+  },
+  "snippet": "tool_id: \"usage_metrics\".to_string(),",
+  "parent_condition": "let usage_result = {"
+ },
+ {
+  "target_id": "cross.history-window",
+  "note_id": "cross.history-window",
+  "path": "go/orchestrator/internal/server/service.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "server",
+   "function": "SubmitTask"
+  },
+  "snippet": "history := sess.GetRecentHistory(historySize)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "cross.history-slice",
+  "note_id": null,
+  "path": "go/orchestrator/internal/session/types.go",
+  "lang": "go",
+  "kind": "return",
+  "scope": {
+   "package": "session",
+   "function": "GetRecentHistory"
+  },
+  "snippet": "return s.History[len(s.History)-count:]",
+  "parent_condition": null
+ },
+ {
+  "target_id": "cross.memory-merge",
+  "note_id": "cross.memory-merge",
+  "path": "go/orchestrator/internal/activities/semantic_memory.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "activities",
+   "function": "FetchHierarchicalMemory"
+  },
+  "snippet": "recentResult, _ := FetchSessionMemory(ctx, FetchSessionMemoryInput{",
+  "parent_condition": null
+ },
+ {
+  "target_id": "cross.memory-cap",
+  "note_id": "cross.memory-merge",
+  "path": "go/orchestrator/internal/activities/semantic_memory.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "activities",
+   "function": "FetchHierarchicalMemory"
+  },
+  "snippet": "maxTotal := 10",
+  "parent_condition": null
+ },
+ {
+  "target_id": "cross.persist-drop",
+  "note_id": "cross.persist-drop",
+  "path": "go/orchestrator/internal/streaming/manager.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "streaming",
+   "function": "enqueuePersistEvent"
+  },
+  "snippet": "if isCriticalEvent(event.Type) {",
+  "parent_condition": "select {\n\tcase m.persistCh <- event:\n\tdefault:"
+ },
+ {
+  "target_id": "cross.write-fallback",
+  "note_id": null,
+  "path": "go/orchestrator/internal/db/client.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "db",
+   "function": "QueueWrite"
+  },
+  "snippet": "c.processWrite(req)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "cross.budget-key",
+  "note_id": null,
+  "path": "go/orchestrator/internal/activities/budget.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "activities",
+   "function": "RecordTokenUsage"
+  },
+  "snippet": "idempotencyKey := fmt.Sprintf(\"%s-%s-%d\", info.WorkflowExecution.ID, info.ActivityID, info.Attempt)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "cross.budget-cap",
+  "note_id": "budget.cap-not-bill",
+  "path": "go/orchestrator/internal/activities/budget.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "activities",
+   "function": "ExecuteAgentWithBudget"
+  },
+  "snippet": "result.TokensUsed = input.MaxTokens",
+  "parent_condition": "if result.TokensUsed > input.MaxTokens {"
+ },
+ {
+  "target_id": "cross.seq-incr",
+  "note_id": "cross.seq-incr",
+  "path": "go/orchestrator/internal/streaming/manager.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "streaming",
+   "function": "Publish"
+  },
+  "snippet": "seq, err := m.redis.Incr(ctx, m.seqKey(workflowID)).Result()",
+  "parent_condition": null
+ },
+ {
+  "target_id": "cross.seq-zero",
+  "note_id": "cross.seq-incr",
+  "path": "go/orchestrator/internal/streaming/manager.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "streaming",
+   "function": "Publish"
+  },
+  "snippet": "seq = 0",
+  "parent_condition": "if err != nil {"
+ },
+ {
+  "target_id": "cross.pause-db",
+  "note_id": null,
+  "path": "go/orchestrator/internal/server/service.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "server",
+   "function": "PauseTask"
+  },
+  "snippet": "_ = s.dbClient.UpdateTaskStatus(ctx, req.TaskId, \"PAUSED\")",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py.router-naked",
+  "note_id": null,
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "lang": "python",
+  "kind": "assign",
+  "scope": {
+   "package": "llm_service.api.agent",
+   "allow_file_scope": true
+  },
+  "snippet": "router = APIRouter()",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py.tool-source-rglob",
+  "note_id": null,
+  "path": "python/llm-service/llm_service/tools/registry.py",
+  "lang": "python",
+  "kind": "condition",
+  "scope": {
+   "function": "discover_tools"
+  },
+  "snippet": "for py_file in path.rglob(\"*.py\"):",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py.stream-call",
+  "note_id": "py.stream-single-shot",
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "lang": "python",
+  "kind": "condition",
+  "scope": {
+   "function": "event_stream"
+  },
+  "snippet": "async for chunk in providers.stream_completion(",
+  "parent_condition": "if query.stream:"
+ },
+ {
+  "target_id": "py.budget-gate",
+  "note_id": "py.budget-after-exec",
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "lang": "python",
+  "kind": "condition",
+  "scope": {
+   "function": "agent_query"
+  },
+  "snippet": "or total_tool_output_chars >= max_total_tool_output_chars",
+  "parent_condition": "if (\n                    loop_iterations >= max_tool_iterations\n                    or len(tool_execution_records) >= max_total_tool_calls"
+ },
+ {
+  "target_id": "py.tool-result-text",
+  "note_id": "py.tool-result-as-user-text",
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "lang": "python",
+  "kind": "call",
+  "scope": {
+   "function": "agent_query"
+  },
+  "snippet": "\"content\": f\"Tool execution result:\\n{tool_results}\\n\\n{followup_instruction}\",",
+  "parent_condition": "messages.append(\n                    {\n                        \"role\": \"user\","
+ },
+ {
+  "target_id": "py.loop-call",
+  "note_id": "py.loop-single-step",
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "lang": "python",
+  "kind": "assign",
+  "scope": {
+   "function": "agent_loop_step"
+  },
+  "snippet": "result = await providers.generate_completion(",
+  "parent_condition": null
+ },
+ {
+  "target_id": "dag.executor-swallow-note",
+  "note_id": "dag.executor-swallow-note",
+  "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "strategies",
+   "function": "executeParallelPattern"
+  },
+  "snippet": "workflow.GetLogger(ctx).Error(\"Parallel execution failed\", \"error\", err)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "research.iter-cap",
+  "note_id": "research.iter-cap",
+  "path": "go/orchestrator/internal/workflows/strategies/research.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "strategies",
+   "function": "ResearchWorkflow"
+  },
+  "snippet": "maxIterations := 3",
+  "parent_condition": null
+ },
+ {
+  "target_id": "swarm.loop-step",
+  "note_id": "swarm.loop-step",
+  "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "workflows",
+   "function": "AgentLoop"
+  },
+  "snippet": "if err := workflow.ExecuteActivity(ctx, constants.AgentLoopStepActivity, activities.AgentLoopStepInput{",
+  "parent_condition": null
+ },
+ {
+  "target_id": "stream.proxy-role",
+  "note_id": "stream.proxy-role",
+  "path": "go/orchestrator/cmd/gateway/internal/proxy/streaming.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "proxy",
+   "function": "NewStreamingProxy"
+  },
+  "snippet": "proxy.Director = func(req *http.Request) {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "research.refine-fallback",
+  "note_id": "research.refine-fallback",
+  "path": "go/orchestrator/internal/workflows/strategies/research.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "strategies",
+   "function": "ResearchWorkflow"
+  },
+  "snippet": "refinedQuery := input.Query",
+  "parent_condition": null
+ },
+ {
+  "target_id": "research.coverage-gate",
+  "note_id": "research.coverage-gate",
+  "path": "go/orchestrator/internal/workflows/strategies/research.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "strategies",
+   "function": "ResearchWorkflow"
+  },
+  "snippet": "\"EvaluateCoverage\",",
+  "parent_condition": null
+ },
+ {
+  "target_id": "swarm.spawn-cap",
+  "note_id": "swarm.spawn-cap",
+  "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "workflows",
+   "function": "SwarmWorkflow"
+  },
+  "snippet": "spawnCount++",
+  "parent_condition": null
+ },
+ {
+  "target_id": "swarm.terminal",
+  "note_id": "swarm.terminal",
+  "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "workflows",
+   "function": "SwarmWorkflow"
+  },
+  "snippet": "if completedCount >= totalExpected {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "dag.decompose-hard-fail",
+  "note_id": "dag.decompose-hard-fail",
+  "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "strategies",
+   "function": "DAGWorkflow"
+  },
+  "snippet": "logger.Error(\"Task decomposition failed\", \"error\", err)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "research.decompose-call",
+  "note_id": "research.decompose-hard-fail",
+  "path": "go/orchestrator/internal/workflows/strategies/research.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "strategies",
+   "function": "ResearchWorkflow"
+  },
+  "snippet": "constants.DecomposeTaskActivity,",
+  "parent_condition": null
+ },
+ {
+  "target_id": "research.decompose-hard-fail",
+  "note_id": "research.decompose-hard-fail",
+  "path": "go/orchestrator/internal/workflows/strategies/research.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "strategies",
+   "function": "ResearchWorkflow"
+  },
+  "snippet": "logger.Error(\"Task decomposition failed\", \"error\", err)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "research.synthesize-call",
+  "note_id": "research.synthesize-fail",
+  "path": "go/orchestrator/internal/workflows/strategies/research.go",
+  "lang": "go",
+  "kind": "wait",
+  "scope": {
+   "package": "strategies",
+   "function": "ResearchWorkflow"
+  },
+  "snippet": "ParentWorkflowID:   input.ParentWorkflowID,\n}).Get(ctx, &synthesis)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "research.synthesize-fail",
+  "note_id": "research.synthesize-fail",
+  "path": "go/orchestrator/internal/workflows/strategies/research.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "strategies",
+   "function": "ResearchWorkflow"
+  },
+  "snippet": "logger.Error(\"Synthesis failed\", \"error\", err)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "stream.emit-publish",
+  "note_id": "stream.emit-unconditional",
+  "path": "go/orchestrator/internal/activities/stream_events.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "activities",
+   "function": "EmitTaskUpdate"
+  },
+  "snippet": "streaming.Get().Publish(in.WorkflowID, streaming.Event{",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw2.ratelimit-utc-day",
+  "note_id": "gw2.ratelimit-utc-day",
+  "path": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "middleware",
+   "function": "checkAllWindows"
+  },
+  "snippet": "\t\twindowStart := now.Truncate(window.duration)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw2.auth-token-prefix",
+  "note_id": "gw2.auth-token-prefix",
+  "path": "go/orchestrator/cmd/gateway/internal/middleware/auth.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "middleware",
+   "function": "getTokenPrefix"
+  },
+  "snippet": "\tif len(token) > 8 {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw2.tool-raw-forward",
+  "note_id": "gw2.tool-raw-forward",
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/tools.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "handlers",
+   "function": "ExecuteTool"
+  },
+  "snippet": "\tif parseErr != nil {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw2.memory-default-dir",
+  "note_id": "gw2.memory-default-dir",
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/memory.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "handlers",
+   "function": "NewMemoryHandler"
+  },
+  "snippet": "\t\tmemoryBaseDir = \"/tmp/shannon-users\"",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw2.sessions-total-fallback",
+  "note_id": "gw2.sessions-total-fallback",
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/session.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "handlers",
+   "function": "ListSessions"
+  },
+  "snippet": "\t\ttotalCount = len(sessions)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw2.list-limit-fallback",
+  "note_id": "gw2.list-limit-fallback",
+  "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "handlers",
+   "function": "ListTasks"
+  },
+  "snippet": "\tif limit <= 0 || limit > 100 {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw2.openai-session-error-swallow",
+  "note_id": "gw2.openai-session-error-swallow",
+  "path": "go/orchestrator/cmd/gateway/internal/openai/session.go",
+  "lang": "go",
+  "kind": "return",
+  "scope": {
+   "package": "openai",
+   "function": "ResolveSession"
+  },
+  "snippet": "\t\treturn nil, fmt.Errorf(\"failed to check session: %w\", err)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "gw2.proxy-no-errorhandler",
+  "note_id": "gw2.proxy-no-errorhandler",
+  "path": "go/orchestrator/cmd/gateway/internal/proxy/streaming.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "proxy",
+   "function": "NewStreamingProxy"
+  },
+  "snippet": "\tproxy := httputil.NewSingleHostReverseProxy(target)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch2.svc-start-error-codes",
+  "note_id": "orch2.svc-start-error-codes",
+  "path": "go/orchestrator/internal/server/service.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "server",
+   "function": "workflowStartStatusError"
+  },
+  "snippet": "if st, ok := status.FromError(err); ok {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch2.svc-payload-trim",
+  "note_id": "orch2.svc-payload-trim",
+  "path": "go/orchestrator/internal/server/service.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "server",
+   "function": "enforceTaskInputPayloadLimit"
+  },
+  "snippet": "originalHistory := input.History",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch2.router.child-exec-id",
+  "note_id": "orch2.router.child-exec-id",
+  "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "workflows",
+   "function": "OrchestratorWorkflow"
+  },
+  "snippet": "if err := templateFuture.GetChildWorkflowExecution().Get(childCtx, &templateExec); err != nil {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch2.router.skip-synthesis-route",
+  "note_id": "orch2.router.skip-synthesis-route",
+  "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "workflows",
+   "function": "OrchestratorWorkflow"
+  },
+  "snippet": "if skipSynthesisVersion >= 1 && GetContextBool(input.Context, \"skip_synthesis\") {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch2.simple.emit-budget",
+  "note_id": "orch2.simple.emit-budget",
+  "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "workflows",
+   "function": "SimpleTaskWorkflow"
+  },
+  "snippet": "emitCtx := workflow.WithActivityOptions(ctx, workflow.ActivityOptions{",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch2.simple.side-effect-id",
+  "note_id": "orch2.simple.side-effect-id",
+  "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "workflows",
+   "function": "SimpleTaskWorkflow"
+  },
+  "snippet": "workflow.SideEffect(ctx, func(ctx workflow.Context) any {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch2.control.child-slice-copy",
+  "note_id": "orch2.control.child-slice-copy",
+  "path": "go/orchestrator/internal/workflows/control/handler.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "control",
+   "function": "propagateSignalToChildren"
+  },
+  "snippet": "children := make([]string, len(h.childWorkflowIDs))",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch2.registry.literal-names",
+  "note_id": "orch2.registry.literal-names",
+  "path": "go/orchestrator/internal/registry/registry.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "registry",
+   "function": "RegisterActivities"
+  },
+  "snippet": "w.RegisterActivityWithOptions(activities.EmitTaskUpdate, activity.RegisterOptions{",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch2.registry.enterprise-not-stub",
+  "note_id": "orch2.registry.enterprise-not-stub",
+  "path": "go/orchestrator/internal/registry/registry.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "registry",
+   "function": "registerEnterpriseActivities"
+  },
+  "snippet": "w.RegisterActivityWithOptions(activities.ExecuteAgentActivity, activity.RegisterOptions{",
+  "parent_condition": null
+ },
+ {
+  "target_id": "orch2.stream.seq-ttl",
+  "note_id": "orch2.stream.seq-ttl",
+  "path": "go/orchestrator/internal/streaming/manager.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "streaming",
+   "function": "Publish"
+  },
+  "snippet": "m.redis.Expire(ctx, m.seqKey(workflowID), 48*time.Hour)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "act2.t.agent-taskid",
+  "note_id": "act2.agent.taskid-per-attempt",
+  "path": "go/orchestrator/internal/activities/agent.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "activities",
+   "function": "executeAgentCore"
+  },
+  "snippet": "TaskId: fmt.Sprintf(\"%s-%d\", input.AgentID, time.Now().UnixNano()),",
+  "parent_condition": null
+ },
+ {
+  "target_id": "act2.t.agent-forced-fail",
+  "note_id": "act2.agent.forced-fail-not-error",
+  "path": "go/orchestrator/internal/activities/agent.go",
+  "lang": "go",
+  "kind": "return",
+  "scope": {
+   "package": "activities",
+   "function": "ExecuteAgentWithForcedTools"
+  },
+  "snippet": "return AgentExecutionResult{AgentID: input.AgentID, Role: role, Success: false, Error: fmt.Sprintf(\"HTTP %d\", resp.StatusCode)}, nil",
+  "parent_condition": "if resp.StatusCode < 200 || resp.StatusCode >= 300"
+ },
+ {
+  "target_id": "act2.t.budget-tool-key",
+  "note_id": "act2.budget.tool-cost-key",
+  "path": "go/orchestrator/internal/activities/budget.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "activities",
+   "function": "ExecuteAgentWithBudget"
+  },
+  "snippet": "IdempotencyKey: fmt.Sprintf(\"%s-%s-tool-%s-%d\",",
+  "parent_condition": "for i, raw := range rawEntries"
+ },
+ {
+  "target_id": "act2.t.budget-swallow",
+  "note_id": "act2.budget.record-usage-swallowed",
+  "path": "go/orchestrator/internal/activities/budget.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "activities",
+   "function": "ExecuteAgentWithBudget"
+  },
+  "snippet": "b.logger.Error(\"Failed to record usage after agent execution\", zap.Error(err))",
+  "parent_condition": "if err != nil（RecordUsage 返回错误）"
+ },
+ {
+  "target_id": "act2.t.persist-queue-full",
+  "note_id": "act2.persist.queue-full-not-error",
+  "path": "go/orchestrator/internal/activities/persistence.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "activities",
+   "function": "PersistAgentExecution"
+  },
+  "snippet": "p.logger.Error(\"Failed to queue agent execution write\",",
+  "parent_condition": "if err != nil（QueueWrite 之后）"
+ },
+ {
+  "target_id": "act2.t.memory-summary-gate",
+  "note_id": "act2.memory.summary-needs-semantic",
+  "path": "go/orchestrator/internal/activities/semantic_memory.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "activities",
+   "function": "FetchHierarchicalMemory"
+  },
+  "snippet": "if in.Query != \"\" && in.SemanticTopK > 0 {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "act2.t.session-event-gate",
+  "note_id": "act2.session.event-needs-workflow-id",
+  "path": "go/orchestrator/internal/activities/session_memory.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "activities",
+   "function": "FetchSessionMemory"
+  },
+  "snippet": "if info := activity.GetInfo(ctx); info.WorkflowExecution.ID != \"\" {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "act2.t.coverage-bytes",
+  "note_id": "act2.coverage.short-synthesis-bytes",
+  "path": "go/orchestrator/internal/activities/coverage_evaluator.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "package": "activities",
+   "function": "EvaluateCoverage"
+  },
+  "snippet": "if len(input.CurrentSynthesis) < 500 && result.OverallCoverage > 0.7 {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "act2.t.coverage-fallback",
+  "note_id": "act2.coverage.parse-fallback-0.6",
+  "path": "go/orchestrator/internal/activities/coverage_evaluator.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "package": "activities",
+   "function": "EvaluateCoverage"
+  },
+  "snippet": "result.OverallCoverage = 0.6",
+  "parent_condition": "if err := parseCoverageEvaluationResponse(...); err != nil"
+ },
+ {
+  "target_id": "act2.t.decompose-retry",
+  "note_id": "act2.decompose.retry-replans",
+  "path": "go/orchestrator/internal/activities/decompose.go",
+  "lang": "go",
+  "kind": "return",
+  "scope": {
+   "package": "activities",
+   "function": "DecomposeTask"
+  },
+  "snippet": "return DecompositionResult{}, fmt.Errorf(\"failed to call LLM decomposition service: %w\", err)",
+  "parent_condition": "if err != nil（client.Do 返回错误）"
+ },
+ {
+  "target_id": "act2.t.stream-empty-id",
+  "note_id": "act2.stream.empty-workflow-id",
+  "path": "go/orchestrator/internal/activities/stream_events.go",
+  "lang": "go",
+  "kind": "call",
+  "scope": {
+   "package": "activities",
+   "function": "EmitTaskUpdate"
+  },
+  "snippet": "logger.Info(\"streaming_v1 event\",",
+  "parent_condition": null
+ },
+ {
+  "target_id": "rs2.tool-parallelism-shadow",
+  "note_id": "rs2.tool-parallelism-shadow",
+  "path": "rust/agent-core/src/grpc_server.rs",
+  "lang": "rust",
+  "kind": "condition",
+  "scope": {
+   "function": "execute_tool_calls"
+  },
+  "snippet": "if std::env::var(\"TOOL_PARALLELISM\")",
+  "parent_condition": null
+ },
+ {
+  "target_id": "rs2.status-flattened",
+  "note_id": "rs2.status-flattened",
+  "path": "rust/agent-core/src/grpc_server.rs",
+  "lang": "rust",
+  "kind": "condition",
+  "scope": {
+   "function": "execute_task"
+  },
+  "snippet": "self.execute_tool_calls(&list, &req, sandbox_for_calls)",
+  "parent_condition": "if let Some(tc_list) = context.fields.get(\"tool_calls\") {"
+ },
+ {
+  "target_id": "rs2.stream-1mb-cap",
+  "note_id": "rs2.stream-1mb-cap",
+  "path": "rust/agent-core/src/grpc_server.rs",
+  "lang": "rust",
+  "kind": "call",
+  "scope": {
+   "function": "stream_execute_task"
+  },
+  "snippet": "if buffer.len() + d.len() > MAX_STREAM_BUFFER_SIZE {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "rs2.http-no-retry",
+  "note_id": "rs2.http-no-retry",
+  "path": "rust/agent-core/src/llm_client.rs",
+  "lang": "rust",
+  "kind": "assign",
+  "scope": {
+   "function": "new",
+   "receiver": "LLMClient"
+  },
+  "snippet": "let client = Client::builder()",
+  "parent_condition": null
+ },
+ {
+  "target_id": "rs2.success-false-as-ok",
+  "note_id": "rs2.success-false-as-ok",
+  "path": "rust/agent-core/src/llm_client.rs",
+  "lang": "rust",
+  "kind": "condition",
+  "scope": {
+   "function": "query_agent"
+  },
+  "snippet": "if !agent_response.success {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "rs2.token-split-fabricated",
+  "note_id": "rs2.token-split-fabricated",
+  "path": "rust/agent-core/src/llm_client.rs",
+  "lang": "rust",
+  "kind": "call",
+  "scope": {
+   "function": "extract_token_split"
+  },
+  "snippet": "(total / 3, total * 2 / 3)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "rs2.redis-fail-closed",
+  "note_id": "rs2.redis-fail-closed",
+  "path": "rust/agent-core/src/enforcement.rs",
+  "lang": "rust",
+  "kind": "condition",
+  "scope": {
+   "function": "rate_check"
+  },
+  "snippet": "if let Some(rl) = &self.redis {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "rs2.epoch-shared-clock",
+  "note_id": "rs2.epoch-shared-clock",
+  "path": "rust/agent-core/src/wasi_sandbox.rs",
+  "lang": "rust",
+  "kind": "assign",
+  "scope": {
+   "function": "execute_wasm_with_args"
+  },
+  "snippet": "let deadline_ticks = (execution_timeout.as_millis() / 100) as u64;",
+  "parent_condition": null
+ },
+ {
+  "target_id": "rs2.module-compiled-twice",
+  "note_id": "rs2.module-compiled-twice",
+  "path": "rust/agent-core/src/wasi_sandbox.rs",
+  "lang": "rust",
+  "kind": "call",
+  "scope": {
+   "function": "execute_wasm_with_args"
+  },
+  "snippet": "let tmp_module = Module::new(&self.engine, wasm_bytes)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "rs2.grpc-addr-hardcoded",
+  "note_id": "rs2.grpc-addr-hardcoded",
+  "path": "rust/agent-core/src/main.rs",
+  "lang": "rust",
+  "kind": "assign",
+  "scope": {
+   "function": "main"
+  },
+  "snippet": "let addr = \"0.0.0.0:50051\".parse()?;",
+  "parent_condition": null
+ },
+ {
+  "target_id": "rs2.port-no-auth-sandbox",
+  "note_id": "rs2.port-no-auth-sandbox",
+  "path": "rust/agent-core/src/main.rs",
+  "lang": "rust",
+  "kind": "call",
+  "scope": {
+   "function": "main"
+  },
+  "snippet": "Server::builder()",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py2.stream-503-guard",
+  "note_id": "py2.stream-503-vs-mock",
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "lang": "python",
+  "kind": "condition",
+  "scope": {
+   "function": "agent_query"
+  },
+  "snippet": "if not providers or not providers.is_configured():",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py2.forced-gate",
+  "note_id": "py2.forced-400",
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "lang": "python",
+  "kind": "condition",
+  "scope": {
+   "function": "agent_query"
+  },
+  "snippet": "if query.forced_tool_calls:",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py2.function-call-assign",
+  "note_id": "py2.function-call-any",
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "lang": "python",
+  "kind": "assign",
+  "scope": {
+   "function": "agent_query"
+  },
+  "snippet": "function_call = (",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py2.browser-gate",
+  "note_id": "py2.browser-gate-import",
+  "path": "python/llm-service/llm_service/api/tools.py",
+  "lang": "python",
+  "kind": "condition",
+  "scope": {
+   "function": "startup_event"
+  },
+  "snippet": "if _HAS_BROWSER_TOOLS:",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py2.danger-filter",
+  "note_id": "py2.list-danger-default",
+  "path": "python/llm-service/llm_service/api/tools.py",
+  "lang": "python",
+  "kind": "condition",
+  "scope": {
+   "function": "list_tools"
+  },
+  "snippet": "if exclude_dangerous:",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py2.redis-assign",
+  "note_id": "py2.redis-lazy-silent",
+  "path": "python/llm-service/main.py",
+  "lang": "python",
+  "kind": "assign",
+  "scope": {
+   "function": "lifespan"
+  },
+  "snippet": "app.state.redis = aioredis.from_url(redis_url, decode_responses=False)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py2.provider-init",
+  "note_id": "py2.provider-init-mapping",
+  "path": "python/llm-service/main.py",
+  "lang": "python",
+  "kind": "call",
+  "scope": {
+   "function": "lifespan"
+  },
+  "snippet": "await provider_manager.initialize()",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py2.anon-session",
+  "note_id": "py2.browser-anon-session",
+  "path": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+  "lang": "python",
+  "kind": "assign",
+  "scope": {
+   "function": "_get_session_id"
+  },
+  "snippet": "generated_id = f\"browser-{uuid.uuid4().hex[:12]}\"",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py2.playwright-url",
+  "note_id": "py2.browser-no-url",
+  "path": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+  "lang": "python",
+  "kind": "assign",
+  "scope": {
+   "function": "_call_playwright_action"
+  },
+  "snippet": "url = f\"{PLAYWRIGHT_SERVICE_URL}/browser/action\"",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py2.anthropic-client",
+  "note_id": "py2.anthropic-no-timeout",
+  "path": "python/llm-service/llm_provider/anthropic_provider.py",
+  "lang": "python",
+  "kind": "assign",
+  "scope": {
+   "function": "AnthropicProvider.__init__"
+  },
+  "snippet": "self.client = AsyncAnthropic(api_key=api_key, base_url=base_url)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py2.max-nonstream-guard",
+  "note_id": "py2.anthropic-max-nonstream",
+  "path": "python/llm-service/llm_provider/anthropic_provider.py",
+  "lang": "python",
+  "kind": "condition",
+  "scope": {
+   "function": "AnthropicProvider._build_api_request"
+  },
+  "snippet": "if adjusted_max > MAX_NON_STREAMING and not request.stream:",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py2.headroom-guard",
+  "note_id": "py2.anthropic-headroom-raise",
+  "path": "python/llm-service/llm_provider/anthropic_provider.py",
+  "lang": "python",
+  "kind": "condition",
+  "scope": {
+   "function": "AnthropicProvider._build_api_request"
+  },
+  "snippet": "if headroom <= 0:",
+  "parent_condition": null
+ },
+ {
+  "target_id": "wf2.dag-strategy-failopen",
+  "note_id": "wf2.dag-strategy-failopen",
+  "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "function": "DAGWorkflow"
+  },
+  "snippet": "\texecStrategy := decomp.ExecutionStrategy"
+ },
+ {
+  "target_id": "wf2.dag-success-despite-failure",
+  "note_id": "wf2.dag-success-despite-failure",
+  "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+  "lang": "go",
+  "kind": "return",
+  "scope": {
+   "function": "DAGWorkflow"
+  },
+  "snippet": "return TaskResult{\n\t\tResult:     finalResult,\n\t\tSuccess:    true,\n\t\tTokensUsed: totalTokens,\n\t\tMetadata:   meta,\n\t}, nil"
+ },
+ {
+  "target_id": "wf2.research-early-exit",
+  "note_id": "wf2.research-early-exit",
+  "path": "go/orchestrator/internal/workflows/strategies/research.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "function": "ResearchWorkflow"
+  },
+  "snippet": "\t\t\t\t\tif intermediateSynthResult.ConfidenceScore >= 0.85 && !intermediateSynthResult.NeedsMoreResearch {"
+ },
+ {
+  "target_id": "wf2.research-subquery-budget",
+  "note_id": "wf2.research-subquery-budget",
+  "path": "go/orchestrator/internal/workflows/strategies/research.go",
+  "lang": "go",
+  "kind": "declaration",
+  "scope": {
+   "function": "ResearchWorkflow"
+  },
+  "snippet": "\t\t\tvar subqueryResult activities.SubqueryGeneratorResult"
+ },
+ {
+  "target_id": "wf2.swarm-failed-counted",
+  "note_id": "wf2.swarm-failed-counted",
+  "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "function": "SwarmWorkflow"
+  },
+  "snippet": "\t\t\tresults[result.AgentID] = result"
+ },
+ {
+  "target_id": "wf2.swarm-target-grows",
+  "note_id": "wf2.swarm-target-grows",
+  "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "function": "SwarmWorkflow"
+  },
+  "snippet": "\t\t\t\t\ttotalExpected++"
+ },
+ {
+  "target_id": "wf2.swarm-sweep-complete",
+  "note_id": "wf2.swarm-sweep-complete",
+  "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "function": "SwarmWorkflow"
+  },
+  "snippet": "\t\t\tif t.Status == \"pending\" || t.Status == \"in_progress\" {"
+ },
+ {
+  "target_id": "wf2.template-last-node",
+  "note_id": "wf2.template-last-node",
+  "path": "go/orchestrator/internal/workflows/template_workflow.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "function": "FinalResult"
+  },
+  "snippet": "\tlastID := rt.Plan.Order[len(rt.Plan.Order)-1]"
+ },
+ {
+  "target_id": "wf2.template-simple-node",
+  "note_id": "wf2.template-simple-node",
+  "path": "go/orchestrator/internal/workflows/template_workflow.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "function": "executeSimpleTemplateNode"
+  },
+  "snippet": "\tif err := workflow.ExecuteActivity(ctx, activities.ExecuteSimpleTask, input).Get(ctx, &result); err != nil {"
+ },
+ {
+  "target_id": "wf2.wrap-reflection-budget",
+  "note_id": "wf2.wrap-reflection-budget",
+  "path": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "function": "Execute",
+   "receiver": "reflectionPattern"
+  },
+  "snippet": "\trcfg := ReflectionConfig{Enabled: true, MaxRetries: 1, ConfidenceThreshold: 0.7, Criteria: []string{\"completeness\", \"correctness\", \"clarity\"}, TimeoutMs: 30000}"
+ },
+ {
+  "target_id": "wf2.wrap-reflection-swallow",
+  "note_id": "wf2.wrap-reflection-swallow",
+  "path": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+  "lang": "go",
+  "kind": "return",
+  "scope": {
+   "function": "Execute",
+   "receiver": "reflectionPattern"
+  },
+  "snippet": "\t\treturn &PatternResult{Result: initial.Response, TokensUsed: initial.TokensUsed, Confidence: 0.5}, nil"
+ },
+ {
+  "target_id": "py.mount-agent",
+  "note_id": "py.mount-no-prefix",
+  "path": "python/llm-service/main.py",
+  "lang": "python",
+  "kind": "call",
+  "scope": {
+   "allow_file_scope": true
+  },
+  "snippet": "app.include_router(agent.router, tags=[\"agent\"])",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py.startup-list",
+  "note_id": "py.tool-source-explicit",
+  "path": "python/llm-service/llm_service/api/tools.py",
+  "lang": "python",
+  "kind": "assign",
+  "scope": {
+   "function": "startup_event"
+  },
+  "snippet": "tools_to_register = [",
+  "parent_condition": null
+ },
+ {
+  "target_id": "budget.agent-usage-key",
+  "note_id": "cross.budget-key",
+  "path": "go/orchestrator/internal/activities/budget.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "function": "ExecuteAgentWithBudget",
+   "package": "activities"
+  },
+  "snippet": "idempotencyKey := fmt.Sprintf(\"%s-%s-%d\", info.WorkflowExecution.ID, info.ActivityID, info.Attempt)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "act.persist-queue",
+  "note_id": "persist.queue-noncritical",
+  "path": "go/orchestrator/internal/activities/persistence.go",
+  "lang": "go",
+  "kind": "assign",
+  "scope": {
+   "function": "PersistAgentExecution",
+   "package": "activities"
+  },
+  "snippet": "err := p.dbClient.QueueWrite(db.WriteTypeAgentExecution, agentExec, func(writeErr error) {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "flow.pause-state",
+  "note_id": "control.checkpoint-yield",
+  "path": "go/orchestrator/internal/workflows/control/handler.go",
+  "lang": "go",
+  "kind": "condition",
+  "scope": {
+   "function": "CheckPausePoint",
+   "package": "control"
+  },
+  "snippet": "if h.State.IsPaused {",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py.record-results",
+  "note_id": "py.tool-result-as-user-text",
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "lang": "python",
+  "kind": "assign",
+  "scope": {
+   "function": "agent_query"
+  },
+  "snippet": "last_tool_results = tool_results",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py.budget-count",
+  "note_id": "py.budget-after-exec",
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "lang": "python",
+  "kind": "assign",
+  "scope": {
+   "function": "agent_query"
+  },
+  "snippet": "total_tool_output_chars += len(tool_results or \"\")",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py.model-dispatch-call",
+  "note_id": "py.model-dispatch",
+  "path": "python/llm-service/llm_provider/manager.py",
+  "lang": "python",
+  "kind": "assign",
+  "scope": {
+   "function": "_call_provider_with_cb"
+  },
+  "snippet": "resp = await provider.complete(req)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py.provider-send-call",
+  "note_id": "py.provider-send",
+  "path": "python/llm-service/llm_provider/anthropic_provider.py",
+  "lang": "python",
+  "kind": "assign",
+  "scope": {
+   "function": "complete"
+  },
+  "snippet": "response = await self.client.messages.create(**create_kwargs)",
+  "parent_condition": null
+ },
+ {
+  "target_id": "py.response-consume-call",
+  "note_id": "py.response-consume",
+  "path": "python/llm-service/llm_service/api/agent.py",
+  "lang": "python",
+  "kind": "assign",
+  "scope": {
+   "function": "agent_query"
+  },
+  "snippet": "response_text = result_data.get(\"output_text\", \"\") or response_text",
+  "parent_condition": null
+ }
+]

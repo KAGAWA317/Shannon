@@ -1,0 +1,61 @@
+{
+  "batch": "B6-rw-gwm2-1",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.gw.daemon.conn-identity",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+      "syntax": "go/parser",
+      "insert_at_line": 123,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "cb8151485df93865df62edb6df72e9b8773e3208db4535e9d4ffdb0cb7b4a330",
+      "new_sha256": "f12f2796e550f9d30e84ee882365aa23ba0b5bf11d96ec50d2668995946cd3bd"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.gw.daemon.reply-signal-gate",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+      "syntax": "go/parser",
+      "insert_at_line": 126,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "f12f2796e550f9d30e84ee882365aa23ba0b5bf11d96ec50d2668995946cd3bd",
+      "new_sha256": "f535cc5352fa942afe74e5995411f223c1d57f77cebc33b8f34d94343bb57811"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.gw.daemon.signal-one-way",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+      "syntax": "go/parser",
+      "insert_at_line": 157,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "f535cc5352fa942afe74e5995411f223c1d57f77cebc33b8f34d94343bb57811",
+      "new_sha256": "32b319a638d4cf2ba8ff2c9733f68407391744704b5f9c68ffff078715f93f5a"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "go6.gw.daemon.approval-fail-closed",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+      "syntax": "go/parser",
+      "insert_at_line": 303,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "32b319a638d4cf2ba8ff2c9733f68407391744704b5f9c68ffff078715f93f5a",
+      "new_sha256": "99c72dfc425c1550a0dae407687891985dfb6505292ece720c02dbe0e1f13ad4"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/daemon.go",
+      "before": "cb8151485df93865df62edb6df72e9b8773e3208db4535e9d4ffdb0cb7b4a330",
+      "after": "99c72dfc425c1550a0dae407687891985dfb6505292ece720c02dbe0e1f13ad4",
+      "status": "WRITTEN"
+    }
+  ]
+}

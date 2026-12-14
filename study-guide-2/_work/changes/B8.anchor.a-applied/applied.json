@@ -1,0 +1,37 @@
+{
+  "batch": "B8.anchor.a-applied",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "rs.latency-hardcoded",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 438,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "869b145daaee8d047113bfbca57d072cacade40e9245c3efe2b0e74d5f9ad90d",
+      "new_sha256": "bcc611185acbc0c76fdb3492fe3ab02a546f60f9a3ea81581413a679a80fc8b9"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "rs.serial-partial-exec",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 864,
+      "indent": "'                    '",
+      "lines_added": 3,
+      "orig_sha256": "bcc611185acbc0c76fdb3492fe3ab02a546f60f9a3ea81581413a679a80fc8b9",
+      "new_sha256": "07745eda0819f832249f8eb748660165a6bdf72f4b0e484f1eb7f58663bf5d00"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "before": "869b145daaee8d047113bfbca57d072cacade40e9245c3efe2b0e74d5f9ad90d",
+      "after": "07745eda0819f832249f8eb748660165a6bdf72f4b0e484f1eb7f58663bf5d00",
+      "status": "WRITTEN"
+    }
+  ]
+}

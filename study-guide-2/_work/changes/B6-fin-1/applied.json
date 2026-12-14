@@ -1,0 +1,43 @@
+{
+  "batch": "B6-fin-1",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.memory.failure-folds-to-false",
+      "file": "python/llm-service/llm_service/api/memory.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 143,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "04c489f0f8fa7ed6dd2470c74bfdb4cfb3b5cfef300e1a418b2bdb0db63c09e2",
+      "new_sha256": "d6aca3a9e1600239a3f057f12c4d03da2d1cdfa55d5d401bad7c8bde0effa631"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.base.text-blocks-only",
+      "file": "python/llm-service/llm_provider/base.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 969,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "058bcbc48fab3ff3f13cc7bb10539be3f0f4a9f280ed36b4e540362675227f72",
+      "new_sha256": "9349cc0cdad65ee6ad61c4c32ea144141a9c486ff2c9aaebeb3e98b65bcf1b81"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/memory.py",
+      "before": "04c489f0f8fa7ed6dd2470c74bfdb4cfb3b5cfef300e1a418b2bdb0db63c09e2",
+      "after": "d6aca3a9e1600239a3f057f12c4d03da2d1cdfa55d5d401bad7c8bde0effa631",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_provider/base.py",
+      "before": "058bcbc48fab3ff3f13cc7bb10539be3f0f4a9f280ed36b4e540362675227f72",
+      "after": "9349cc0cdad65ee6ad61c4c32ea144141a9c486ff2c9aaebeb3e98b65bcf1b81",
+      "status": "WRITTEN"
+    }
+  ]
+}

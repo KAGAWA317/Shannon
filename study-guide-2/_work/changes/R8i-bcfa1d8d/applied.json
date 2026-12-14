@@ -1,0 +1,61 @@
+{
+  "batch": "R8i-bcfa1d8d",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.browser-use.001",
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 42,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "8b016924ce9ae13b0bc8f85bd417062023d19f019599c51ae6b8f3c9077a8a49",
+      "new_sha256": "d24094ec95b00db083e2d729bc07f7a624ef52f4d816e396be9ce3b2997cb5cf"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.browser-use.002",
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 82,
+      "indent": "''",
+      "lines_added": 3,
+      "orig_sha256": "d24094ec95b00db083e2d729bc07f7a624ef52f4d816e396be9ce3b2997cb5cf",
+      "new_sha256": "925e0b1c151ebef9a72a2f26fedf72db558beb7a59846c06a1cb12a0a9e5aa9a"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "ch.browser-use.003",
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 361,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "925e0b1c151ebef9a72a2f26fedf72db558beb7a59846c06a1cb12a0a9e5aa9a",
+      "new_sha256": "71218d96f78a46fe5e435bbdd75081d9afc7ef0e7bdd2677fd463b844f6a0d10"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "ch.browser-use.004",
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 468,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "71218d96f78a46fe5e435bbdd75081d9afc7ef0e7bdd2677fd463b844f6a0d10",
+      "new_sha256": "d07cf0d6f093a6dca13583400fc640fb4cceb908bafdac3aee5f0dcf7e529998"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+      "before": "8b016924ce9ae13b0bc8f85bd417062023d19f019599c51ae6b8f3c9077a8a49",
+      "after": "d07cf0d6f093a6dca13583400fc640fb4cceb908bafdac3aee5f0dcf7e529998",
+      "status": "WRITTEN"
+    }
+  ]
+}

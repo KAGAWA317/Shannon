@@ -1,0 +1,25 @@
+{
+  "batch": "B8-fill-go_orchestrator_internal_httpapi_streaming_go",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "sse-no-auth-on-stream",
+      "file": "go/orchestrator/internal/httpapi/streaming.go",
+      "syntax": "go/parser",
+      "insert_at_line": 98,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "917d023bbae05efcf14a23c467dd7e8442193402338e4245e611bfdce8143b89",
+      "new_sha256": "9d3a79976e1f4dfd72b4dbcfb2928e47a4b03f9f55d59c4cf9aa9b3955e054e5"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/httpapi/streaming.go",
+      "before": "917d023bbae05efcf14a23c467dd7e8442193402338e4245e611bfdce8143b89",
+      "after": "9d3a79976e1f4dfd72b4dbcfb2928e47a4b03f9f55d59c4cf9aa9b3955e054e5",
+      "status": "WRITTEN"
+    }
+  ]
+}

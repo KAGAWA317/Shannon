@@ -1,0 +1,75 @@
+{
+ "batch": "P4-G-gateway",
+ "applied_at": "2026-12-12T20:11:07",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "gw.submit-required-query",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "insert_at_line": 671,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "fbd989f5e858bbad8a52a59dff0718bd4b7abdb89dae06e2a7a91ad475c6fe1b",
+   "new_sha256": "0377897a7f49e229a16af6f9cb9da4569da9e50ffb86c923331046d7b206de22"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "gw.submit-response-ids",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "insert_at_line": 788,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "0377897a7f49e229a16af6f9cb9da4569da9e50ffb86c923331046d7b206de22",
+   "new_sha256": "1f908b2869933db28693395ee94c140ba5bbb913b4e92b0796fc325f06035a8d"
+  },
+  {
+   "op": 2,
+   "status": "INSERT",
+   "note_id": "gw.stream-submit-201",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "insert_at_line": 937,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "1f908b2869933db28693395ee94c140ba5bbb913b4e92b0796fc325f06035a8d",
+   "new_sha256": "9a35b505fbdbb3f1b6f67ca6a20bc73b6694a9cd3450234a4400122de87e16c4"
+  },
+  {
+   "op": 3,
+   "status": "INSERT",
+   "note_id": "gw.query-token-scope",
+   "file": "go/orchestrator/cmd/gateway/internal/middleware/auth.go",
+   "insert_at_line": 170,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "ce4040761d24bcde1eb18fa04a54a9133068f6acbfd1899f753e26e69ab3cb08",
+   "new_sha256": "fda026c26c6a6b3508f233be9db38cd3442c55d061c0ef71efaf08fe02f53868"
+  },
+  {
+   "op": 4,
+   "status": "INSERT",
+   "note_id": "gw.status-db-enrich",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "insert_at_line": 1034,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "9a35b505fbdbb3f1b6f67ca6a20bc73b6694a9cd3450234a4400122de87e16c4",
+   "new_sha256": "83b1b07bb378137eb1ebc42827f3707096dfcdcb0d1cf76c393023ac374bf840"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "before": "fbd989f5e858bbad8a52a59dff0718bd4b7abdb89dae06e2a7a91ad475c6fe1b",
+   "after": "83b1b07bb378137eb1ebc42827f3707096dfcdcb0d1cf76c393023ac374bf840",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/cmd/gateway/internal/middleware/auth.go",
+   "before": "ce4040761d24bcde1eb18fa04a54a9133068f6acbfd1899f753e26e69ab3cb08",
+   "after": "fda026c26c6a6b3508f233be9db38cd3442c55d061c0ef71efaf08fe02f53868",
+   "status": "WRITTEN"
+  }
+ ]
+}

@@ -1,10 +1,3 @@
-/*
-[CH05][导读] 技能系统在 gateway 里只有二十来行装配代码，但其中两个 if 决定了「技能坏了」是半残还是整个网关起不来。
- 1. 角色：NewRegistry 之后逐个目录 LoadDirectory、统一 Finalize、打一行 total_skills 日志，然后把同一个 registry 指针分别交给 TaskHandler 与 SkillHandler；此后没有任何代码再碰它。
- 2. 必看：main（第 143–171 行的装配段：加载失败只 Warn、Finalize 失败直接 Fatal——同一份坏数据两种命运，YAML 缩进错是半加载，dangerous 缺 description 是进程退出）；main（第 187 与 195 行的注入段：TaskHandler 拿它做提交期消费，SkillHandler 拿它做只读展示，没有拷贝也没有额外包装）；getEnvOrDefault（网关所有地址与开关的默认值入口——注意技能目录不走它，SKILLS_PATH 由 skills 包自己读环境，所以配置校验完全看不见这个变量）。
- 3. 可跳过：从 session manager 初始化到路由注册之前的整段 handler 构造——只有 NewTaskHandler 与 NewSkillHandler 这两行跟技能有关，其余是 session、审批、调度、workspace 的装配。
- 4. 上下游：上游 skills::ResolveSkillDirs 与 skills::NewRegistry → 本文件 → 下游 handlers/skills.go::NewSkillHandler 与 handlers/task.go::NewTaskHandler（同一份内存的两个视图）。
-*/
 package main
 
 import (
@@ -142,13 +135,6 @@ func main() {
 
 	// Initialize skill registry
 	// 初始化 skill registry
-	/*
-		[CH05][★核心] 技能只在进程启动时加载一次，没有文件监听、没有 reload 端点——改一个 .md 必须重启 gateway。
-		 1. 机制：for 循环同步遍历 ResolveSkillDirs()，逐个 LoadDirectory，最后一次 Finalize 排序并校验；此后 registry 只读。
-		 2. 证据：全仓 LoadDirectory 的调用点只有这里（templates 那套是另一个 registry）；没有任何 fsnotify、SIGHUP 或 admin reload 路由。
-		 3. 后果：运营改技能文本必须重建 gateway 容器；多副本部署时各副本重启时间不同，同一 session 前后两次请求可能命中不同版本的正文。
-		 4. 业界对照：Claude Code 每次会话启动重扫技能目录，Anthropic Agent Skills 由宿主在会话开始时注入；都不做进程内热更新，但都保证「一次会话一个快照」——这里连快照边界都没有。
-	*/
 	skillRegistry := skills.NewRegistry()
 	for _, dir := range skills.ResolveSkillDirs() {
 		if err := skillRegistry.LoadDirectory(dir); err != nil {
@@ -156,13 +142,6 @@ func main() {
 		}
 	}
 	if err := skillRegistry.Finalize(); err != nil {
-		/*
-			[CH05][!坑点] 同一段代码两种错误哲学：解析失败只 Warn，收敛失败直接 Fatal——一个缺 description 的危险技能能让整个网关起不来。
-			 1. 条件：任一技能 dangerous 为 true 且 description 为空（Finalize 的校验），或排序期间 panic。
-			 2. 后果：logger.Fatal 走 os.Exit(1)，整个 HTTP 网关不可用，包括与技能无关的所有 API；而同样是数据问题的「YAML 写错」却只是 Warn 加半加载。
-			 3. 对比：这是「配置错误」与「代码错误」共用一条退出路径的典型；k8s 下表现是 CrashLoopBackOff，排查者只看到容器反复重启。
-			 4. 规避：数据校验失败应收集成清单并降级（跳过该技能，在 /healthz 里暴露 degraded 原因），只有真正的编程错误才 Fatal。
-		*/
 		logger.Fatal("Failed to finalize skill registry", zap.Error(err))
 	}
 	logger.Info("Skill registry initialized",
@@ -179,17 +158,7 @@ func main() {
 
 	// Create handlers
 	// 创建 handlers
-	/*
-		[CH05][→下一站] 下一站：go/orchestrator/cmd/gateway/internal/handlers/skills.go :: SkillHandler | 跨边界字段变化：*SkillRegistry -> 同一指针被两个 handler 共享（只读展示与任务提交看到同一份内存）
-		 1. 同一个 registry 指针同时给 TaskHandler（消费）与 SkillHandler（只读展示），没有拷贝也没有额外加锁包装。
-		 2. 先看只读 API 能暴露到什么程度，再看任务提交怎么消费它。
-	*/
 	taskHandler := handlers.NewTaskHandler(orchClient, pgDB, redisClient, skillRegistry, logger, sessionMgr)
-	/*
-		[CH05][跳过] 这一行往下直到 llmModelsHandler，是十来个与技能无关的 handler 构造：session / 审批 / review / schedule / health / openapi / agents / workspace / memory 各自接自己的依赖。
-		 1. 与本章有关的只有上一行的 NewTaskHandler（提交期消费）与中间那行 NewSkillHandler（只读展示）——两行都在这个块里，但都不需要逐字读。
-		 2. 值得记一笔的只有顺序：registry 在这之前已经 Finalize，所以两个 handler 拿到的一定是收敛后的同一份内存，不存在「一个看到旧版本、一个看到新版本」。
-	*/
 	sessionHandler := handlers.NewSessionHandler(pgDB, redisClient, logger)
 	approvalHandler := handlers.NewApprovalHandler(orchClient, logger)
 	reviewHandler := handlers.NewReviewHandler(orchClient, redisClient, logger)
@@ -245,6 +214,8 @@ func main() {
 
 	// OpenAI-compatible API handler
 	// OpenAI 兼容 API handler
+	// [SG2:gw.openai-routes-optional] openai.NewHandler 失败只记一条 Warn，openaiHandler 保持 nil；下面 /v1/* 的注册整段包在 if openaiHandler != nil 里。
+	// 结果是这些路径根本不存在，客户端拿到 404 而不是 503；启动日志里只有这一条 Warn，没有健康检查项。
 	openaiHandler, err := openai.NewHandler(orchClient, pgDB, redisClient, logger, adminURL)
 	if err != nil {
 		logger.Warn("Failed to create OpenAI handler, endpoint disabled", zap.Error(err))
@@ -319,6 +290,8 @@ func main() {
 
 	// Task endpoints (require auth)
 	// task 端点（需要 authentication）
+	// [SG2:gw.route-register] 这条路由外面套了五层中间件，从外到内是 tracing、auth、validation、ratelimit、idempotency。
+	// 幂等在最里层，因此它命中缓存时，前面的鉴权和限流已经执行过了——重放请求照样要过鉴权、照样计一次限流。
 	mux.Handle("POST /api/v1/tasks",
 		tracingMiddleware(
 			authMiddleware(
@@ -988,6 +961,9 @@ func main() {
 	// Used to fetch large base64 screenshots stored in Redis
 	// Blob 代理：GET /api/v1/blob/{key} -> admin /blob/{key}；
 	// 用于拉取存放在 Redis 中的大体积 base64 截图。
+	// [SG2:gw.blob-proxy-trusts-upstream] 这一跳只做网关自己的鉴权与参数校验，然后交给 streamProxy；Director 把 /api/v1/blob 改写成 /blob，身份不再往下传。
+	// admin 侧的 handleBlobFetch 只检查 key 是否以 shannon:blob: 开头，key 的其余两段就是 workflow ID 与字段名（StoreBlob 用 shannon:blob:<workflowID>:<fieldName> 生成）。
+	// 回包是原始 base64，并带 Cache-Control: private, max-age=604800（7 天），浏览器会把它当静态内容缓存。
 	mux.Handle("GET /api/v1/blob/",
 		tracingMiddleware(
 			authMiddleware(
@@ -1016,6 +992,8 @@ func main() {
 						target += "&" + raw
 					}
 					req, _ := http.NewRequestWithContext(r.Context(), http.MethodGet, target, nil)
+					// [SG2:gw.timeline-default-client] 这里用 http.DefaultClient 发一个新的 GET：没有超时，只带 r.Context()，也不转发 Authorization；上游 admin 的 /timeline 本身也不校验身份。
+					// 上游响应头被整组 Add 回客户端，包括它自己的 CORS 头，会和网关 corsMiddleware 设置的头并存。
 					resp, err := http.DefaultClient.Do(req)
 					if err != nil {
 						logger.Error("timeline proxy error", zap.Error(err))
@@ -1042,6 +1020,8 @@ func main() {
 	// Create HTTP server
 	// 创建 HTTP server
 	port := getEnvOrDefaultInt("PORT", 8080)
+	// [SG2:gw.write-timeout-zero-global] WriteTimeout 置 0 是为了让 SSE 长连接不被服务器写超时切断，但这个字段属于整台 http.Server：所有普通接口也一起失去写超时。
+	// 慢客户端或卡住的上游可以让 handler 的写一直挂着；SSE 真正依赖的是代理层的 FlushInterval=-1，这个开关只是不主动断。
 	server := &http.Server{
 		Addr:         ":" + strconv.Itoa(port),
 		Handler:      corsHandler,
@@ -1108,6 +1088,8 @@ func corsMiddleware(next http.Handler) http.Handler {
 			// 流式端点（SSE/WS）只服务 GET。
 			allowMethods = "GET, OPTIONS"
 		}
+		// [SG2:gw.cors-origin-list] Access-Control-Allow-Origin 直接写配置里的原样值，不回显请求的 Origin：CORS_ALLOWED_ORIGINS 配一个来源时正常，配逗号分隔的多个时浏览器会把这个头判为非法。
+		// 这里也没有 Vary: Origin，响应可能被任何共享缓存按同一个 URL 复用给另一个来源。
 		w.Header().Set("Access-Control-Allow-Origin", allowedOrigins)
 		w.Header().Set("Access-Control-Allow-Methods", allowMethods)
 		w.Header().Set("Access-Control-Allow-Headers", allowedHeaders)

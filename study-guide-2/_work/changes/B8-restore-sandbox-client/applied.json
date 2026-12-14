@@ -1,0 +1,49 @@
+{
+  "batch": "B8-restore-sandbox-client",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.sandbox.edit-five-fields",
+      "file": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 295,
+      "indent": "'            '",
+      "lines_added": 4,
+      "orig_sha256": "cd789b3f1d268a659dafa2b6625dd2a78b0187f17553345b0f8fc0e2349ec3bd",
+      "new_sha256": "ee7d8f55e48f8dd0067b57bed62482a51ba8526d56bd70f58fe3374a19c705c3"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.sandbox.error-sink",
+      "file": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 299,
+      "indent": "'            '",
+      "lines_added": 4,
+      "orig_sha256": "ee7d8f55e48f8dd0067b57bed62482a51ba8526d56bd70f58fe3374a19c705c3",
+      "new_sha256": "65f35ebdecb0560dd5aa6876d596394c13072a7f9332f9e4f6b1b511ffd908c1"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "py6.sandbox.toggle",
+      "file": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 440,
+      "indent": "'    '",
+      "lines_added": 4,
+      "orig_sha256": "65f35ebdecb0560dd5aa6876d596394c13072a7f9332f9e4f6b1b511ffd908c1",
+      "new_sha256": "9a101b9343bfe80a43792b92e1fb4a8448acdc26e56fc6c3ec107c1fa0425fbe"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+      "before": "cd789b3f1d268a659dafa2b6625dd2a78b0187f17553345b0f8fc0e2349ec3bd",
+      "after": "9a101b9343bfe80a43792b92e1fb4a8448acdc26e56fc6c3ec107c1fa0425fbe",
+      "status": "WRITTEN"
+    }
+  ]
+}

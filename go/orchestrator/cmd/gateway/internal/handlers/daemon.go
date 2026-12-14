@@ -36,21 +36,7 @@ func NewDaemonHandler(hub *daemon.Hub, approvals *daemon.ApprovalManager, adminU
 	return dh
 }
 
-/*
-[CH30][导读] daemon 接入网关的唯一入口，同时负责把回复翻译成 Temporal 信号。
- 1. 必看主干：HandleWebSocket 的鉴权与回调装配、回复回调的分流、发信号的内部调用。
- 2. 可直接跳过：审批的存取与决策校验、状态查询端点，属于另一条产品线。
- 3. 上游是网关的鉴权中间件与 WebSocket 路由，下游是 daemon 包的连接处理与编排进程的内部接口。
- 4. 这个文件是云端与用户机器的接缝，读它主要看身份从哪来、回复往哪去。
-*/
 func (dh *DaemonHandler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
-	/*
-		[CH30][★核心] 连接的身份来自升级前的鉴权，不来自消息体。
-		 1. 从请求上下文里取用户对象，取不到直接拒绝，连协议升级都不做。
-		 2. 租户与用户随后被固化进连接对象，之后这条连接上所有消息都归这个身份，daemon 无法在消息里自报成别人。
-		 3. 代价是连接生命周期内身份不可变：用户换了租户或令牌过期，必须断开重连。
-		 4. 这套模型让 Hub 的索引可以只按租户加用户建，不必在每次派发时再校验一遍归属。
-	*/
 	userCtx, ok := r.Context().Value(authpkg.UserContextKey).(*authpkg.UserContext)
 	if !ok || userCtx == nil {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
@@ -73,10 +59,6 @@ func (dh *DaemonHandler) HandleWebSocket(w http.ResponseWriter, r *http.Request)
 		// Signal Temporal workflow if this reply is for a scheduled task.
 		// Skip daemon streams (synthetic "daemon:" prefix) — no Temporal workflow to signal.
 		// 若该回复属于定时 task，则 signal 对应的 Temporal workflow；跳过 daemon stream（合成前缀 "daemon:"），它们没有可 signal 的 workflow。
-		/*
-			[CH30][→下一站] 只有非合成流、且元数据里带工作流 ID 的回复才需要发信号。
-			 下一站：go/orchestrator/internal/httpapi/daemon_signal.go :: HandleSignal | 跨边界字段变化：工作流 ID、运行 ID、回复体三个字段进 JSON，落到 Temporal 时只剩信号名与回复体。
-		*/
 		if meta.WorkflowID != "" && !strings.HasPrefix(meta.WorkflowID, "daemon:") {
 			dh.signalWorkflow(ctx, meta, reply)
 		}
@@ -127,6 +109,12 @@ func (dh *DaemonHandler) HandleWebSocket(w http.ResponseWriter, r *http.Request)
 
 	daemon.HandleConnection(r.Context(), dh.hub, ws, tenantID.String(), userID.String(), onReply, dh.logger,
 		func(cbs *daemon.ConnCallbacks) {
+			// [SG2:go6.gw.daemon.conn-identity] 连接身份取自升级前鉴权写进 r.Context 的用户对象，取不到就 401，连 WebSocket 升级都不做，所以不存在「先连上再自报身份」这条路。
+			// 升级成功后 tenantID/userID 被取成字符串传给 daemon.HandleConnection，之后整条连接的消息都归这个身份，daemon 无法在消息体里换成别人。
+			// 代价是身份在连接生命周期内不可变：令牌过期或换租户只能断开重连，而断开时 onDisconnect 会按 conn_id 把名下待批单删掉。
+			// [SG2:go6.gw.daemon.reply-signal-gate] 只有 meta.WorkflowID 非空且不带 daemon: 前缀的回复才发信号；空 ID 的交互会话和网关自己合成的 daemon: 流在这里就被挡掉。
+			// 少了这个判断，合成流的 ID 会被拿去拼信号名，打到一条根本不存在的 workflow 上，而失败只记日志，没有任何人会收到错误。
+			// 过闸后 workflow_id、workflow_run_id、reply 三个字段打成 JSON POST 给 admin 端 /daemon/signal，落到 Temporal 只剩信号名与回复体，运行 ID 用来挑中那一次执行。
 			cbs.OnApprovalRequest = onApprovalRequest
 			cbs.OnApprovalResolved = onApprovalResolved
 			cbs.OnProactive = onProactive
@@ -137,13 +125,6 @@ func (dh *DaemonHandler) HandleWebSocket(w http.ResponseWriter, r *http.Request)
 
 // signalWorkflow sends a daemon reply signal to the Temporal workflow via the admin server.
 // signalWorkflow 通过 admin server 向 Temporal workflow 发送 daemon 回复 signal。
-/*
-[CH30][★核心] 回复不直接回给调用方，而是绕一圈变成 Temporal 信号。
- 1. 网关不认识工作流，只拿到元数据里的工作流 ID 与运行 ID，于是把回复发给编排进程的内部接口，由它去发信号。
- 2. 走内部 HTTP 而不是直连 Temporal，是因为 Temporal 客户端在编排进程里，网关不想再持一份连接与命名空间配置。
- 3. 这一跳失败只记日志、不重试：回复已经离开 daemon，重发可能造成重复；等待方最终会以自己的超时收场。
- 4. 所以「daemon 说完成了」与「工作流知道完成了」之间有一段可能丢消息的缝隙。
-*/
 func (dh *DaemonHandler) signalWorkflow(ctx context.Context, meta daemon.ClaimMetadata, reply daemon.ReplyPayload) {
 	if dh.adminURL == "" {
 		dh.logger.Warn("cannot signal workflow: adminURL not configured", zap.String("workflow_id", meta.WorkflowID))
@@ -155,6 +136,9 @@ func (dh *DaemonHandler) signalWorkflow(ctx context.Context, meta daemon.ClaimMe
 		"workflow_run_id": meta.WorkflowRunID,
 		"reply":           reply,
 	}
+	// [SG2:go6.gw.daemon.signal-one-way] 回复不直接回给调用方，而是 POST 给编排进程的 admin 接口由它转成 Temporal 信号，网关因此不必持有 Temporal 客户端和命名空间配置。
+	// 这一跳是单向的：adminURL 为空、请求构造失败、10 秒超时、非 200 状态码，全部只记日志就返回，不重试也不回传错误——回复已经离开 daemon，重发可能造成重复。
+	// 后果是「daemon 报完成」与「workflow 收到完成」之间有一段会静默丢消息的缝隙，等待方只能靠自己的超时收场。
 	body, _ := json.Marshal(payload)
 
 	signalCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -261,13 +245,6 @@ func (dh *DaemonHandler) ResolveApproval(ctx context.Context, requestID, decisio
 		Decision:   decision,
 		ResolvedBy: resolvedBy,
 	})
-	/*
-		[CH30][!避坑] 审批决定发不出去时，把审批放回池子，而不是当作已处理。
-		 1. 先把审批取出并标记已解决，再尝试推给 daemon；推送失败就把整条记录重新存回去。
-		 2. 这样另一个响应方（另一个渠道、另一个前端）还能再试一次，不会出现界面显示已批准、机器上还在等的死局。
-		 3. 重存也失败时才返回错误，让调用方知道这条审批已经处于不确定状态。
-		 4. 判断标准：跨进程的确认类操作，失败要么可重试，要么必须显式暴露不确定，不能静默吞掉。
-	*/
 	if err := dh.hub.SendToConn(approval.ConnID, daemon.ServerMessage{
 		Type:    daemon.MsgTypeApprovalResponse,
 		Payload: payload,
@@ -298,13 +275,12 @@ func (dh *DaemonHandler) ResolveApproval(ctx context.Context, requestID, decisio
 // Approvals returns the approval manager (used by interaction handlers).
 // Approvals 返回审批 manager（供 interaction handler 使用）。
 func (dh *DaemonHandler) Approvals() *daemon.ApprovalManager {
+	// [SG2:go6.gw.daemon.approval-fail-closed] 裁决先在 Resolve 里原子取出并删除，再推给 daemon；推送失败就把整条记录写回，让另一个响应方还能再裁决一次，而不是界面显示已批准、机器上还在等。
+	// 写回走 Store，TTL 重新算满 5 分钟而不是原单的剩余时间；写回也失败才返回错误——此时单子已删、决定没送达，这条审批处于不确定状态，调用方不能当成功。
+	// 两个错误串分别表示「已重新排队可重试」和「重存也失败需人工介入」，日志 message 也不同，排障时先看是哪一条。
 	return dh.approvals
 }
 
-/*
-[CH30][跳过] 此处到文件末尾为状态查询与审批管理的辅助方法。
- 1. 只在调试和渠道回调里用，不影响 daemon 主链，阅读时直接跳过。
-*/
 func (dh *DaemonHandler) HandleStatus(w http.ResponseWriter, r *http.Request) {
 	userCtx, ok := r.Context().Value(authpkg.UserContextKey).(*authpkg.UserContext)
 	if !ok || userCtx == nil {

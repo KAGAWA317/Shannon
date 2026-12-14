@@ -1,10 +1,3 @@
-/*
-[CH24][导读] 降级模块的门面：持有策略、模式管理器和部分结果管理器，外加一个 30 秒的健康循环。
- 1. 角色：把「怎么判」「怎么降」「怎么拼部分结果」三件事组装起来，供服务端持有。
- 2. 必看：健康循环只做指标刷新这件事，以及 GetRecommendedMode 这个没有任何调用者的方法。
- 3. 可跳过：后半段十几个转发方法，全是一行委托。
- 4. 上下游：上游是 server 构造时传入的 redis/db wrapper，下游只有 Prometheus 指标；workflow 不引用这个包。
-*/
 package degradation
 
 import (
@@ -40,6 +33,9 @@ func NewManager(
 ) *Manager {
 	// Create default strategy
 	// 创建默认 strategy。
+	// [SG2:go6.degrade.facade] 这个门面只做组装：持有策略、模式管理器、部分结果管理器，外加一个 30 秒健康循环，把「怎么判」「怎么降」「怎么拼部分结果」拼在一起。
+	// 它自己算的部分很少：健康循环只刷指标，GetRecommendedMode 没有任何调用者，workflow 也不引用这个包。
+	// 上游是 server 构造时传进来的 redis 与 db 包装器，下游只有 Prometheus 指标，中间没有持久化。
 	strategy := NewDefaultStrategy(logger, redisWrapper, databaseWrapper)
 
 	// Create sub-managers
@@ -100,13 +96,10 @@ func (m *Manager) Stop() error {
 
 // healthMonitorLoop runs periodic health checks and updates metrics
 // healthMonitorLoop 周期性执行健康检查并刷新 metrics
-/*
-[CH24][★核心] 这个循环是降级模块唯一真正在跑的部分：每 30 秒读一次依赖健康，写进指标，不做任何决策。
- 1. 流程：ticker 触发、检查四个依赖、各写一条健康指标、再写当前降级等级。
- 2. 收益：运维能在面板上看到等级变化，且这次计算不阻塞任何请求；代价是等级只被观察，没有被消费。
- 3. 状态归属：等级存在 gauge 里，进程重启后由下一轮重算；历史只能靠 Prometheus 保留。
-*/
 func (m *Manager) healthMonitorLoop() {
+	// [SG2:go6.degrade.health-loop] 这个循环是降级模块唯一真在跑的部分：每 30 秒读一次四个依赖，各写一条健康指标，再写当前等级。
+	// 等级只被观察、没有被消费——没有任何请求会因为这条 gauge 改变行为；进程重启后由下一轮重算，历史只留在 Prometheus。
+	// 只有策略是默认实现时才写指标，换成别的策略实现就整段静默跳过；Stop 之后 stopCh 不重建，再 Start 起的循环会立刻退出。
 	ticker := time.NewTicker(m.healthCheckInterval)
 	defer ticker.Stop()
 
@@ -148,12 +141,9 @@ func (m *Manager) updateHealthMetrics() {
 
 // GetModeManager returns the mode manager for workflow use
 // GetModeManager 返回供 workflow 使用的 mode manager。
-/*
-[CH24][→下一站] 门面把真正的判定委托给模式管理器与策略，下一站去看那份「必须确定性」的注释。
- 1. 下一站：go/orchestrator/internal/degradation/mode_manager.go :: DetermineFinalMode ｜ 跨边界字段变化：ExecutionMode 加查询文本 → 最终模式与降级原因；无跨进程载荷。
- 2. 注意：这段代码自己声明要满足 Temporal 重放确定性，却直接读实时健康，这个矛盾是本章第 4 节的主题。
-*/
 func (m *Manager) GetModeManager() *ModeManager {
+	// [SG2:go6.degrade.mode-delegation] 门面把模式判定整段委托给模式管理器：输入是执行模式和查询文本，产出最终模式加降级原因，中间没有跨进程载荷。
+	// 这条委托自身不读健康也不写状态，结论完全由子管理器决定；而子管理器那段声明要满足重放确定性，却直接读实时健康，两件事互相矛盾。
 	return m.modeManager
 }
 
@@ -216,12 +206,6 @@ func (m *Manager) IsSystemDegraded(ctx context.Context) (bool, DegradationLevel,
 
 // GetRecommendedMode returns the recommended execution mode considering degradation
 // GetRecommendedMode 结合 degradation 情况返回推荐的执行 mode
-/*
-[CH24][!防学歪] 这是「模式降级」的入口，也是整章最大的空档：它没有任何调用点。
- 1. 现状：方法完整实现了「原模式加降级等级到最终模式」的换算，还会记指标、记降级事件，但没有任何 workflow 或 handler 调它；它和包内的 CreateModeDecision 是 DetermineFinalMode 仅有的两个调用者，两个入口本身也无人调用。
- 2. 照抄的后果：面板上有降级等级、日志里有降级事件，实际执行模式永远是用户选的那个；故障时系统看起来「知道自己在降级」，行为却没变。
- 3. 标准做法：在 workflow 之外决策、把结论作为输入固化；若必须在 workflow 内决策，就把实时读取换成 activity 返回值并写入事件历史，保证重放一致。
-*/
 func (m *Manager) GetRecommendedMode(
 	ctx context.Context,
 	originalMode string,
@@ -232,6 +216,9 @@ func (m *Manager) GetRecommendedMode(
 	// 把字符串转换为 ExecutionMode。
 	var execMode ExecutionMode
 	switch originalMode {
+	// [SG2:go6.degrade.recommended-mode-unused] 这是「模式降级」的入口，但没有任何调用点：换算、记指标、记降级事件都写全了，没有 workflow 或 handler 调它。
+	// 字符串到模式的映射只认 simple/standard/complex，其它一律落成 standard；返回值第二项是「降级原因为非空」，不是「确实降了级」。
+	// 照抄后果：面板上有等级、日志里有降级事件，实际执行模式永远是用户选的那个。要在工作流之外决策再把结论当输入固化，流内决策就得换成活动返回值。
 	case "simple":
 		execMode = ModeSimple
 	case "standard":
@@ -254,11 +241,6 @@ func (m *Manager) GetRecommendedMode(
 
 // ShouldReturnPartialResults determines if partial results should be returned
 // ShouldReturnPartialResults 判断是否应返回 partial results
-/*
-[CH24][跳过] 此处到文件末尾是部分结果的判定与聚合转发，属于另一条降级路径，本章不展开，阅读时直接跳过。
- 1. 它们同样依赖 ShouldDegrade，形态与模式降级一致：判等级、给结论、记录指标。
- 2. 跳过不影响理解「谁触发降级、谁执行降级」这两个问题。
-*/
 func (m *Manager) ShouldReturnPartialResults(
 	ctx context.Context,
 	workflowType string,

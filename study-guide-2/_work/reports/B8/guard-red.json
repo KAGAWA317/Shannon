@@ -1,0 +1,13 @@
+{
+  "version": "before-b8",
+  "annotate": "6a559804ac837739345ac8487c6e008103a3c02dd2d98c461054798321f7b800",
+  "guard": "5992ade0d6d3cc29042ee22acf78e7c06be67010582fb11bebcfe70a421db56a",
+  "tests": "dd85f5da0af167c5842b60583ed7128aa258c85222d29d1ae19c0655bf8979f7",
+  "command": "python study-guide-2/tools/guide.py test --filter b8_",
+  "exit_code": 1,
+  "observed": [
+    "51: 误放行 ordinary",
+    "52: 误放行 type Server 文档位置",
+    "53: 误放行块中局部单行 partial"
+  ]
+}

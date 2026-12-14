@@ -1,0 +1,25 @@
+{
+  "batch": "B8.dangerous-two-read",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py.tools.dangerous-two-read-points",
+      "file": "python/llm-service/llm_service/tools/registry.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 239,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "a7af2879932b8e8166a68cd50c19a5880a13476119250a2197552e97af51d18b",
+      "new_sha256": "6d9302b4bd3ceebdb9e60060afe28dc22281a813d42c8c9444f6886ba970bf3e"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/registry.py",
+      "before": "a7af2879932b8e8166a68cd50c19a5880a13476119250a2197552e97af51d18b",
+      "after": "6d9302b4bd3ceebdb9e60060afe28dc22281a813d42c8c9444f6886ba970bf3e",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,237 @@
+{
+  "batch": "B6-py4-del",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/context.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1733,
+      "offset": 0,
+      "orig_sha256": "9c137e0f749f4af841916d2bfa20a4be69aeb388ed146e20172d8b650cb67d45",
+      "new_sha256": "08db57062feb5544185673f3c345970c185322cbcfd7b4a9bad53e53fc516a3c"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/context.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 2084,
+      "offset": 276,
+      "orig_sha256": "08db57062feb5544185673f3c345970c185322cbcfd7b4a9bad53e53fc516a3c",
+      "new_sha256": "804c51b0ab93e089940dc4ce7fba2f29aca863a35930d0bd2643a2e843e370dd"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/context.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 2192,
+      "offset": 1682,
+      "orig_sha256": "804c51b0ab93e089940dc4ce7fba2f29aca863a35930d0bd2643a2e843e370dd",
+      "new_sha256": "9551d39b9b0e620172d87ac3a744d9043449eae93fdd22197367253598e522e3"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/mcp_mock.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 2331,
+      "offset": 106,
+      "orig_sha256": "8b5289addc627f63d99284238726a7b0721e7ec154d53a43578591b8ad79b844",
+      "new_sha256": "5b52bbdd3b5be68d9c9a95174af37377f40e13750a4b6028748a3547a52d58b0"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/mcp_mock.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 785,
+      "offset": 164,
+      "orig_sha256": "5b52bbdd3b5be68d9c9a95174af37377f40e13750a4b6028748a3547a52d58b0",
+      "new_sha256": "f6b2067adfaafe86f19d93366fee666f2fca154ccfb942bed9e7bef338c3daa0"
+    },
+    {
+      "op": 5,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/mcp_mock.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 868,
+      "offset": 889,
+      "orig_sha256": "f6b2067adfaafe86f19d93366fee666f2fca154ccfb942bed9e7bef338c3daa0",
+      "new_sha256": "8900b011607ce43ce939e548b28a134b654f7410ec8647cefe88cc3eed0a643e"
+    },
+    {
+      "op": 6,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/mcp_mock.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 2116,
+      "offset": 1914,
+      "orig_sha256": "8900b011607ce43ce939e548b28a134b654f7410ec8647cefe88cc3eed0a643e",
+      "new_sha256": "dec55bb1d9cbc13e8509b7b057913c4cdf2dfeb6fc78aec294a1e27ea1ff6648"
+    },
+    {
+      "op": 7,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/events.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1608,
+      "offset": 443,
+      "orig_sha256": "1c2c289c46fa0ed0e6a96d8b83a1b6ae4e3354ddd1dd34b8e4c58c3bbf62a13e",
+      "new_sha256": "0e4d163a1663988eb30abeefe1f45b3101095dab2d065670b4fbc6e15590e630"
+    },
+    {
+      "op": 8,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/events.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1547,
+      "offset": 2601,
+      "orig_sha256": "0e4d163a1663988eb30abeefe1f45b3101095dab2d065670b4fbc6e15590e630",
+      "new_sha256": "90c387dc22069416faa58412b884371c5112080c2e95663564acd2e130f16836"
+    },
+    {
+      "op": 9,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/events.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 2910,
+      "offset": 2744,
+      "orig_sha256": "90c387dc22069416faa58412b884371c5112080c2e95663564acd2e130f16836",
+      "new_sha256": "5e6552ec4c9331aba1b804f0bacfecd09ce56dccf8b5c788c7ec0424c9c1217a"
+    },
+    {
+      "op": 10,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/events.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1740,
+      "offset": 3904,
+      "orig_sha256": "5e6552ec4c9331aba1b804f0bacfecd09ce56dccf8b5c788c7ec0424c9c1217a",
+      "new_sha256": "284199de8375975b1870c59a182dc6d76dc1966a62c0385d83372c7a7f99cc0a"
+    },
+    {
+      "op": 11,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/providers/__init__.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1033,
+      "offset": 1669,
+      "orig_sha256": "b35c180dd13a8f1ba73a14cab11a795f6ee1b31cd533512589e76b5d714277d8",
+      "new_sha256": "3ed516da895e96d5e3e535515bb8349e91d81c4a9796f23c0df8ff2d3f8cbcbb"
+    },
+    {
+      "op": 12,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/providers/__init__.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1942,
+      "offset": 4714,
+      "orig_sha256": "3ed516da895e96d5e3e535515bb8349e91d81c4a9796f23c0df8ff2d3f8cbcbb",
+      "new_sha256": "dd028b2e23c87c83444088a5462b3c624bfa4371c357b9a2937f4f39dcea8e5a"
+    },
+    {
+      "op": 13,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/providers/__init__.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1906,
+      "offset": 6514,
+      "orig_sha256": "dd028b2e23c87c83444088a5462b3c624bfa4371c357b9a2937f4f39dcea8e5a",
+      "new_sha256": "2aa9f6a6530aada4315f61c25ea52de53ea7f84fc7046ae657a0e5891276d1c7"
+    },
+    {
+      "op": 14,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/providers/__init__.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1086,
+      "offset": 7014,
+      "orig_sha256": "2aa9f6a6530aada4315f61c25ea52de53ea7f84fc7046ae657a0e5891276d1c7",
+      "new_sha256": "9a1bc7fd4a3524b7eb13f71973eb0b1240aa8d8f14a51e6ca8fdb7b9e1bfe5c2"
+    },
+    {
+      "op": 15,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/providers/__init__.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1103,
+      "offset": 11682,
+      "orig_sha256": "9a1bc7fd4a3524b7eb13f71973eb0b1240aa8d8f14a51e6ca8fdb7b9e1bfe5c2",
+      "new_sha256": "e543f8a9fa6e8293358d7bf3a3aa2e99240dde36295f0a549e437ed30322c102"
+    },
+    {
+      "op": 16,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/session_file.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1017,
+      "offset": 369,
+      "orig_sha256": "bd71a991015582f1744deab7785db4621ce1f130c2cc369abaf9b2e84403e65f",
+      "new_sha256": "0d26a8592fc1398e6f1633b285dbb80439fb7722c7496c8b7be4161c21e7bd6e"
+    },
+    {
+      "op": 17,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/session_file.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1333,
+      "offset": 3710,
+      "orig_sha256": "0d26a8592fc1398e6f1633b285dbb80439fb7722c7496c8b7be4161c21e7bd6e",
+      "new_sha256": "7ab27c70335d54b360a8ec9d99c981db23382a994339dcc2ecb28488268fdbd4"
+    },
+    {
+      "op": 18,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/session_file.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 2876,
+      "offset": 3786,
+      "orig_sha256": "7ab27c70335d54b360a8ec9d99c981db23382a994339dcc2ecb28488268fdbd4",
+      "new_sha256": "939e2788b41732958217886948935a999e8d3889655ba7a5b7cacd2974ddecd6"
+    },
+    {
+      "op": 19,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/session_file.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1596,
+      "offset": 6407,
+      "orig_sha256": "939e2788b41732958217886948935a999e8d3889655ba7a5b7cacd2974ddecd6",
+      "new_sha256": "c8a4f669926359a011377b1ef0c46559e233a5e193d3b177da2380da0b3e8714"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/context.py",
+      "before": "9c137e0f749f4af841916d2bfa20a4be69aeb388ed146e20172d8b650cb67d45",
+      "after": "9551d39b9b0e620172d87ac3a744d9043449eae93fdd22197367253598e522e3",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/api/mcp_mock.py",
+      "before": "8b5289addc627f63d99284238726a7b0721e7ec154d53a43578591b8ad79b844",
+      "after": "dec55bb1d9cbc13e8509b7b057913c4cdf2dfeb6fc78aec294a1e27ea1ff6648",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/events.py",
+      "before": "1c2c289c46fa0ed0e6a96d8b83a1b6ae4e3354ddd1dd34b8e4c58c3bbf62a13e",
+      "after": "284199de8375975b1870c59a182dc6d76dc1966a62c0385d83372c7a7f99cc0a",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/providers/__init__.py",
+      "before": "b35c180dd13a8f1ba73a14cab11a795f6ee1b31cd533512589e76b5d714277d8",
+      "after": "e543f8a9fa6e8293358d7bf3a3aa2e99240dde36295f0a549e437ed30322c102",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/session_file.py",
+      "before": "bd71a991015582f1744deab7785db4621ce1f130c2cc369abaf9b2e84403e65f",
+      "after": "c8a4f669926359a011377b1ef0c46559e233a5e193d3b177da2380da0b3e8714",
+      "status": "WRITTEN"
+    }
+  ]
+}

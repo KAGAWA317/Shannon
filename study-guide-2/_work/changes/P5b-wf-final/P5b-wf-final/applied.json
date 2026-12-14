@@ -1,0 +1,159 @@
+{
+ "batch": "P5b-wf-final",
+ "applied_at": "2026-12-13T00:18:55",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "wf2.dag-strategy-failopen",
+   "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+   "insert_at_line": 361,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "b04fd512284e16349484569a5e6b151c6626c61bf5c2f1499e2ab54cad687603",
+   "new_sha256": "3e8f225687cff930a0e4ec22bf0165f9c1430eec199241ab7999322f2f53fb3a"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "wf2.dag-success-despite-failure",
+   "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+   "insert_at_line": 1090,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "3e8f225687cff930a0e4ec22bf0165f9c1430eec199241ab7999322f2f53fb3a",
+   "new_sha256": "f5b3665349c46a45b7f4908d04a3d4931e034e3281e146862f48aa01301d8d7e"
+  },
+  {
+   "op": 2,
+   "status": "INSERT",
+   "note_id": "wf2.research-early-exit",
+   "file": "go/orchestrator/internal/workflows/strategies/research.go",
+   "insert_at_line": 5600,
+   "indent": "'\\t\\t\\t\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "7f4946de20cf3340d5e042564ee058197f7f62ecb54c2bbe02e2ee86068f85a7",
+   "new_sha256": "0fb542984323cfe072a5a8b116545be3845a19a8a922a3fb02615c79c598b801"
+  },
+  {
+   "op": 3,
+   "status": "INSERT",
+   "note_id": "wf2.research-subquery-budget",
+   "file": "go/orchestrator/internal/workflows/strategies/research.go",
+   "insert_at_line": 5709,
+   "indent": "'\\t\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "0fb542984323cfe072a5a8b116545be3845a19a8a922a3fb02615c79c598b801",
+   "new_sha256": "772f2bd814d02407f13affa7f3c4351753f88f6c205d299f181eae2e5af74b77"
+  },
+  {
+   "op": 4,
+   "status": "INSERT",
+   "note_id": "wf2.swarm-failed-counted",
+   "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+   "insert_at_line": 2835,
+   "indent": "'\\t\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "43f7dcf046e3845a40a88fde02ce18354e0d68aae306e9db60f296a07466c32d",
+   "new_sha256": "907bd6539fcc618a181df9a9bf3881528cc0826d81c89ba4f3b5884f469edcb8"
+  },
+  {
+   "op": 5,
+   "status": "INSERT",
+   "note_id": "wf2.swarm-target-grows",
+   "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+   "insert_at_line": 3511,
+   "indent": "'\\t\\t\\t\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "907bd6539fcc618a181df9a9bf3881528cc0826d81c89ba4f3b5884f469edcb8",
+   "new_sha256": "e2603960e924124a86e10dfd8e54b4f44a3962f84e108f8d96fc562b434af9ed"
+  },
+  {
+   "op": 6,
+   "status": "INSERT",
+   "note_id": "wf2.swarm-sweep-complete",
+   "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+   "insert_at_line": 3953,
+   "indent": "'\\t\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "e2603960e924124a86e10dfd8e54b4f44a3962f84e108f8d96fc562b434af9ed",
+   "new_sha256": "14e78358806e96b3fa4c048ffed6709a0852d0dab7415320460095536f91311b"
+  },
+  {
+   "op": 7,
+   "status": "INSERT",
+   "note_id": "wf2.template-last-node",
+   "file": "go/orchestrator/internal/workflows/template_workflow.go",
+   "insert_at_line": 265,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "043d35b0cb7cb20453984d32ac040d6f52434b826cac7caa0cef7948bb34b0ed",
+   "new_sha256": "feac651942bf7ecd676b647a3ed76f5fc9b0851f50ebc95c024e309c54478a17"
+  },
+  {
+   "op": 8,
+   "status": "INSERT",
+   "note_id": "wf2.template-simple-node",
+   "file": "go/orchestrator/internal/workflows/template_workflow.go",
+   "insert_at_line": 331,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "feac651942bf7ecd676b647a3ed76f5fc9b0851f50ebc95c024e309c54478a17",
+   "new_sha256": "8bc3baa0656f9d62a4c129b4d286a91071039860db2c194e375f7c4dc4348e53"
+  },
+  {
+   "op": 9,
+   "status": "INSERT",
+   "note_id": "wf2.wrap-reflection-budget",
+   "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+   "insert_at_line": 345,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "af96c61da3ab45aa8d00b9d6818bfa6b2856a54a4e88a902c1b49a643729a1b9",
+   "new_sha256": "ae5e7e4076255b53617356b3148a8634051ac691d58299fd6e63a47dc7179ca7"
+  },
+  {
+   "op": 10,
+   "status": "INSERT",
+   "note_id": "wf2.wrap-reflection-swallow",
+   "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+   "insert_at_line": 364,
+   "indent": "'\\t\\t'",
+   "lines_added": 2,
+   "orig_sha256": "ae5e7e4076255b53617356b3148a8634051ac691d58299fd6e63a47dc7179ca7",
+   "new_sha256": "1f5813f2b62b650ae1a6566cd26f3fce31ec88f1c2e7f6f892c9cde7a34b9931"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+   "before": "b04fd512284e16349484569a5e6b151c6626c61bf5c2f1499e2ab54cad687603",
+   "after": "f5b3665349c46a45b7f4908d04a3d4931e034e3281e146862f48aa01301d8d7e",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/strategies/research.go",
+   "before": "7f4946de20cf3340d5e042564ee058197f7f62ecb54c2bbe02e2ee86068f85a7",
+   "after": "772f2bd814d02407f13affa7f3c4351753f88f6c205d299f181eae2e5af74b77",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+   "before": "43f7dcf046e3845a40a88fde02ce18354e0d68aae306e9db60f296a07466c32d",
+   "after": "14e78358806e96b3fa4c048ffed6709a0852d0dab7415320460095536f91311b",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/template_workflow.go",
+   "before": "043d35b0cb7cb20453984d32ac040d6f52434b826cac7caa0cef7948bb34b0ed",
+   "after": "8bc3baa0656f9d62a4c129b4d286a91071039860db2c194e375f7c4dc4348e53",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+   "before": "af96c61da3ab45aa8d00b9d6818bfa6b2856a54a4e88a902c1b49a643729a1b9",
+   "after": "1f5813f2b62b650ae1a6566cd26f3fce31ec88f1c2e7f6f892c9cde7a34b9931",
+   "status": "WRITTEN"
+  }
+ ]
+}

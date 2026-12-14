@@ -1,0 +1,25 @@
+{
+  "batch": "B8-fill4-rust_agent-core_src_llm_client.rs",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "rs.max-tokens-16384",
+      "file": "rust/agent-core/src/llm_client.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 180,
+      "indent": "'        '",
+      "lines_added": 2,
+      "orig_sha256": "fe6a2977f648c257eab64611f88b9c08ffc7a69887a949f645c6fd70b0896a64",
+      "new_sha256": "982a98ab229148b0a742ca03f7bf59749db8da48f8633b369d2214f0a529a382"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/llm_client.rs",
+      "before": "fe6a2977f648c257eab64611f88b9c08ffc7a69887a949f645c6fd70b0896a64",
+      "after": "982a98ab229148b0a742ca03f7bf59749db8da48f8633b369d2214f0a529a382",
+      "status": "WRITTEN"
+    }
+  ]
+}

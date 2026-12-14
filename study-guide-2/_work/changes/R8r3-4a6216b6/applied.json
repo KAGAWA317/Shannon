@@ -1,0 +1,25 @@
+{
+  "batch": "R8r3-4a6216b6",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.decompose.003",
+      "file": "go/orchestrator/internal/activities/decompose.go",
+      "syntax": "go/parser",
+      "insert_at_line": 122,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "af1c101a2751a07a1808d96ae7d7cb7a9866dff2cb4be6c98e7cece7a193a016",
+      "new_sha256": "301d8dd2e9d9ceaea2660d33e273477a2a9115746d8e1f176b2b6d5ce539c3f6"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/decompose.go",
+      "before": "af1c101a2751a07a1808d96ae7d7cb7a9866dff2cb4be6c98e7cece7a193a016",
+      "after": "301d8dd2e9d9ceaea2660d33e273477a2a9115746d8e1f176b2b6d5ce539c3f6",
+      "status": "WRITTEN"
+    }
+  ]
+}

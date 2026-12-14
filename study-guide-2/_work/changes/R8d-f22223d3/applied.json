@@ -1,0 +1,33 @@
+{
+  "batch": "R8d-f22223d3",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/openai/session.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1173,
+      "offset": 8922,
+      "orig_sha256": "57e4966bc1eaf61713b8c966c182fad01e5a709cdd968fb0472062ad1a24b77f",
+      "new_sha256": "39691f6fba3ba543ac7fd164ee65e985a98da6ed4b8c6a27cf7b0a72fe7debdf"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/openai/session.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1240,
+      "offset": 10625,
+      "orig_sha256": "39691f6fba3ba543ac7fd164ee65e985a98da6ed4b8c6a27cf7b0a72fe7debdf",
+      "new_sha256": "d3f2a78a25d8982d1d88f69daeb885712b94b2edc2323372f5e106cf6c096974"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/openai/session.go",
+      "before": "57e4966bc1eaf61713b8c966c182fad01e5a709cdd968fb0472062ad1a24b77f",
+      "after": "d3f2a78a25d8982d1d88f69daeb885712b94b2edc2323372f5e106cf6c096974",
+      "status": "WRITTEN"
+    }
+  ]
+}

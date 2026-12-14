@@ -111,6 +111,9 @@ func (c *Client) SaveTaskExecution(ctx context.Context, task *TaskExecution) err
 	// 通过 JSON 往返深拷贝 response（与 metadata 同样的安全考虑）
 	response := task.Response.SafeClone()
 
+	// [SG2:go6.task-writer-status-overwrite] 这条 upsert 的 status 是无条件覆盖的：status = EXCLUDED.status；同一段里只有 response 和 tenant_id 套了 COALESCE，tokens、cost、result、error_message 都直接取新值。
+	// 后果：一个慢的、更早开始的写入者（或重试的旧状态快照）可以把已经 COMPLETED 的行改回 RUNNING，而结果字段还留着——库里出现「状态在跑、结果已终」的自相矛盾。
+	// 判据只看 workflow_id 唯一键，没有 started_at 或状态序的先后比较，所以先后到达顺序直接决定终态。
 	teQuery := `
         INSERT INTO task_executions (
             id, workflow_id, user_id, session_id, tenant_id,

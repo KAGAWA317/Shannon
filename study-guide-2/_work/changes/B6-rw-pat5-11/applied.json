@@ -1,0 +1,43 @@
+{
+  "batch": "B6-rw-pat5-11",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.exec.hybrid-inner-parallel-hop",
+      "file": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+      "syntax": "go/parser",
+      "insert_at_line": 399,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "e315dbb5c8d1e7bbb21b3304165ea1c5ce8fc2868f5d25b80ac6002adf73d5cd",
+      "new_sha256": "80a804e71c905f58ecaafa847bc9145ab1fe224403e3a7d0c3f0413e2238918e"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.tool.schema-reshaped-thrice",
+      "file": "python/llm-service/llm_service/tools/base.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 526,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "b68947253df3697db1e98251ea0e3bf59650f51f88d4ff590b9af27e6b9c4b26",
+      "new_sha256": "1c0468fb84a33c0dc892125a2151d9bceae0933a0374b39aeefc096f30c5ea2a"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/patterns/execution/hybrid.go",
+      "before": "e315dbb5c8d1e7bbb21b3304165ea1c5ce8fc2868f5d25b80ac6002adf73d5cd",
+      "after": "80a804e71c905f58ecaafa847bc9145ab1fe224403e3a7d0c3f0413e2238918e",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "python/llm-service/llm_service/tools/base.py",
+      "before": "b68947253df3697db1e98251ea0e3bf59650f51f88d4ff590b9af27e6b9c4b26",
+      "after": "1c0468fb84a33c0dc892125a2151d9bceae0933a0374b39aeefc096f30c5ea2a",
+      "status": "WRITTEN"
+    }
+  ]
+}

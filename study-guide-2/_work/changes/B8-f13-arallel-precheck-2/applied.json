@@ -1,0 +1,25 @@
+{
+  "batch": "B8-f13-arallel-precheck-2",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "rs.parallel-precheck",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 591,
+      "indent": "'                        '",
+      "lines_added": 2,
+      "orig_sha256": "9bd7b43bfcf7f3328d47176e128d985887885748535670d1bb4822478f6b83af",
+      "new_sha256": "869b145daaee8d047113bfbca57d072cacade40e9245c3efe2b0e74d5f9ad90d"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "before": "9bd7b43bfcf7f3328d47176e128d985887885748535670d1bb4822478f6b83af",
+      "after": "869b145daaee8d047113bfbca57d072cacade40e9245c3efe2b0e74d5f9ad90d",
+      "status": "WRITTEN"
+    }
+  ]
+}

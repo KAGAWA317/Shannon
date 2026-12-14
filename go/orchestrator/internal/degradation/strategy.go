@@ -1,10 +1,3 @@
-/*
-[CH24][导读] 降级策略的判定核心：把四个依赖的健康折算成一个等级，再决定各类操作该怎么退。
- 1. 角色：纯判定，不执行；它被 30 秒健康循环调用，也被（理论上）workflow 调用。
- 2. 必看：失败依赖数到等级的映射、哪些依赖的健康来自熔断器、哪些来自外部上报。
- 3. 可跳过：按操作名返回兜底行为的开关表，全是字符串匹配。
- 4. 上下游：上游是 redis/db wrapper 与 agent-core/llm-service 的健康上报，下游是 manager 的指标与（未接线的）模式降级。
-*/
 package degradation
 
 import (
@@ -137,13 +130,6 @@ func NewDefaultStrategy(
 
 // ShouldDegrade determines if system should degrade based on circuit breaker states
 // ShouldDegrade 依据熔断器状态判断系统是否应降级
-/*
-[CH24][★核心] 降级的判据不是错误率，而是「有几个依赖同时不可用」：一个失败算轻微，两个算中度，三个以上算严重。
- 1. 这样定的原因：单依赖故障还能靠重试或换路撑住，多依赖同时坏才说明系统整体进不去；用错误率做判据会被单个慢依赖带偏。
- 2. 数据来源不对称：redis 与 database 读熔断器是否打开，agent-core 与 llm-service 读的是别人写进来的布尔值——后两者没有超时或失败率，只有「上次上报说它还好」。
- 3. 状态归属：等级是每次调用现算的，不缓存；所以同一个 workflow 重放时读到的等级可能不同，这也是它不能直接进 workflow 的原因。
- 4. 注意：结构体里有个 `degradationThreshold` 固定写成 2，但 `ShouldDegrade` 从不读它——只要有一个依赖坏就返回 true，真正的分档交给 level。
-*/
 func (ds *DefaultStrategy) ShouldDegrade(ctx context.Context) (bool, DegradationLevel, error) {
 	health := ds.checkSystemHealth()
 
@@ -161,6 +147,9 @@ func (ds *DefaultStrategy) ShouldDegrade(ctx context.Context) (bool, Degradation
 		failedCount++
 	}
 
+	// [SG2:go6.degrade.failed-count-level] 判据不是错误率，而是几个依赖同时不可用：0 个不降，1 个轻微，2 个中度，3 个以上严重。
+	// 所以只要有一个依赖坏，ShouldDegrade 就返回 true；结构体里那个固定写 2 的阈值字段从头到尾没被读过，分档全靠等级。
+	// 等级每次现算不缓存，同一工作流重放读到的等级可能不同，这是它不能直接进工作流的原因。数据来源也不对称：redis 与 database 看熔断器开没开，agent-core 与 llm-service 只有上次上报的布尔值。
 	level := health.Overall
 	shouldDegrade := level != LevelNone
 
@@ -180,18 +169,15 @@ func (ds *DefaultStrategy) ShouldDegrade(ctx context.Context) (bool, Degradation
 
 // GetFallbackBehavior returns appropriate fallback behavior for operations
 // GetFallbackBehavior 返回各操作对应的兜底行为
-/*
-[CH24][!避坑] 兜底行为是按操作名分派的：agent 执行坏了就降模式，llm 坏了就用缓存，非必要日志在严重时直接跳过。
- 1. 平时容易写成「降级 = 全局关掉某功能」，结果一个依赖抖动把所有请求都打成最简模式；这里把粒度放在操作上，不同操作有不同的退路。
- 2. 默认分支是「继续执行并附警告」，而不是失败——降级层的默认姿态是保守放行，把拒绝留给明确的严重级别。
- 3. 避开的是**降级过度**：一次 Redis 抖动不应该让所有人失去复杂任务能力。
-*/
 func (ds *DefaultStrategy) GetFallbackBehavior(operation string) FallbackBehavior {
 	// Check current system health to determine fallback behavior
 	// 检查当前系统健康状态以确定兜底行为
 	health := ds.checkSystemHealth()
 
 	switch operation {
+	// [SG2:go6.degrade.fallback-per-op] 降级行为按操作名分派，不是全局关功能：agent 执行坏了降到更简单模式，llm 调用坏了走缓存，复杂工作流在中度以上降级，非必要日志在严重时跳过。
+	// 粒度放在操作上，一个依赖抖动不会把所有请求打成最简模式；没列举到的操作一律「继续执行并附警告」。
+	// BehaviorFail 定义了却从不返回：拒绝留给明确的严重级别，默认姿态是保守放行。
 	case "agent_execution":
 		if !health.AgentCore.IsHealthy {
 			return BehaviorDegrade // Downgrade to simpler mode 注：降级到更简单的模式
@@ -235,11 +221,6 @@ func (ds *DefaultStrategy) RecordDegradation(level DegradationLevel, reason stri
 
 // checkSystemHealth checks the health of all dependencies
 // checkSystemHealth 检查所有依赖的健康状态
-/*
-[CH24][→下一站] 四个依赖里有两个的健康直接来自熔断器，下一站去看那个状态机怎么开、怎么合。
- 1. 下一站：go/orchestrator/internal/circuitbreaker/circuit_breaker.go :: currentState ｜ 跨边界字段变化：无载荷，只读 State 与 IsCircuitBreakerOpen 的布尔结果。
- 2. 注意方向：降级依赖熔断，熔断不依赖降级；熔断器不知道降级等级，也不会因为降级而改变阈值。
-*/
 func (ds *DefaultStrategy) checkSystemHealth() SystemHealth {
 	now := time.Now()
 
@@ -314,6 +295,9 @@ func (ds *DefaultStrategy) checkSystemHealth() SystemHealth {
 // UpdateAgentCoreHealth updates the agent core health status
 // UpdateAgentCoreHealth 更新 agent core 的健康状态
 func (ds *DefaultStrategy) UpdateAgentCoreHealth(healthy bool) {
+	// [SG2:go6.degrade.circuit-source] 四个依赖里只有两个的健康来自熔断器：redis 与 database 问 IsCircuitBreakerOpen，agent-core 与 llm-service 读别人写进来的布尔值。
+	// 依赖方向是单向的：降级依赖熔断，熔断不知道降级等级，也不会因为降级改阈值。
+	// 两个熔断器对每个依赖被问两次（一次定健康、一次定状态码），两次之间状态翻转会得到自相矛盾的一条记录；两个布尔值写入时没加锁，和 30 秒循环的读并发。
 	ds.agentCoreHealthy = healthy
 }
 

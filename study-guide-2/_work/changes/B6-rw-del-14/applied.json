@@ -1,0 +1,107 @@
+{
+  "batch": "B6-rw-del-14",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/skills.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1213,
+      "offset": 0,
+      "orig_sha256": "c380ce2baf164d0f2806dcdc624db0caf4ce7f3101902a77558d053d241efb9a",
+      "new_sha256": "238fcd459cb80fef15f157da68c0c53139e369fd9e2e9e6900fe01c3eee5d4d6"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/p2p.go",
+      "syntax": "go/parser",
+      "bytes_removed": 709,
+      "offset": 8839,
+      "orig_sha256": "11d6569fe023eb5f9fde5e9bcb76aefe08920c6ce10bd865e16661645a206b2a",
+      "new_sha256": "c47b9198ce09e5afbd1154581c92e1c85896f159ea0e8995bef7b863d12ead37"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/agent_selection.go",
+      "syntax": "go/parser",
+      "bytes_removed": 799,
+      "offset": 0,
+      "orig_sha256": "6d7968222d11667590ab2daf99e178c13d0e28356a203f00da5815210cd9515a",
+      "new_sha256": "a7951383c7bccab583893fa84c5a55cf9edb45447645cc42c1ae0d1450ce7ef4"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/agent_selection.go",
+      "syntax": "go/parser",
+      "bytes_removed": 771,
+      "offset": 1192,
+      "orig_sha256": "a7951383c7bccab583893fa84c5a55cf9edb45447645cc42c1ae0d1450ce7ef4",
+      "new_sha256": "8632a742b88870fd04adc9b51a466ff54c19c264d5d3de329737287849f78283"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/middleware_approval.go",
+      "syntax": "go/parser",
+      "bytes_removed": 621,
+      "offset": 0,
+      "orig_sha256": "7a1e8368d69df4e104e4557aad477575ad9d400101514e8e9887aecdd7200912",
+      "new_sha256": "cd61a2faf24ec6918d7539cd9d0f661e63e178696514087fd3f846f63fcc3340"
+    },
+    {
+      "op": 5,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/middleware_approval.go",
+      "syntax": "go/parser",
+      "bytes_removed": 602,
+      "offset": 1011,
+      "orig_sha256": "cd61a2faf24ec6918d7539cd9d0f661e63e178696514087fd3f846f63fcc3340",
+      "new_sha256": "91078f646ba24598825dea5b2314d8307c40bceb22be9d48de086af69732678e"
+    },
+    {
+      "op": 6,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/persistence_helpers.go",
+      "syntax": "go/parser",
+      "bytes_removed": 705,
+      "offset": 0,
+      "orig_sha256": "4526333742cdfa4052847dcb27b4319821d0f262184a896fa92211e4f9eb1fe6",
+      "new_sha256": "722ffbca3912552fabeb86132ab282d81c10e5bb73adb17b03e3925822714943"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/handlers/skills.go",
+      "before": "c380ce2baf164d0f2806dcdc624db0caf4ce7f3101902a77558d053d241efb9a",
+      "after": "238fcd459cb80fef15f157da68c0c53139e369fd9e2e9e6900fe01c3eee5d4d6",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/p2p.go",
+      "before": "11d6569fe023eb5f9fde5e9bcb76aefe08920c6ce10bd865e16661645a206b2a",
+      "after": "c47b9198ce09e5afbd1154581c92e1c85896f159ea0e8995bef7b863d12ead37",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/agent_selection.go",
+      "before": "6d7968222d11667590ab2daf99e178c13d0e28356a203f00da5815210cd9515a",
+      "after": "8632a742b88870fd04adc9b51a466ff54c19c264d5d3de329737287849f78283",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/middleware_approval.go",
+      "before": "7a1e8368d69df4e104e4557aad477575ad9d400101514e8e9887aecdd7200912",
+      "after": "91078f646ba24598825dea5b2314d8307c40bceb22be9d48de086af69732678e",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/persistence_helpers.go",
+      "before": "4526333742cdfa4052847dcb27b4319821d0f262184a896fa92211e4f9eb1fe6",
+      "after": "722ffbca3912552fabeb86132ab282d81c10e5bb73adb17b03e3925822714943",
+      "status": "WRITTEN"
+    }
+  ]
+}

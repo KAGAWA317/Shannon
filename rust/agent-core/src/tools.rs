@@ -20,10 +20,6 @@ pub struct ToolCall {
 }
 
 #[cfg(test)]
-/*
-[CH32][跳过] 此处到 ToolResult 定义之前是单元测试模块，里面塞了一段最小 wasm 用来验证沙箱执行。
- 1. 与主链无关，只证明代码执行器能吃 base64 的 wasm 并跑通，阅读时直接跳过。
-*/
 mod tests {
     use super::*;
 
@@ -141,13 +137,6 @@ impl ToolExecutor {
 
     /// Execute a tool via the LLM service
     /// 通过 LLM 服务执行 tool
-    /*
-    	[CH32][导读] 所有工具调用都从这里进，函数本体是一条长长的按名字分流，没有注册表。
-    	 1. 必看主干：execute_tool 开头的沙箱路由判断、calculator 分支、以及函数末尾的未知工具失败分支。
-    	 2. 可直接跳过：文件顶部的测试模块，以及各分支里对返回结构的组装。
-    	 3. 上游是 agent-core 的 gRPC 入口，下游是微虚拟机客户端或本地实现；Go 侧完全不参与。
-    	 4. 读的时候记住：这里是「工具名 + 完整参数」唯一同时出现的地方，也是原书权限引擎该落的位置。
-    */
     pub async fn execute_tool(
         &self,
         tool_call: &ToolCall,
@@ -158,27 +147,20 @@ impl ToolExecutor {
             tool_call.tool_name, tool_call.parameters
         );
 
-        /*
-        	[CH32][★核心] 执行前先做一次路由判断：这个工具该进微虚拟机，还是在进程内直接算。
-        	 1. 职责：按工具名决定执行环境，需要隔离的进微虚拟机，纯计算类的留在本地，省掉一次虚拟机启动。
-        	 2. 收益：隔离成本只花在真正危险的工具上；数学求值这种没有副作用的调用不必付启动开销。
-        	 3. 状态：沙箱对象在进程内，虚拟机实例按需创建；进程重启后全部重建，之前的沙箱文件系统不留。
-        	 4. 代价：分流依据是工具名，所以「同一个工具有时危险有时不危险」这种情况表达不了。
-        */
+        // [SG2:rs3.execute-tool-entry] 所有工具调用都从 execute_tool 进，函数体是一条按名字分流的 if 链
+        // 工具名与完整参数只在这个入口同时出现
+        // 分流之后才进入各分支自己的参数处理
         if self.should_route_to_firecracker(tool_call) {
+            // [SG2:rs3.route-by-tool-name] 执行前先按工具名决定进微虚拟机还是本地执行——分流只看名字、不看参数：should_route_to_firecracker 为真就调 execute_firecracker，calculator 这类纯计算留在本地，所以「同一工具有时危险」表达不出来。
             return self.execute_firecracker(tool_call, session_context).await;
         }
 
         // Route calculator to local execution
         // calculator 走本地执行
-        /*
-        	[CH32][!避坑] 工具名到实现的映射是一串 if，不是一张表。
-        	 1. 平时容易这么写：以为工具是注册进来的，加一个只要注册一下；这里不是，加工具要改这个函数、重新编译、重新发版。
-        	 2. 好处是显式：每个分支里可以有自己的参数处理与错误语义，不需要统一抽象。
-        	 3. 代价是发散：名字写错一个字符就落到末尾的失败分支，而且没有任何「可用工具清单」能和这里对齐。
-        	 4. 避开的是「为了通用而抽象出一层用不上的插件接口」；但如果你要做的正是可扩展的 harness，这里就是必须先改的地方。
-        */
         if tool_call.tool_name == "calculator" {
+            // [SG2:rs3.if-chain-not-registry] 工具名到实现是一串 if 而不是注册表，加工具要改函数并重新编译
+            // 名字写错一个字符就落到末尾的失败分支，没有任何「可用工具清单」能和这里对齐
+            // 分支里各自处理参数与错误语义，不需要统一抽象
             if let Some(expression) = tool_call
                 .parameters
                 .get("expression")
@@ -337,6 +319,9 @@ impl ToolExecutor {
             }
         }
 
+        // [SG2:rs.tools-client-no-timeout] 每次执行到这一行都新建一个 reqwest::Client：没有 .timeout()，也没有跨调用复用的连接池
+        // reqwest 的 Client 默认不带总超时，建连、发送、读响应任一阶段卡住，下面那个 .send().await 就会一直等下去
+        // 超时只能靠外层包：这个函数自己不设任何时限，调用方（gRPC 层或上层任务）必须自带截止时间，否则一个慢工具就能把执行线程占到底
         let client = reqwest::Client::new();
         let url = format!("{}/tools/execute", self.llm_service_url);
 
@@ -429,6 +414,8 @@ impl ToolExecutor {
         let has_code =
             tool_call.parameters.contains_key("code") || tool_call.parameters.contains_key("stdin");
 
+        // [SG2:rs.firecracker-mode-gate] code_executor 只有 PYTHON_EXECUTOR_MODE 等于 firecracker、且参数里带 code 或 stdin 时才路由到微虚拟机；只带 wasm_path 的请求留在 WASI。
+        // 路由由参数形状决定，不看 wasm 内容；firecracker_executor 这个工具名本身直接路由，不受这里的 mode 判断影响。
         let should_route = mode == "firecracker" && has_code;
         info!(
             "Firecracker routing: mode={}, has_code_or_stdin={}, route={}",

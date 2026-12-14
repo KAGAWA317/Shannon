@@ -1,0 +1,33 @@
+{
+  "batch": "R8d-go_orchestrator_main",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/main.go",
+      "syntax": "go/parser",
+      "bytes_removed": 972,
+      "offset": 35070,
+      "orig_sha256": "49bc8694449822d3e765e81c55b0498707e6409ea0b2ac3dab7cc1b0d9080c8b",
+      "new_sha256": "8b23895eaea14f03e22cd076535b06d349ad36729f8c673389f8660a72ff2f96"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/main.go",
+      "syntax": "go/parser",
+      "bytes_removed": 905,
+      "offset": 35234,
+      "orig_sha256": "8b23895eaea14f03e22cd076535b06d349ad36729f8c673389f8660a72ff2f96",
+      "new_sha256": "14b6754d841ea82815b5927bd424cc9e66519788f4ca46c6d048c7d8623cb911"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/main.go",
+      "before": "49bc8694449822d3e765e81c55b0498707e6409ea0b2ac3dab7cc1b0d9080c8b",
+      "after": "14b6754d841ea82815b5927bd424cc9e66519788f4ca46c6d048c7d8623cb911",
+      "status": "WRITTEN"
+    }
+  ]
+}

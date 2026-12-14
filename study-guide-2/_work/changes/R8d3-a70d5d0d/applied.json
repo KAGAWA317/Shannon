@@ -1,0 +1,63 @@
+{
+  "batch": "R8d3-a70d5d0d",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 380,
+      "offset": 66606,
+      "orig_sha256": "4ebfa7b3ff79d7938f42d024f614bdd07081e26924aa73faf9e744a028224386",
+      "new_sha256": "8ecf7635de19df7426a0fb8eeb9426fdc5befb4a54741ba5f07471adc1e2cf18"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 394,
+      "offset": 80923,
+      "orig_sha256": "8ecf7635de19df7426a0fb8eeb9426fdc5befb4a54741ba5f07471adc1e2cf18",
+      "new_sha256": "a470a1285f2c4e9a6ae50dde2d930ea66282f41905da9a0f5053f3ccb47fd982"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 397,
+      "offset": 86815,
+      "orig_sha256": "a470a1285f2c4e9a6ae50dde2d930ea66282f41905da9a0f5053f3ccb47fd982",
+      "new_sha256": "6e610fcb4e432df2b2f5f814ed48e196ef599f888f4b53fdf6d22ab1f0bf9f95"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 523,
+      "offset": 234967,
+      "orig_sha256": "6e610fcb4e432df2b2f5f814ed48e196ef599f888f4b53fdf6d22ab1f0bf9f95",
+      "new_sha256": "7a29a41d1b6a0566b4a9de90530ee8e218efab614195743843fb3a18941aade6"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 546,
+      "offset": 341410,
+      "orig_sha256": "7a29a41d1b6a0566b4a9de90530ee8e218efab614195743843fb3a18941aade6",
+      "new_sha256": "da94c2674008f808bc8f170cb3776df733f509d1085262c2d14d204bd3361dfd"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "before": "4ebfa7b3ff79d7938f42d024f614bdd07081e26924aa73faf9e744a028224386",
+      "after": "da94c2674008f808bc8f170cb3776df733f509d1085262c2d14d204bd3361dfd",
+      "status": "WRITTEN"
+    }
+  ]
+}

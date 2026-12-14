@@ -1,10 +1,3 @@
-/*
-[CH13][导读] worker 注册处：把每个 workflow 与 activity 的函数登记进 Temporal 的按名解析表，子 workflow 能起得来全靠这里。
- 1. 角色：一份注册清单，按配置决定注册哪些；编排进程启动时对每个队列各调一次。
- 2. 必看：核心 workflow 的无条件注册、策略一组、swarm 一组、预算活动的条件注册。
- 3. 可跳过：活动注册那一大段（几十个名字），它与本章的路由无关，只决定执行层能调到什么。
- 4. 上下游：上游是进程启动时的 worker 构建；下游是 Temporal 服务端的类型名解析。
-*/
 package registry
 
 import (
@@ -49,13 +42,6 @@ func NewOrchestratorRegistry(
 
 // RegisterWorkflows registers all workflows based on configuration
 // RegisterWorkflows 按配置注册所有 workflow
-/*
-[CH13][★核心] 这张清单是「名字到实现」的唯一登记表：路由层用函数值起子 workflow，Temporal 会把它折算成类型名回来查这张表。
- 1. 机制：起子 workflow 时传的是函数引用，SDK 用函数名注册与解析；注册遗漏不会在编译期报错，只在运行到那一行时抛「类型未注册」。
- 2. 为什么分无条件与条件两块：核心与策略是主链，必须常在；流式与 swarm 按配置开，省资源也隔离故障面。
- 3. 代价：新增一种策略要同时改三处——分解输出的枚举、路由白名单、这张注册表；漏最后一处，症状是子 workflow 起不来而路由日志显示一切正常。
- 4. 状态：注册发生在进程启动，是 worker 的静态配置；重新部署才生效，运行中的队列改不了。
-*/
 func (r *OrchestratorRegistry) RegisterWorkflows(w worker.Worker) error {
 	r.logger.Info("Registering workflows")
 
@@ -86,13 +72,6 @@ func (r *OrchestratorRegistry) RegisterWorkflows(w worker.Worker) error {
 
 	// Strategy workflows (pattern-based)
 	// Strategy workflow（基于 pattern）
-	/*
-		[CH13][!避坑] 注册的是函数本身，没有装饰器也没有包装：workflow 一旦被包一层，类型名就变了，历史里的调用对不上。
-		 1. 平时容易踩的雷：想加日志、鉴权或统一重试，于是在外层套一个包装函数再注册，结果线上老任务重放全部报「未知类型」，升级即全量失败。
-		 2. 正确的加壳位置在函数内部：活动选项、重试策略、超时都在 workflow 代码里设置，注册表只认原始签名。
-		 3. 这份清单把「注册什么」与「怎么跑」分开：改行为不用动注册，改注册一定要同步历史。
-		 4. 避开的是发布那一刻才暴露、且回滚也不能立刻恢复的一类事故。
-	*/
 	w.RegisterWorkflow(strategies.DAGWorkflow)
 	w.RegisterWorkflow(strategies.ReactWorkflow)
 	w.RegisterWorkflow(strategies.ResearchWorkflow)
@@ -121,11 +100,6 @@ func (r *OrchestratorRegistry) RegisterWorkflows(w worker.Worker) error {
 
 // RegisterActivities registers all activities based on configuration
 // RegisterActivities 按配置注册所有 activity
-/*
-[CH13][跳过] 此处到文件末尾的活动注册段直接跳过——几十个名字按常量登记，与本章的路由无关，只决定执行层能调到什么。
- 1. 唯一与本章相关的是末尾那段条件注册：预算活动不注册时，预检会以「活动未注册」失败，而不是降级成不检查。
- 2. 结论：读路由不需要读这一大段，读预检的失败模式时回来查一眼即可。
-*/
 func (r *OrchestratorRegistry) RegisterActivities(w worker.Worker) error {
 	r.logger.Info("Registering activities")
 
@@ -136,6 +110,8 @@ func (r *OrchestratorRegistry) RegisterActivities(w worker.Worker) error {
 	// Core activities
 	// 核心 activity
 	w.RegisterActivity(activities.ExecuteAgent)
+	// [SG2:registry.register-simple] 注册名没有写在任何常量里，是 Temporal SDK 从这个函数值的完整名字里截出的最后一段，也就是 ExecuteSimpleTask。
+	// workflow 侧用同一个函数值调 ExecuteActivity，名字按同一套规则生成，所以两边对得上；一旦改成字符串别名注册，匹配就断在这里。
 	w.RegisterActivity(activities.ExecuteSimpleTask) // Consolidated activity for simple tasks 注：普通任务的合并 activity
 	w.RegisterActivity(activities.SynthesizeResults)
 	// LLM-backed synthesis (can be selected via workflow versioning)
@@ -320,6 +296,9 @@ func (r *OrchestratorRegistry) RegisterActivities(w worker.Worker) error {
 
 	// Minimal streaming_v1 event emitter (always safe to register)
 	// 最简的 streaming_v1 event 发射器（始终可安全注册）
+	// [SG2:orch2.registry.literal-names] 这张表有两种绑定方式：大部分 activity 注册函数值、调用方也传函数值；这一条和下面的 RecordPatternMetrics、GenerateSessionTitle 用字符串名注册，因为调用方写的就是字面量 "EmitTaskUpdate"。
+	// 所以改这个字符串不会编译报错，只会在运行时变成 unable to find activity type；workflow 侧写这个字面量的地方有上百处，漏改一处就是整条链路少一类事件。
+	// 反过来，用函数值的那批改名时调用方跟着改，编译期就能对上；两种方式混在一张表里，是这里最容易看错的地方。
 	w.RegisterActivityWithOptions(activities.EmitTaskUpdate, activity.RegisterOptions{
 		Name: "EmitTaskUpdate",
 	})
@@ -403,6 +382,9 @@ func (r *OrchestratorRegistry) registerEnterpriseWorkflows(w worker.Worker) {
 func (r *OrchestratorRegistry) registerEnterpriseActivities(w worker.Worker) {
 	// Agent executor activity (single-purpose deterministic agents)
 	// Agent executor activity（单一用途的确定性 agent）
+	// [SG2:orch2.registry.enterprise-not-stub] 函数名和上面的注释都说这是「企业版专用、开源为空实现」，但函数体每次都注册 ExecuteAgentActivity，而且 RegisterActivities 是无条件调用它。
+	// 按注释跳过这里，就会以为 AgentWorkflow 依赖的那个 activity 从没注册过；实际上每个 Worker 启动时都注册了，名字是字面量 "ExecuteAgentActivity"。
+	// 判断某个 activity 在不在，只能看这条注册调用有没有执行，不能看函数名或注释——它们落后于代码。
 	w.RegisterActivityWithOptions(activities.ExecuteAgentActivity, activity.RegisterOptions{
 		Name: "ExecuteAgentActivity",
 	})

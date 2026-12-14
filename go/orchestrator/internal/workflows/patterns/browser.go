@@ -1,10 +1,3 @@
-/*
-[CH28][导读] 这是本章的主战场：一个循环、两种提示词、四个判据，六百行里真正的逻辑不到一百行。
- 1. 角色：它不执行浏览器动作，只负责「叫 agent、收结果、决定还有没有下一轮」。动作全部发生在 Python 工具与仓库外的浏览器服务里。
- 2. 必看：主循环、观测是怎么压出来的、完成与卡死两个判据、以及出错时为什么还继续。
- 3. 可跳过：两版提示词构造函数、字符串截断、token 记账，它们是同一条路上的文案与账务细节。
- 4. 上下游：上游是 BrowserUseWorkflow 传进来的配置，下游是 agent 执行 activity，再往下才是 Python 工具与 Playwright 服务。
-*/
 package patterns
 
 import (
@@ -66,12 +59,6 @@ type BrowserLoopResult struct {
 // 4. 重复直到 task 完成或达到最大迭代次数
 // 与把 REASON/ACT 拆成两次调用的 ReactLoop 不同，这里用单个 agent 边推理边行动：
 // 一次调用里既决定又执行 tool，tool 结果作为下一轮观测，直到 task 完成或达到迭代上限。
-/*
-[CH28][★核心] 这里和 ReAct 最大的差别是「一轮只叫一次 agent」：推理与动手在同一次调用里完成，不再先问模型想干什么、再拿答案去执行。
- 1. 注释把理由写得很直白：拆成推理者与执行者两段，会出现同一动作被调用两次、或者执行者拿不到推理上下文的情况。
- 2. 收益是轮次减半、上下文只增一份；代价是 Go 侧失去了对「模型打算做什么」的可见性——只有等这次调用回来，才知道它动了什么。
- 3. 这也解释了后面所有判据为什么都靠读响应文本：动作发生在模型服务内部，Go 只拿到一个最终字符串与一份可能为空的工具记录。
-*/
 func BrowserLoop(
 	ctx workflow.Context,
 	query string,
@@ -82,16 +69,19 @@ func BrowserLoop(
 	opts Options,
 	checkPause CheckPauseFunc,
 ) (*BrowserLoopResult, error) {
+	// [SG2:go6.browser.loop-scheduler] BrowserLoop 是调度器不是执行器：每轮只发一次 ExecuteAgent，拿回一段响应和一份可能为空的工具记录，点击与导航全在 Python 工具和仓外 Playwright 服务里；在这个文件里找浏览器实现会找错地方。
+	// 循环状态只有四个变量：observations、actions、agentResults、iteration；动作与观测各留 20 条，带进 agent 的只有最近 5 条。
+	// 完成判据是响应文本匹配、卡死判据是最近两轮的工具记录，两者都不看页面真实状态；把它的 break 当成「目标达成」会误判任务结果。
+	// [SG2:go6.browser.one-call-per-turn] 一轮只发一次 agent 调用，推理与动手在同一次调用里完成；按 ReAct 的两段式去读，会以为这里漏了「先想再做」那一步。
+	// 代价是 Go 侧看不见模型打算做什么：只有等调用返回，才知道它动了哪些工具，所以后面的判据全落在响应文本与 ToolExecutions 上。
+	// 两版提示词由 workflow.GetVersion("browser_agent_prompt_v2") 选：新工作流取到 1 走 V2，改版前已开跑的历史取 -1 走 V1，版本分支只为兼容旧历史。
 	logger := workflow.GetLogger(ctx)
 
 	// Set activity options with longer timeout for browser actions
 	// 设置 activity options，为浏览器动作留出更长超时
-	/*
-		[CH28][!避坑] 浏览器动作比普通工具慢一个量级：一次导航要等前端渲染，一次点击要等元素出现，默认的几十秒超时会把正常动作判成失败。
-		 1. 这里把单动作的默认值抬到三分钟，并允许调用方覆盖；同时把 activity 重试压到两次，避免一个卡死的页面被反复重放六分钟以上。
-		 2. 收益是慢站点能跑完，而真卡住的动作最多耗两次就放弃，把机会留给下一轮换选择器。
-		 3. 代价是这个超时是 activity 级的粗粒度闸门，它管不到浏览器服务内部：那边自己还有一层更短的请求超时，两层不一致时错误会先在最内层出现。
-	*/
+	// [SG2:go6.browser.slow-action-timeout] 单动作超时默认三分钟，调用方可用 config.ActionTimeout（毫秒）覆盖；按普通工具的超时预期去读，会把等渲染的正常慢动作当成挂死。
+	// 重试上限压到 2 次，一个卡死的页面最多耗两轮超时就把机会让给下一轮换选择器，不会把同一页面重放六分钟以上。
+	// 这层超时管不到浏览器服务内部：那边还有更短的请求超时，两层不一致时错误先在最内层出现，表现为 activity 正常返回但工具记录是失败。
 	activityTimeout := 3 * time.Minute
 	if config.ActionTimeout > 0 {
 		activityTimeout = time.Duration(config.ActionTimeout) * time.Millisecond
@@ -136,12 +126,6 @@ func BrowserLoop(
 
 	// Main unified agent loop
 	// 主循环：统一的 agent 循环
-	/*
-		[CH28][★核心] 循环的边界只有一个整数，没有任何基于 token、时间或进展的动态收缩。
-		 1. 每轮开头先查暂停，再发三条进度事件，然后才组装上下文调 agent；也就是说取消请求最多等一轮就能生效。
-		 2. 收益是行为可预测、重放稳定：同一份历史跑出来的轮次数一样，不会因为机器快慢而变。
-		 3. 代价是「已经明显跑偏」的任务也会跑满十五轮，除非撞上后面的卡死判据；而卡死判据本身是文本匹配，不是语义判断。
-	*/
 	for iteration < config.MaxIterations {
 		// Check for pause/cancel at start of each iteration
 		// 每轮迭代开始时检查暂停/取消
@@ -163,6 +147,9 @@ func BrowserLoop(
 			"observations_count", len(observations),
 		)
 
+		// [SG2:go6.browser.iter-bound] 循环边界只有一个整数 config.MaxIterations（策略侧传 15），没有基于 token、时间或进展的动态收缩；以为它会提前停下会误判最坏耗时。
+		// 每轮开头先 checkPause，取消最多等一轮生效；暂停返回时 FinalResult 是固定串 Browser automation paused/cancelled，不是模型的答案。
+		// 跑满上限也不报错，函数正常返回 Iterations=MaxIterations 的结果；「跑满十五轮」与「任务失败」在返回值上区分不出来，只能看 FinalResult 内容。
 		agentID := agents.GetAgentName(wfID, iteration)
 
 		// Emit iteration progress
@@ -197,20 +184,14 @@ func BrowserLoop(
 		// 带上最近的观测（已截断，避免上下文溢出）
 		recentObs := observations
 		if len(recentObs) > 5 {
-			/*
-				[CH28][★核心] 观测只带最近五条进上下文，这是整条链上最狠的一次压缩：更早的页面状态模型再也看不到。
-				 1. 动因是上下文预算：每条观测本身已经是截断过的句子，但十五轮乘上多条仍会撑爆窗口，所以先按条数砍。
-				 2. 收益是单轮输入可控、费用可估；代价是「第一页上看到的信息」在第某轮之后彻底消失，模型只能靠动作历史里的文字回忆。
-				 3. 这也是为什么提示词里反复要求：需要内容就用提取动作重新取一次，而不是指望上下文里还留着。
-			*/
+			// [SG2:go6.browser.obs-window-5] 进上下文的观测只保留最近 5 条，更早的页面状态从模型视野里消失；以为模型记得第一页看到的东西，会误判它为什么反复导航回同一地址。
+			// 压缩只按条数砍、不按字符：每条观测本身已是截断过的句子，但 5 条叠上十几轮动作历史仍会推高输入。
+			// 后果是提示词必须要求「需要内容就重新提取」；靠动作历史里的文字回忆不可靠，这也是同一页面被反复提取的原因。
 			recentObs = recentObs[len(recentObs)-5:]
 		}
-		/*
-			[CH28][★核心] 页面状态是以一个上下文字段的形式回灌的，不是以对话消息、也不是以图片的形式。
-			 1. 字段里放的是压缩后的句子数组，与 query、轮次、动作历史并列；模型服务把整个 context 序列化进提示词，模型看到的是「当前状态」一小节。
-			 2. 收益是 Go 侧完全掌控模型看到什么：改压缩规则不用动提示词模板，也不会因为消息角色错位导致模型把观测当成用户发言。
-			 3. 代价是模型分不清「这是工具返回的」还是「这是用户说的」：所有观测被压成一段无来源标记的文本，提示注入就藏在这条缝里。
-		*/
+		// [SG2:go6.browser.obs-as-field] 页面状态以 agentContext["observations"] 这个字段回灌，不是对话消息、也不是图片；按工具返回消息去读会找不到任何 role 标记。
+		// 字段里是压缩后的句子数组，与 query、iteration、previous_actions 并列，由模型服务整个序列化进提示词。
+		// 所有观测被压成一段无来源标记的文本，模型分不清「工具返回」与「用户说的」；提示注入就藏在这条缝里。
 		agentContext["observations"] = recentObs
 
 		// Build the unified prompt that combines reasoning and action
@@ -227,11 +208,6 @@ func BrowserLoop(
 
 		// Browser tools that should be available for this agent
 		// 该 agent 可用的浏览器工具
-		/*
-			[CH28][→下一站] 循环对工具的唯一约束是「只准用这一个」，具体有哪些动作、参数怎么填，全在下一站定义。
-			 1. 下一站：python/llm-service/llm_service/tools/builtin/browser_use.py :: BrowserTool._execute_impl ｜ 跨边界字段变化：建议工具名 browser 变成一份带 action 枚举的参数 schema，模型按 schema 填参。
-			 2. 注意这里给的是「建议」而不是「白名单」：真正的过滤发生在模型服务侧，Go 只是把名字传下去。
-		*/
 		browserTools := []string{
 			"browser",
 		}
@@ -275,13 +251,13 @@ func BrowserLoop(
 		}
 
 		if err != nil {
+			// [SG2:go6.browser.suggested-tools] 这里给的是 SuggestedTools 建议列表，只有 browser 一个名字，不是白名单；以为 Go 侧会拦截其它工具，会误判越权的拦截点在哪。
+			// 具体动作与参数 schema 由 Python 侧 browser_use 工具定义，Go 只把名字传下去，从不校验模型实际调了什么。
+			// 可用的证据只有返回的 ToolExecutions；它可能为空，于是后面所有「有没有动手」的判断都退化成读响应文本。
 			logger.Error("Browser agent execution failed", "error", err)
-			/*
-				[CH28][!避坑] 最省事的写法是 activity 一报错就终止整个任务，于是一次选择器没命中就浪费掉前面所有轮次。
-				 1. 这里把错误当成一条观测写进历史，轮次加一后继续下一轮；模型下一轮能看到「上次失败了」，有机会换个选择器或先截图看看。
-				 2. 收益是浏览器任务对单步失败有韧性，这类失败本来就是常态而不是异常。
-				 3. 代价是失败被消化在循环里，任务最终仍可能成功，过程错误只留在事件流与日志中，事后审计看不到「试错了几次」。
-			*/
+			// [SG2:go6.browser.error-as-observation] activity 报错不终止任务：错误串被当成一条观测写进历史，轮次加一后 continue；以为出错就会退出循环，会误判「任务没完成」的真实原因。
+			// 错误文本进的是 observations 而不是 actions，所以它算页面状态、不算模型动作；模型下一轮看得到上次失败，有机会换选择器或先截图。
+			// 代价是失败被消化在循环里，任务最终仍可能成功；试错了几次只留在日志与事件流，返回值里看不出来。
 			observations = append(observations, fmt.Sprintf("Error: %v", err))
 			iteration++
 			continue
@@ -303,12 +279,9 @@ func BrowserLoop(
 		// Process response - remove base64 screenshot data to prevent context overflow
 		// 处理响应 —— 去掉 base64 截图数据，避免上下文溢出
 		if strings.TrimSpace(agentResult.Response) != "" {
-			/*
-				[CH28][★核心] 模型的响应在入历史之前先做一次清洗：把内联的图片数据整段剔掉，只留文字。
-				 1. 原因是截图动作会把一整张图的 base64 塞进工具结果，再被模型复述进响应；一轮几十万字符，两轮就把上下文顶满。
-				 2. 收益是循环能跑满十五轮而输入不膨胀；代价是模型再也「看不见」页面，只能读文字描述——这正是它需要提取动作的根本原因。
-				 3. 图并没有丢：原始截图由工具侧落盘、由事件流发给界面，走的是与上下文完全无关的另一条路。
-			*/
+			// [SG2:go6.browser.strip-screenshot] 入历史前只剥掉 screenshot 键的内联 base64，换成固定占位串；以为它会清掉所有图片数据，会误判别的图片字段为何仍在撑上下文。
+			// 命中条件是字面量 "screenshot": " 或 "screenshot":"，且值长于 500 字符才替换；遇到短值直接 break，同一 pattern 后面真正的截图也不再处理。
+			// 图片本体没丢：截图由工具侧落盘、经事件流发给界面，与上下文是两条路；代价是模型看不见页面，只能靠提取动作拿文字。
 			truncatedAction := truncateBase64Images(agentResult.Response)
 			actions = append(actions, truncatedAction)
 
@@ -322,13 +295,10 @@ func BrowserLoop(
 
 		// Limit action/observation history to prevent memory growth
 		// 限制动作/观测历史长度，避免内存持续增长
-		/*
-			[CH28][!避坑] 循环里的历史是有代价的：这些切片会随 workflow 一起进事件历史，每轮都在长，长到一定程度重放与快照都会变慢。
-			 1. 这里给动作与观测各设二十条上限，超了就从头部丢；配合只带五条进上下文，形成「历史留二十、模型看五」的双层裁剪。
-			 2. 收益是内存与重放开销有上界，跑满十五轮也不会因为历史膨胀而拖慢。
-			 3. 代价是最终结果只能从最后一条响应合成，早期关键信息（比如第一次导航的地址）不会出现在结果里。
-		*/
 		if len(actions) > 20 {
+			// [SG2:go6.browser.history-caps] 动作与观测各留最近 20 条，超了从头部丢；以为历史会无限增长，会误判重放开销与最终答案的信息来源。
+			// 这些切片随 workflow 进事件历史，每轮都在长，所以另设 20 条上限；配合只带 5 条进上下文，形成「留 20、看 5」的双层裁剪。
+			// 后果是最终结果只能从最后一条响应合成，早期关键信息（例如第一次导航的地址）不会出现在结果里。
 			actions = actions[len(actions)-20:]
 		}
 		if len(observations) > 20 {
@@ -364,13 +334,10 @@ func BrowserLoop(
 			)
 			// Give agent 2 more chances before breaking
 			// 跳出前再给 agent 两次机会
-			/*
-				[CH28][!避坑] 只靠轮次上限的循环，卡住时会安静地烧满十五轮；这里加了一道「最近两轮有没有真的动过手」的刹车。
-				 1. 判据分两层：先看响应文本里有没有工具痕迹，再回看最近两轮的工具记录；两个都没有才跳出，给模型留了两次自我纠正的机会。
-				 2. 为什么不用结构化的工具记录：注释写明工具在 Python 服务里执行，Go 结构体未必收得到，所以只能退而求其次读文本。
-				 3. 代价是误判：模型换一种说法描述同一个动作，就可能被判成「没动手」而提前结束。
-			*/
 			if iteration > 2 && !hasRecentToolExecutions(agentResults, 2) {
+				// [SG2:go6.browser.stuck-brake] 卡死判据是两层：响应文本里没有工具痕迹，且最近两轮的工具记录里也没有，才 break；只看第一层会把「模型换个说法」当成卡死。
+				// 触发要 iteration > 2，前两轮不判，给模型留自我纠正的机会；hasRecentToolExecutions 同时看 Go 结构体与响应文本，两边都空才算没动手。
+				// 读文本的原因是工具在 Python 服务里执行、Go 结构体未必收得到；代价是换一种措辞描述同一动作就可能被提前结束。
 				logger.Info("No recent tool executions, stopping loop")
 				break
 			}
@@ -412,11 +379,6 @@ func BrowserLoop(
 	}, nil
 }
 
-/*
-[CH28][跳过] 此处到该函数结束是第一版提示词，只有老任务重放时才会走到，线上新任务一律用第二版。
- 1. 两版差别只有一句：新版把「导航只返回地址与标题」写明了，并提示需要正文时改用提取动作。
- 2. 它与主链无关，读第二版即可，阅读时直接跳过。
-*/
 func buildBrowserAgentPromptV1(query string, actions []string, observations []string, iteration int) string {
 	var sb strings.Builder
 
@@ -497,14 +459,11 @@ func buildBrowserAgentPromptV2(query string, actions []string, observations []st
 
 // buildObservationFromTools creates a compact observation string from tool executions
 // buildObservationFromTools 从 tool 执行结果构建紧凑的观测字符串
-/*
-[CH28][★核心] 这张分支表就是本仓的「页面状态模型」：每种动作折成一句固定描述，导航保留标题与地址，提取保留前五百字，其余只报成功。
- 1. 也就是说点击之后模型只知道「点过了」，不知道点到了什么、页面变成了什么样；要确认结果只能再发一次提取或截图。
- 2. 收益是稳定与便宜：一句话几十个字，不会因为页面 HTML 巨大而失控；失败也只留工具名与一百字错误。
- 3. 代价是信息在这里被一次性丢掉，后面无论怎么提示都补不回来；这是本仓与「每轮回灌可交互元素清单」那类做法的分水岭。
-*/
 func buildObservationFromTools(toolExecs []activities.ToolExecution) string {
 	if len(toolExecs) == 0 {
+		// [SG2:go6.browser.observation-table] 每种动作折成一句固定描述，这就是本仓的页面状态模型：导航留标题与地址、提取留前 500 字，其余只报成功；以为点击后能知道页面变成什么样，会误判模型为何反复提取同一页。
+		// 动作名取自 output["action"] 的类型断言；取不到就落到 default 分支，只报「<工具名>: success」，与真实结果无关。
+		// 失败只留工具名加错误前 100 字；toolExecs 为空时整段返回空串，调用方连观测都不追加，那一轮等于模型什么都没看见。
 		return ""
 	}
 
@@ -566,12 +525,6 @@ func isBrowserTaskComplete(result activities.AgentExecutionResult) bool {
 
 	// Check for completion phrases - agent explicitly stating task is done
 	// 检查完成短语 —— agent 明确表示 task 已完成
-	/*
-		[CH28][!防学歪] 本仓判定「任务完成」的方式，是看模型这句话里有没有出现「已完成」之类的短语，而不是看页面是否真的到了目标状态。
-		 1. 这么写在当时是合理的：Go 侧拿不到页面，工具记录又不可靠，唯一稳定可得的就是响应文本。
-		 2. 照抄的风险很直接：模型在完全没打开页面的情况下说一句完成，任务就以成功收尾，截图零张、日志正常；强制工具只能提高它动手的概率，不能在判定处兜底。
-		 3. 标准做法是把完成落成可验证的断言（目标地址、期望元素、提取内容非空），由执行侧返回，再让编排层据此收尾。
-	*/
 	completionPhrases := []string{
 		"task complete",
 		"task completed",
@@ -609,6 +562,9 @@ func isBrowserTaskComplete(result activities.AgentExecutionResult) bool {
 // 更可靠的判断请用 responseIndicatesToolUse。
 // 只检查 Go 结构体，Python 侧执行的 tool 可能未被记录；更可靠的判断请用 responseIndicatesToolUse。
 func hasToolExecution(toolExecs []activities.ToolExecution) bool {
+	// [SG2:go6.browser.complete-by-phrase] 完成判定是六个英文字面量的子串匹配，不看页面是否到了目标状态；以为它会校验地址或元素，会误判任务为什么被提前收尾。
+	// 响应先 ToLower 再比：task complete、task completed、successfully completed、all steps completed、i have completed、have been completed；中文「已完成」一个都不命中，中文任务只能靠轮次上限或卡死判据退出。
+	// 这里刻意不查 hasToolExecution（工具在 Python 侧执行、Go 结构体未必收得到）；后果是模型没打开页面也能说一句完成，任务以成功收尾、截图零张。
 	return len(toolExecs) > 0
 }
 
@@ -658,11 +614,6 @@ func hasRecentToolExecutions(results []activities.AgentExecutionResult, lookback
 
 // truncateString truncates a string to maxLen chars with ellipsis
 // truncateString 把字符串截断到 maxLen 个字符并加省略号
-/*
-[CH28][跳过] 此处到文件末尾是截断与记账两个小函数，纯工具代码，不含任何浏览器语义。
- 1. 截断只按长度砍，记账在没有分项用量时按固定比例反推输入输出；两者都不含浏览器语义。
- 2. 都不影响主链，阅读时直接跳过。
-*/
 func truncateString(s string, maxLen int) string {
 	if len(s) <= maxLen {
 		return s

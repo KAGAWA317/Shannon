@@ -1,0 +1,122 @@
+{
+ "batch": "P2-sample-annotations",
+ "applied_at": "2026-12-12T18:37:47",
+ "steps": [
+  {
+   "op": 0,
+   "status": "ALREADY_APPLIED",
+   "note_id": "simple.merge-context",
+   "file": "go/orchestrator/internal/activities/simple_task.go",
+   "line": 69
+  },
+  {
+   "op": 1,
+   "status": "ALREADY_APPLIED",
+   "note_id": "simple.userid-inject",
+   "file": "go/orchestrator/internal/activities/simple_task.go",
+   "line": 76
+  },
+  {
+   "op": 2,
+   "status": "ALREADY_APPLIED",
+   "note_id": "simple.choose-forced-tools",
+   "file": "go/orchestrator/internal/activities/simple_task.go",
+   "line": 104
+  },
+  {
+   "op": 3,
+   "status": "ALREADY_APPLIED",
+   "note_id": "simple.error-return",
+   "file": "go/orchestrator/internal/activities/simple_task.go",
+   "line": 112
+  },
+  {
+   "op": 4,
+   "status": "ALREADY_APPLIED",
+   "note_id": "simple.success-construct",
+   "file": "go/orchestrator/internal/activities/simple_task.go",
+   "line": 122
+  },
+  {
+   "op": 5,
+   "status": "INSERT",
+   "note_id": "simple.workflowid-source",
+   "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+   "insert_at_line": 37,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "b336445709325f8c08f4819de20e753465a74d09ae65b62f69197136c8de7024",
+   "new_sha256": "8dd2509eb67021a06a17159991754607f39445334bf25a132c8f21bcd56d8248"
+  },
+  {
+   "op": 6,
+   "status": "INSERT",
+   "note_id": "simple.activity-call",
+   "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+   "insert_at_line": 327,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "8dd2509eb67021a06a17159991754607f39445334bf25a132c8f21bcd56d8248",
+   "new_sha256": "bdc2f6fb99db55f2e65fdef3f5cd520377a8517ed0ab50e59b28ba36783abbeb"
+  },
+  {
+   "op": 7,
+   "status": "INSERT",
+   "note_id": "registry.register-simple",
+   "file": "go/orchestrator/internal/registry/registry.go",
+   "insert_at_line": 139,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "cfbd1ee66246abd328a9a07c7bc3a787b33521721c54f72f1b1119a54c7f5214",
+   "new_sha256": "13d256ae88c87386b59cb239fc82f78353164397290376023607d179acb521dd"
+  },
+  {
+   "op": 8,
+   "status": "INSERT",
+   "note_id": "py.agent-query-entry",
+   "file": "python/llm-service/llm_service/api/agent.py",
+   "insert_at_line": 1256,
+   "indent": "''",
+   "lines_added": 2,
+   "orig_sha256": "ee764a3c75bde8abc7955406b2c5c37f74759b32c4da4a0b3168a2c397635b35",
+   "new_sha256": "d99c48411b94cc846fbd4ba094e0d2a7cd5fd7782ad35a28c859c439d4b407a2"
+  },
+  {
+   "op": 9,
+   "status": "INSERT",
+   "note_id": "rs.query-agent-url",
+   "file": "rust/agent-core/src/llm_client.rs",
+   "insert_at_line": 152,
+   "indent": "'        '",
+   "lines_added": 2,
+   "orig_sha256": "818256d5209b7e7c1b110eda892ecca89cc85eef893ff1b45b375fc096a363a3",
+   "new_sha256": "51fdefee955fafef949efa116a762a1fdd7dbafbd0feb1f0bbcaf9849a846393"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+   "before": "b336445709325f8c08f4819de20e753465a74d09ae65b62f69197136c8de7024",
+   "after": "bdc2f6fb99db55f2e65fdef3f5cd520377a8517ed0ab50e59b28ba36783abbeb",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "go/orchestrator/internal/registry/registry.go",
+   "before": "cfbd1ee66246abd328a9a07c7bc3a787b33521721c54f72f1b1119a54c7f5214",
+   "after": "13d256ae88c87386b59cb239fc82f78353164397290376023607d179acb521dd",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "python/llm-service/llm_service/api/agent.py",
+   "before": "ee764a3c75bde8abc7955406b2c5c37f74759b32c4da4a0b3168a2c397635b35",
+   "after": "d99c48411b94cc846fbd4ba094e0d2a7cd5fd7782ad35a28c859c439d4b407a2",
+   "status": "WRITTEN"
+  },
+  {
+   "file": "rust/agent-core/src/llm_client.rs",
+   "before": "818256d5209b7e7c1b110eda892ecca89cc85eef893ff1b45b375fc096a363a3",
+   "after": "51fdefee955fafef949efa116a762a1fdd7dbafbd0feb1f0bbcaf9849a846393",
+   "status": "WRITTEN"
+  }
+ ]
+}

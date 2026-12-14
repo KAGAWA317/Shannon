@@ -1,0 +1,787 @@
+[
+  {
+    "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+    "note_id": "simple.activity-call",
+    "target_id": "simple.start-activity"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+    "note_id": "simple.activity-call",
+    "target_id": "simple.await-result"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+    "note_id": "simple.workflowid-source",
+    "target_id": "simple.workflowid-source"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/simple_task.go",
+    "note_id": "simple.merge-context",
+    "target_id": "simple.merge-context"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/simple_task.go",
+    "note_id": "simple.userid-inject",
+    "target_id": "simple.userid-inject"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/simple_task.go",
+    "note_id": "simple.choose-forced-tools",
+    "target_id": "simple.choose-forced-tools"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/simple_task.go",
+    "note_id": "simple.choose-forced-tools",
+    "target_id": "simple.call-forced-tools"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/simple_task.go",
+    "note_id": "simple.choose-forced-tools",
+    "target_id": "simple.call-core"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/simple_task.go",
+    "note_id": "simple.error-return",
+    "target_id": "simple.error-return"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/simple_task.go",
+    "note_id": "simple.success-construct",
+    "target_id": "simple.success-construct"
+  },
+  {
+    "path": "go/orchestrator/internal/registry/registry.go",
+    "note_id": "registry.register-simple",
+    "target_id": "registry.register-simple"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/agent.go",
+    "note_id": "agent.streaming-gate",
+    "target_id": "simple.streaming-gate"
+  },
+  {
+    "path": "go/orchestrator/internal/server/service.go",
+    "note_id": "submit.workflow-id-expr",
+    "target_id": "submit.workflow-id-expr"
+  },
+  {
+    "path": "go/orchestrator/internal/server/service.go",
+    "note_id": "submit.response-build",
+    "target_id": "submit.response-build"
+  },
+  {
+    "path": "go/orchestrator/internal/server/service.go",
+    "note_id": "submit.execute-workflow",
+    "target_id": "submit.execute-workflow"
+  },
+  {
+    "path": "python/llm-service/llm_service/api/agent.py",
+    "note_id": "py.agent-query-entry",
+    "target_id": "py.agent-query-entry"
+  },
+  {
+    "path": "rust/agent-core/src/llm_client.rs",
+    "note_id": "rs.query-agent-url",
+    "target_id": "rs.query-agent-url"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/main.go",
+    "note_id": "gw.route-register",
+    "target_id": "gw.route-register"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+    "note_id": "gw.grpc-call",
+    "target_id": "gw.grpc-call"
+  },
+  {
+    "path": "go/orchestrator/internal/server/service.go",
+    "note_id": "svc.watch-persist",
+    "target_id": "svc.watch-persist"
+  },
+  {
+    "path": "go/orchestrator/internal/server/service.go",
+    "note_id": "svc.status-temporal-first",
+    "target_id": "svc.status-temporal-first"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
+    "note_id": "router.simple-branch",
+    "target_id": "router.simple-branch"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/main.go",
+    "note_id": "gw.route-register",
+    "target_id": "gw.route-handler"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+    "note_id": "gw.submit-required-query",
+    "target_id": "gw.submit-query-gate"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+    "note_id": "gw.submit-required-query",
+    "target_id": "gw.submit-grpc-request"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+    "note_id": "gw.submit-response-ids",
+    "target_id": "gw.submit-response"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+    "note_id": "gw.submit-response-ids",
+    "target_id": "gw.submit-headers"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+    "note_id": "gw.stream-submit-201",
+    "target_id": "gw.stream-link"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+    "note_id": "gw.stream-submit-201",
+    "target_id": "gw.stream-201"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/middleware/auth.go",
+    "note_id": "gw.query-token-scope",
+    "target_id": "gw.query-token-gate"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+    "note_id": "gw.status-db-enrich",
+    "target_id": "gw.status-db"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+    "note_id": "gw.status-db-enrich",
+    "target_id": "gw.status-timestamps"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
+    "note_id": "router.simple-shape",
+    "target_id": "router.simple-shape"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
+    "note_id": "router.simple-shape",
+    "target_id": "router.simple-is-simple"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
+    "note_id": "router.role-complexity",
+    "target_id": "router.role-complexity"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+    "note_id": "dag.preplanned-gate",
+    "target_id": "dag.preplanned-gate"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+    "note_id": "dag.decompose-hard-fail",
+    "target_id": "dag.decompose-fail-return"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+    "note_id": "dag.executor-swallow-note",
+    "target_id": "dag.executor-swallow"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+    "note_id": "dag.hybrid-wins",
+    "target_id": "dag.hybrid-wins"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/control/handler.go",
+    "note_id": "control.checkpoint-yield",
+    "target_id": "control.checkpoint-yield"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/control/handler.go",
+    "note_id": "control.checkpoint-yield",
+    "target_id": "control.canceled-error"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/agent.go",
+    "note_id": "agent.default-python-tool",
+    "target_id": "act.default-tool"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/agent.go",
+    "note_id": "agent.streaming-gate",
+    "target_id": "act.stream-flag"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/budget.go",
+    "note_id": "budget.cap-not-bill",
+    "target_id": "act.budget-record"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/stream_events.go",
+    "note_id": "stream.emit-unconditional",
+    "target_id": "act.event-return"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/persistence.go",
+    "note_id": "persist.queue-noncritical",
+    "target_id": "act.persist-return"
+  },
+  {
+    "path": "go/orchestrator/main.go",
+    "note_id": "orch.grpc-port-fixed",
+    "target_id": "orch.grpc-port"
+  },
+  {
+    "path": "go/orchestrator/main.go",
+    "note_id": "orch.per-worker-registry",
+    "target_id": "orch.per-worker-registry"
+  },
+  {
+    "path": "go/orchestrator/internal/server/service.go",
+    "note_id": "orch.taskinput-build",
+    "target_id": "orch.taskinput-build"
+  },
+  {
+    "path": "go/orchestrator/internal/server/service.go",
+    "note_id": "orch.mode-precedence",
+    "target_id": "orch.mode-precedence"
+  },
+  {
+    "path": "go/orchestrator/internal/server/service.go",
+    "note_id": "orch.db-pk",
+    "target_id": "orch.db-pk"
+  },
+  {
+    "path": "go/orchestrator/internal/server/service.go",
+    "note_id": "submit.execute-workflow",
+    "target_id": "orch.initial-save"
+  },
+  {
+    "path": "go/orchestrator/internal/server/service.go",
+    "note_id": "svc.watch-persist",
+    "target_id": "orch.watch-get"
+  },
+  {
+    "path": "rust/agent-core/src/grpc_server.rs",
+    "note_id": "rs.exit-order",
+    "target_id": "rs.exit-tool-calls"
+  },
+  {
+    "path": "rust/agent-core/src/grpc_server.rs",
+    "note_id": "rs.exit-tool-params",
+    "target_id": "rs.exit-tool-params"
+  },
+  {
+    "path": "rust/agent-core/src/grpc_server.rs",
+    "note_id": "rs.simple-tools-collapse",
+    "target_id": "rs.simple-context-gate"
+  },
+  {
+    "path": "rust/agent-core/src/grpc_server.rs",
+    "note_id": "rs.complex-history-only",
+    "target_id": "rs.complex-query-agent"
+  },
+  {
+    "path": "rust/agent-core/src/enforcement.rs",
+    "note_id": "rs.enforce-four-gates",
+    "target_id": "rs.enforce-timeout"
+  },
+  {
+    "path": "rust/agent-core/src/grpc_server.rs",
+    "note_id": "rs.stream-direct-llm",
+    "target_id": "rs.stream-usage-toolresult"
+  },
+  {
+    "path": "go/orchestrator/internal/server/service.go",
+    "note_id": "cross.history-window",
+    "target_id": "cross.history-window"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/semantic_memory.go",
+    "note_id": "cross.memory-merge",
+    "target_id": "cross.memory-merge"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/semantic_memory.go",
+    "note_id": "cross.memory-merge",
+    "target_id": "cross.memory-cap"
+  },
+  {
+    "path": "go/orchestrator/internal/streaming/manager.go",
+    "note_id": "cross.persist-drop",
+    "target_id": "cross.persist-drop"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/budget.go",
+    "note_id": "budget.cap-not-bill",
+    "target_id": "cross.budget-cap"
+  },
+  {
+    "path": "go/orchestrator/internal/streaming/manager.go",
+    "note_id": "cross.seq-incr",
+    "target_id": "cross.seq-incr"
+  },
+  {
+    "path": "go/orchestrator/internal/streaming/manager.go",
+    "note_id": "cross.seq-incr",
+    "target_id": "cross.seq-zero"
+  },
+  {
+    "path": "python/llm-service/llm_service/api/agent.py",
+    "note_id": "py.stream-single-shot",
+    "target_id": "py.stream-call"
+  },
+  {
+    "path": "python/llm-service/llm_service/api/agent.py",
+    "note_id": "py.budget-after-exec",
+    "target_id": "py.budget-gate"
+  },
+  {
+    "path": "python/llm-service/llm_service/api/agent.py",
+    "note_id": "py.tool-result-as-user-text",
+    "target_id": "py.tool-result-text"
+  },
+  {
+    "path": "python/llm-service/llm_service/api/agent.py",
+    "note_id": "py.loop-single-step",
+    "target_id": "py.loop-call"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+    "note_id": "dag.executor-swallow-note",
+    "target_id": "dag.executor-swallow-note"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/research.go",
+    "note_id": "research.iter-cap",
+    "target_id": "research.iter-cap"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
+    "note_id": "swarm.loop-step",
+    "target_id": "swarm.loop-step"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/proxy/streaming.go",
+    "note_id": "stream.proxy-role",
+    "target_id": "stream.proxy-role"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/research.go",
+    "note_id": "research.refine-fallback",
+    "target_id": "research.refine-fallback"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/research.go",
+    "note_id": "research.coverage-gate",
+    "target_id": "research.coverage-gate"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
+    "note_id": "swarm.spawn-cap",
+    "target_id": "swarm.spawn-cap"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
+    "note_id": "swarm.terminal",
+    "target_id": "swarm.terminal"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+    "note_id": "dag.decompose-hard-fail",
+    "target_id": "dag.decompose-hard-fail"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/research.go",
+    "note_id": "research.decompose-hard-fail",
+    "target_id": "research.decompose-call"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/research.go",
+    "note_id": "research.decompose-hard-fail",
+    "target_id": "research.decompose-hard-fail"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/research.go",
+    "note_id": "research.synthesize-fail",
+    "target_id": "research.synthesize-call"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/research.go",
+    "note_id": "research.synthesize-fail",
+    "target_id": "research.synthesize-fail"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/stream_events.go",
+    "note_id": "stream.emit-unconditional",
+    "target_id": "stream.emit-publish"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+    "note_id": "gw2.ratelimit-utc-day",
+    "target_id": "gw2.ratelimit-utc-day"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/middleware/auth.go",
+    "note_id": "gw2.auth-token-prefix",
+    "target_id": "gw2.auth-token-prefix"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/handlers/tools.go",
+    "note_id": "gw2.tool-raw-forward",
+    "target_id": "gw2.tool-raw-forward"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/handlers/memory.go",
+    "note_id": "gw2.memory-default-dir",
+    "target_id": "gw2.memory-default-dir"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/handlers/session.go",
+    "note_id": "gw2.sessions-total-fallback",
+    "target_id": "gw2.sessions-total-fallback"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+    "note_id": "gw2.list-limit-fallback",
+    "target_id": "gw2.list-limit-fallback"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/openai/session.go",
+    "note_id": "gw2.openai-session-error-swallow",
+    "target_id": "gw2.openai-session-error-swallow"
+  },
+  {
+    "path": "go/orchestrator/cmd/gateway/internal/proxy/streaming.go",
+    "note_id": "gw2.proxy-no-errorhandler",
+    "target_id": "gw2.proxy-no-errorhandler"
+  },
+  {
+    "path": "go/orchestrator/internal/server/service.go",
+    "note_id": "orch2.svc-start-error-codes",
+    "target_id": "orch2.svc-start-error-codes"
+  },
+  {
+    "path": "go/orchestrator/internal/server/service.go",
+    "note_id": "orch2.svc-payload-trim",
+    "target_id": "orch2.svc-payload-trim"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
+    "note_id": "orch2.router.child-exec-id",
+    "target_id": "orch2.router.child-exec-id"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
+    "note_id": "orch2.router.skip-synthesis-route",
+    "target_id": "orch2.router.skip-synthesis-route"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+    "note_id": "orch2.simple.emit-budget",
+    "target_id": "orch2.simple.emit-budget"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/simple_workflow.go",
+    "note_id": "orch2.simple.side-effect-id",
+    "target_id": "orch2.simple.side-effect-id"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/control/handler.go",
+    "note_id": "orch2.control.child-slice-copy",
+    "target_id": "orch2.control.child-slice-copy"
+  },
+  {
+    "path": "go/orchestrator/internal/registry/registry.go",
+    "note_id": "orch2.registry.literal-names",
+    "target_id": "orch2.registry.literal-names"
+  },
+  {
+    "path": "go/orchestrator/internal/registry/registry.go",
+    "note_id": "orch2.registry.enterprise-not-stub",
+    "target_id": "orch2.registry.enterprise-not-stub"
+  },
+  {
+    "path": "go/orchestrator/internal/streaming/manager.go",
+    "note_id": "orch2.stream.seq-ttl",
+    "target_id": "orch2.stream.seq-ttl"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/agent.go",
+    "note_id": "act2.agent.taskid-per-attempt",
+    "target_id": "act2.t.agent-taskid"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/agent.go",
+    "note_id": "act2.agent.forced-fail-not-error",
+    "target_id": "act2.t.agent-forced-fail"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/budget.go",
+    "note_id": "act2.budget.tool-cost-key",
+    "target_id": "act2.t.budget-tool-key"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/budget.go",
+    "note_id": "act2.budget.record-usage-swallowed",
+    "target_id": "act2.t.budget-swallow"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/persistence.go",
+    "note_id": "act2.persist.queue-full-not-error",
+    "target_id": "act2.t.persist-queue-full"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/semantic_memory.go",
+    "note_id": "act2.memory.summary-needs-semantic",
+    "target_id": "act2.t.memory-summary-gate"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/session_memory.go",
+    "note_id": "act2.session.event-needs-workflow-id",
+    "target_id": "act2.t.session-event-gate"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/coverage_evaluator.go",
+    "note_id": "act2.coverage.short-synthesis-bytes",
+    "target_id": "act2.t.coverage-bytes"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/coverage_evaluator.go",
+    "note_id": "act2.coverage.parse-fallback-0.6",
+    "target_id": "act2.t.coverage-fallback"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/decompose.go",
+    "note_id": "act2.decompose.retry-replans",
+    "target_id": "act2.t.decompose-retry"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/stream_events.go",
+    "note_id": "act2.stream.empty-workflow-id",
+    "target_id": "act2.t.stream-empty-id"
+  },
+  {
+    "path": "rust/agent-core/src/grpc_server.rs",
+    "note_id": "rs2.tool-parallelism-shadow",
+    "target_id": "rs2.tool-parallelism-shadow"
+  },
+  {
+    "path": "rust/agent-core/src/grpc_server.rs",
+    "note_id": "rs2.status-flattened",
+    "target_id": "rs2.status-flattened"
+  },
+  {
+    "path": "rust/agent-core/src/grpc_server.rs",
+    "note_id": "rs2.stream-1mb-cap",
+    "target_id": "rs2.stream-1mb-cap"
+  },
+  {
+    "path": "rust/agent-core/src/llm_client.rs",
+    "note_id": "rs2.http-no-retry",
+    "target_id": "rs2.http-no-retry"
+  },
+  {
+    "path": "rust/agent-core/src/llm_client.rs",
+    "note_id": "rs2.success-false-as-ok",
+    "target_id": "rs2.success-false-as-ok"
+  },
+  {
+    "path": "rust/agent-core/src/llm_client.rs",
+    "note_id": "rs2.token-split-fabricated",
+    "target_id": "rs2.token-split-fabricated"
+  },
+  {
+    "path": "rust/agent-core/src/enforcement.rs",
+    "note_id": "rs2.redis-fail-closed",
+    "target_id": "rs2.redis-fail-closed"
+  },
+  {
+    "path": "rust/agent-core/src/wasi_sandbox.rs",
+    "note_id": "rs2.epoch-shared-clock",
+    "target_id": "rs2.epoch-shared-clock"
+  },
+  {
+    "path": "rust/agent-core/src/wasi_sandbox.rs",
+    "note_id": "rs2.module-compiled-twice",
+    "target_id": "rs2.module-compiled-twice"
+  },
+  {
+    "path": "rust/agent-core/src/main.rs",
+    "note_id": "rs2.grpc-addr-hardcoded",
+    "target_id": "rs2.grpc-addr-hardcoded"
+  },
+  {
+    "path": "rust/agent-core/src/main.rs",
+    "note_id": "rs2.port-no-auth-sandbox",
+    "target_id": "rs2.port-no-auth-sandbox"
+  },
+  {
+    "path": "python/llm-service/llm_service/api/agent.py",
+    "note_id": "py2.stream-503-vs-mock",
+    "target_id": "py2.stream-503-guard"
+  },
+  {
+    "path": "python/llm-service/llm_service/api/agent.py",
+    "note_id": "py2.forced-400",
+    "target_id": "py2.forced-gate"
+  },
+  {
+    "path": "python/llm-service/llm_service/api/agent.py",
+    "note_id": "py2.function-call-any",
+    "target_id": "py2.function-call-assign"
+  },
+  {
+    "path": "python/llm-service/llm_service/api/tools.py",
+    "note_id": "py2.browser-gate-import",
+    "target_id": "py2.browser-gate"
+  },
+  {
+    "path": "python/llm-service/llm_service/api/tools.py",
+    "note_id": "py2.list-danger-default",
+    "target_id": "py2.danger-filter"
+  },
+  {
+    "path": "python/llm-service/main.py",
+    "note_id": "py2.redis-lazy-silent",
+    "target_id": "py2.redis-assign"
+  },
+  {
+    "path": "python/llm-service/main.py",
+    "note_id": "py2.provider-init-mapping",
+    "target_id": "py2.provider-init"
+  },
+  {
+    "path": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+    "note_id": "py2.browser-anon-session",
+    "target_id": "py2.anon-session"
+  },
+  {
+    "path": "python/llm-service/llm_service/tools/builtin/browser_use.py",
+    "note_id": "py2.browser-no-url",
+    "target_id": "py2.playwright-url"
+  },
+  {
+    "path": "python/llm-service/llm_provider/anthropic_provider.py",
+    "note_id": "py2.anthropic-no-timeout",
+    "target_id": "py2.anthropic-client"
+  },
+  {
+    "path": "python/llm-service/llm_provider/anthropic_provider.py",
+    "note_id": "py2.anthropic-max-nonstream",
+    "target_id": "py2.max-nonstream-guard"
+  },
+  {
+    "path": "python/llm-service/llm_provider/anthropic_provider.py",
+    "note_id": "py2.anthropic-headroom-raise",
+    "target_id": "py2.headroom-guard"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+    "note_id": "wf2.dag-strategy-failopen",
+    "target_id": "wf2.dag-strategy-failopen"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/dag.go",
+    "note_id": "wf2.dag-success-despite-failure",
+    "target_id": "wf2.dag-success-despite-failure"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/research.go",
+    "note_id": "wf2.research-early-exit",
+    "target_id": "wf2.research-early-exit"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/strategies/research.go",
+    "note_id": "wf2.research-subquery-budget",
+    "target_id": "wf2.research-subquery-budget"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
+    "note_id": "wf2.swarm-failed-counted",
+    "target_id": "wf2.swarm-failed-counted"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
+    "note_id": "wf2.swarm-target-grows",
+    "target_id": "wf2.swarm-target-grows"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
+    "note_id": "wf2.swarm-sweep-complete",
+    "target_id": "wf2.swarm-sweep-complete"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/template_workflow.go",
+    "note_id": "wf2.template-last-node",
+    "target_id": "wf2.template-last-node"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/template_workflow.go",
+    "note_id": "wf2.template-simple-node",
+    "target_id": "wf2.template-simple-node"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+    "note_id": "wf2.wrap-reflection-budget",
+    "target_id": "wf2.wrap-reflection-budget"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/patterns/wrappers.go",
+    "note_id": "wf2.wrap-reflection-swallow",
+    "target_id": "wf2.wrap-reflection-swallow"
+  },
+  {
+    "path": "python/llm-service/main.py",
+    "note_id": "py.mount-no-prefix",
+    "target_id": "py.mount-agent"
+  },
+  {
+    "path": "python/llm-service/llm_service/api/tools.py",
+    "note_id": "py.tool-source-explicit",
+    "target_id": "py.startup-list"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/budget.go",
+    "note_id": "cross.budget-key",
+    "target_id": "budget.agent-usage-key"
+  },
+  {
+    "path": "go/orchestrator/internal/activities/persistence.go",
+    "note_id": "persist.queue-noncritical",
+    "target_id": "act.persist-queue"
+  },
+  {
+    "path": "go/orchestrator/internal/workflows/control/handler.go",
+    "note_id": "control.checkpoint-yield",
+    "target_id": "flow.pause-state"
+  },
+  {
+    "path": "python/llm-service/llm_service/api/agent.py",
+    "note_id": "py.tool-result-as-user-text",
+    "target_id": "py.record-results"
+  },
+  {
+    "path": "python/llm-service/llm_service/api/agent.py",
+    "note_id": "py.budget-after-exec",
+    "target_id": "py.budget-count"
+  },
+  {
+    "path": "python/llm-service/llm_provider/manager.py",
+    "note_id": "py.model-dispatch",
+    "target_id": "py.model-dispatch-call"
+  },
+  {
+    "path": "python/llm-service/llm_provider/anthropic_provider.py",
+    "note_id": "py.provider-send",
+    "target_id": "py.provider-send-call"
+  },
+  {
+    "path": "python/llm-service/llm_service/api/agent.py",
+    "note_id": "py.response-consume",
+    "target_id": "py.response-consume-call"
+  }
+]

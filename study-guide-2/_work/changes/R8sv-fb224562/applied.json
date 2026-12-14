@@ -1,0 +1,109 @@
+{
+  "batch": "R8sv-fb224562",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.dag.001",
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "syntax": "go/parser",
+      "insert_at_line": 53,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "7478f758a4be2ebd6d500d0b48925eeecb703670c1772dd6b1c31ed12bf834d9",
+      "new_sha256": "2df86e9846246e7c169eb5a72b21b6eb1043f79a1816545b137b381c650d4e04"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.dag.002",
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "syntax": "go/parser",
+      "insert_at_line": 215,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "2df86e9846246e7c169eb5a72b21b6eb1043f79a1816545b137b381c650d4e04",
+      "new_sha256": "fe4bbf5678d1581e5d409c92e8384d80643214c9fb55e2629136ecbf4d557720"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "ch.dag.003",
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "syntax": "go/parser",
+      "insert_at_line": 336,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "fe4bbf5678d1581e5d409c92e8384d80643214c9fb55e2629136ecbf4d557720",
+      "new_sha256": "4a80e3c3f7dd4b3d1bdf3da78c0b95ed1fe46bbdd1c0b6b5241be87113ed644d"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "ch.dag.004",
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "syntax": "go/parser",
+      "insert_at_line": 779,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "4a80e3c3f7dd4b3d1bdf3da78c0b95ed1fe46bbdd1c0b6b5241be87113ed644d",
+      "new_sha256": "415ded9272b405d527cf738da8084e79602715a42eb785b75b4c6c7d51711b5d"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "ch.dag.005",
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "syntax": "go/parser",
+      "insert_at_line": 804,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "415ded9272b405d527cf738da8084e79602715a42eb785b75b4c6c7d51711b5d",
+      "new_sha256": "2bd4c9403e62a86608c0c7d13fe772ec0b2ac6c9cf26679328765087ceb5cc7e"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "ch.dag.007",
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1239,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "2bd4c9403e62a86608c0c7d13fe772ec0b2ac6c9cf26679328765087ceb5cc7e",
+      "new_sha256": "6ec6fd8348f55c14ece6104dc42a4e139117710c753788862ff5ea93822af535"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "ch.dag.008",
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1382,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "6ec6fd8348f55c14ece6104dc42a4e139117710c753788862ff5ea93822af535",
+      "new_sha256": "b10fe6c520febe087e4eeb7d41fd17efe7a9170441b01d9c500ebfd5c39219f4"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "ch.dag.009",
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1427,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "b10fe6c520febe087e4eeb7d41fd17efe7a9170441b01d9c500ebfd5c39219f4",
+      "new_sha256": "3ed1fc5ccaa885ae3a30588ba28a7d428d23d12fb44c657883436482d039c9c5"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/dag.go",
+      "before": "7478f758a4be2ebd6d500d0b48925eeecb703670c1772dd6b1c31ed12bf834d9",
+      "after": "3ed1fc5ccaa885ae3a30588ba28a7d428d23d12fb44c657883436482d039c9c5",
+      "status": "WRITTEN"
+    }
+  ]
+}

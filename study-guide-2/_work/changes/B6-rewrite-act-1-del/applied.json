@@ -1,0 +1,319 @@
+{
+  "batch": "B6-rewrite-act-1-del",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/citation_agent.go",
+      "syntax": "go/parser",
+      "bytes_removed": 606,
+      "offset": 8290,
+      "orig_sha256": "cabc3643c76e6a8d7a264d115fe38072e4fe07e6e23ca3439acb65bd00d7c46c",
+      "new_sha256": "ae311887cffc03e5580c7ebe51c1f5ca12f21b1a1ae508ed8b3fc3347e3c234c"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/citation_agent.go",
+      "syntax": "go/parser",
+      "bytes_removed": 614,
+      "offset": 26668,
+      "orig_sha256": "ae311887cffc03e5580c7ebe51c1f5ca12f21b1a1ae508ed8b3fc3347e3c234c",
+      "new_sha256": "79adb320a2a3eea2925494cae96c53e6e63bc8958c58add32a96389a6d18f86c"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/citation_agent.go",
+      "syntax": "go/parser",
+      "bytes_removed": 587,
+      "offset": 40520,
+      "orig_sha256": "79adb320a2a3eea2925494cae96c53e6e63bc8958c58add32a96389a6d18f86c",
+      "new_sha256": "b645796e523a88dfa3e8ebc113b7c0c265e53aa557a718ad993e717b7f85814e"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/citation_agent.go",
+      "syntax": "go/parser",
+      "bytes_removed": 649,
+      "offset": 81980,
+      "orig_sha256": "b645796e523a88dfa3e8ebc113b7c0c265e53aa557a718ad993e717b7f85814e",
+      "new_sha256": "acfe7702d6ab0b41ed0e04dfc6ca9b5031497b90ef9e566308f96a7c7c580eb1"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/compression_activities.go",
+      "syntax": "go/parser",
+      "bytes_removed": 893,
+      "offset": 1594,
+      "orig_sha256": "a1cab040ccc53bd2031c9016c806f034854974a74ce0be0406461d39c0f3b404",
+      "new_sha256": "1159414c7a5e0fe222e97854777ad26e29fcee81880d577c4d361625410f6b9b"
+    },
+    {
+      "op": 5,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/compression_activities.go",
+      "syntax": "go/parser",
+      "bytes_removed": 429,
+      "offset": 1746,
+      "orig_sha256": "1159414c7a5e0fe222e97854777ad26e29fcee81880d577c4d361625410f6b9b",
+      "new_sha256": "1e21fefe13987b2a6c7fdee89731b687a19eca97763aa1cc80e3e4234c82b333"
+    },
+    {
+      "op": 6,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/compression_activities.go",
+      "syntax": "go/parser",
+      "bytes_removed": 965,
+      "offset": 3415,
+      "orig_sha256": "1e21fefe13987b2a6c7fdee89731b687a19eca97763aa1cc80e3e4234c82b333",
+      "new_sha256": "24763a3ac9c49072e4c772983e22bf6e3c17f62008f833a72ff00442683cda3a"
+    },
+    {
+      "op": 7,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/compression_activities.go",
+      "syntax": "go/parser",
+      "bytes_removed": 812,
+      "offset": 7123,
+      "orig_sha256": "24763a3ac9c49072e4c772983e22bf6e3c17f62008f833a72ff00442683cda3a",
+      "new_sha256": "ef38b61a6491d32bfda0df75c3ba0cc626d5ae65661d6a47d854a524b8b8a8d1"
+    },
+    {
+      "op": 8,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/consensus_memory.go",
+      "syntax": "go/parser",
+      "bytes_removed": 741,
+      "offset": 1472,
+      "orig_sha256": "0f10458e74479e46d85ca29392d587c6286ae44311dd588f3010b99bba2b0668",
+      "new_sha256": "29f7c72c0597bc8d381f366f8c365db8b0b53a2ed07b3b4cac72e9f02826399d"
+    },
+    {
+      "op": 9,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/consensus_memory.go",
+      "syntax": "go/parser",
+      "bytes_removed": 628,
+      "offset": 1646,
+      "orig_sha256": "29f7c72c0597bc8d381f366f8c365db8b0b53a2ed07b3b4cac72e9f02826399d",
+      "new_sha256": "866651d0825a8852d5177b546ea34c4f6e42e66a4253474e8f2a60fae81b48bf"
+    },
+    {
+      "op": 10,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/consensus_memory.go",
+      "syntax": "go/parser",
+      "bytes_removed": 731,
+      "offset": 6107,
+      "orig_sha256": "866651d0825a8852d5177b546ea34c4f6e42e66a4253474e8f2a60fae81b48bf",
+      "new_sha256": "9e838cf20b7d1b7fe74072dba76d1c1fe2a1c169b305b1915c28423868a0adcb"
+    },
+    {
+      "op": 11,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/consensus_memory.go",
+      "syntax": "go/parser",
+      "bytes_removed": 501,
+      "offset": 7129,
+      "orig_sha256": "9e838cf20b7d1b7fe74072dba76d1c1fe2a1c169b305b1915c28423868a0adcb",
+      "new_sha256": "f98fa02606e28082ee17dbe230049829622e6684aa41fea64ce2cee14f979cdc"
+    },
+    {
+      "op": 12,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "syntax": "go/parser",
+      "bytes_removed": 716,
+      "offset": 3783,
+      "orig_sha256": "738e95d0bd8dca00cb184587c4bee1584303166dba1d409c3af1a4615c5fbba1",
+      "new_sha256": "0f75cbcc6b1ca16d15eab32723c8a5a3c2618d737dcc527f54dc99067fc6114d"
+    },
+    {
+      "op": 13,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "syntax": "go/parser",
+      "bytes_removed": 808,
+      "offset": 4462,
+      "orig_sha256": "0f75cbcc6b1ca16d15eab32723c8a5a3c2618d737dcc527f54dc99067fc6114d",
+      "new_sha256": "e6678e5aea69faa137b7afdec35b7eea1f3c6ab7b7cc60e170f0cc4a4a83bc12"
+    },
+    {
+      "op": 14,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "syntax": "go/parser",
+      "bytes_removed": 913,
+      "offset": 5841,
+      "orig_sha256": "e6678e5aea69faa137b7afdec35b7eea1f3c6ab7b7cc60e170f0cc4a4a83bc12",
+      "new_sha256": "6d8784296fb217015adb013ce7c06096089e96d3131f5135a715e2f65ca313e7"
+    },
+    {
+      "op": 15,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "syntax": "go/parser",
+      "bytes_removed": 822,
+      "offset": 6835,
+      "orig_sha256": "6d8784296fb217015adb013ce7c06096089e96d3131f5135a715e2f65ca313e7",
+      "new_sha256": "d40a3110a0480b6598d046edc1e015db68793abee33cfb14c408487b4241992d"
+    },
+    {
+      "op": 16,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "syntax": "go/parser",
+      "bytes_removed": 947,
+      "offset": 9227,
+      "orig_sha256": "d40a3110a0480b6598d046edc1e015db68793abee33cfb14c408487b4241992d",
+      "new_sha256": "8410b550f2ff366c160a415a8d3e77582ee6c117c85e3dba3f6f1abdedd3d76c"
+    },
+    {
+      "op": 17,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/evaluate.go",
+      "syntax": "go/parser",
+      "bytes_removed": 895,
+      "offset": 371,
+      "orig_sha256": "8c15bc4643bdfb31488361c2e13f22b313741a57267d474bfbaa375825f46fcb",
+      "new_sha256": "d9f8a218ad0730e49023c60fb2dc535b72b240bca700e8efd2da3f59b222297a"
+    },
+    {
+      "op": 18,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/intermediate_synthesis.go",
+      "syntax": "go/parser",
+      "bytes_removed": 829,
+      "offset": 5635,
+      "orig_sha256": "5f034b6e09c819667508266a671488f906755fb41d32f42e700bcefa92cb40c6",
+      "new_sha256": "2ea8f095583b5f1a92145562394b24781a7420adda8a7d1dea079a630aad890b"
+    },
+    {
+      "op": 19,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/intermediate_synthesis.go",
+      "syntax": "go/parser",
+      "bytes_removed": 438,
+      "offset": 6863,
+      "orig_sha256": "2ea8f095583b5f1a92145562394b24781a7420adda8a7d1dea079a630aad890b",
+      "new_sha256": "bf0d01ef692e7d79df126fb52f4788f1e68194a353e0f0fa63528182999d8a81"
+    },
+    {
+      "op": 20,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1074,
+      "offset": 1389,
+      "orig_sha256": "f06ea5cdc3bec41cff127b94e27e168fa391935dd70f7cb7f4e299f31ab85959",
+      "new_sha256": "034238a47a1e2c8a4305f1753af7aa4b7c72a818adb9c9a339ea8e79bc3b491e"
+    },
+    {
+      "op": 21,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1022,
+      "offset": 3217,
+      "orig_sha256": "034238a47a1e2c8a4305f1753af7aa4b7c72a818adb9c9a339ea8e79bc3b491e",
+      "new_sha256": "ea49d9c654d770f25de0b4c6ce4f644fc7c640ea02dfb1462eb5d1eb5738d6f8"
+    },
+    {
+      "op": 22,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1028,
+      "offset": 4488,
+      "orig_sha256": "ea49d9c654d770f25de0b4c6ce4f644fc7c640ea02dfb1462eb5d1eb5738d6f8",
+      "new_sha256": "2dcd317160e2ba29873175bf01a0b9a0f45749c82de5c70abe7475e9485f012a"
+    },
+    {
+      "op": 23,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "syntax": "go/parser",
+      "bytes_removed": 698,
+      "offset": 9347,
+      "orig_sha256": "2dcd317160e2ba29873175bf01a0b9a0f45749c82de5c70abe7475e9485f012a",
+      "new_sha256": "036e9ab8eca15151f92d3d4c3496decc1d00cc4ca150d228009ad242fc859634"
+    },
+    {
+      "op": 24,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "syntax": "go/parser",
+      "bytes_removed": 440,
+      "offset": 10218,
+      "orig_sha256": "036e9ab8eca15151f92d3d4c3496decc1d00cc4ca150d228009ad242fc859634",
+      "new_sha256": "423988f4e10bb29416afa7212d93a93c16a2f67859c5200a238d0b67bb8595a7"
+    },
+    {
+      "op": 25,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1027,
+      "offset": 11885,
+      "orig_sha256": "423988f4e10bb29416afa7212d93a93c16a2f67859c5200a238d0b67bb8595a7",
+      "new_sha256": "73046a869335723714df98e59b1129f39ef11163995114c739a6da9164c436aa"
+    },
+    {
+      "op": 26,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1087,
+      "offset": 18156,
+      "orig_sha256": "73046a869335723714df98e59b1129f39ef11163995114c739a6da9164c436aa",
+      "new_sha256": "da2f26d2196cde86e74e4a215450d87ccc8ea0713206f74d6de80b180322ca28"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/citation_agent.go",
+      "before": "cabc3643c76e6a8d7a264d115fe38072e4fe07e6e23ca3439acb65bd00d7c46c",
+      "after": "acfe7702d6ab0b41ed0e04dfc6ca9b5031497b90ef9e566308f96a7c7c580eb1",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/compression_activities.go",
+      "before": "a1cab040ccc53bd2031c9016c806f034854974a74ce0be0406461d39c0f3b404",
+      "after": "ef38b61a6491d32bfda0df75c3ba0cc626d5ae65661d6a47d854a524b8b8a8d1",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/consensus_memory.go",
+      "before": "0f10458e74479e46d85ca29392d587c6286ae44311dd588f3010b99bba2b0668",
+      "after": "f98fa02606e28082ee17dbe230049829622e6684aa41fea64ce2cee14f979cdc",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/context_compress.go",
+      "before": "738e95d0bd8dca00cb184587c4bee1584303166dba1d409c3af1a4615c5fbba1",
+      "after": "8410b550f2ff366c160a415a8d3e77582ee6c117c85e3dba3f6f1abdedd3d76c",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/evaluate.go",
+      "before": "8c15bc4643bdfb31488361c2e13f22b313741a57267d474bfbaa375825f46fcb",
+      "after": "d9f8a218ad0730e49023c60fb2dc535b72b240bca700e8efd2da3f59b222297a",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/intermediate_synthesis.go",
+      "before": "5f034b6e09c819667508266a671488f906755fb41d32f42e700bcefa92cb40c6",
+      "after": "bf0d01ef692e7d79df126fb52f4788f1e68194a353e0f0fa63528182999d8a81",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/memory_extract.go",
+      "before": "f06ea5cdc3bec41cff127b94e27e168fa391935dd70f7cb7f4e299f31ab85959",
+      "after": "da2f26d2196cde86e74e4a215450d87ccc8ea0713206f74d6de80b180322ca28",
+      "status": "WRITTEN"
+    }
+  ]
+}

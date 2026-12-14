@@ -1,0 +1,33 @@
+{
+  "batch": "R8d7-95b02b19",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "syntax": "go/parser",
+      "bytes_removed": 859,
+      "offset": 58279,
+      "orig_sha256": "c1ae028b52db943f7dbe5d32f9e10f0b7ab6a7aa6635dd07567afb7fdbf06a08",
+      "new_sha256": "24c7e87baccdfd0a9d31e2a7d7768fc44ef657aad0f887af6a72beae7dfee0cc"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "syntax": "go/parser",
+      "bytes_removed": 631,
+      "offset": 58313,
+      "orig_sha256": "24c7e87baccdfd0a9d31e2a7d7768fc44ef657aad0f887af6a72beae7dfee0cc",
+      "new_sha256": "aae1b4aa89a4e93e4ec39f501ebd5faa250905584560be87ae674b69c2273f6c"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "before": "c1ae028b52db943f7dbe5d32f9e10f0b7ab6a7aa6635dd07567afb7fdbf06a08",
+      "after": "aae1b4aa89a4e93e4ec39f501ebd5faa250905584560be87ae674b69c2273f6c",
+      "status": "WRITTEN"
+    }
+  ]
+}

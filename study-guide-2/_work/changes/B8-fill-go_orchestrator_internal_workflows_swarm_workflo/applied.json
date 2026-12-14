@@ -1,0 +1,49 @@
+{
+  "batch": "B8-fill-go_orchestrator_internal_workflows_swarm_workflo",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "swarm.all-failed-nil-error",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 3976,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "84a493801334e3e317e1b78aa84562f878cfc026706d78ce2e27cfe4fca6a9d7",
+      "new_sha256": "c786c2616a91954d4843c921e9c9db0a25f2eeea00666483f75de812373d08b6"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "swarm.checkpoint-skip",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 3100,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "c786c2616a91954d4843c921e9c9db0a25f2eeea00666483f75de812373d08b6",
+      "new_sha256": "788f3c7777869bc10d6fa5191ed1f22a03001356b9b61cff90a90656cb648bd3"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "swarm.history-truncated",
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 3872,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "788f3c7777869bc10d6fa5191ed1f22a03001356b9b61cff90a90656cb648bd3",
+      "new_sha256": "ee58a8d0fff6d5daf1af1b4ebe0a8bcbdba70dc228205c5eb1ee0e7eca8e2f60"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/swarm_workflow.go",
+      "before": "84a493801334e3e317e1b78aa84562f878cfc026706d78ce2e27cfe4fca6a9d7",
+      "after": "ee58a8d0fff6d5daf1af1b4ebe0a8bcbdba70dc228205c5eb1ee0e7eca8e2f60",
+      "status": "WRITTEN"
+    }
+  ]
+}

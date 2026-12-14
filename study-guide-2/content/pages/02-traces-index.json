@@ -1,0 +1,79 @@
+{
+  "id": "traces",
+  "path": "study-guide-2/02-traces/index.html",
+  "module": "02",
+  "nav_order": 1,
+  "nav_title": "路线总览",
+  "title": "选一条路线",
+  "lede": "路线页回答的是「这次请求为什么会走这条路」。挑一条和你手上问题最像的进去。",
+  "crumbs": [
+    [
+      "首页",
+      "study-guide-2/index.html"
+    ],
+    [
+      "执行链路",
+      null
+    ]
+  ],
+  "prev": {
+    "path": "study-guide-2/index.html",
+    "label": "首页"
+  },
+  "next": {
+    "path": "study-guide-2/02-traces/simple-task.html",
+    "label": "普通任务"
+  },
+  "blocks": [
+    {
+      "type": "h2",
+      "text": "已完成的路线"
+    },
+    {
+      "type": "table",
+      "head": [
+        "路线",
+        "什么请求会走它",
+        "你会看到什么"
+      ],
+      "rows": [
+        [
+          "[普通任务](simple-task.html)",
+          "提交一句话，没有预分解、没有指定工具参数，路由判定为简单任务",
+          "任务 ID 怎么来的、为什么 HTTP 先返回、结果怎么回来"
+        ],
+        [
+          "[工具调用](tools.html)",
+          "模型要用工具，或调用方预构造了工具参数",
+          "工具从哪来、谁选、谁执行、结果怎么回灌"
+        ],
+        [
+          "[DAG 调度](dag.html)",
+          "分解出多个子任务，可能带依赖",
+          "计划从哪来、三路执行器、部分失败怎么算"
+        ],
+        [
+          "[Research](research.html)",
+          "研究策略或研究类角色",
+          "定范围、分解、补查、合成"
+        ],
+        [
+          "[Swarm](swarm.html)",
+          "显式要求 swarm，或角色路由到 swarm",
+          "每轮一步、起人上限、完成计数"
+        ],
+        [
+          "[流式提交](streaming.html)",
+          "走 `/tasks/stream` 或订阅 SSE",
+          "提交、订阅、事件、最终结果各自独立"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "variant": "warn",
+      "title": "选错路线很常见",
+      "text": "同名的地方不少：`SimpleTaskWorkflow` 既能被直接启动，也能被父流程当子流程拉起来；`ExecuteSimpleTask` 在三个文件里都有调用点。路线页写的是「这次走的是哪一条」，不是「哪个名字更常见」。"
+    }
+  ]
+}

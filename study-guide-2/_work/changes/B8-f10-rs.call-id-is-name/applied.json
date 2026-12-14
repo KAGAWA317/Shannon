@@ -1,0 +1,25 @@
+{
+  "batch": "B8-f10-rs.call-id-is-name",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "rs.call-id-is-name",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 692,
+      "indent": "'                    '",
+      "lines_added": 2,
+      "orig_sha256": "40bf89db2d0ff4986e825f43b39565823d02597f8ce32de5503565e0d83b4a2c",
+      "new_sha256": "9bd7b43bfcf7f3328d47176e128d985887885748535670d1bb4822478f6b83af"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "before": "40bf89db2d0ff4986e825f43b39565823d02597f8ce32de5503565e0d83b4a2c",
+      "after": "9bd7b43bfcf7f3328d47176e128d985887885748535670d1bb4822478f6b83af",
+      "status": "WRITTEN"
+    }
+  ]
+}

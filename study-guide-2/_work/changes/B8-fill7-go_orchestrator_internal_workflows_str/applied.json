@@ -1,0 +1,37 @@
+{
+  "batch": "B8-fill7-go_orchestrator_internal_workflows_str",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "wf.research-agent-name-collision",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 4240,
+      "indent": "'\\t\\t\\t\\t\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "88a16ec9824e207185806a13c5b6e3cce51e67b19159b421d682b484e859cb1f",
+      "new_sha256": "6512cccd2cfb9ec41adc78f134321a84a5414402cb7e7a8803e5c7cc394449e6"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "wf.research-quick-disables-iteration",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "insert_at_line": 5390,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "6512cccd2cfb9ec41adc78f134321a84a5414402cb7e7a8803e5c7cc394449e6",
+      "new_sha256": "7cbce0caa791734243d7a1e174fb8110d7f6ea68abd52c0030c618f96055abc9"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "before": "88a16ec9824e207185806a13c5b6e3cce51e67b19159b421d682b484e859cb1f",
+      "after": "7cbce0caa791734243d7a1e174fb8110d7f6ea68abd52c0030c618f96055abc9",
+      "status": "WRITTEN"
+    }
+  ]
+}

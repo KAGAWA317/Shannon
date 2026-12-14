@@ -34,6 +34,8 @@ func SimpleTaskWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 	// Use parent workflow ID if this is a child workflow, otherwise use own ID
 	// 确定用于事件流的 workflow ID
 	// 若是子 workflow 则用父 workflow ID，否则用自己的 ID
+	// [SG2:simple.workflowid-source] ParentWorkflowID 有值，说明这次是被父 workflow 当子流程拉起来的，事件要挂到父流程的流上。
+	// 直接按 labels 里的 workflow=simple 启动时它是空的，于是退到自己的执行 ID。同一段代码因此有两种事件归属。
 	workflowID := input.ParentWorkflowID
 	if workflowID == "" {
 		workflowID = workflow.GetInfo(ctx).WorkflowExecution.ID
@@ -43,6 +45,9 @@ func SimpleTaskWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 
 	// Emit workflow started event
 	// 发出 workflow 开始事件
+	// [SG2:orch2.simple.emit-budget] 事件用一套单独的预算：5 秒、只试一次；真正干活的 activity 用另一个 ctx，2 分钟、两次尝试。两套预算从这里分家。
+	// 所有发事件的地方都写成 `_ = ...Get(ctx, nil)`，失败不重试也不回传；所以缺一条 workflow.started 不代表任务没启动，只代表那一次发布超时或被丢。
+	// 反过来也成立：事件慢不会拖住任务，最坏情况是每次多发 5 秒，而不是把整个任务卡在重试上。
 	emitCtx := workflow.WithActivityOptions(ctx, workflow.ActivityOptions{
 		StartToCloseTimeout: 5 * time.Second,
 		RetryPolicy:         &temporal.RetryPolicy{MaximumAttempts: 1},
@@ -180,6 +185,9 @@ func SimpleTaskWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 	// Context compression (version-gated for determinism)
 	// 上下文压缩（用版本闸门保证确定性）
 	compressionVersion := workflow.GetVersion(ctx, "context_compress_v1", workflow.DefaultVersion, 1)
+	// [SG2:wf.simple-double-compression] 同一轮里有两次压缩判定：这里先卡 history 超过 20 条，再交给 CheckCompressionNeeded 按窗口 75% 与「至少 20 条新消息 / 30 分钟」限流决定压不压。
+	// 后面那处只拿估算 token 与窗口 trig（默认 0.75）比较，没有条数与限流；第一次压缩不回写 input.History，摘要进向量库、状态进 session，两处读的是同一份历史，默认阈值下同一轮会连压两次。
+	// 阈值分居 activity 与 workflow：getCompressionRatios 的默认值只影响第二处，第一处的 0.75 写死在 activity 里。
 	if compressionVersion >= 1 && input.SessionID != "" && len(input.History) > 20 {
 		// Check if compression is needed with rate limiting
 		// 在限流条件下检查是否需要压缩
@@ -279,6 +287,8 @@ func SimpleTaskWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 		}
 		window := activities.GetModelWindowSize(modelTier)
 		trig, tgt := getCompressionRatios(input.Context, 0.75, 0.375)
+		// [SG2:simple.second-compression] 这是本 workflow 里第二次压缩判定，和上面按「历史超过 20 条」触发的那次是两套阈值：这里只看 token 有没有到窗口的 trig 比例。
+		// 第一次压缩只把摘要和状态写进 Redis，没有改写 input.History，所以这次仍按原始历史估算，可能再调一次压缩模型；改一处阈值不会影响另一处。
 		if estimatedTokens >= int(float64(window)*trig) {
 			// Compress and store context to get a summary
 			// 压缩并存储上下文以取得摘要
@@ -322,6 +332,8 @@ func SimpleTaskWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 	// This single activity handles everything: agent execution, session update, etc.
 	// 单个 activity 完成全部工作：agent 执行、session 更新等。
 	var result activities.ExecuteSimpleTaskResult
+	// [SG2:simple.activity-call] 这一句发起 activity，紧随其后的 .Get 会一直等到结果回来；两者是同一条语句，不是两次调用。
+	// .Get 等的是 Temporal 服务端记下的那次 activity 结果，不是 HTTP 连接。结果已写进事件历史时，重放直接读回；没写进时（activity 完成前进程崩了）会重新调度。
 	err := workflow.ExecuteActivity(ctx, activities.ExecuteSimpleTask, activities.ExecuteSimpleTaskInput{
 		Query:            input.Query,
 		UserID:           input.UserID,
@@ -365,6 +377,9 @@ func SimpleTaskWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 		// Pre-generate agent execution ID using SideEffect for replay safety
 		// 用 SideEffect 预生成 agent 执行 ID，保证重放安全
 		var agentExecutionID string
+		// [SG2:orch2.simple.side-effect-id] 这个 UUID 不能直接写 uuid.New() 就完事：workflow 代码重放时会再跑一遍，直接生成会得到新值，写库那条 activity 重试时就会插成第二行记录。
+		// SideEffect 把第一次算出的值记进历史，重放读回同一个字符串；同一份历史永远对应同一个 agent_execution id，持久化因此可以安全重试。
+		// 代价是历史里多一条记录；换来的是不用在数据库那边再补去重——那边是纯 INSERT，撞主键只会打一条日志。
 		workflow.SideEffect(ctx, func(ctx workflow.Context) any {
 			return uuid.New().String()
 		}).Get(&agentExecutionID)
@@ -438,6 +453,9 @@ func SimpleTaskWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 		dctx := workflow.WithActivityOptions(ctx, ro)
 		// Schedule and wait for result
 		// 调度并等待结果
+		// [SG2:go6.simple-record-query-unconditional] 这里只判 SessionID 非空，不判 result.Success：失败或空答案也会被 embed 进 task_embeddings。
+		// 后果是下一轮记忆召回会把失败的问答当历史事实注入 prompt，错误答案因此获得「上次就是这么答的」的权重。
+		// 同时 `_ =` 丢掉了返回的 error，记录失败在 workflow 侧完全不可见。
 		_ = workflow.ExecuteActivity(dctx, activities.RecordQuery, activities.RecordQueryInput{
 			SessionID: input.SessionID,
 			UserID:    input.UserID,
@@ -484,6 +502,9 @@ func SimpleTaskWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 	// Determine if synthesis is needed
 	// 判定是否需要综合
 	skipSynthesis := GetContextBool(input.Context, "skip_synthesis")
+	// [SG2:wf.simple-synthesis-trigger] 合成由两个独立判据触发：SuggestedTools 里出现 web_search（忽略大小写），或者响应去掉首尾空白后以 { 或 [ 开头。
+	// 后一条不校验是否为合法 JSON，也不看 activity 是否真的调用过工具；一段以方括号开头的普通文本同样会被送去让模型重写，skip_synthesis 置真时两条都不生效。
+	// 两个判据都只写 needsSynthesis，真正执行合成还要求 result.Success 为真。
 	needsSynthesis := false
 	if skipSynthesis {
 		logger.Info("Synthesis skipped via context flag")
@@ -503,6 +524,8 @@ func SimpleTaskWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 	// 检查响应是否像 JSON
 	if !needsSynthesis && !skipSynthesis {
 		trimmed := strings.TrimSpace(result.Response)
+		// [SG2:simple.synthesis-json-trigger] 合成有两个独立入口：上面 SuggestedTools 里出现 web_search，或者这里答案去掉空白后以 { 或 [ 开头。
+		// 后一条不看内容是不是合法 JSON，结构化答案也会被送去让模型重写一遍；这就是 skip_synthesis 存在的原因。
 		if strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[") {
 			needsSynthesis = true
 		}
@@ -720,6 +743,10 @@ func SimpleTaskWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, erro
 		}
 	}
 
+	// [SG2:simple.final-success-true] 最终结果的成功标志写死为 true：能走到这里说明 activity 没报错，不等于业务成功。
+	// 只有 activity 返回 error 才走失败分支；activity 结果里的 Success 只用来决定要不要持久化、要不要合成，从来没有汇总到这个字段。
+	// [SG2:wf.simple-success-hardcoded] 末尾这个 Success 是无条件 true，成败完全由 activity 有没有返回 error 决定：错误分支同时给出 Success: false 和非 nil error，成功分支不再看任何业务字段。
+	// result.Success 只被用来决定要不要持久化、要不要合成；activity 在非 error 路径上也把 Success 写死为 true，空回答同样以成功返回。
 	return TaskResult{
 		Result:     finalResult,
 		Success:    true,

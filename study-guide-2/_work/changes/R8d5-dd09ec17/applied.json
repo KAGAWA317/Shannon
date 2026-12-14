@@ -1,0 +1,63 @@
+{
+  "batch": "R8d5-dd09ec17",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/streaming/manager.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1051,
+      "offset": 6822,
+      "orig_sha256": "3f56e344f2e1270d2c14d31dd6b84b28a5a6d3cf9bf71c54205d71efb2ed23a3",
+      "new_sha256": "a7cdaf2bd497971e7a4ea5cdb40aa5f4142e074b052aa05b208151af962e725a"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/streaming/manager.go",
+      "syntax": "go/parser",
+      "bytes_removed": 724,
+      "offset": 13728,
+      "orig_sha256": "a7cdaf2bd497971e7a4ea5cdb40aa5f4142e074b052aa05b208151af962e725a",
+      "new_sha256": "190ca60cd288138b90526650dc4514e9d97d726daee036472b4961233384307b"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/streaming/manager.go",
+      "syntax": "go/parser",
+      "bytes_removed": 961,
+      "offset": 22550,
+      "orig_sha256": "190ca60cd288138b90526650dc4514e9d97d726daee036472b4961233384307b",
+      "new_sha256": "6c5f0b1c90cc0f160c3998155e1ffbf5e6c6c7b6247dfdccfa3293db65391079"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/streaming/manager.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1301,
+      "offset": 30611,
+      "orig_sha256": "6c5f0b1c90cc0f160c3998155e1ffbf5e6c6c7b6247dfdccfa3293db65391079",
+      "new_sha256": "4dd1dc13d9698865bae67589ab4ddf738a0ae932182f7370c140ca3bf2bc3f0d"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/streaming/manager.go",
+      "syntax": "go/parser",
+      "bytes_removed": 906,
+      "offset": 42825,
+      "orig_sha256": "4dd1dc13d9698865bae67589ab4ddf738a0ae932182f7370c140ca3bf2bc3f0d",
+      "new_sha256": "2be25031df97dac72fa1c979c4a360c4fa8f60f427ab4bf9c44d31c3c02d897b"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/streaming/manager.go",
+      "before": "3f56e344f2e1270d2c14d31dd6b84b28a5a6d3cf9bf71c54205d71efb2ed23a3",
+      "after": "2be25031df97dac72fa1c979c4a360c4fa8f60f427ab4bf9c44d31c3c02d897b",
+      "status": "WRITTEN"
+    }
+  ]
+}

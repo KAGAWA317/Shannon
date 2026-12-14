@@ -1,0 +1,25 @@
+{
+  "batch": "R8r3-71c29f6e",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.ratelimit.006",
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+      "syntax": "go/parser",
+      "insert_at_line": 254,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "1010919091d48af59ddc2b14ba0552e1b03480502caa911ba10ceef9a123446c",
+      "new_sha256": "49d38367d6ae480a8387ff1c0939ce334ea549535ae7617875222803fe0f8ec1"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+      "before": "1010919091d48af59ddc2b14ba0552e1b03480502caa911ba10ceef9a123446c",
+      "after": "49d38367d6ae480a8387ff1c0939ce334ea549535ae7617875222803fe0f8ec1",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,10 +1,3 @@
-/*
-[CH15][导读] 这个文件里装着两个 workflow：SwarmWorkflow 是 Lead 的事件循环，AgentLoop 是每个 Worker 的 ReAct 循环，两者靠 Temporal 信号与 Redis 信箱对话。
- 1. 角色：全章主干。Lead 由模型决策但只在事件之间出现，所有终止条件由 Go 判断，所以读它的重点是三处——初始化、轮次推进、收敛判定。
- 2. 必看：配置装载、第一次决策、spawnAgent 闭包、事件循环的四路选择、预算与终态两道闸门、收尾的轮次；AgentLoop 里只看 done 改写、信箱与工作区拉取、三条收敛出口。
- 3. 可跳过：文件开头到 AgentLoop 之前的缓存与相似度辅助函数、工具执行那一大块分支、收尾里的中间回复与流式事件细节。
- 4. 上下游：上游 orchestrator_router 的强制 swarm 早期路由 → 本文件 → 下游 LeadDecision（Python 的决策接口）、AgentLoop 子 workflow、P2P 与工作区 activity。
-*/
 package workflows
 
 import (
@@ -272,11 +265,6 @@ func convertHistoryForLead(messages []Message) []map[string]any {
 
 const fetchTrackerMaxEntries = 200 // cap to prevent unbounded memory growth 注：上限，防止内存无界增长
 
-/*
-[CH15][跳过] 这一段从 `type fetchTracker struct` 起、到 `func AgentLoop` 之前结束，是抓取缓存、网址归一化、搜索重叠与相似度这批纯函数，阅读时直接跳到 `func AgentLoop` 再读——它们服务的是「别让两个 agent 重复抓同一个页面」，不属于编排主干。
- 1. 值得记的只有分层思路：抓取缓存在进程内、团队知识跨 agent、搜索重叠是统计，三层共用一个结构，agent 收工时把知识条目带回父 workflow 合并。
- 2. 结论：跳过它们不影响理解状态怎么共享，真正决定共享范围的是 Redis 键与信号，后面协作基础设施那一段才是主线。
-*/
 type fetchTracker struct {
 	cache      map[string]string               // L1: normalized URL → full response 注：L1：规范化 URL → 完整响应
 	discovered map[string]string               // L3: normalized URL → discovering agent 注：L3：规范化 URL → 发现该 URL 的 agent
@@ -710,12 +698,9 @@ func AgentLoop(ctx workflow.Context, input AgentLoopInput) (AgentLoopResult, err
 		// 步骤 1b：从所有 topic 拉取共享工作区条目（其他 agent 的发现）
 		var wsSnippets []activities.WorkspaceSnippet
 		var wsEntries []activities.WorkspaceEntry
-		/*
-			[CH15][!避坑] 平时写多 agent，最容易把共享工作区做成每轮全量重读：五个 agent 各发十条，每个 agent 每轮都读五十条重复内容，token 会先于任务量爆炸。
-			 1. 这段的做法是带游标增量读：只拉这次之后的新条目，且有总条数上限，读到的内容按字符边界安全截断，超出部分以省略号收尾。
-			 2. 收益是协作规模与上下文成本脱钩：agent 越多、发得越多，单个 agent 每轮新增的上下文仍然只有那几条。
-			 3. 避开的是越聊越贵——这类系统上线后成本曲线往往不随任务量涨，而是随消息量平方涨，且第一周看不出来。
-		*/
+		// [SG2:ch.swarm-workflow.001] 平时写多 agent，最容易把共享工作区做成每轮全量重读：五个 agent 各发十条，每个 agent 每轮都读五十条重复内容，token 会先于任务量爆炸。
+		// 这段的做法是带游标增量读：只拉这次之后的新条目，且有总条数上限，读到的内容按字符边界安全截断，超出部分以省略号收尾。
+		// 收益是协作规模与上下文成本脱钩：agent 越多、发得越多，单个 agent 每轮新增的上下文仍然只有那几条。
 		wsErr := workflow.ExecuteActivity(p2pCtx, constants.WorkspaceListAllActivity, activities.WorkspaceListAllInput{
 			WorkflowID: input.WorkflowID,
 			SinceSeq:   lastWorkspaceSeq,
@@ -758,6 +743,8 @@ func AgentLoop(ctx workflow.Context, input AgentLoopInput) (AgentLoopResult, err
 		// Step 2: Call LLM to decide next action
 		// 步骤 2：调用 LLM 决定下一步动作
 		stepResult = activities.AgentLoopStepResult{} // Reset for this iteration 注：本轮重置
+		// [SG2:swarm.loop-step] 这里每轮只推进「一步」：把邮箱、历史、团队名单交给 Activity，由它决定这次调不调工具、调哪个。
+		// 下一轮再进来，状态来自上一轮 Activity 的返回值与邮箱；循环由 workflow 控制，不是 Activity 内部的 while。
 		if err := workflow.ExecuteActivity(ctx, constants.AgentLoopStepActivity, activities.AgentLoopStepInput{
 			AgentID:             input.AgentID,
 			WorkflowID:          input.WorkflowID,
@@ -947,12 +934,9 @@ func AgentLoop(ctx workflow.Context, input AgentLoopInput) (AgentLoopResult, err
 		// Non-swarm agents (no team roster) can exit normally.
 		// 强制 Lead 掌控生命周期：swarm mode（有 team roster）下 agent 不能用 "done" 自行退出，
 		// "done" 会被改写为 "idle"；无 roster 的普通 agent 可正常退出。
-		/*
-			[CH15][!避坑] 最省事的多 agent 写法是让子 agent 返回完成就退出，结果 Lead 再没有机会验收：只查了两页的 agent 和查了二十页的 agent，在下游看起来一模一样。
-			 1. 这段把完成改写成空闲，并把 agent 想说的话存下来当空闲摘要——退出权收回 Lead，agent 只能停下来等，等派新活或等关停。
-			 2. 还顺手处理了一种脏数据：若这段自述其实是把工具入参当文本吐出来的裸 JSON，就退回用决策摘要，避免垃圾进 Lead 的上下文。
-			 3. 避开的是生命周期归属错位——一旦 agent 能自裁，重试与追问就没有落点，团队规模一上来必然互相踩。
-		*/
+		// [SG2:ch.swarm-workflow.010] 最省事的多 agent 写法是让子 agent 返回完成就退出，结果 Lead 再没有机会验收：只查了两页的 agent 和查了二十页的 agent，在下游看起来一模一样。
+		// 这段把完成改写成空闲，并把 agent 想说的话存下来当空闲摘要——退出权收回 Lead，agent 只能停下来等，等派新活或等关停。
+		// 还顺手处理了一种脏数据：若这段自述其实是把工具入参当文本吐出来的裸 JSON，就退回用决策摘要，避免垃圾进 Lead 的上下文。
 		if stepResult.Action == "done" && len(input.TeamRoster) > 0 {
 			logger.Info("Agent tried done — converting to idle (Lead controls lifecycle)",
 				"agent_id", input.AgentID,
@@ -1022,11 +1006,6 @@ func AgentLoop(ctx workflow.Context, input AgentLoopInput) (AgentLoopResult, err
 				TeamKnowledge:         ft.Knowledge(),
 			}, nil
 
-		/*
-			[CH15][跳过] 这一段从 `case "tool_call":` 起、到 `// History truncation` 注释之前结束，是整块工具执行逻辑，阅读时直接从 `case "tool_call":` 翻到 `// History truncation`——搜索、抓取、写文件、错误退避、重复抓取命中缓存全在这里，占了本节一半篇幅。
-			 1. 只需带走三个事实：每次工具执行算一轮迭代，永久错误连续三次会中止该 agent，瞬时错误走退避重试而不计入中止。
-			 2. 结论：这一块是单 agent 的执行细节，与多 agent 怎么共享状态无关，读它没有增量。
-		*/
 		case "tool_call":
 			consecutiveNonToolActions = 0 // Tool use = progress 注：使用 tool 即视为有进展
 			// Reset message spam counter on file_write/file_edit (agent is producing output)
@@ -1885,6 +1864,9 @@ func AgentLoop(ctx workflow.Context, input AgentLoopInput) (AgentLoopResult, err
 // inter-agent messaging and dynamic spawn capability.
 // 并提供 agent 间消息与动态 spawn 能力。
 func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
+	// [SG2:ch.swarm-workflow.015] 这一段回答谁判定结束：所有 agent 空闲、没有在跑的、任务板上也没有可执行的待办时，Go 自己收工，不问 Lead。
+	// 这个判断只在 checkpoint 事件分支里做，agent_completed / agent_idle 路径上不判；有未处理的 HITL 请求时先让 Lead 再试两轮，两轮用完仍空闲才收工。
+	// 待办只算依赖已满足的；收工前给未结束的 agent 发关停信号，并用它们上报的空闲快照补进结果表，免得成果随没走完成事件而丢失。
 	logger := workflow.GetLogger(ctx)
 	workflowID := workflow.GetInfo(ctx).WorkflowExecution.ID
 	if input.ParentWorkflowID != "" {
@@ -1938,15 +1920,12 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 
 	// Load swarm config
 	// 加载 swarm 配置
-	/*
-		[CH15][★核心] 这里是全章所有闸门的参数来源：一次 activity 取配置，取不到就在本地兜底六项，之后 spawn 容量、单 agent 轮数、总调用数、总 token、墙钟全由这几个数字控制。
-		 1. 同一段还按用途建了六个超时的调用上下文——事件上报五秒、点对点十秒、文件读写三十秒、工具执行九十秒、Lead 决策一百五十秒、普通调用十分钟。分层的收益是快速失败：发一个信号不该等一次模型。
-		 2. 兜底只覆盖这六项，工作区注入条数与截断长度不在这里，由 AgentLoop 自己再兜一次默认值，所以配置读失败不会让共享工作区被注入成空。
-		 3. 配置由 activity 读取并写进事件历史，重放时不会重读——所以改配置只影响新跑的任务，正在重放的旧任务仍旧用当初那份数值。
-	*/
 	var cfg activities.WorkflowConfig
 	if err := workflow.ExecuteActivity(ctx, activities.GetWorkflowConfig).Get(ctx, &cfg); err != nil {
 		logger.Warn("Failed to load config, using defaults", "error", err)
+		// [SG2:ch.swarm-workflow.002] 这里是全章所有闸门的参数来源：一次 activity 取配置，取不到就在本地补六项默认值，之后 spawn 容量、单 agent 轮数、总调用数、总 token、墙钟全由这几个数字控制。
+		// 同一段还按用途建了六个超时的调用上下文——事件上报五秒、点对点十秒、文件读写三十秒、工具执行九十秒、Lead 决策一百五十秒、普通调用十分钟。分层的收益是快速失败：发一个信号不该等一次模型。
+		// 这些默认值只覆盖上面六项，工作区注入条数与截断长度不在这里，由 AgentLoop 自己再取一次默认值，所以配置读失败不会让共享工作区被注入成空。
 		cfg.SwarmMaxAgents = 10
 		cfg.SwarmMaxIterationsPerAgent = 25
 		cfg.SwarmAgentTimeoutSeconds = 1800
@@ -2154,13 +2133,9 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 	// Lead 可先返回 tool_call 搜索/抓取，再决定 plan。
 	for phase1ToolRound := 0; phase1ToolRound <= maxToolCallRounds; phase1ToolRound++ {
 		elapsed = int(workflow.Now(ctx).Sub(swarmStartTime).Seconds())
-		/*
-			[CH15][★核心] Lead 的第一次决策决定这一轮 swarm 的形状：拆几个任务、起几个 agent、每个 agent 的角色与模型档位，全在一个返回体的动作数组里。
-			 1. 动作按类型分流而不是逐条执行：修订计划先把任务写进任务板，起 agent 才引得到任务号。顺序反了就会出现给还不存在的任务标进行中，这条依赖顺序由代码显式保证，不靠提示词约束。
-			 2. 决策走一次 HTTP，输入是状态快照而不是对话：任务板、每个 agent 的状态与角色、预算余额、最近决策历史、工作区文件路径。
-			 3. 若 Lead 选择先搜再规划，Go 会在同一次规划里替它执行读文件与工具调用，再把结果塞回事件重问一次，直到它不再要输入输出动作；这一段是规划阶段的内循环。
-			 4. 规划没起出任何 agent 就直接返回失败，不退化成单 agent 硬跑——下游所有闸门都按 agent 计数，退化会让计数与终态判定同时失效。
-		*/
+		// [SG2:ch.swarm-workflow.003] Lead 的第一次决策决定这一轮 swarm 的形状：拆几个任务、起几个 agent、每个 agent 的角色与模型档位，全在一个返回体的动作数组里。
+		// 动作按类型分流而不是逐条执行：修订计划先把任务写进任务板，起 agent 才引得到任务号。顺序反了就会出现给还不存在的任务标进行中，这条依赖顺序由代码显式保证，不靠提示词约束。
+		// 决策走一次 HTTP，输入是状态快照而不是对话：任务板、每个 agent 的状态与角色、预算余额、最近决策历史、工作区文件路径。
 		planErr := workflow.ExecuteActivity(leadCtx, constants.LeadDecisionActivity, activities.LeadDecisionInput{
 			WorkflowID:           workflowID,
 			Event:                planEvent,
@@ -2379,19 +2354,17 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 	// 执行 Lead 的初始规划动作（revise_plan + spawn_agent）
 	// Helper to spawn an agent from Lead action
 	// 根据 Lead 动作 spawn 一个 agent 的辅助函数
-	/*
-		[CH15][★核心] 起一个 agent 是这里唯一同时做四件事的地方：取名字、记账、拼上下文、起子 workflow，四件事在同一处完成才保证计数与实例数永远一致。
-		 1. 名字由 workflow 标识与当前 spawn 计数共同决定，第几个 agent 叫什么在重放时完全相同；这个计数同时是容量闸门，到上限直接返回，调用方据此判断有没有真起来（决定要不要把应完成数加一）。
-		 2. 上下文是父上下文的浅拷贝再叠加模型档位与模型、供应商覆盖；附件默认透传，Lead 可以按 agent 关掉，为不需要文件的调研 agent 省 token。
-		 3. 子 workflow 的执行超时来自配置，父关闭策略是请求取消：父 workflow 结束时通知子 workflow 收尾，而不是放任它继续跑。
-		 4. 队友名单是 spawn 时随输入传下去的，所以每个 agent 看到的都是自己出生那一刻的名单——后起的 agent 不会出现在先起者的提示里，跨 agent 的协作只能靠工作区与信箱补足。
-	*/
+	// [SG2:ch.swarm-workflow.004] 起一个 agent 是这里唯一同时做四件事的地方：取名字、记账、拼上下文、起子 workflow，四件事在同一处完成才保证计数与实例数永远一致。
+	// 名字由 workflow 标识与当前 spawn 计数共同决定，第几个 agent 叫什么在重放时完全相同；这个计数同时是容量闸门，到上限直接返回，调用方据此判断有没有真起来（决定要不要把应完成数加一）。
+	// 上下文是父上下文的浅拷贝再叠加模型档位与模型、供应商覆盖；附件默认透传，Lead 可以按 agent 关掉，为不需要文件的调研 agent 省 token。
 	spawnAgent := func(taskDesc string, role string, modelTier string, taskID string, skipAttachments bool) {
 		if spawnCount >= cfg.SwarmMaxAgents {
 			logger.Warn("Lead spawn rejected: at capacity")
 			return
 		}
 		agentName := agents.GetAgentName(workflowID, spawnCount)
+		// [SG2:swarm.spawn-cap] SwarmMaxAgents 是整轮累计起人的上限，不是同时在跑的人数：达到后这里只记一条 Warn 就返回，调用方要靠后续计数判断有没有真起来。
+		// 所以「并发数」与「总人数」是两回事；读负载与成本时要看起了多少 agent，而不是只看同时在跑的数目。
 		spawnCount++
 
 		roster = append(roster, TeamMember{AgentID: agentName, Task: taskDesc, Role: role})
@@ -2677,14 +2650,11 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 
 	// Event-driven Lead loop (D1, D5: event coalescing)
 	// 事件驱动的 Lead 主循环（D1、D5：事件合并）
-	/*
-		[CH15][★核心] 主循环等的是事件不是轮次：完成、空闲、两分钟定时器、人类输入四路多路复用，谁先到处理谁，没有事件就阻塞，不烧 token。
-		 1. 循环条件是已完成数小于应完成数，而应完成数会在运行中因为新起 agent 而增加——这就是任务中途加人能成立的原因，也是它不能写成固定次数的原因。
-		 2. 每次选择之后先排空两类缓冲信号（同伴消息、其他空闲通知），再做预算与终态判定，最后才可能调一次 Lead；合并的收益是三个 agent 同一秒收工只花一次决策。
-		 3. 循环里全部状态都在内存：agent 状态表、结果表、决策历史、预算计数。重启后靠事件历史重放重建，Redis 里的信箱与工作区不在重放范围内，因此那两处必须自带过期时间。
-	*/
 	for completedCount < totalExpected {
 		var event activities.LeadEvent
+		// [SG2:ch.swarm-workflow.005] 主循环等的是事件不是轮次：完成、空闲、两分钟定时器、人类输入四路多路复用，谁先到处理谁，没有事件就阻塞，不烧 token。
+		// 循环条件是已完成数小于应完成数，而应完成数会在运行中因为新起 agent 而增加——这就是任务中途加人能成立的原因，也是它不能写成固定次数的原因。
+		// 每次选择之后先排空两类缓冲信号（同伴消息、其他空闲通知），再做预算与终态判定，最后才可能调一次 Lead；合并的收益是三个 agent 同一秒收工只花一次决策。
 		gotCompletion := false
 
 		// Create cancellable context for the checkpoint timer so it doesn't leak
@@ -2697,17 +2667,13 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 
 		// Agent idle notification — agent finished task and is waiting for reassignment
 		// agent 空闲通知——agent 已完成 task，等待重新派活
-		/*
-			[CH15][★核心] agent 空闲是这个系统里最有信息量的一条信号：它一次更新三处状态——内存里的 agent 状态、Redis 任务板上的完成标记、以及文件清单与团队知识的归集。
-			 1. 任务板那一步是关键：下游任务的依赖检查读的是任务板而不是内存状态表，漏掉这一步会让整条依赖链永久停在待办，而所有 agent 都显示已完成。
-			 2. 摘要若被判成裸工具 JSON，会被清空并记一条警告再交给 Lead——模型把写文件动作当文本吐出来是常见退化，不清掉就会污染决策上下文。
-			 3. 同一批到达的多个空闲通知会合并成一个事件，逐条摘要拼进同一个结果字段，Lead 一次看到所有收工者与它们的完成报告。
-			 4. 状态分布在父 workflow 内存与 Redis 两处；父 workflow 重启时内存由重放恢复，Redis 由 activity 重放的返回值兜住，两者不会打架，但也不会自动同步。
-		*/
 		sel.AddReceive(agentIdleCh, func(ch workflow.ReceiveChannel, more bool) {
 			timerCancel()
 			var idleInfo map[string]any
 			ch.Receive(ctx, &idleInfo)
+			// [SG2:ch.swarm-workflow.006] agent 空闲是这个系统里最有信息量的一条信号：它一次更新三处状态——内存里的 agent 状态、Redis 任务板上的完成标记、以及文件清单与团队知识的归集。
+			// 任务板那一步是关键：下游任务的依赖检查读的是任务板而不是内存状态表，漏掉这一步会让整条依赖链永久停在待办，而所有 agent 都显示已完成。
+			// 摘要若被判成裸工具 JSON，会被清空并记一条警告再交给 Lead——模型把写文件动作当文本吐出来是常见退化，不清掉就会污染决策上下文。
 			agentID, _ := idleInfo["agent_id"].(string)
 			resultSummary, _ := idleInfo["result_summary"].(string)
 			iterations, _ := idleInfo["iterations"].(float64) // JSON numbers → float64 注：JSON 数字 → float64
@@ -2828,6 +2794,8 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 			timerCancel()
 			var result AgentLoopResult
 			ch.Receive(ctx, &result)
+			// [SG2:wf2.swarm-failed-counted] 收到 agent 回包就按 AgentID 落表，紧接着 completedCount 自增；下面更新 agentStates 时 Status 又写死成 "completed"，全程不看 result.Success。
+			// 于是收口数的是「有回音的 agent」而不是「干成的 agent」；把完成数当成功率会高估战果，真实失败只能翻 results 里的 Success 与 Error 字段。
 			results[result.AgentID] = result
 			completedCount++
 			// Each AgentLoopStep iteration = exactly 1 LLM call.
@@ -2946,12 +2914,9 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 			}
 			targetID := msgInfo["to"]
 			fromID := msgInfo["from"]
-			/*
-				[CH15][!避坑] 多 agent 系统里最容易的做法是发消息顺带把对方叫醒——于是每次发信都要起一轮模型调用，成本随消息数线性上涨。
-				 1. 这里把两件事拆开：消息落 Redis 信箱（activity），唤醒走 Temporal 信号（Go 直接发），整条转发路径不调模型，也不进决策。
-				 2. 只唤醒确实空闲的接收方；正在跑的 agent 会在下一轮开头自己轮询到消息，不需要打断它当前的推理。
-				 3. 发送方根本不知道对方子 workflow 的标识，所以由父 workflow 持有映射并代发——谁有路由表谁转发，这一分工让 agent 不必知道全局拓扑。
-			*/
+			// [SG2:ch.swarm-workflow.011] 多 agent 系统里最容易的做法是发消息顺带把对方叫醒——于是每次发信都要起一轮模型调用，成本随消息数线性上涨。
+			// 这里把两件事拆开：消息落 Redis 信箱（activity），唤醒走 Temporal 信号（Go 直接发），整条转发路径不调模型，也不进决策。
+			// 只唤醒确实空闲的接收方；正在跑的 agent 会在下一轮开头自己轮询到消息，不需要打断它当前的推理。
 			if s, ok := agentStates[targetID]; ok && s.Status == "idle" {
 				for _, af := range agentFutures {
 					if af.ID == targetID && af.WorkflowID != "" {
@@ -3078,13 +3043,9 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 		// Budget check (D9) — force synthesis if exhausted
 		// budget 检查（D9）——耗尽则强制合成
 		elapsed = int(workflow.Now(ctx).Sub(swarmStartTime).Seconds())
-		/*
-			[CH15][★核心] 三道闸门用一次比较解决：总调用数、总 token、墙钟，任一超限就跳出循环去合成，不再等 agent 收工。
-			 1. 调用数按每次单步决策算一次模型调用累加，工具执行产生的 token 不计入——那部分由 agent 侧单独记账，在这里重算会双倍。
-			 2. token 走缓存感知的折算：把提示缓存的读与写算进总量。缓存命中会让账面数字远低于真实成本，不做折算这道闸门就是摆设。
-			 3. 超限是跳出而不是取消：在跑的 agent 交给收尾逻辑关停并尽量取回已有结果，流程仍然会产出答案，只是质量可能下降。
-			 4. 判定在 Go 里，不依赖 Lead 配合；模型再怎么想继续干也越不过这一行——这是终止条件不能写进提示词的正面样本。
-		*/
+		// [SG2:ch.swarm-workflow.012] 三道闸门用一次比较解决：总调用数、总 token、墙钟，任一超限就跳出循环去合成，不再等 agent 收工。
+		// 调用数按每次单步决策算一次模型调用累加，工具执行产生的 token 不计入——那部分由 agent 侧单独记账，在这里重算会双倍。
+		// token 走缓存感知的折算：把提示缓存的读与写算进总量。缓存命中会让账面数字远低于真实成本，不做折算这道闸门就是摆设。
 		if budgetTotalLLMCalls >= maxLLMCalls || budgetTotalTokens >= maxTokens || elapsed >= maxWallClockSeconds {
 			logger.Warn("Budget exhausted, forcing synthesis",
 				"llm_calls", budgetTotalLLMCalls,
@@ -3096,6 +3057,8 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 
 		// Skip Lead LLM call if all agents are already done
 		// 所有 agent 都已完成时跳过 Lead LLM 调用
+		// [SG2:swarm.terminal] 主循环的退出条件之一是「完成数达到预期数」；这个判断在 workflow 侧，不在任何 agent 内部，重放时按事件历史重算。
+		// 只要预期数被高估，循环就会多等；被低估则会提前收口。两者都不是错误，只是终止条件取决于计数怎么加。
 		if completedCount >= totalExpected {
 			break
 		}
@@ -3134,6 +3097,8 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 			}
 			// Skip 1: all agents running, no idle to process, no pending tasks
 			// 跳过情形 1：所有 agent 在运行、无 idle 待处理、无 pending task
+			// [SG2:swarm.checkpoint-skip] 没有空闲 agent 也没有可分配的待办时，这一轮直接跳过，不调 Lead 模型。
+			// 这是 checkpoint 上的省 token 开关，代价是全员忙碌时 Lead 没有机会拆新任务或改方向；把它读成「Lead 每轮都主持」会高估它的介入频率。
 			if !hasIdleAgent && !hasPendingTask {
 				logger.Info("Checkpoint: no idle agents, no pending tasks — skipping Lead LLM call")
 				continue
@@ -3143,6 +3108,9 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 			// EXCEPTION: if there's an unresolved HITL message, give Lead another chance (max 2 rounds).
 			// 终态：所有 agent 空闲、无运行中 task、无待办 task——Lead 已在 agent_idle event 中有过机会，
 			// 此处强制收尾；例外：存在未处理的 HITL 消息时再给 Lead 一次机会（最多 2 轮）。
+			// [SG2:wf.swarm-terminal-checkpoint-only] 自动收工整段写在 event.Type=="checkpoint" 分支里：agent_completed、agent_idle、human_input 三条路径都不做这个判定，最后一个 agent 收工后要等下一个两分钟检查点才会被收掉。
+			// 条件要求至少一个 agent 停在 idle；hasIdleAgent 为假时（全员已 completed 就是这样）上面的 !hasIdleAgent && !hasPendingTask 先 continue，这里到不了。HITL 还有未处理动作时先让 Lead 再试两轮。
+			// 命中后不改 completedCount，而是给状态不是 completed 的 agent 补发 shutdown、用 idle 快照补 results 再 goto synthesis；把它读成「Lead 决定结束」会错判结束原因。
 			if hasIdleAgent && !hasRunningAgent && !hasPendingTask {
 				if hitlPendingAction && hitlReminderCount < 2 {
 					hitlReminderCount++
@@ -3181,13 +3149,6 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 							logger.Info("Using idle snapshot for agent result", "agent_id", agentID)
 						}
 					}
-					/*
-						[CH15][★核心] 这一段回答谁判定收敛：所有 agent 空闲、没有在跑的、任务板上也没有可执行的待办时，Go 自己收工，不问 Lead。
-						 1. 三个条件缺一不可，其中待办只算依赖已满足的待办——被依赖挡住的既不算活也不算完成，否则一条写错的依赖会让流程永远不结束，或提前结束。
-						 2. 收工前给每个未结束的 agent 发关停信号，并用它们上报过的空闲快照补进结果表，保证已产出的成果不会因为没走完成事件而丢失。
-						 3. 只留一个例外：存在尚未处理的人类消息时，给 Lead 再决策两次的机会，之后照样强制收尾，避免用户一条消息把流程焊死。
-						 4. 收益是终止条件可判定：不看模型措辞，也不依赖最后一次决策是否成功——决策失败只会让流程多转一圈，不会让它停不下来。
-					*/
 					goto synthesis
 				}
 			}
@@ -3282,11 +3243,6 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 			elapsed = int(workflow.Now(ctx).Sub(swarmStartTime).Seconds())
 			// Call Lead LLM for decision (D2: Temporal Activity ensures replay determinism)
 			// 调用 Lead LLM 做决策（D2：Temporal Activity 保证重放确定性）
-			/*
-				[CH15][→下一站] 这一跳把 Go 侧的状态快照交给 Python 决策：事件类型、任务板、每个 agent 的状态与角色、预算余额、最近决策历史、Lead 信箱里的上报、人类消息。
-				 1. 载荷里没有任何必须结束的开关——结束与否由 Go 的闸门另算，Lead 只能建议；这一点决定了整套系统的收敛不依赖模型是否听话。
-				 2. 下一站：python/llm-service/llm_service/api/lead.py :: lead_decide | 跨边界字段变化：事件与邮箱快照 → 拼进系统提示的用户描述，返回动作数组，Go 逐个执行并过滤。
-			*/
 			leadErr := workflow.ExecuteActivity(leadCtx, constants.LeadDecisionActivity, activities.LeadDecisionInput{
 				WorkflowID:           workflowID,
 				Event:                event,
@@ -3500,6 +3456,8 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 				prevCount := spawnCount
 				spawnAgent(action.TaskDescription, action.Role, action.ModelTier, action.TaskID, action.SkipAttachments)
 				if spawnCount > prevCount {
+					// [SG2:wf2.swarm-target-grows] 只有 spawnCount 真的涨了（spawnAgent 没被上限挡下）才把预期完成数加一：收口目标随 Lead 的动态派活一起长，不是开跑前算好的固定值。
+					// 被依赖检查或容量上限挡下的 spawn 走不到这里，所以「想加人没加成」不会把循环拖住；忽略这层条件会误判任务为什么不结束。
 					totalExpected++
 					// Auto-link: if Lead omitted task_id, try to find the unique orphaned task
 					// 自动关联：Lead 漏写 task_id 时，尝试找到唯一的孤儿 task
@@ -3832,12 +3790,9 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 						break
 					}
 				}
-				/*
-					[CH15][!避坑] 模型经常一边在摘要里写等待其他 agent，一边返回结束动作。若照单全收，还在跑的那个 agent 的成果会在合成前被丢掉。
-					 1. 这里在动作执行前扫一遍内存状态表，只要还有在跑的 agent 就整条丢弃，并记下是哪些 agent 让它放弃了这个决定。
-					 2. 避开的是静默截断：合成只读结果表，提前收工等于把在跑的活直接扔掉，没有任何报错，表现只是结果比预期短一截，事后极难归因。
-					 3. 这类模型说了但事实不支持的动作，正确做法都是拿状态表当事实核对一遍，而不是相信同一个模型的自我一致性。
-				*/
+				// [SG2:ch.swarm-workflow.013] 模型经常一边在摘要里写等待其他 agent，一边返回结束动作。若照单全收，还在跑的那个 agent 的成果会在合成前被丢掉。
+				// 这里在动作执行前扫一遍内存状态表，只要还有在跑的 agent 就整条丢弃，并记下是哪些 agent 让它放弃了这个决定。
+				// 避开的是静默截断：合成只读结果表，提前收工等于把在跑的活直接扔掉，没有任何报错，表现只是结果比预期短一截，事后极难归因。
 				if hasRunning {
 					logger.Warn("Lead said done but agents still running — ignoring premature done",
 						"running_agents", func() []string {
@@ -3917,6 +3872,8 @@ func SwarmWorkflow(ctx workflow.Context, input TaskInput) (TaskResult, error) {
 
 		// ContinueAsNew check (D6): prevent Temporal event limit
 		// ContinueAsNew 检查（D6）：防止触发 Temporal event 数量上限
+		// [SG2:swarm.history-truncated] 事件历史超过 8000 条时不 ContinueAsNew，而是置 historyTruncated 后跳出主循环去合成。
+		// 交付的是截断前那部分工作的结果，唯一线索是 metadata 里的 truncated 与 truncation_reason；统一响应不转这两个键，只能读原始结果或库里存的 metadata。
 		if workflow.GetInfo(ctx).GetCurrentHistoryLength() > 8000 {
 			logger.Warn("ContinueAsNew triggered: event count high, synthesizing partial results",
 				"events", workflow.GetInfo(ctx).GetCurrentHistoryLength(),
@@ -3940,6 +3897,8 @@ synthesis:
 			WorkflowID: workflowID,
 		}).Get(ctx, &remainingTasks)
 		for _, t := range remainingTasks {
+			// [SG2:wf2.swarm-sweep-complete] 合成前的清场：TaskList 里仍是 pending/in_progress 的条目一律改写成 completed、AgentID 记成 "lead"，不管有没有人做、做没做完。
+			// 目的是不让 Redis 里留下残留条目；代价是任务板上的「全部完成」不能当交付证据，拿板状态核产出会对不上。
 			if t.Status == "pending" || t.Status == "in_progress" {
 				_ = workflow.ExecuteActivity(p2pCtx, constants.UpdateTaskStatusActivity, activities.UpdateTaskStatusInput{
 					WorkflowID: workflowID,
@@ -4009,6 +3968,9 @@ synthesis:
 	// 合成前检查是否有 agent 产出可用结果；timeout 或被取消的 agent 也可能留下有用输出。
 	successCount := 0
 	for i, r := range agentResults {
+		// [SG2:go6.swarm-promote-failed] 合成前把「Success=false 但 Response 非空」的 agent 就地改写成 Success=true 并计入 successCount。
+		// 后果一：`successCount == 0` 的全失败判定被绕过，整场只有失败 agent 时也可能走到合成；后果二：下游与报表看不到这次失败，成功率被抬高。
+		// 动机是超时/取消的 agent 也可能留下有用输出，但代价是把「有输出」与「成功」两件事合并成了一个布尔。
 		if r.Success {
 			successCount++
 		} else if r.Response != "" {
@@ -4018,6 +3980,8 @@ synthesis:
 			successCount++
 		}
 	}
+	// [SG2:swarm.all-failed-nil-error] 所有 agent 都没有可用输出时，这里返回 Success:false 配 nil error，Temporal 记这次执行正常结束。
+	// 这个分支之前刚把「失败但 Response 非空」的 agent 提升成成功并计入 successCount，能走到这里说明连一段可用文本都没有。
 	if successCount == 0 {
 		logger.Error("SwarmWorkflow all agents failed", "total_agents", len(agentResults))
 		meta := buildSwarmMetadata(results)
@@ -4056,13 +4020,9 @@ synthesis:
 		}
 	}
 
-	/*
-		[CH15][★核心] 收尾不是把 agent 的回复拼起来，而是重新组织一份给 Lead 看的材料：每个 agent 的编号、角色、成败与截断后的自述，加上工作区文件。
-		 1. 文件按来源分流：本轮写出的给完整内容，以往轮次留下的只给路径与大小。这样多轮会话里 Lead 看到的是这一轮的成果，而不是一堆旧文件名。
-		 2. 文件清单来自磁盘扫描而不是 Redis，所以上一轮 swarm 留下的产物也在这里出现——跨轮次的协作靠文件系统承接，不靠缓存。
-		 3. 摘要只活在这一次事件里，不落库；重启后由结果表与文件系统重新拼一次，因此截断长度是唯一的丢失点。
-		 4. 收益是把要读多少的控制权交给 Lead：摘要不读全量文件，想看细节就自己发读文件动作，零模型成本。
-	*/
+	// [SG2:ch.swarm-workflow.008] 收尾不是把 agent 的回复拼起来，而是重新组织一份给 Lead 看的材料：每个 agent 的编号、角色、成败与截断后的自述，加上工作区文件。
+	// 文件按来源分流：本轮写出的给完整内容，以往轮次留下的只给路径与大小。这样多轮会话里 Lead 看到的是这一轮的成果，而不是一堆旧文件名。
+	// 文件清单来自磁盘扫描而不是 Redis，所以上一轮 swarm 留下的产物也在这里出现——跨轮次的协作靠文件系统承接，不靠缓存。
 	closingSummary := buildClosingSummary(results, wsResult.Files, currentRunFiles)
 
 	closingCtx := workflow.WithActivityOptions(ctx, workflow.ActivityOptions{
@@ -4080,13 +4040,10 @@ synthesis:
 		ResultSummary: closingSummary,
 	}
 
-	/*
-		[CH15][★核心] 收尾也是一个事件循环，只是事件固定为收尾检查点，最多五轮；轮次用完还没结论就掉到合成。
-		 1. 每轮只做一类事：先执行读文件并把内容塞回事件，或者执行白名单内的工具，这两类都不产生终态动作；只有回复、合成、结束三种动作才算收工。
-		 2. 轮次上限的作用是防止 Lead 在收尾阶段无限查文件——每次查询都是一次带长超时的决策调用，五轮已经是成本上限。
-		 3. 决策失败不重试到底：一次失败就跳出循环走合成，保证流程一定能给出输出，而不是在收尾阶段把整个任务挂死。
-	*/
 	for closingRound := 0; closingRound <= maxClosingRounds; closingRound++ {
+		// [SG2:ch.swarm-workflow.009] 收尾也是一个事件循环，只是事件固定为收尾检查点；循环条件写的是 `closingRound <= maxClosingRounds`，上限 5 实际跑 6 轮；轮次用完还没结论就掉到合成。
+		// 每轮只做一类事：先执行读文件并把内容塞回事件，或者执行白名单内的工具，这两类都不产生终态动作；只有回复、合成、结束三种动作才算收工。
+		// 轮次上限的作用是防止 Lead 在收尾阶段无限查文件——每次查询都是一次带长超时的决策调用，六轮已经是成本上限。
 		closingElapsed := int(workflow.Now(ctx).Sub(swarmStartTime).Seconds())
 
 		closingErr = workflow.ExecuteActivity(closingCtx, constants.LeadDecisionActivity, activities.LeadDecisionInput{
@@ -4191,11 +4148,9 @@ synthesis:
 			switch action.Type {
 			case "reply":
 				replyContent := action.Content
-				/*
-					[CH15][!防学歪] 收尾的回复只有一道门：去掉空白后不少于五十个字符，第二个入参（工作区文件列表）收了却一次没读过——判的是总结够不够长，而派活和验收是同一个模型。
-					 1. 这不是阈值定小了：改成五百字也还是同一个坑。照抄不会崩，只会系统性误判——agent 少做一半、文件只有几行，只要 Lead 愿意写一段像样的总结，任务就以成功状态返回，调用方拿到的是一份看起来完整的报告。
-					 2. 标准做法是把验收从执行里拆出去，并给验收方一个可判定的契约——文件必须含哪些段落、引用能否解析、测试是否通过；长度只能当兜底条件，不能当唯一条件。
-				*/
+				// [SG2:ch.swarm-workflow.014] 收尾的回复只有一道门：去掉空白后不少于五十个字符，第二个入参（工作区文件列表）收了却一次没读过——判的是总结够不够长，而派活和验收是同一个模型。
+				// 这不是阈值定小了：改成五百字也还是同一个坑。照抄不会崩，只会系统性误判——agent 少做一半、文件只有几行，只要 Lead 愿意写一段像样的总结，任务就以成功状态返回，调用方拿到的是一份看起来完整的报告。
+				// 标准做法是把验收从执行里拆出去，并给验收方一个可判定的契约——文件必须含哪些段落、引用能否解析、测试是否通过；长度只能当保底条件，不能当唯一条件。
 				if isLeadReplyValid(replyContent, wsResult.Files) {
 					logger.Info("SwarmWorkflow using Lead reply",
 						"reply_len", len(replyContent),
@@ -4309,11 +4264,6 @@ synthesis:
 	}
 
 	var synth activities.SynthesisResult
-	/*
-		[CH15][→下一站] Lead 没给出合格回复时，最终答案由一次单独的合成调用产出，模型档位默认中等——重活已由 agent 做完，这一步只负责组织语言与去重。
-		 1. 合成拿到的只有原始查询与全部 agent 结果的转换形态，不含任务板、信箱与决策历史：协作过程在这一跳被彻底丢掉，最终产物只剩结论。
-		 2. 下一站：go/orchestrator/internal/activities/synthesis.go :: SynthesizeResultsLLM | 跨边界字段变化：按 agent 编号索引的结果映射压成结果列表 + 查询 + 上下文，返回最终文本与分项 token。
-	*/
 	if err := workflow.ExecuteActivity(ctx, activities.SynthesizeResultsLLM, activities.SynthesisInput{
 		Query:            input.Query,
 		AgentResults:     agentResults,

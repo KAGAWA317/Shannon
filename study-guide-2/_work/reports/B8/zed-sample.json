@@ -1,0 +1,116 @@
+[
+  {
+    "page": "02-traces/simple-task.html",
+    "step": "s11",
+    "button": "note",
+    "expected": [
+      "go/orchestrator/internal/activities/simple_task.go",
+      104
+    ],
+    "observed": [
+      "go/orchestrator/internal/activities/simple_task.go",
+      104
+    ],
+    "evidence": "[SG2:simple.choose-forced-tools]",
+    "observed_by": "Edge 独立窗口 file: 实点，Zed 路径/活动行和状态栏核对，以行号为准",
+    "path_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+    "page_sha256": "73bdd58c7780f145d63b5b0f8a79a49196e1db6d7cf554c8cbc8f18333de7870",
+    "when": "2026-12-13T18:58:29+08:00",
+    "snapshot": "92a625ce318c3d4b394990a764c14028961f7b7f4d9af6a34af26c8c500842cc"
+  },
+  {
+    "page": "02-traces/simple-task.html",
+    "step": "s11",
+    "button": "code",
+    "expected": [
+      "go/orchestrator/internal/activities/simple_task.go",
+      106
+    ],
+    "observed": [
+      "go/orchestrator/internal/activities/simple_task.go",
+      106
+    ],
+    "evidence": "if len(agentInput.ToolParameters)",
+    "observed_by": "Edge 独立窗口 file: 实点，Zed 路径/活动行和状态栏核对，以行号为准",
+    "path_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+    "page_sha256": "73bdd58c7780f145d63b5b0f8a79a49196e1db6d7cf554c8cbc8f18333de7870",
+    "when": "2026-12-13T18:58:29+08:00",
+    "snapshot": "92a625ce318c3d4b394990a764c14028961f7b7f4d9af6a34af26c8c500842cc"
+  },
+  {
+    "page": "02-traces/simple-task.html",
+    "step": "s15",
+    "button": "note",
+    "expected": [
+      "rust/agent-core/src/llm_client.rs",
+      142
+    ],
+    "observed": [
+      "rust/agent-core/src/llm_client.rs",
+      142
+    ],
+    "evidence": "[SG2:rs.query-agent-url]",
+    "observed_by": "Edge 独立窗口 file: 实点，Zed 路径/活动行和状态栏核对，以行号为准",
+    "path_sha256": "779c0cc943330a6cc12192bc01dc82947c6bbef9c69bf2312e93c4ec0e1fd46c",
+    "page_sha256": "73bdd58c7780f145d63b5b0f8a79a49196e1db6d7cf554c8cbc8f18333de7870",
+    "when": "2026-12-13T19:10:34+08:00",
+    "snapshot": "92a625ce318c3d4b394990a764c14028961f7b7f4d9af6a34af26c8c500842cc"
+  },
+  {
+    "page": "02-traces/simple-task.html",
+    "step": "s15",
+    "button": "code",
+    "expected": [
+      "rust/agent-core/src/llm_client.rs",
+      144
+    ],
+    "observed": [
+      "rust/agent-core/src/llm_client.rs",
+      144
+    ],
+    "evidence": "let url = format!(\"{}/agent/query\"",
+    "observed_by": "Edge 独立窗口 file: 实点，Zed 路径/活动行和状态栏核对，以行号为准",
+    "path_sha256": "779c0cc943330a6cc12192bc01dc82947c6bbef9c69bf2312e93c4ec0e1fd46c",
+    "page_sha256": "73bdd58c7780f145d63b5b0f8a79a49196e1db6d7cf554c8cbc8f18333de7870",
+    "when": "2026-12-13T19:10:34+08:00",
+    "snapshot": "92a625ce318c3d4b394990a764c14028961f7b7f4d9af6a34af26c8c500842cc"
+  },
+  {
+    "page": "02-traces/simple-task.html",
+    "step": "s16",
+    "button": "note",
+    "expected": [
+      "python/llm-service/llm_service/api/agent.py",
+      1189
+    ],
+    "observed": [
+      "python/llm-service/llm_service/api/agent.py",
+      1189
+    ],
+    "evidence": "[SG2:py.agent-query-entry]",
+    "observed_by": "Edge 独立窗口 file: 实点，Zed 路径/活动行和状态栏核对，以行号为准",
+    "path_sha256": "c14854605cc11457f8342b3824333519269bb18908e9c9f428440ef9f7200c6d",
+    "page_sha256": "73bdd58c7780f145d63b5b0f8a79a49196e1db6d7cf554c8cbc8f18333de7870",
+    "when": "2026-12-13T19:12:23+08:00",
+    "snapshot": "92a625ce318c3d4b394990a764c14028961f7b7f4d9af6a34af26c8c500842cc"
+  },
+  {
+    "page": "02-traces/simple-task.html",
+    "step": "s16",
+    "button": "code",
+    "expected": [
+      "python/llm-service/llm_service/api/agent.py",
+      1191
+    ],
+    "observed": [
+      "python/llm-service/llm_service/api/agent.py",
+      1191
+    ],
+    "evidence": "async def agent_query(",
+    "observed_by": "Edge 独立窗口 file: 实点，Zed 路径/活动行和状态栏核对，以行号为准",
+    "path_sha256": "c14854605cc11457f8342b3824333519269bb18908e9c9f428440ef9f7200c6d",
+    "page_sha256": "73bdd58c7780f145d63b5b0f8a79a49196e1db6d7cf554c8cbc8f18333de7870",
+    "when": "2026-12-13T19:12:23+08:00",
+    "snapshot": "92a625ce318c3d4b394990a764c14028961f7b7f4d9af6a34af26c8c500842cc"
+  }
+]

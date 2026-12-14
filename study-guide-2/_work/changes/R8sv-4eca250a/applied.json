@@ -1,0 +1,97 @@
+{
+  "batch": "R8sv-4eca250a",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.agent.001",
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 232,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "e9458307e98e520a1c3d1e0dbf1bac063a03f5a4822a08fdaaa20358ee1deed1",
+      "new_sha256": "c36c5bd47ae17324fd9aa7f757298b4ed83d1b2fd83cc5f87db539e48a62190b"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.agent.002",
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 254,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "c36c5bd47ae17324fd9aa7f757298b4ed83d1b2fd83cc5f87db539e48a62190b",
+      "new_sha256": "8cd4b56a5581deaccf591bde6c10dc43049a8467d247aa8525deb4e037bac4ce"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "ch.agent.003",
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1076,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "8cd4b56a5581deaccf591bde6c10dc43049a8467d247aa8525deb4e037bac4ce",
+      "new_sha256": "1a7803ccd99eda76c26b408a679beacb4c0603ba8ec4b2bd8f8edc5c2a4e1431"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "ch.agent.004",
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1079,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "1a7803ccd99eda76c26b408a679beacb4c0603ba8ec4b2bd8f8edc5c2a4e1431",
+      "new_sha256": "fd003ed57161680d6f4b98f4ad7fe86bbadf48ba6e54d5c42ee73c764bdd41a0"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "ch.agent.005",
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1459,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "fd003ed57161680d6f4b98f4ad7fe86bbadf48ba6e54d5c42ee73c764bdd41a0",
+      "new_sha256": "dd1abcff0fd5bb6ab7f35832e671dca01ceb74982043415d99982e6be2190971"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "ch.agent.008",
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1548,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "dd1abcff0fd5bb6ab7f35832e671dca01ceb74982043415d99982e6be2190971",
+      "new_sha256": "59938f4bcbc2701a94aa54002fdead7baf322998087b1268c0fd65d7bfefc5b1"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "ch.agent.009",
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2336,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "59938f4bcbc2701a94aa54002fdead7baf322998087b1268c0fd65d7bfefc5b1",
+      "new_sha256": "85c20f260ac2a56236442730609e3889416d5941a968834be63b1d0f945f8341"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "before": "e9458307e98e520a1c3d1e0dbf1bac063a03f5a4822a08fdaaa20358ee1deed1",
+      "after": "85c20f260ac2a56236442730609e3889416d5941a968834be63b1d0f945f8341",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "batch": "B8.gap.simple-applied",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "wf.simple-double-compression",
+      "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 188,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "9c2c11b1099c93a1c855bff5313bce8c4f3f6353044d8675c709aa7e044f6da2",
+      "new_sha256": "d72dbc6e79a28f21791db4ce8866c26cc1d41290cd77d0c51a4841ed68304621"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "wf.simple-success-hardcoded",
+      "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 745,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "d72dbc6e79a28f21791db4ce8866c26cc1d41290cd77d0c51a4841ed68304621",
+      "new_sha256": "6fd93e7f3422a76caa2ea430955be3215df0cae1bf85628457152d96d9426811"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "wf.simple-synthesis-trigger",
+      "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 505,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "6fd93e7f3422a76caa2ea430955be3215df0cae1bf85628457152d96d9426811",
+      "new_sha256": "ce3715a74805d8a071fb290054e13747b159bdefb5319eba0f793058ae5a0d40"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "wf.template-node-metadata-overrides",
+      "file": "go/orchestrator/internal/workflows/template_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 736,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "84d3b064071b0b70324fb9d2f6598bbd2b2199d7cd46096102080866b7663e2c",
+      "new_sha256": "81d58dabe70adb633f4807bcbdee347f33b3d70b706fd1acc6bf70196706d30e"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "wf.template-serial-failfast",
+      "file": "go/orchestrator/internal/workflows/template_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 160,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "81d58dabe70adb633f4807bcbdee347f33b3d70b706fd1acc6bf70196706d30e",
+      "new_sha256": "9ca78510230dddb914efd895b46ea9d753c34d154cbba4a37e78a7b9507e8808"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "wf.template-simple-node-dead-guard",
+      "file": "go/orchestrator/internal/workflows/template_workflow.go",
+      "syntax": "go/parser",
+      "insert_at_line": 341,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "9ca78510230dddb914efd895b46ea9d753c34d154cbba4a37e78a7b9507e8808",
+      "new_sha256": "346338add31a47fe71b441528319bbf93b86756bfdf7900c53a352a7532449bd"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/simple_workflow.go",
+      "before": "9c2c11b1099c93a1c855bff5313bce8c4f3f6353044d8675c709aa7e044f6da2",
+      "after": "ce3715a74805d8a071fb290054e13747b159bdefb5319eba0f793058ae5a0d40",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/workflows/template_workflow.go",
+      "before": "84d3b064071b0b70324fb9d2f6598bbd2b2199d7cd46096102080866b7663e2c",
+      "after": "346338add31a47fe71b441528319bbf93b86756bfdf7900c53a352a7532449bd",
+      "status": "WRITTEN"
+    }
+  ]
+}

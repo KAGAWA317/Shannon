@@ -1,0 +1,43 @@
+{
+  "batch": "R8d-b255739e",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/coverage_evaluator.go",
+      "syntax": "go/parser",
+      "bytes_removed": 564,
+      "offset": 6619,
+      "orig_sha256": "191cf3941c7f7bf5e3b608d8b243a0972987d552c8da6a9236a7304a0a6e58dd",
+      "new_sha256": "31df29d0fd6c8b7b60ab875de80594a819160c8bac5dde0b229a5cc03143ce08"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/coverage_evaluator.go",
+      "syntax": "go/parser",
+      "bytes_removed": 683,
+      "offset": 7490,
+      "orig_sha256": "31df29d0fd6c8b7b60ab875de80594a819160c8bac5dde0b229a5cc03143ce08",
+      "new_sha256": "964089ca13c72c6ce255a77c16d9288e14a680408732a6d8c28f058de533058c"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/coverage_evaluator.go",
+      "syntax": "go/parser",
+      "bytes_removed": 548,
+      "offset": 9877,
+      "orig_sha256": "964089ca13c72c6ce255a77c16d9288e14a680408732a6d8c28f058de533058c",
+      "new_sha256": "bf8fc54788a98c4ce4519101ad1ad2cf8006f348c0728db35c6cd49c3cf7e150"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/coverage_evaluator.go",
+      "before": "191cf3941c7f7bf5e3b608d8b243a0972987d552c8da6a9236a7304a0a6e58dd",
+      "after": "bf8fc54788a98c4ce4519101ad1ad2cf8006f348c0728db35c6cd49c3cf7e150",
+      "status": "WRITTEN"
+    }
+  ]
+}

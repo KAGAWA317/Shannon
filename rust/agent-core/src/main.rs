@@ -33,6 +33,9 @@ async fn main() -> Result<()> {
         }
     });
 
+    // [SG2:rs2.grpc-addr-hardcoded] 监听地址写死成 0.0.0.0:50051：config 里没有 gRPC 端口这一项，能从配置改的只有 metrics.port（缺省 2113）和 llm.base_url（缺省 http://llm-service:8000）。
+    // 0.0.0.0 不是只听回环：能连到这个端口的一方都能提交任务。
+    // 误判点：以为换端口靠环境变量或 agent.yaml——这一行没有任何读取点。
     let addr = "0.0.0.0:50051".parse()?;
     let agent_service = AgentServiceImpl::new()?;
     let sandbox_service = SandboxServiceImpl::from_env();
@@ -49,6 +52,9 @@ async fn main() -> Result<()> {
 
     info!("Agent Core listening on {} with reflection enabled", addr);
 
+    // [SG2:rs2.port-no-auth-sandbox] Server::builder() 没有 tls_config，也没有加任何 interceptor：50051 是明文，调用方是谁不由凭证决定。
+    // 同一个端口还挂了 SandboxService（file_read / file_write / execute_command 等），这些方法用请求里的 session_id、user_id 去定位目录，代码不校验它们属于谁。
+    // 误判点：把 50051 当内网可信口——只要连得上，就能自报身份决定读写哪个工作区。
     Server::builder()
         .add_service(AgentServiceServer::new(agent_service))
         .add_service(sandbox_service.into_service())

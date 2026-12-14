@@ -1,0 +1,61 @@
+{
+  "batch": "B8-restore-mcp",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.mcp-tool.class-factory",
+      "file": "python/llm-service/llm_service/tools/mcp.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 1,
+      "indent": "''",
+      "lines_added": 3,
+      "orig_sha256": "962fc06b3866038a39108a9976fec19579130afa00fffe59c8ebed6727b05d27",
+      "new_sha256": "271966bad831ea28e473bd33c4247af4de8fbf8818b78dd9c03e3d212973bf34"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.mcp-tool.client-at-class-body",
+      "file": "python/llm-service/llm_service/tools/mcp.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 69,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "271966bad831ea28e473bd33c4247af4de8fbf8818b78dd9c03e3d212973bf34",
+      "new_sha256": "e1a2ae56b34259afd7dcc54a8114cdbb8d1a7ecb827784caf14a8c4dcfd674ad"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "py6.mcp-tool.rate-limit-local",
+      "file": "python/llm-service/llm_service/tools/mcp.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 118,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "e1a2ae56b34259afd7dcc54a8114cdbb8d1a7ecb827784caf14a8c4dcfd674ad",
+      "new_sha256": "1d9d898af61e833aa381a2da0f2e73753cb38fa9b54846748f7bd60a63f02008"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "py6.mcp-tool.error-collapsed",
+      "file": "python/llm-service/llm_service/tools/mcp.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 150,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "1d9d898af61e833aa381a2da0f2e73753cb38fa9b54846748f7bd60a63f02008",
+      "new_sha256": "ec6018752f6f763c7f5a52c4c67feb31146baa9b6b2de0821daa33e43d8a65c9"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/mcp.py",
+      "before": "962fc06b3866038a39108a9976fec19579130afa00fffe59c8ebed6727b05d27",
+      "after": "ec6018752f6f763c7f5a52c4c67feb31146baa9b6b2de0821daa33e43d8a65c9",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,10 +1,3 @@
-/*
-[CH22][导读] 名字叫 tracing，实际做的是「请求关联 ID 的分发与回显」，与 OTel 那套没有关系。
- 1. 角色：从三种请求头里挑一个 ID，挑不到就自己生成，塞进请求上下文与响应头，然后放行。
- 2. 必看：ID 的来源优先级、它被放进上下文的哪种容器、以及那条日志的级别。
- 3. 可跳过：生成 ID 的两个小函数与 ServeHTTP 的占位实现，前者只是 UUID 去横线，后者是防误挂的空壳。
- 4. 上下游：上游是 HTTP 入口的中间件链，下游是各 handler——但 handler 并不读这个上下文，真正跨服务时走的是另一条路。
-*/
 package middleware
 
 import (
@@ -32,14 +25,11 @@ func NewTracingMiddleware(logger *zap.Logger) *TracingMiddleware {
 
 // Middleware returns the HTTP middleware function
 // Middleware 返回 HTTP middleware 函数
-/*
-[CH22][★核心] 一次请求的可观测生命周期在这里起步：先定 ID，再写响应头，再打日志，最后才进业务。
- 1. 顺序有讲究：ID 必须在业务之前确定并回写响应头，这样即使 handler 超时或 panic，客户端拿到的响应里也有一个可以拿去报障的编号。
- 2. 来源优先级是 traceparent → X-Trace-ID → X-Request-ID，前两个是链路标准，第三个是业界常见的请求号；取不到才自己生成，等于对上层的观测体系做兼容。
- 3. 但它只写进请求上下文与响应头，不写进任何出站调用；上下文里用的是字符串键，标准库与静态检查都不认这种方式，跨进程时也没有任何东西会带上它。
-*/
 func (tm *TracingMiddleware) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// [SG2:go6.gw.mw.trace-order] 可观测生命周期在中间件最前面定型：先算 traceID（取不到才生成）、再无条件新建 spanID、写进请求上下文与响应头、Debug 打一条日志，最后才 next.ServeHTTP。
+		// 顺序的意义是 handler 即使 panic 或超时，客户端手里也已经拿到一个可报障的编号；代价是 spanID 从不继承上游 traceparent 的第三段，父子关系在这一跳就断了。
+		// 那条请求日志是 Debug 级，而 main.go 用 zap.NewProduction（Info 起），生产环境根本不输出——响应头里的编号在服务端没有任何可检索的落点。
 		ctx := r.Context()
 
 		// Extract or generate trace ID
@@ -55,12 +45,6 @@ func (tm *TracingMiddleware) Middleware(next http.Handler) http.Handler {
 
 		// Add trace context to request context
 		// 把 trace context 注入 request context
-		/*
-			[CH22][!防学歪] 这里拿到的只是一个「本地假 trace」：有 traceparent 就抄它的 trace-id，没有才现场生成 UUID，然后装进字符串键的上下文，只在响应头里露过一面。
-			 1. 它不参与 OTel，不会被任何 span 引用；跨 gRPC 时携带的是浏览器原始 traceparent，自己生成的这个 ID 根本不过去；agent-core 侧也从来不做提取。
-			 2. 照抄会得到「用户报障给你一个 X-Trace-ID，你在链路系统里搜不到、在日志里也搜不到」——那条请求日志还是 Debug 级，生产 logger 是 Info，压根不输出。
-			 3. 标准做法只认一套上下文：入口用 propagator 从 traceparent 提取并起服务端 span，用强类型键向下传，gRPC、Temporal、HTTP 三处各注入一次；自造请求号可以留，但只能与 trace_id 并列，不能冒充它。
-		*/
 		ctx = context.WithValue(ctx, "trace_id", traceID)
 		ctx = context.WithValue(ctx, "span_id", spanID)
 
@@ -87,15 +71,13 @@ func (tm *TracingMiddleware) Middleware(next http.Handler) http.Handler {
 
 // extractTraceID extracts trace ID from request headers
 // extractTraceID 从请求头中提取 trace ID
-/*
-[CH22][→下一站] 中间件只负责入口；想知道 ID 怎么过 gRPC 这一跳，要去看 handler 组 metadata 的地方。
- 1. 下一站：go/orchestrator/cmd/gateway/internal/handlers/grpcmeta.go :: metadataFromRequest ｜ 跨边界字段变化：traceparent 原样抄进 gRPC metadata，不做改写、不新建 span。
- 2. 对照点很直接：那边抄的是浏览器的头，这边生成的是自己的 ID，两条线在代码里没有任何交汇——这就是本章说的「关联 ID 不贯穿」的具体位置。
-*/
 func (tm *TracingMiddleware) extractTraceID(r *http.Request) string {
 	// Check traceparent header (W3C Trace Context)
 	// 检查 traceparent 头（W3C Trace Context）。
 	if traceparent := r.Header.Get("traceparent"); traceparent != "" {
+		// [SG2:go6.gw.mw.local-fake-trace] 这里拿到的是本地假 trace：有 traceparent 就抄它的 trace-id，没有才现场生成 UUID，然后只装进字符串键的上下文，只在 X-Trace-ID 响应头露一面。
+		// 它不参与 OTel，没有任何 span 引用它；跨 gRPC 时 grpcmeta 抄的是浏览器原始 traceparent，自己生成的 ID 根本不过去，agent-core 侧也从不做提取。标准做法是入口用 propagator 提取并起服务端 span、强类型键下传、gRPC/Temporal/HTTP 各注入一次；自造请求号可以留，但不能占 trace_id 的位置。
+		// [SG2:go6.gw.mw.extract-precedence] 取值优先级是 traceparent → X-Trace-ID → X-Request-ID；traceparent 只要求 split 后段数 ≥2 就取第二段，不校验版本号也不校验 32 位十六进制，后两个头原样采信——任何客户端都能自带 ID 让服务端照着回写响应头与日志，伪造与日志注入都没有闸。
 		parts := strings.Split(traceparent, "-")
 		if len(parts) >= 2 {
 			return parts[1] // trace-id is the second part 注：trace-id 是第二部分

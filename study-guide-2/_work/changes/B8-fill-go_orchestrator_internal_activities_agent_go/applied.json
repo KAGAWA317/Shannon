@@ -1,0 +1,37 @@
+{
+  "batch": "B8-fill-go_orchestrator_internal_activities_agent_go",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "act.agent-tool-allowlist-mutation",
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1097,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "f64de38fcf8b3630f61cd7f91d7d371c18d2cdaee639534ba93cb923c8dc29e6",
+      "new_sha256": "e6c790cd199d34e89110e87161415636a5277e6dac72896e62fd079147809f36"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "act.agent-userid-fallback",
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1439,
+      "indent": "'\\t\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "e6c790cd199d34e89110e87161415636a5277e6dac72896e62fd079147809f36",
+      "new_sha256": "339694100379087598ed2d5385429c4facbcd9c3b996731729d56655f057098e"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "before": "f64de38fcf8b3630f61cd7f91d7d371c18d2cdaee639534ba93cb923c8dc29e6",
+      "after": "339694100379087598ed2d5385429c4facbcd9c3b996731729d56655f057098e",
+      "status": "WRITTEN"
+    }
+  ]
+}

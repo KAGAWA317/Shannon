@@ -1,0 +1,25 @@
+{
+  "batch": "R8r6-3cef3c06",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.agent.016",
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 1618,
+      "indent": "'                    '",
+      "lines_added": 3,
+      "orig_sha256": "390a1c8cd08db61f76ad1ecc8a59b3806b51c62708d9916eb404fc5d258432d8",
+      "new_sha256": "fc6cce32f1c888bc82b296778dc4a21bb99739ca3be56601d4096fe5c830ac4f"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/agent.py",
+      "before": "390a1c8cd08db61f76ad1ecc8a59b3806b51c62708d9916eb404fc5d258432d8",
+      "after": "fc6cce32f1c888bc82b296778dc4a21bb99739ca3be56601d4096fe5c830ac4f",
+      "status": "WRITTEN"
+    }
+  ]
+}

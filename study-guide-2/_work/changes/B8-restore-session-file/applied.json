@@ -1,0 +1,49 @@
+{
+  "batch": "B8-restore-session-file",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.session-file.track",
+      "file": "python/llm-service/llm_service/tools/builtin/session_file.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 98,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "3a601cd8fd03dd312772beacb2d1b121e26ce9a7e3b1d12efbcbda54412eaefb",
+      "new_sha256": "451f5785225181d51d354ff48400f42ee6d38dac39c74535935cf328aae03974"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.session-file.ledger-read",
+      "file": "python/llm-service/llm_service/tools/builtin/session_file.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 101,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "451f5785225181d51d354ff48400f42ee6d38dac39c74535935cf328aae03974",
+      "new_sha256": "3b299b9389db17bf4254cf08a65078f5526009d64bb7dac4f6401ac0f9561928"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "py6.session-file.list-filter",
+      "file": "python/llm-service/llm_service/tools/builtin/session_file.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 183,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "3b299b9389db17bf4254cf08a65078f5526009d64bb7dac4f6401ac0f9561928",
+      "new_sha256": "d72aa475c687bedb3c63febbda96812766902d42f52059ad4888a5482b4e25b5"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/session_file.py",
+      "before": "3a601cd8fd03dd312772beacb2d1b121e26ce9a7e3b1d12efbcbda54412eaefb",
+      "after": "d72aa475c687bedb3c63febbda96812766902d42f52059ad4888a5482b4e25b5",
+      "status": "WRITTEN"
+    }
+  ]
+}

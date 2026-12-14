@@ -1,0 +1,49 @@
+{
+  "batch": "B8-fill2-go_orchestrator_internal_workflows_orchestra",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "router.budget-divide-vs-full",
+      "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+      "syntax": "go/parser",
+      "insert_at_line": 898,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+      "new_sha256": "84703c766662213fa4f5b22f935ff3f375289031f3af908d628cb1c362610b85"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "router.force-p2p-promotes-simple",
+      "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1113,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "84703c766662213fa4f5b22f935ff3f375289031f3af908d628cb1c362610b85",
+      "new_sha256": "b7caab3dd0ef53d51bb0d41ea95dd83e98d0d9c50a763f0e6500b3bc34790a3e"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "router.template-fallback-metric",
+      "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+      "syntax": "go/parser",
+      "insert_at_line": 229,
+      "indent": "'\\t\\t\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "b7caab3dd0ef53d51bb0d41ea95dd83e98d0d9c50a763f0e6500b3bc34790a3e",
+      "new_sha256": "415577ae9aa0439bdf2235d4f6027fb3a3b2ec6a66817ccf51e6eb751cd75ae5"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/orchestrator_router.go",
+      "before": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+      "after": "415577ae9aa0439bdf2235d4f6027fb3a3b2ec6a66817ccf51e6eb751cd75ae5",
+      "status": "WRITTEN"
+    }
+  ]
+}

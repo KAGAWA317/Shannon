@@ -1,0 +1,25 @@
+{
+  "batch": "B8-restore-lost",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "act2.req-field-transition",
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1432,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "a5e9ec63cc79fa2680d6e9db241a705fbd1652e3ea41c1fa11c0384bd70fced8",
+      "new_sha256": "758179a18aef13a7946f02175be013602c95857ea7a49bc76e4b671a0bc65331"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/agent.go",
+      "before": "a5e9ec63cc79fa2680d6e9db241a705fbd1652e3ea41c1fa11c0384bd70fced8",
+      "after": "758179a18aef13a7946f02175be013602c95857ea7a49bc76e4b671a0bc65331",
+      "status": "WRITTEN"
+    }
+  ]
+}

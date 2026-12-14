@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 400" role="img" aria-labelledby="t1 d1">
+  <title id="t1">提交段时序：客户端、Gateway、orchestrator gRPC 服务、Temporal</title>
+  <desc id="d1">客户端发出 POST /api/v1/tasks，Gateway 转成 gRPC 调 SubmitTask，服务端调用 ExecuteWorkflow，Temporal 接受后逐层返回 task_id，最后客户端收到 HTTP 200，回执不含答案；Worker 可能已开始执行。</desc>
+  <defs>
+    <marker id="arw1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g color="#8b939d">
+    <!-- 生命线 -->
+    <g>
+      <rect x="32" y="8" width="160" height="30" rx="6" fill="#eef0f4" stroke="#c4cad2"/>
+      <text x="112" y="28" text-anchor="middle" font-size="12.5" fill="#1c1f23">客户端</text>
+      <line x1="112" y1="44" x2="112" y2="340" stroke="#c4cad2" stroke-dasharray="5 4"/>
+
+      <rect x="282" y="8" width="160" height="30" rx="6" fill="#eef0f4" stroke="#c4cad2"/>
+      <text x="362" y="28" text-anchor="middle" font-size="12.5" fill="#1c1f23">Gateway</text>
+      <line x1="362" y1="44" x2="362" y2="340" stroke="#c4cad2" stroke-dasharray="5 4"/>
+
+      <rect x="532" y="8" width="180" height="30" rx="6" fill="#e8f0fe" stroke="#1f6feb"/>
+      <text x="622" y="28" text-anchor="middle" font-size="12.5" fill="#1c1f23">orchestrator gRPC</text>
+      <line x1="622" y1="44" x2="622" y2="340" stroke="#c4cad2" stroke-dasharray="5 4"/>
+
+      <rect x="782" y="8" width="160" height="30" rx="6" fill="#eef0f4" stroke="#c4cad2"/>
+      <text x="862" y="28" text-anchor="middle" font-size="12.5" fill="#1c1f23">Temporal</text>
+      <line x1="862" y1="44" x2="862" y2="340" stroke="#c4cad2" stroke-dasharray="5 4"/>
+    </g>
+
+    <text x="12" y="70" font-size="11" fill="#6b7280">①</text>
+    <line x1="112" y1="78" x2="352" y2="78" stroke="#1f6feb" stroke-width="1.6" marker-end="url(#arw1)"/>
+    <text x="232" y="72" text-anchor="middle" font-size="11.5" fill="#4a5158">POST /api/v1/tasks</text>
+
+    <text x="12" y="118" font-size="11" fill="#6b7280">②</text>
+    <line x1="362" y1="126" x2="612" y2="126" stroke="#1f6feb" stroke-width="1.6" marker-end="url(#arw1)"/>
+    <text x="487" y="120" text-anchor="middle" font-size="11.5" fill="#4a5158">SubmitTask（gRPC）</text>
+
+    <text x="12" y="166" font-size="11" fill="#6b7280">③</text>
+    <line x1="622" y1="174" x2="852" y2="174" stroke="#1f6feb" stroke-width="1.6" marker-end="url(#arw1)"/>
+    <text x="737" y="168" text-anchor="middle" font-size="11.5" fill="#4a5158">ExecuteWorkflow</text>
+
+    <text x="12" y="214" font-size="11" fill="#6b7280">④</text>
+    <line x1="862" y1="222" x2="632" y2="222" stroke="#8b939d" stroke-dasharray="5 4" marker-end="url(#arw1)"/>
+    <text x="747" y="216" text-anchor="middle" font-size="11.5" fill="#4a5158">启动被接受</text>
+
+    <text x="12" y="262" font-size="11" fill="#6b7280">⑤</text>
+    <line x1="622" y1="270" x2="372" y2="270" stroke="#8b939d" stroke-dasharray="5 4" marker-end="url(#arw1)"/>
+    <text x="497" y="264" text-anchor="middle" font-size="11.5" fill="#4a5158">task_id / workflow_id</text>
+
+    <text x="12" y="310" font-size="11" fill="#6b7280">⑥</text>
+    <line x1="362" y1="318" x2="122" y2="318" stroke="#8b939d" stroke-dasharray="5 4" marker-end="url(#arw1)"/>
+    <text x="242" y="312" text-anchor="middle" font-size="11.5" fill="#4a5158">HTTP 200（提交回执）</text>
+
+    <text x="12" y="372" font-size="11" fill="#6b7280">实线为请求，虚线为调用返回。④ 之后，执行与提交回包可以重叠。</text>
+    <text x="12" y="392" font-size="11" fill="#6b7280">若配置了数据库，④ 和 ⑤ 之间还会尝试同步写入初始状态。</text>
+  </g>
+</svg>

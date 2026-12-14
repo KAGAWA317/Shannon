@@ -1,0 +1,49 @@
+{
+  "batch": "B8-fill-go_orchestrator_cmd_gateway_internal_middleware_",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "gw.idempotency-2xx-only",
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/idempotency.go",
+      "syntax": "go/parser",
+      "insert_at_line": 145,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "2616ea384496a75a987c16f5fb1a2f56ad3249f4c1f77de7b21d7a79ee6e0803",
+      "new_sha256": "0b9caa3beb12db7276db6d291435955be1ab02cab0ae842e8ea9f315863e9969"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "gw.idempotency-body-in-key",
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/idempotency.go",
+      "syntax": "go/parser",
+      "insert_at_line": 187,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "0b9caa3beb12db7276db6d291435955be1ab02cab0ae842e8ea9f315863e9969",
+      "new_sha256": "92bb5e6a6afcf060e5de8a0412f91fe0318bccfa3492f03f761ab188057968c3"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "gw.idempotency-no-reservation",
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/idempotency.go",
+      "syntax": "go/parser",
+      "insert_at_line": 106,
+      "indent": "'\\t\\t'",
+      "lines_added": 2,
+      "orig_sha256": "92bb5e6a6afcf060e5de8a0412f91fe0318bccfa3492f03f761ab188057968c3",
+      "new_sha256": "b09eb0412e2a2beddc61309a4f48f9acfda1fd4ca3fda4a8bc9f5a83adb60c03"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/idempotency.go",
+      "before": "2616ea384496a75a987c16f5fb1a2f56ad3249f4c1f77de7b21d7a79ee6e0803",
+      "after": "b09eb0412e2a2beddc61309a4f48f9acfda1fd4ca3fda4a8bc9f5a83adb60c03",
+      "status": "WRITTEN"
+    }
+  ]
+}

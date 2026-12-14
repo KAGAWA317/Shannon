@@ -95,6 +95,8 @@ func (h *StreamingHandler) handleBlobFetch(w http.ResponseWriter, r *http.Reques
 // handleSSE 通过 Server-Sent Events 推送某个 workflow 的 event。
 // GET /stream/sse?workflow_id=<id>
 func (h *StreamingHandler) handleSSE(w http.ResponseWriter, r *http.Request) {
+	// [SG2:sse-no-auth-on-stream] admin 的 mux 没有套任何鉴权中间件：这个 handler 只从 query 取 workflow_id，取不到就 400，其余一概不看。
+	// 网关的 /api/v1/stream/sse 那一跳有 auth，但 OpenAI 流式路径是直接向 admin 的 /stream/sse 发请求（虽然带上了 Authorization，admin 并不校验）。
 	wf := r.URL.Query().Get("workflow_id")
 	if wf == "" {
 		http.Error(w, `{"error":"workflow_id required"}`, http.StatusBadRequest)
@@ -116,13 +118,9 @@ func (h *StreamingHandler) handleSSE(w http.ResponseWriter, r *http.Request) {
 	// 解析 Last-Event-ID 以支持断点续传
 	var lastSeq uint64
 	var lastStreamID string
-	/*
-		[CH06][导读] 断线续传的语义几乎全压在这一个函数里：一个 header、两种格式、三种起点，加三个定时器决定这条连接什么时候死。
-		 1. 角色：SSE 端点本体，也是全链路唯一把内部事件名翻译成前端协议的地方——LLM_PARTIAL 变 thread.message.delta、STREAM_END 变 done，其余类型原样透出；同文件还挂着 /blob/ 供截图回取。
-		 2. 必看：handleSSE（解析续传点、先回放再订阅、首事件超时与完成后静默三个定时器的状态机全在这里）、mapEvent（事件名与 payload 形状的映射表，前端看到的一切由它决定）、writeEvent（id 优先写 StreamID、没有才写 seq，直接决定下次重连带哪种格式）、handleBlobFetch（key 必须以 shannon:blob: 开头，取到顺手续 7 天 TTL）。
-		 3. 可跳过：从 firstEventTimer.C 分支到 hb.C 分支可略读——那是「workflow 存不存在」的 Temporal 兜底和 10 秒一次 ping，不影响任何一帧内容；帧的语义只在 mapEvent 与 writeEvent。
-		 4. 上下游：上游 streaming/manager.go::ReplaySince、::ReplayFromStreamID、::SubscribeFrom → 本文件 → 下游浏览器的 EventSource，中间只经过网关那条 FlushInterval=-1 的管道。
-	*/
+	// [SG2:go6.sse.one-function-semantics] 断线续传的语义几乎全压在这一个函数里：一个 Last-Event-ID 头（也收 last_event_id 查询参数）、两种编号格式、三种起点，外加三个定时器决定这条连接什么时候死。
+	// 它同时是全链路唯一把内部事件名翻成前端协议的地方：LLM_PARTIAL→thread.message.delta、LLM_OUTPUT→thread.message.completed、STREAM_END→done（正文是字面量 [DONE]），其余类型连 payload 原样透出。
+	// 续传格式由 writeEvent 决定：有 StreamID 就写 id: <streamID>，否则只在 Seq>0 时写 id: <seq>，所以下一帧能不能被续上取决于上一帧是哪种事件——seq 为 0 又无 StreamID 的帧不给 id。
 	lastEventID := r.Header.Get("Last-Event-ID")
 	if lastEventID == "" {
 		lastEventID = r.URL.Query().Get("last_event_id")
@@ -323,13 +321,9 @@ func (h *StreamingHandler) handleSSE(w http.ResponseWriter, r *http.Request) {
 	// Use last stream ID if available to avoid gaps, otherwise start fresh
 	// 从回放结束处订阅实时 event
 	// 有 last stream ID 时用它以避免缺口，否则从头开始
-	/*
-		[CH06][★核心] 订阅起点有三档：有 stream ID 就从它之后读、只有 seq 就先全量重放、什么都没有就从 0-0 读全量。
-		 1. 机制：replay 阶段用 ReplayFromStreamID 或 ReplaySince 同步写完历史帧，然后 SubscribeFrom(startFrom) 起实时协程；若 replay 拿到了最后一个 StreamID，起点就是它（避免缺口），否则退回 $（只要新消息）。
-		 2. 缺口陷阱：seq 型续传只 replay 到 Stream 里还留着的那些消息，然后直接从 $ 接上——中间被 MAXLEN 裁掉的部分不会报错，客户端看到的是历史接上了新消息，其实中间少了一段。
-		 3. 为什么默认 $：对已有连接的续传，重放全部历史会造成重复帧；$ 是 XREAD 的只要新消息语义，代价是必须靠 replay 阶段补齐，两段之间的竞态窗口由先 replay 后订阅压到最小但不为零。
-		 4. 设计动机：把补历史与接实时拆成两步，避免在 XREAD 里做复杂过滤；代价是两步之间理论上可丢一条刚写入的消息。
-	*/
+	// [SG2:go6.sse.subscribe-start-three] 订阅起点分三档：回放拿到过 StreamID 就从它之后读、只带数字 seq 就先 ReplaySince 再退回 $、两者都没有就从 0-0 起把 Stream 里留着的全部历史当首批帧读出来。
+	// seq 型续传的缺口是静默的：ReplaySince 是 XRANGE 全量拉回再在 Go 里按 seq 过滤，被 MAXLEN 裁掉的中段既不报错也无从得知，客户端看到历史接上新消息，其实中间少了一段。
+	// 先回放后订阅把竞态窗口压小但压不到零：两步之间刚写入的一条既可能不在这次回放里，也不在 $ 之后的新消息里。
 	startFrom := "$" // Default to new messages only 注：默认只取新消息
 	if lastSentStreamID != "" {
 		// Continue from last replayed message to avoid gaps
@@ -338,13 +332,9 @@ func (h *StreamingHandler) handleSSE(w http.ResponseWriter, r *http.Request) {
 	} else if lastStreamID == "" && lastSeq == 0 {
 		// No resume point, start from beginning
 		// 无续传点，从头开始
-		/*
-			[CH06][!坑点] 全新的连接（没带 Last-Event-ID）不是从现在开始，而是从 0-0 开始——把 Stream 里残留的最多 256 条历史全部回放一遍。
-			 1. 条件：直接打开 /stream/sse?workflow_id=X，或前端每次刷新都新建 EventSource 且不带 last_event_id。后果：用户看到整段历史瞬间重播，前端若按追加渲染就会重复；若按 seq 去重则要自己实现。
-			 2. 不一致：WebSocket 路径同样的逻辑也用了 0-0，但 SSE 的 EventSource 在断线时会自动带 Last-Event-ID 重连，所以自动重连和手动刷新得到的行为完全不同——前者增量、后者全量。
-			 3. 性能：全量回放意味着每次首屏都要解析 256 条消息（含 payload 反序列化），长任务的首屏时间与 Stream 长度线性相关。
-			 4. 规避：前端首连时显式带上我已知的最新 seq，或服务端为无续传点的请求改为 $ 加单独的历史查询接口（DB 分页），把历史与实时彻底分开。
-		*/
+		// [SG2:go6.sse.fresh-conn-full-replay] 没带续传点的连接不从当下开始：startFrom 落到 0-0，首屏拿到的是 Stream 里残留的最多 256 条历史，用户看到整段重播，前端按追加渲染就会重复。
+		// 自动重连与手动刷新因此行为不同：EventSource 断线自带 Last-Event-ID 得到增量，刷新页面则拿到全量；想按 seq 去重得前端自己实现。
+		// 代价是首屏开销与 Stream 长度线性相关（最多 256 条含 payload 反序列化），而 Last-Event-ID: 0 也走这一档——seq 0 与「没带」在代码里同值，服务端分不出来。
 		startFrom = "0-0"
 	}
 	ch := h.mgr.SubscribeFrom(wf, 256, startFrom)
@@ -432,11 +422,9 @@ func (h *StreamingHandler) handleSSE(w http.ResponseWriter, r *http.Request) {
 			if isCompleted || completedSeen {
 				completedSeen = true
 				if postCompleteTimer == nil {
-					/*
-						[CH06][→下一站] 收尾靠两个定时器：首个事件 30 秒超时（先查 Temporal 状态再决定是否报错）、WORKFLOW_COMPLETED 之后等 30 秒静默才关流；STREAM_END 则是立即关。
-						 1. 这解释了为什么事件丢了也不会永久转圈：完成事件之后最多 30 秒必关。反过来说，这个兜底也掩盖了丢帧——用户不会看到错误，只会觉得慢。
-						 2. 下一站：go/orchestrator/internal/policy/engine.go —— 事件系统只能看不能拦，那么拦这件事在 Shannon 里到底由谁负责、能拦到什么粒度。
-					*/
+					// [SG2:go6.sse.exit-timers] 收尾靠两个定时器加一条心跳：首事件 30 秒超时后先拿 2 秒 context 查 Temporal，NotFound 回 Workflow not found、其它错误回 not found or unavailable、查到了就重置 30 秒继续等。
+					// WORKFLOW_COMPLETED 之后进入静默窗口，每来一帧就 Reset 30 秒，窗口到点即关；STREAM_END 不等定时器，写完这一帧立刻 return，心跳则是 10 秒一次 ping 只为穿透代理。
+					// 这条保底路径解释了为什么丢帧不会永久转圈，代价是它把丢帧掩盖成「慢」：客户端永远看不到错误，只会等到一个正常的关流。
 					postCompleteTimer = time.NewTimer(30 * time.Second)
 					postCompleteCh = postCompleteTimer.C
 				} else {

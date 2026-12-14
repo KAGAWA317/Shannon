@@ -1,0 +1,53 @@
+{
+  "batch": "R8d4-0e4861dd",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+      "syntax": "go/parser",
+      "bytes_removed": 679,
+      "offset": 4943,
+      "orig_sha256": "c9dbbda2b5eeb4df3da135f9e10a376daac4235c237c1baf4af0b5f906ff3c63",
+      "new_sha256": "eafbefedb6b4a7c4b9af9825f8f0441fca539efe97a1f16d18e40ad7ef3f84a7"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+      "syntax": "go/parser",
+      "bytes_removed": 756,
+      "offset": 5617,
+      "orig_sha256": "eafbefedb6b4a7c4b9af9825f8f0441fca539efe97a1f16d18e40ad7ef3f84a7",
+      "new_sha256": "2b44dd9a5046ab347002c3ed3f9a762cde127d924638e7f8e325b18a82da3b2a"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+      "syntax": "go/parser",
+      "bytes_removed": 733,
+      "offset": 7683,
+      "orig_sha256": "2b44dd9a5046ab347002c3ed3f9a762cde127d924638e7f8e325b18a82da3b2a",
+      "new_sha256": "a62fca3bff10422ee6697a214305d6a87f38bd9895a68ab0f7858cad3111c5fa"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+      "syntax": "go/parser",
+      "bytes_removed": 634,
+      "offset": 10363,
+      "orig_sha256": "a62fca3bff10422ee6697a214305d6a87f38bd9895a68ab0f7858cad3111c5fa",
+      "new_sha256": "b03b7c100adcb3234c619952a2d53987d841b1b54878a318e56f301c39420c4f"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/cmd/gateway/internal/middleware/ratelimit.go",
+      "before": "c9dbbda2b5eeb4df3da135f9e10a376daac4235c237c1baf4af0b5f906ff3c63",
+      "after": "b03b7c100adcb3234c619952a2d53987d841b1b54878a318e56f301c39420c4f",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "batch": "R8d5-1478c124",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/semantic_memory.go",
+      "syntax": "go/parser",
+      "bytes_removed": 977,
+      "offset": 10488,
+      "orig_sha256": "2a2687d62b6d78c069415dd5c0ebf6b4b8d9ca628c5efd02fea00e302c3c77ff",
+      "new_sha256": "b4867c1f73b1ca6894c9ab221b8f8f0c40f67957a6790a59d0bf7678c8320f3e"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/semantic_memory.go",
+      "before": "2a2687d62b6d78c069415dd5c0ebf6b4b8d9ca628c5efd02fea00e302c3c77ff",
+      "after": "b4867c1f73b1ca6894c9ab221b8f8f0c40f67957a6790a59d0bf7678c8320f3e",
+      "status": "WRITTEN"
+    }
+  ]
+}

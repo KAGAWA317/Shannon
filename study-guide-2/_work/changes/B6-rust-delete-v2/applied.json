@@ -1,0 +1,269 @@
+{
+  "batch": "B6-rust-delete-v2",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/llm_client.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 631,
+      "offset": 596,
+      "orig_sha256": "d223ab3bbaba7cec2d16dfffafb73bbab1768c08801b671145331c67ccb3f552",
+      "new_sha256": "51421770d511bc29f52b267c9ea8258a7695dffe2fa05a64fba7f87ac9ef733c"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 702,
+      "offset": 572,
+      "orig_sha256": "7e8eb72f2319a6848d021cdd98fa8b8f03273185190e609684ad8e9fb3ecf3ef",
+      "new_sha256": "b4f7a22041a2be8e7d264e27e10b7b31a574476cf005321e17df11c56650079a"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 612,
+      "offset": 2178,
+      "orig_sha256": "b4f7a22041a2be8e7d264e27e10b7b31a574476cf005321e17df11c56650079a",
+      "new_sha256": "8ca52c8f31c72e5d11c385d782c9a2a90326c6fc6d0755fee3ad27e66e22febc"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 967,
+      "offset": 2414,
+      "orig_sha256": "8ca52c8f31c72e5d11c385d782c9a2a90326c6fc6d0755fee3ad27e66e22febc",
+      "new_sha256": "a1de093d8770386cdfb1f719a99a96fc56124c834cf2074bbf03329d6cec6b04"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 692,
+      "offset": 11278,
+      "orig_sha256": "a1de093d8770386cdfb1f719a99a96fc56124c834cf2074bbf03329d6cec6b04",
+      "new_sha256": "e900111648f7dbf4127b02c2d22b172d9ea72baf4b11a5e2e8b81f6585257a57"
+    },
+    {
+      "op": 5,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 892,
+      "offset": 14944,
+      "orig_sha256": "e900111648f7dbf4127b02c2d22b172d9ea72baf4b11a5e2e8b81f6585257a57",
+      "new_sha256": "7f5ebc9a23617eb0086e820202f382e5fb908f98216c7af308b7dc2510335347"
+    },
+    {
+      "op": 6,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 680,
+      "offset": 16078,
+      "orig_sha256": "7f5ebc9a23617eb0086e820202f382e5fb908f98216c7af308b7dc2510335347",
+      "new_sha256": "3ee4eab84df7339a00f318e2f36a5e70079fc02ae6ac5b31cb4accfb4d819139"
+    },
+    {
+      "op": 7,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/tool_registry.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 615,
+      "offset": 1781,
+      "orig_sha256": "1e65621a8830b8ed057b05b7c8787cc1531d551723de05e884c79ea825a139ad",
+      "new_sha256": "464a5e3bdcc15e7d53fe9e34d5a0c3be7c25417e43370732c6146af78263e31a"
+    },
+    {
+      "op": 8,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/tool_registry.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 406,
+      "offset": 2378,
+      "orig_sha256": "464a5e3bdcc15e7d53fe9e34d5a0c3be7c25417e43370732c6146af78263e31a",
+      "new_sha256": "187b5153fc3e05de1e07d65b889e9c402fb23e0d3cddcaf2a6a78665f98e35e7"
+    },
+    {
+      "op": 9,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/tool_registry.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 776,
+      "offset": 10179,
+      "orig_sha256": "187b5153fc3e05de1e07d65b889e9c402fb23e0d3cddcaf2a6a78665f98e35e7",
+      "new_sha256": "4df2a24273ea2a2f17f47a89a89bb3ce7f8ea0e6fcd8e597d38ab22f1c4241d5"
+    },
+    {
+      "op": 10,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/tool_registry.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 769,
+      "offset": 11432,
+      "orig_sha256": "4df2a24273ea2a2f17f47a89a89bb3ce7f8ea0e6fcd8e597d38ab22f1c4241d5",
+      "new_sha256": "ba6fd8ebe06d4be80ae12c1fd8535b483818f8f5b2f93bb14b2e465a91b5fbc6"
+    },
+    {
+      "op": 11,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/tools.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 646,
+      "offset": 5051,
+      "orig_sha256": "09236ca2f86f6635b35e0059b5c89e9729b10e4db1bead98c6c4cb12354f4041",
+      "new_sha256": "b4f7c36854cfd7fea0fea1ee72ec0a2fda21859d66458db74b4828234af8c87f"
+    },
+    {
+      "op": 12,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/tools.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 719,
+      "offset": 5359,
+      "orig_sha256": "b4f7c36854cfd7fea0fea1ee72ec0a2fda21859d66458db74b4828234af8c87f",
+      "new_sha256": "1da7836bf929075d525bc0e808c8a23c20edb0b2a003ba5f34894817ef2ac070"
+    },
+    {
+      "op": 13,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/tools.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 737,
+      "offset": 6200,
+      "orig_sha256": "1da7836bf929075d525bc0e808c8a23c20edb0b2a003ba5f34894817ef2ac070",
+      "new_sha256": "f9d71df50cab83c48ae0e382722314cb7ee6dadb30530c64a124799f4201a2a3"
+    },
+    {
+      "op": 14,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/tracing.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 694,
+      "offset": 521,
+      "orig_sha256": "773e4e23e0f95591a215395d1c988c17d7586cff30284ab09137dfcbded332d9",
+      "new_sha256": "3a31728330fb82eae5e5aca20f0b2a458b4d4758ee6caa2af8c3ed93bcd9498f"
+    },
+    {
+      "op": 15,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/tracing.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 682,
+      "offset": 3464,
+      "orig_sha256": "3a31728330fb82eae5e5aca20f0b2a458b4d4758ee6caa2af8c3ed93bcd9498f",
+      "new_sha256": "662481c51f614df0572d37227e9d78c4473f10bfa886880bb1d65c969bba2b03"
+    },
+    {
+      "op": 16,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/tracing.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 730,
+      "offset": 4592,
+      "orig_sha256": "662481c51f614df0572d37227e9d78c4473f10bfa886880bb1d65c969bba2b03",
+      "new_sha256": "9417ee50b52e6480dbf203d3a5613b7ed0d24c4e4ffb40ae10545b4c9d50bb50"
+    },
+    {
+      "op": 17,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/tracing.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 470,
+      "offset": 6870,
+      "orig_sha256": "9417ee50b52e6480dbf203d3a5613b7ed0d24c4e4ffb40ae10545b4c9d50bb50",
+      "new_sha256": "e9f066ac505cc74cd4825994ba0b30ecacac505cbb53e0db6487788231ff3235"
+    },
+    {
+      "op": 18,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 893,
+      "offset": 6347,
+      "orig_sha256": "2c65017f83cfaae54f772cd72319909a5fb4fda441ce2f1adb2479c689b72263",
+      "new_sha256": "d3ca79a2ca0288774cf25579404e0876d37cc16cc856a92d846e2261e073edcc"
+    },
+    {
+      "op": 19,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/workspace.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 719,
+      "offset": 933,
+      "orig_sha256": "024bd4b12f24d1f953f79b42a6bad66197f64a98e93d57ddbe6bb516fca5c21e",
+      "new_sha256": "5ebc47f2c0aae1048edcf262712356363d28e25113a149f7e61dc1e3942d9110"
+    },
+    {
+      "op": 20,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/workspace.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 647,
+      "offset": 1817,
+      "orig_sha256": "5ebc47f2c0aae1048edcf262712356363d28e25113a149f7e61dc1e3942d9110",
+      "new_sha256": "fdcc4dd1d1cbc8e7411c5ad0f6afb54c583f1760dbd40743fb53158447ab467d"
+    },
+    {
+      "op": 21,
+      "status": "REMOVE",
+      "file": "rust/agent-core/src/workspace.rs",
+      "syntax": "tree-sitter-rust",
+      "bytes_removed": 845,
+      "offset": 3408,
+      "orig_sha256": "fdcc4dd1d1cbc8e7411c5ad0f6afb54c583f1760dbd40743fb53158447ab467d",
+      "new_sha256": "2b6b4128ece63158e87a5cdecdf12d5ff935aa1b24c35bbfc719925d42847bce"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/llm_client.rs",
+      "before": "d223ab3bbaba7cec2d16dfffafb73bbab1768c08801b671145331c67ccb3f552",
+      "after": "51421770d511bc29f52b267c9ea8258a7695dffe2fa05a64fba7f87ac9ef733c",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "before": "7e8eb72f2319a6848d021cdd98fa8b8f03273185190e609684ad8e9fb3ecf3ef",
+      "after": "3ee4eab84df7339a00f318e2f36a5e70079fc02ae6ac5b31cb4accfb4d819139",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/tool_registry.rs",
+      "before": "1e65621a8830b8ed057b05b7c8787cc1531d551723de05e884c79ea825a139ad",
+      "after": "ba6fd8ebe06d4be80ae12c1fd8535b483818f8f5b2f93bb14b2e465a91b5fbc6",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/tools.rs",
+      "before": "09236ca2f86f6635b35e0059b5c89e9729b10e4db1bead98c6c4cb12354f4041",
+      "after": "f9d71df50cab83c48ae0e382722314cb7ee6dadb30530c64a124799f4201a2a3",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/tracing.rs",
+      "before": "773e4e23e0f95591a215395d1c988c17d7586cff30284ab09137dfcbded332d9",
+      "after": "e9f066ac505cc74cd4825994ba0b30ecacac505cbb53e0db6487788231ff3235",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "before": "2c65017f83cfaae54f772cd72319909a5fb4fda441ce2f1adb2479c689b72263",
+      "after": "d3ca79a2ca0288774cf25579404e0876d37cc16cc856a92d846e2261e073edcc",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "rust/agent-core/src/workspace.rs",
+      "before": "024bd4b12f24d1f953f79b42a6bad66197f64a98e93d57ddbe6bb516fca5c21e",
+      "after": "2b6b4128ece63158e87a5cdecdf12d5ff935aa1b24c35bbfc719925d42847bce",
+      "status": "WRITTEN"
+    }
+  ]
+}

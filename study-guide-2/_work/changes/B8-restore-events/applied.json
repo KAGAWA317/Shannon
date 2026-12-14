@@ -1,0 +1,49 @@
+{
+  "batch": "B8-restore-events",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.events.timestamp",
+      "file": "python/llm-service/llm_service/events.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 71,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "284199de8375975b1870c59a182dc6d76dc1966a62c0385d83372c7a7f99cc0a",
+      "new_sha256": "a2a7a515a274cc5083e8cb7f4218fdd985bc8953108cdd87e361d2de23c7c766"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.events.silent-drop",
+      "file": "python/llm-service/llm_service/events.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 74,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "a2a7a515a274cc5083e8cb7f4218fdd985bc8953108cdd87e361d2de23c7c766",
+      "new_sha256": "cb7f81afa305c28faa0ba826d09c422ef451bd9eefed9e9fff9a035b54f84aca"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "py6.events.no-retry",
+      "file": "python/llm-service/llm_service/events.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 107,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "cb7f81afa305c28faa0ba826d09c422ef451bd9eefed9e9fff9a035b54f84aca",
+      "new_sha256": "a30db61df7a31641b7f6f155699cc369995b8e077fb48ffa3bdad88f1adfae73"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/events.py",
+      "before": "284199de8375975b1870c59a182dc6d76dc1966a62c0385d83372c7a7f99cc0a",
+      "after": "a30db61df7a31641b7f6f155699cc369995b8e077fb48ffa3bdad88f1adfae73",
+      "status": "WRITTEN"
+    }
+  ]
+}

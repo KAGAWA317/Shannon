@@ -1,0 +1,37 @@
+{
+  "batch": "B8-restore-registry",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py7.registry.danger-not-enforced",
+      "file": "python/llm-service/llm_service/tools/registry.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 242,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "6d9302b4bd3ceebdb9e60060afe28dc22281a813d42c8c9444f6886ba970bf3e",
+      "new_sha256": "0cb5cdfa9d3497ac6e3d69754710dece3981599a1d4013ec90026081a5a2a4ab"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.registry.002",
+      "file": "python/llm-service/llm_service/tools/registry.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 245,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "0cb5cdfa9d3497ac6e3d69754710dece3981599a1d4013ec90026081a5a2a4ab",
+      "new_sha256": "a2873339ce65f7adb51bb8c68114647e38a18689238b25011be89615ec5ad3d0"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/registry.py",
+      "before": "6d9302b4bd3ceebdb9e60060afe28dc22281a813d42c8c9444f6886ba970bf3e",
+      "after": "a2873339ce65f7adb51bb8c68114647e38a18689238b25011be89615ec5ad3d0",
+      "status": "WRITTEN"
+    }
+  ]
+}

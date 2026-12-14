@@ -1,0 +1,25 @@
+{
+  "batch": "R8r5-6b216ba4",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.manager.002",
+      "file": "python/llm-service/llm_provider/manager.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 1213,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "35a0d782cab323abb5fb88b1eaef37a586b56a23bfaea645d13a15fa7dfcdce4",
+      "new_sha256": "7ae28e7f85a0e0cbe1f53fc52049c445b314328841ceb7b58eb81f97ceac0f5e"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_provider/manager.py",
+      "before": "35a0d782cab323abb5fb88b1eaef37a586b56a23bfaea645d13a15fa7dfcdce4",
+      "after": "7ae28e7f85a0e0cbe1f53fc52049c445b314328841ceb7b58eb81f97ceac0f5e",
+      "status": "WRITTEN"
+    }
+  ]
+}

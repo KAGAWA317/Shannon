@@ -1,0 +1,33 @@
+{
+  "batch": "R8d-68a84916",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/session_memory.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1086,
+      "offset": 1193,
+      "orig_sha256": "b24ab69612fbb1af976b1e7450d6b9c936b53adfd47deb6c2c9d658baf460846",
+      "new_sha256": "817148551fd0885f6a8b529466a40d7d6cee2d8de58276e55f7c9dd10739b3e5"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/activities/session_memory.go",
+      "syntax": "go/parser",
+      "bytes_removed": 967,
+      "offset": 2085,
+      "orig_sha256": "817148551fd0885f6a8b529466a40d7d6cee2d8de58276e55f7c9dd10739b3e5",
+      "new_sha256": "a0af3d8a99b3d7b7c57f2832263f9dfecb5f1a2e410ea2f40633e44997dc09b0"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/session_memory.go",
+      "before": "b24ab69612fbb1af976b1e7450d6b9c936b53adfd47deb6c2c9d658baf460846",
+      "after": "a0af3d8a99b3d7b7c57f2832263f9dfecb5f1a2e410ea2f40633e44997dc09b0",
+      "status": "WRITTEN"
+    }
+  ]
+}

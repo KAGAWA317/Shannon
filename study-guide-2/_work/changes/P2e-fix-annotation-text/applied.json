@@ -1,0 +1,16 @@
+{
+  "batch": "P2e-fix-annotation-text",
+  "applied_at": "2026-12-12T12:05:13Z",
+  "ops": [
+    {
+      "op": "edit_note_text",
+      "file": "go/orchestrator/internal/server/service.go",
+      "note_id": "submit.workflow-id-expr",
+      "before_text": "它由 userID 加秒级时间戳拼成：同一用户同一秒提交两次，会撞到同一个 ID，Temporal 会拒绝第二次启动。",
+      "after_text": "它由 userID 加秒级时间戳拼成：同一用户同一秒提交两次，会撞到同一个 ID；只要第一次仍在运行或已经成功，Temporal 就拒绝第二次启动（第一次已失败时允许重试）。",
+      "reason": "原句把「拒绝」写成无条件；默认 WorkflowIDReusePolicy=AllowDuplicateFailedOnly，第一次失败时允许重开。",
+      "line_count_unchanged": true
+    }
+  ],
+  "file_sha256_after": "fbd94ef1cee07170a3e1e1be2b3e9020fde962b4114f237ff9bb615196ce5cfc"
+}

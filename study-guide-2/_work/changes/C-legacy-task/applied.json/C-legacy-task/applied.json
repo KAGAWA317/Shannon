@@ -1,0 +1,222 @@
+{
+ "batch": "C-legacy-task",
+ "applied_at": "2026-12-12T21:54:31",
+ "steps": [
+  {
+   "op": 0,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 1449,
+   "orig_sha256": "83b1b07bb378137eb1ebc42827f3707096dfcdcb0d1cf76c393023ac374bf840",
+   "new_sha256": "af784e8d08818095c1e672fb4366759f8f1e40de8fb2bf35e63471bc51b4a0e5"
+  },
+  {
+   "op": 1,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 917,
+   "orig_sha256": "af784e8d08818095c1e672fb4366759f8f1e40de8fb2bf35e63471bc51b4a0e5",
+   "new_sha256": "141dd4506471b72affdc91302b8eb8a715f726625d393395dc4bb4f3400d0dd6"
+  },
+  {
+   "op": 2,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 682,
+   "orig_sha256": "141dd4506471b72affdc91302b8eb8a715f726625d393395dc4bb4f3400d0dd6",
+   "new_sha256": "4eb14239e933070a16491c0a63a325af509659954f16b587047e44ac605fd3fe"
+  },
+  {
+   "op": 3,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 1199,
+   "orig_sha256": "4eb14239e933070a16491c0a63a325af509659954f16b587047e44ac605fd3fe",
+   "new_sha256": "3ba1ca634d5e197cde52571221636f475b4e126a67fc10c987c31fe6fa2db362"
+  },
+  {
+   "op": 4,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 1227,
+   "orig_sha256": "3ba1ca634d5e197cde52571221636f475b4e126a67fc10c987c31fe6fa2db362",
+   "new_sha256": "bb6cd2028167c86d65746fdafc2bfa49715cb8441965e9bb7505491f9468c973"
+  },
+  {
+   "op": 5,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 1292,
+   "orig_sha256": "bb6cd2028167c86d65746fdafc2bfa49715cb8441965e9bb7505491f9468c973",
+   "new_sha256": "e656c8079b41b5dc41e57b02f6fe503b6fd09159edbe60bf3d8046255a71dcf8"
+  },
+  {
+   "op": 6,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 1012,
+   "orig_sha256": "e656c8079b41b5dc41e57b02f6fe503b6fd09159edbe60bf3d8046255a71dcf8",
+   "new_sha256": "a781ad82fc5e01b5103074b864f4aa628e78b1d108fc0404bc76d41a47a4d142"
+  },
+  {
+   "op": 7,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 776,
+   "orig_sha256": "a781ad82fc5e01b5103074b864f4aa628e78b1d108fc0404bc76d41a47a4d142",
+   "new_sha256": "f2c063c53fd7557398d555d01799059e9278e828474b2e7660ca2e1f87a23766"
+  },
+  {
+   "op": 8,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 778,
+   "orig_sha256": "f2c063c53fd7557398d555d01799059e9278e828474b2e7660ca2e1f87a23766",
+   "new_sha256": "ea849fc2a5c5039029d55d806d0d555c531dd5c47ac90d3bf4c9b9fef6c4cb70"
+  },
+  {
+   "op": 9,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 322,
+   "orig_sha256": "ea849fc2a5c5039029d55d806d0d555c531dd5c47ac90d3bf4c9b9fef6c4cb70",
+   "new_sha256": "54cc563a8768bd01a50317f5b5276ab3db4f3e1fd703fd8e23634d0f2ff92ca1"
+  },
+  {
+   "op": 10,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 422,
+   "orig_sha256": "54cc563a8768bd01a50317f5b5276ab3db4f3e1fd703fd8e23634d0f2ff92ca1",
+   "new_sha256": "6e6627e90a2c80140cc309e0deb0705fb51e3e6b7d3c78cdf74d94632e098452"
+  },
+  {
+   "op": 11,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 567,
+   "orig_sha256": "6e6627e90a2c80140cc309e0deb0705fb51e3e6b7d3c78cdf74d94632e098452",
+   "new_sha256": "31d292632f3fb000d0e2f0d103682b0d5da0d85ee56aa00ae6ccb25f01788374"
+  },
+  {
+   "op": 12,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 617,
+   "orig_sha256": "31d292632f3fb000d0e2f0d103682b0d5da0d85ee56aa00ae6ccb25f01788374",
+   "new_sha256": "122347cb64e6c842b23cfbd1924079b7d62f23c2151b1289b3e378952a8d69a7"
+  },
+  {
+   "op": 13,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 614,
+   "orig_sha256": "122347cb64e6c842b23cfbd1924079b7d62f23c2151b1289b3e378952a8d69a7",
+   "new_sha256": "e3c7bf208ee51d02450cf1b9f464b1d6e6f8d7e4ca4220169d8ae2aaba1f0c55"
+  },
+  {
+   "op": 14,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 682,
+   "orig_sha256": "e3c7bf208ee51d02450cf1b9f464b1d6e6f8d7e4ca4220169d8ae2aaba1f0c55",
+   "new_sha256": "9b7d17bf136333334675581d9f3e76fed1b8261a47307602b9d0dec04e32d04a"
+  },
+  {
+   "op": 15,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 603,
+   "orig_sha256": "9b7d17bf136333334675581d9f3e76fed1b8261a47307602b9d0dec04e32d04a",
+   "new_sha256": "e3c9ae789845a991dc067a71890f1cf9240fb4780494798faba86af302dda592"
+  },
+  {
+   "op": 16,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 749,
+   "orig_sha256": "e3c9ae789845a991dc067a71890f1cf9240fb4780494798faba86af302dda592",
+   "new_sha256": "bce7dead4d0ef4a522bb946d43bd0b285222035ba5d03b51f34b9c88939c25e3"
+  },
+  {
+   "op": 17,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 615,
+   "orig_sha256": "bce7dead4d0ef4a522bb946d43bd0b285222035ba5d03b51f34b9c88939c25e3",
+   "new_sha256": "ead31f08959e0aff32a369800f2756fc4d482cbe9b7c9317f4d37e36589b5b5a"
+  },
+  {
+   "op": 18,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 534,
+   "orig_sha256": "ead31f08959e0aff32a369800f2756fc4d482cbe9b7c9317f4d37e36589b5b5a",
+   "new_sha256": "25b6e13cffbd4eec2502fdccf495227766ea00a5b3f1eb759246a1ff63bc1475"
+  },
+  {
+   "op": 19,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 608,
+   "orig_sha256": "25b6e13cffbd4eec2502fdccf495227766ea00a5b3f1eb759246a1ff63bc1475",
+   "new_sha256": "b46aaecc5dc5c176b47963cb870423cae7172264501072dc203934548b97c243"
+  },
+  {
+   "op": 20,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 597,
+   "orig_sha256": "b46aaecc5dc5c176b47963cb870423cae7172264501072dc203934548b97c243",
+   "new_sha256": "0b0fbebae6fd64c2fec7248c90bcb29183dd9494a9d2cc5bf77bfedf6d37132a"
+  },
+  {
+   "op": 21,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 1062,
+   "orig_sha256": "0b0fbebae6fd64c2fec7248c90bcb29183dd9494a9d2cc5bf77bfedf6d37132a",
+   "new_sha256": "0b8ea4efc429d588f35d3f678788410a87520fcc4f856e6cc7f42f9424c74eb1"
+  },
+  {
+   "op": 22,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 892,
+   "orig_sha256": "0b8ea4efc429d588f35d3f678788410a87520fcc4f856e6cc7f42f9424c74eb1",
+   "new_sha256": "d4fc9f1bad7362f33807777d45cb9f4a537511d2a660988af96a3f86c14bd52f"
+  },
+  {
+   "op": 23,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 989,
+   "orig_sha256": "d4fc9f1bad7362f33807777d45cb9f4a537511d2a660988af96a3f86c14bd52f",
+   "new_sha256": "3747e027e8d2dd824f933b78946c6074c4727d6de69f91d49d06f7a7752e10af"
+  },
+  {
+   "op": 24,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 380,
+   "orig_sha256": "3747e027e8d2dd824f933b78946c6074c4727d6de69f91d49d06f7a7752e10af",
+   "new_sha256": "4ec1de247f7104af4fdcd5982d21fa371c30b1af79b1b297de03c98a80147f4f"
+  },
+  {
+   "op": 25,
+   "status": "REMOVE",
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "bytes_removed": 619,
+   "orig_sha256": "4ec1de247f7104af4fdcd5982d21fa371c30b1af79b1b297de03c98a80147f4f",
+   "new_sha256": "454c5a8859c76d64a2b8e787a0658137b6d99c24707a6d4e71a784836d86f0ab"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
+   "before": "83b1b07bb378137eb1ebc42827f3707096dfcdcb0d1cf76c393023ac374bf840",
+   "after": "454c5a8859c76d64a2b8e787a0658137b6d99c24707a6d4e71a784836d86f0ab",
+   "status": "WRITTEN"
+  }
+ ]
+}

@@ -1,10 +1,6 @@
-# ══════════════════════════════════════════════════════════════════
-# [CH07][导读] 这是 /context/compress 的全部实现，90 行：一个请求模型、一次模型调用、一条兜底路径。它不认识 workflow，只认识消息与目标 token 数。
-#  1. 角色：接收 Go 传来的历史与目标大小，返回一段摘要；没有可用 provider 时退化成「拼接后截断一千字符」。
-#  2. 必看：16 行的目标token 上下界、53 行的「只取最后 20 条」、66 行的最小档模型调用。
-#  3. 可跳过：响应里的节省 token 与用量字段，它们是估算值，Go 侧不读。
-#  4. 上下游：上游是 context_compress.go；下游是 provider 的生成接口。
-# ══════════════════════════════════════════════════════════════════
+# [SG2:py6.context.compress] /context/compress 的全部实现就在这一个函数里：一个请求模型、一次 SMALL 档调用、一条没有 provider 时的回退；它不认识 workflow，只认 messages 与 target_tokens，按「压缩整段会话」来读会误判它保留了历史。
+# 三个硬边界：target_tokens 夹在 64-2000、缺省 400（:30）；摘要只取尾部 20 条（:74）；模型固定 ModelTier.SMALL、max_tokens 直接用 target_tokens（:92-93）。
+# 回退是拼接最后 10 条再截到 1000 字符（:49-54）；messages 为空直接 400（:43-44），provider 抛任何异常一律折成 500（:110-111），中间没有重试。
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -20,13 +16,9 @@ class Message(BaseModel):
 
 class CompressRequest(BaseModel):
     messages: list[Message]
-    # ══════════════════════════════════════════════════════════════════
-    # [CH07][!坑点] 目标大小被限制在 64 到 2000，而 Go 侧传的是「窗口乘 0.375」——最小的档位也有 3000，请求在进入函数之前就被 422 拒掉。
-    #    1. 算术：small 八千乘 0.375 是 3000，medium 三万二乘 0.375 是 12000，large 是 48000，xlarge 是 75000；没有一档落在 2000 以内。
-    #    2. 静默后果：FastAPI 在路由层就返回 422，函数体一行都没执行；Go 侧收到状态码，写进错误字段，返回空 error，workflow 静默跳过——整条压缩链从未真正生成过摘要。
-    #    3. 语义混乱：这个字段在 Python 里被当成生成上限（max_tokens），在 Go 里被当成「压缩后的目标大小」，两边对同一个名字的理解不同，才出现量级错配。
-    #    4. 规避：拆成两个字段（输出上限与目标大小），并让 Go 传一个不超过模型输出上限的值；或者在 Python 侧夹紧而不是 422。
-    # ══════════════════════════════════════════════════════════════════
+    # [SG2:py6.context.target-mismatch] target_tokens 被 pydantic 夹在 64-2000，Go 侧塞进来的却是「窗口×0.375」：四档分别算出 3000、12000、48000、75000，请求在进函数体之前就被 422 拒掉。
+    # 算术来源：GetModelWindowSize 按档返回 8000/32000/128000/200000（compression_utils.go:53-64），乘 0.375 再取整；没有一档落在 2000 以内，所以这条压缩链一次摘要都没真正生成过。
+    # 静默后果：函数体一行不执行，Go 侧只把状态码记进错误字段、返回的 error 仍为空，workflow 当「压缩没产出」跳过；同一字段在 Python 是生成上限 max_tokens，在 Go 是压缩后的目标大小。
     target_tokens: int | None = Field(default=400, ge=64, le=2000)
 
 
@@ -64,13 +56,9 @@ async def compress_context(request: Request, body: CompressRequest) -> CompressR
     )
     # Use only the last N messages for cost, but summarize older context implicitly
     # 为控制成本只取最后 N 条消息，更早的 context 靠摘要隐含覆盖
-    # ══════════════════════════════════════════════════════════════════
-    # [CH07][★核心] 摘要只看最后 20 条消息，更早的历史连模型都看不到——所谓「压缩全部历史」，实际是「总结最近 20 条」。
-    #  1. 机制：取消息数组的尾部 20 条，拼成「角色: 内容」的一次性 prompt；前面几百条完全不参与。
-    #  2. 后果：一个两百条消息的会话，摘要只覆盖最后二十条；被压掉的那一百八十条从此既不在历史里（如果上层替换了），也不在摘要里。
-    #  3. 提示词：系统指令只有一句「压缩成简洁的事实摘要，保留决策、实体、意图、未决项」，没有任何关于工具输出、错误、文件路径的取舍规则，全交给模型自由发挥。
-    #  4. 对照：Anthropic 的压缩会把完整历史分段总结，并保留最近一段原始消息；这里只做了一次尾部采样。
-    # ══════════════════════════════════════════════════════════════════
+    # [SG2:py6.context.tail20] 摘要只取 messages[-20:]（:74），更早的历史连模型都看不到；把它当「压缩全部历史」读，会以为被截掉的对话以某种形式进了摘要，其实既不进摘要也不留原文。
+    # prompt 就是这 20 条拼成的「role: content」单串（:75）；系统指令只有一句「保留决策、实体、意图、未决项」（:61-64），没有工具输出、错误、文件路径的取舍规则，全交给模型自由发挥。
+    # 回给 Go 的 tokens_saved 是编的：est_original = max(total_tokens*2, 1000)、saved = est_original - total_tokens（:102-103）；摘要为空也照样 200 返回，Go 侧只解码 summary，这两个数没人看。
     recent = body.messages[-20:]
     user = "\n".join([f"{m.role}: {m.content}" for m in recent])
 

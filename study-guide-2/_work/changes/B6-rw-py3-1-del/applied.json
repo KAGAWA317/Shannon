@@ -1,0 +1,63 @@
+{
+  "batch": "B6-rw-py3-1-del",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 947,
+      "offset": 653,
+      "orig_sha256": "1e74ed16f9a27bc1892ac56ed864ed3f971bf614c8ddb7435d0bb4aca9f934b8",
+      "new_sha256": "16f69921e1a5369a3ff328b7fde5cc05ce606ec86aa6d4c2bf00951fb8d1e139"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1247,
+      "offset": 11441,
+      "orig_sha256": "16f69921e1a5369a3ff328b7fde5cc05ce606ec86aa6d4c2bf00951fb8d1e139",
+      "new_sha256": "7e5b961ab7d19524212058fa2bbe8a5802b03159b18b99414a635faa995a7568"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 2703,
+      "offset": 11690,
+      "orig_sha256": "7e5b961ab7d19524212058fa2bbe8a5802b03159b18b99414a635faa995a7568",
+      "new_sha256": "8ae83e9fb308fb5daec5ee599e540a53a998f19119bba1a7ecf72f4afcbba9c3"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 964,
+      "offset": 14087,
+      "orig_sha256": "8ae83e9fb308fb5daec5ee599e540a53a998f19119bba1a7ecf72f4afcbba9c3",
+      "new_sha256": "8aad20e67f41cfe40129d140dd6d410487b251cb7e7da051f20a9cb99a51a7f9"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1937,
+      "offset": 18085,
+      "orig_sha256": "8aad20e67f41cfe40129d140dd6d410487b251cb7e7da051f20a9cb99a51a7f9",
+      "new_sha256": "c90ddcae05ae4af5924c5685b723cbdd29da53233776c3a2993bcfaf276f4dff"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/tools/builtin/sandbox_client.py",
+      "before": "1e74ed16f9a27bc1892ac56ed864ed3f971bf614c8ddb7435d0bb4aca9f934b8",
+      "after": "c90ddcae05ae4af5924c5685b723cbdd29da53233776c3a2993bcfaf276f4dff",
+      "status": "WRITTEN"
+    }
+  ]
+}

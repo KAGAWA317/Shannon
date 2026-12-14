@@ -1,0 +1,49 @@
+{
+  "batch": "R8sv-7450df16",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.manager.002",
+      "file": "go/orchestrator/internal/streaming/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 525,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "bbd551bec7d0f384f9b8d54aa01922ebab14cb485307f4a11c92f1e9e64a5ee9",
+      "new_sha256": "3e85eabc25c0b828449bae90cb2894822c0fa4d16a90fbe58a28936dbcd570b1"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.manager.003",
+      "file": "go/orchestrator/internal/streaming/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 941,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "3e85eabc25c0b828449bae90cb2894822c0fa4d16a90fbe58a28936dbcd570b1",
+      "new_sha256": "b78266b5b977634a1690b1e52013ae9d5fe32911a63b9f2f8511fe8b1286f65f"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "ch.manager.004",
+      "file": "go/orchestrator/internal/streaming/manager.go",
+      "syntax": "go/parser",
+      "insert_at_line": 1155,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "b78266b5b977634a1690b1e52013ae9d5fe32911a63b9f2f8511fe8b1286f65f",
+      "new_sha256": "5eb8190df01775e58eaa653bff6453cb28208d6f3fa5be32de0a7e2814c25380"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/streaming/manager.go",
+      "before": "bbd551bec7d0f384f9b8d54aa01922ebab14cb485307f4a11c92f1e9e64a5ee9",
+      "after": "5eb8190df01775e58eaa653bff6453cb28208d6f3fa5be32de0a7e2814c25380",
+      "status": "WRITTEN"
+    }
+  ]
+}

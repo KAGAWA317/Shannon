@@ -1,0 +1,22 @@
+{
+ "batch": "P4-fix-duplicate-note",
+ "applied_at": "2026-12-12T20:34:59",
+ "steps": [
+  {
+   "op": 0,
+   "status": "REMOVE",
+   "file": "go/orchestrator/internal/workflows/control/handler.go",
+   "bytes_removed": 410,
+   "orig_sha256": "c662e66f2bc3d10e76099596cb83173a2478f195b74de383e50716b273a0d13c",
+   "new_sha256": "e488a3d7064ecbba619aa76a09929f2dd1f1f7104a374a7e506495f832fc6aa5"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/workflows/control/handler.go",
+   "before": "c662e66f2bc3d10e76099596cb83173a2478f195b74de383e50716b273a0d13c",
+   "after": "e488a3d7064ecbba619aa76a09929f2dd1f1f7104a374a7e506495f832fc6aa5",
+   "status": "WRITTEN"
+  }
+ ]
+}

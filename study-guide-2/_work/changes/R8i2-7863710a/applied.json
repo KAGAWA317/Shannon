@@ -1,0 +1,37 @@
+{
+  "batch": "R8i2-7863710a",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.decompose.001",
+      "file": "go/orchestrator/internal/activities/decompose.go",
+      "syntax": "go/parser",
+      "insert_at_line": 65,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "8b1673d9c6c498834e40abb9e4182042aa3a9c468ad2d2828809d8771f62decd",
+      "new_sha256": "5caf3e700e6b02473440a36e1facc0ed918899fc78d7913d475d32ebb8a61686"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.decompose.002",
+      "file": "go/orchestrator/internal/activities/decompose.go",
+      "syntax": "go/parser",
+      "insert_at_line": 90,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "5caf3e700e6b02473440a36e1facc0ed918899fc78d7913d475d32ebb8a61686",
+      "new_sha256": "25f2960033c4072b443e21e45256cbf77832ebc955430dc862d8d4c2d2f90b1b"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/decompose.go",
+      "before": "8b1673d9c6c498834e40abb9e4182042aa3a9c468ad2d2828809d8771f62decd",
+      "after": "25f2960033c4072b443e21e45256cbf77832ebc955430dc862d8d4c2d2f90b1b",
+      "status": "WRITTEN"
+    }
+  ]
+}

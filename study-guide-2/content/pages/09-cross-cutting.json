@@ -1,0 +1,421 @@
+{
+  "id": "09-cross-cutting",
+  "path": "study-guide-2/09-cross-cutting/index.html",
+  "module": "09",
+  "nav_order": 10,
+  "nav_title": "跨层机制",
+  "title": "跨层机制：八条穿过所有模块的线",
+  "lede": "前八页按进程切开。这一页换一种切法：挑出八件每个模块都在做、但没有一个模块单独负责的事，从产生点一直跟到被消费、被丢弃或被恢复的位置。",
+  "crumbs": [
+    [
+      "首页",
+      "study-guide-2/index.html"
+    ],
+    [
+      "跨层机制",
+      null
+    ]
+  ],
+  "prev": {
+    "path": "study-guide-2/index.html",
+    "label": "首页"
+  },
+  "next": null,
+  "blocks": [
+    {
+      "type": "callout",
+      "variant": "key",
+      "title": "这一页和前面八页的切法不同",
+      "text": "前面按进程分：网关、服务端、workflow、activity、Python、Rust。这一页按「穿过它们的线」分。一条线给三件事——谁写、谁读或谁丢、失败之后还能不能恢复。同一条线在不同层里名字不同，读完一段要能回答：这个值在哪一层变成了另一层的东西。"
+    },
+    {
+      "type": "h2",
+      "text": "八条线，一张表"
+    },
+    {
+      "type": "p",
+      "text": "表里每一行都能在源码里指到具体语句。后面按行展开，展开时只讲这条线在层与层接口处发生了什么，模块内部的细节留给出处页面。"
+    },
+    {
+      "type": "table",
+      "head": [
+        "机制",
+        "产生点",
+        "消费或丢弃点",
+        "失败时"
+      ],
+      "rows": [
+        [
+          "上下文与历史",
+          "`SubmitTask` 按窗口切 session 历史，压成 `[]string` 放进 `TaskInput`",
+          "各 workflow 转给 activity；Python `_parse_history_entries` 重建 messages",
+          "历史取不到，入口直接失败；role 不是 user/assistant 的条目被静默丢掉"
+        ],
+        [
+          "记忆读写",
+          "`recordQueryCore` 往 Qdrant 的 `task_embeddings` 写",
+          "`FetchHierarchicalMemory` 合并 recent / semantic / summary，只留 10 条",
+          "读取错误被 `_` 吞掉，与「没有记忆」返回同一个空列表"
+        ],
+        [
+          "存储与缓存",
+          "`enqueuePersistEvent`（容量 400）、`QueueWrite`（容量 1000）",
+          "1 个 `persistWorker`；10 个 `writeWorker`",
+          "事件队列满了丢；业务写队列满了在调用方同步写"
+        ],
+        [
+          "预算",
+          "`RecordTokenUsage` 与 `ExecuteAgentWithBudget` 各自记账",
+          "`BudgetManager` 的进程内幂等表 + `token_usage` 表",
+          "换 attempt、换副本都重新入账；超预算时记的是预算值"
+        ],
+        [
+          "流式事件",
+          "`EmitTaskUpdate` → `Manager.Publish`",
+          "Redis Stream → 每个订阅者一条 XRead → Gateway SSE",
+          "`Publish` 不返回错误；seq 归零、队列满、channel 满都会丢"
+        ],
+        [
+          "控制信号",
+          "`PauseTask` / `CancelTask` 向 Temporal 发 signal",
+          "`SignalHandler` 协程改内存状态；`CheckPausePoint` 执行",
+          "检查点之间不生效；库里先写 PAUSED"
+        ],
+        [
+          "超时与重试",
+          "workflow 侧的 `ActivityOptions`",
+          "Temporal 按 `MaximumAttempts` 重投",
+          "重试会重跑模型、重复记账；事件发送只有 1 次"
+        ],
+        [
+          "可观测性",
+          "各层写指标、`token_usage`、activity 日志",
+          "报表与查询按三套口径读",
+          "硬编码值、估算值与实测值同形"
+        ]
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "上下文与历史：窗口在入口切，之后没人再读 session"
+    },
+    {
+      "type": "p",
+      "text": "模型看到的对话不是「数据库里有一段，模型自己去读」。每轮提交时，服务端在入口把 session 里的消息裁出一段，逐条压成字符串，放进任务输入；之后 workflow 和 activity 拿到的都是这份拷贝。"
+    },
+    {
+      "type": "step",
+      "id": "s1",
+      "title": "提交时按消息条数取最近历史",
+      "text": [
+        "`historySize` 在本函数前面已经算好：请求里的 `history_window_size`、debugging 预设、`HISTORY_WINDOW_MESSAGES`、配置的 `ContextWindowDefault`，逐级取第一个非零值，最后夹到 5 到 200。这一行只做一件事：按这个条数取最近的消息。",
+        "取法不按 token，也不对齐一轮问答。一次追问如果被切成只剩回答，模型看到的就是一句没有问题的答句。"
+      ],
+      "branch": {
+        "when": "请求里带了 `history_window_size`",
+        "text": "后面几级都不看，直接用它再夹到 5..200；调试会话想看得更远，改这个字段比改环境变量更直接。"
+      },
+      "note_target": "cross.history-window",
+      "code_target": "cross.history-window",
+      "after": [
+        "`Session.GetRecentHistory` 只有一行尾部切片：超过 count 就从头部切。一条塞满 PDF 的提问和一句 `ok` 占的是同一个名额。",
+        "会话里存的是全量，窗口不写回；下一轮重新算、重新切。"
+      ]
+    },
+    {
+      "type": "p",
+      "text": "窗口里每条消息在 Go 侧压成 `role: content`，换行先转义成字面 `\\n`；到了 Python，`_parse_history_entries` 用 `split(\": \", 1)` 切回来，再把 `\\n` 还原。任一侧漏做，内容要么被压成一行，要么整条消失。`add_entry` 只接受 `user` 与 `assistant`，其它 role 直接 return，不打日志、不计数——往 session 里写 `system` 消息、或把 role 拼成 `human`，这一轮就少一条，写的人收不到任何信号。"
+    },
+    {
+      "type": "p",
+      "text": "还有一处重叠：Go 在取窗口之前已经把本轮 user 消息 `AddMessage` 进 session，Python 又 append 一次当前 query。本轮消息落在窗口内时，模型会看到同一句话两遍；短会话不一定命中，长会话更容易。"
+    },
+    {
+      "type": "h2",
+      "text": "记忆读写：取三路、拼一次、砍到十条"
+    },
+    {
+      "type": "p",
+      "text": "记忆是两个方向：任务结束后把这次问答写进 Qdrant，任务开始前从 Qdrant 取回候选。写与读各有自己的闸门，而且两边都不报错。"
+    },
+    {
+      "type": "step",
+      "id": "s2",
+      "title": "先接收近期记忆，随后合并其他来源",
+      "text": [
+        "`FetchHierarchicalMemory` 按 recent → semantic → summary 的顺序往同一个 `result.Items` 里 append，每条打上 `_source`；截断发生在全部拼完之后，`result.Items[:maxTotal]` 保留的是前十条。",
+        "这个顺序就是优先级：recent 全留，summary 最先被砍。React 传 `RecentTopK=5`、`SemanticTopK=5`，前两路正好占满十个位置，summary 默认 3 条一条也进不来。"
+      ],
+      "skip": "summary 分支要先为同一条 query 再生成一次 embedding 再检索，这段这次不展开；只要记住它的成本在截断之前就已经付掉了。",
+      "note_target": "cross.memory-merge",
+      "code_target": "cross.memory-merge",
+      "after": [
+        "两个取回语句都是 `recentResult, _ :=` 与 `semanticResult, _ :=`；`FetchSessionMemory` 在 Qdrant 报错时返回 `Items: nil, nil`，向量库没初始化或 `SessionID` 为空也返回同样的空列表。于是「挂了」「没有」「没开」在调用方看来完全一样，指标里 miss 与 error 也共用一个计数器。",
+        "`Sources` 里的计数是截断前的，调用方拿不到「被砍了几条」的信号。"
+      ]
+    },
+    {
+      "type": "p",
+      "text": "写侧三道闸同样安静：答案短于 50 字符或含错误短语就跳过（`Stored=false`，error 为 nil，调用方不会重试）；query 在本 session 内只取最近 1 条做相似度比较，超过 0.95 判重；开了 chunking 只写 `chunk_text` 不写 `answer`。最后一条有连锁反应：去重键第三级是 `query + \"_\" + answer[:100]`，没有 `answer` 时退化成裸 query，同一个问题的不同 chunk 会被判成重复。"
+    },
+    {
+      "type": "p",
+      "text": "写入成功才发一条 PROGRESS（`Saved to task memory`）；失败什么都不发，前端看不到「这次没记住」。"
+    },
+    {
+      "type": "h2",
+      "text": "存储与缓存：两组队列，满了两样"
+    },
+    {
+      "type": "p",
+      "text": "名字都像「写库」，满了之后的处理相反。这一点决定故障时你该看哪一边。"
+    },
+    {
+      "type": "step",
+      "id": "s3",
+      "title": "事件队列已满，哪些事件还会被保存？",
+      "text": [
+        "`enqueuePersistEvent` 在队列不能接收时进入 `default`。这时 `isCriticalEvent` 决定的是日志级别，不会把关键事件重新放回队列。这里缺少一条持久化记录，不能据此判断实时订阅是否也缺了事件。"
+      ],
+      "note_target": "cross.persist-drop",
+      "code_target": "cross.persist-drop",
+      "after": [
+        "业务写队列另有处理：`QueueWrite` 的回退路径直接调用 `processWrite`。两种队列不能共用同一条失败结论。"
+      ]
+    },
+    {
+      "type": "p",
+      "text": "两边落库的幂等都写在 SQL 里，方式不同。`event_logs` 用部分唯一索引 `(workflow_id, type, seq) WHERE seq IS NOT NULL`，冲突 `DO NOTHING`，`SaveEventLog` 返回 nil，调用方以为写成功。`task_executions` 用 `ON CONFLICT (workflow_id) DO UPDATE`：同一个 workflow 只有一行，后写覆盖前写。"
+    },
+    {
+      "type": "p",
+      "text": "session 是第三种：`GetSession` 命中进程内 map 就直接返回 `*Session` 指针，不回查 Redis；`AddMessage` 在指针上 append 再整份写回。同一进程内所有持有者立刻看到还没落盘的修改，另一副本读到的仍是旧值，并发写时后 SET 的赢。"
+    },
+    {
+      "type": "h2",
+      "text": "预算：同一笔 token，两条路，两本账"
+    },
+    {
+      "type": "p",
+      "text": "同一笔用量可能走两条互斥的路：workflow 在活动结束后调 `RecordTokenUsage` 补记；或者活动内部 `ExecuteAgentWithBudget` 先查额度、执行、自己记。两条路的幂等键格式一样。"
+    },
+    {
+      "type": "step",
+      "id": "s4",
+      "title": "为什么重试不沿用同一个用量键",
+      "text": [
+        "这里看 `ExecuteAgentWithBudget`，不是另一个同样拼键的 `RecordTokenUsage`。键里同时放入 Workflow ID、Activity ID 和本次 `Attempt`。同一次尝试和下一次重试产生的键不同。"
+      ],
+      "note_target": "cross.budget-key",
+      "code_target": "budget.agent-usage-key",
+      "after": [
+        "判断是否会重复入账，还要看每次是否到达 `RecordUsage`，以及前一次是否已写入。不能把最多尝试次数直接当成账本行数。"
+      ]
+    },
+    {
+      "type": "p",
+      "text": "配额累加用 `CacheAwareTotalTokens`（input+output+cache_read+cache_creation），对外报表常用 `TotalTokens`（input+output）。两个数会同时存在；看账本前先确认在看哪一个，否则同一任务能读出两个「总量」。"
+    },
+    {
+      "type": "h2",
+      "text": "流式事件：四段，每段都可能丢"
+    },
+    {
+      "type": "p",
+      "text": "一条事件要经过四段才到浏览器：activity 里的 `EmitTaskUpdate`、进程内的 `Manager.Publish`、每个订阅者自己的 XRead、Gateway 的 SSE 代理。每一段都可能丢，而上游都收不到反馈——`EmitTaskUpdate` 最后无条件 `return nil`，它不校验类型、不检查 workflow 是否存在、也不处理 Publish 的任何失败。"
+    },
+    {
+      "type": "step",
+      "id": "s5",
+      "title": "顺序号来自一次没有重试的 INCR",
+      "text": [
+        "`Publish` 先 `INCR` 一个 per-workflow 计数器拿号，再带号 XADD 进 Stream。`INCR` 失败只记一条 Error，`seq` 保持零值继续往下走。",
+        "号在消息之前产生，但 Incr 与 XAdd 是两次往返；并发发布时，后拿号的可以先写进 Stream，物理顺序与 seq 顺序可以相反。"
+      ],
+      "note_target": "cross.seq-incr",
+      "code_target": "cross.seq-incr",
+      "after": [
+        "零号在 Redis 里是合法事件，在 Postgres 里要命：`event_logs` 的唯一索引是 `(workflow_id, type, seq) WHERE seq IS NOT NULL`，而 Go 侧传的是 `uint64`，NULL 永远写不出来，这个 WHERE 在运行期等于恒真。同一 workflow、同一类型的后续零号事件全部被 `DO NOTHING` 吸收——Redis 抖一下，时间线永久缺一段，没有告警。"
+      ]
+    },
+    {
+      "type": "p",
+      "text": "`Publish` 一次写三处：workflow 流（MAXLEN 约 256、24 小时 TTL）、终结类事件另写 `shannon:notifications:global`、`shouldPersistEvent` 为真的类型进 400 容量落库队列。`LLM_PARTIAL`/`HEARTBEAT`/`PING`/`LLM_PROMPT` 明确不落库，未知类型默认落库——默认值是「写」，新增事件类型会先落库，再有人决定要不要排除。"
+    },
+    {
+      "type": "p",
+      "text": "有 Redis 时 `Publish` 不做进程内广播：每个订阅者各起一条 XRead（Block 5s、Count 10）从同一条 Stream 重复读，N 个在线客户端就是 N 条 goroutine、N 份读流量。投递用 `select/default`，channel 满就丢，只有五个关键类型把日志升到 Error——不重试、不补发、不通知客户端。读者侧读到需要落库的事件还会再入队一次，同一条事件因此被入队 N+1 次，唯一索引吸收重复，队列压力按连接数放大。"
+    },
+    {
+      "type": "p",
+      "text": "最后一跳在 Gateway：`StreamingProxy` 把 `FlushInterval` 设为 -1，每个 Write 立刻 flush；改成任何正数，事件就被攒批，前端表现为「卡住，然后一次性刷出来」。SSE 的 `id:` 优先写 Redis StreamID、没有才写 seq，这决定下次重连带的是 `ReplayFromStreamID` 还是 `ReplaySince`；没有续传点的全新连接从 `0-0` 开始，最多回放 256 条——自动重连是增量，手动刷新是全量。"
+    },
+    {
+      "type": "h2",
+      "text": "控制信号：接口返回成功时，任务可能还在跑"
+    },
+    {
+      "type": "p",
+      "text": "暂停、恢复、取消不是一次 RPC 就生效。接口只做两件事：向 Temporal 发一个 signal，改一次库里的状态；真正生效要等 workflow 走到下一个检查点。"
+    },
+    {
+      "type": "step",
+      "id": "s6",
+      "title": "PAUSED 写入数据库，工作流就停了吗？",
+      "text": [
+        "`PauseTask` 先发信号，再尝试写入 `PAUSED`。调用方看到这个状态，不等于工作流已经运行到下一次检查的位置，更不代表外部调用已经停止。"
+      ],
+      "note_target": "control.checkpoint-yield",
+      "code_target": "flow.pause-state",
+      "after": [
+        "工作流读的是 `State.IsPaused`。进入分支后尝试发出事件，再等恢复或取消。`Sleep(ctx, 0)` 不保证信号抢先被处理，详见 [检查点执行顺序](../05-workflows/index.html#s6)。"
+      ]
+    },
+    {
+      "type": "p",
+      "text": "`SignalHandler.Setup` 第一行是 `workflow.GetVersion(ctx, \"pause_resume_v1\", ...)`。老执行的历史里没有这个标记，拿到默认版本就 return，后面注册查询、订阅信号一行都不执行。没有这道门，老执行重放会因历史里缺事件报非确定性错误；代价是上线前创建的执行永久没有暂停能力。"
+    },
+    {
+      "type": "p",
+      "text": "子 workflow 的 `SkipSSEEmit` 由 `input.ParentWorkflowID != \"\"` 决定，只抑制 `PAUSING`/`RESUMED`/`CANCELLING`；`PAUSED`/`CANCELLED` 始终由当前 workflow 自己发，因为父 workflow 不知道子停在哪个检查点。向子 workflow 广播是并行发、逐个等、错误全部丢弃——子已结束不算故障，但「广播失败」与「子没订阅同名通道」在结果上不可区分。"
+    },
+    {
+      "type": "h2",
+      "text": "超时、重试、恢复：谁在重跑，谁在补写"
+    },
+    {
+      "type": "table",
+      "head": [
+        "位置",
+        "StartToClose",
+        "MaximumAttempts",
+        "重试意味着什么"
+      ],
+      "rows": [
+        [
+          "`patterns/react.go` 每轮 agent",
+          "5 分钟",
+          "3",
+          "重跑模型，重新计费"
+        ],
+        [
+          "`simple_workflow.go` 主执行",
+          "2 分钟",
+          "2",
+          "重跑模型，session 里再 append 一条"
+        ],
+        [
+          "`simple_workflow.go` 事件发送",
+          "5 秒",
+          "1",
+          "发不出去就放弃，不拖慢主流程"
+        ],
+        [
+          "`orchestrator_router.go` 事件发送",
+          "5 秒",
+          "1",
+          "发不出去就放弃，不影响路由结果"
+        ],
+        [
+          "`orchestrator_router.go` 配置读取与 DecomposeTaskActivity",
+          "60 秒",
+          "3",
+          "重跑分解，模型会被再调一次并再计费"
+        ],
+        [
+          "`orchestrator_router.go` recommendStrategy",
+          "10 秒",
+          "2",
+          "重跑策略推荐"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "超时与重试写在 workflow 侧的 `ActivityOptions` 里，activity 自己不知道；同一段 activity 代码被不同 workflow 调用，可能拿到完全不同的重试次数。重试不是「再等一会」，是重新执行：模型再调一次、账单再记一笔、session 写回再 append 一条。"
+    },
+    {
+      "type": "p",
+      "text": "恢复靠重放：workflow 重放读的是历史里已经写好的 activity 结果，不会重新调模型；控制状态也靠重放信号事件长回来，没有单独持久化。所以 `GetVersion` 的返回值、信号处理、`Await` 的条件都必须在历史里能重建。"
+    },
+    {
+      "type": "p",
+      "text": "终态落库是另一个 goroutine：`watchAndPersist` 每 5 分钟 `Get` 一次、再 `Describe` 一次，不设总期限。连续 12 次 Describe 失败（约一小时）就静默 return——不报错、不重试、不告警，`task_executions.status` 停在 RUNNING，直到有人手工对账。写入的幂等靠 `WHERE status NOT IN ('COMPLETED','FAILED')`：排除名单里没有 CANCELLED，已取消的行仍可能被后一次写入改掉。"
+    },
+    {
+      "type": "p",
+      "text": "查询侧先问 Temporal，只有 NotFound（保留期过期）才回落到 Postgres。Temporal 是真相，Postgres 是读模型；两者不一致是允许出现的组合，排查前先确认在看哪一侧。"
+    },
+    {
+      "type": "h2",
+      "text": "可观测性：同一个字段的三种来源"
+    },
+    {
+      "type": "p",
+      "text": "同一个字段在不同分支里来源不同，读的人从字段名看不出来。"
+    },
+    {
+      "type": "table",
+      "head": [
+        "字段或接口",
+        "看起来是",
+        "实际是"
+      ],
+      "rows": [
+        [
+          "Rust `latency_ms`（直接执行单 tool 与两个 meta-tool 分支）",
+          "实测耗时",
+          "常量 100，三处硬编码"
+        ],
+        [
+          "Rust `latency_ms`（多 tool 路径）",
+          "实测耗时",
+          "各 tool 耗时之和，不是墙钟时间"
+        ],
+        [
+          "`prompt_tokens` / `completion_tokens`",
+          "供应商返回的拆分",
+          "没有拆分时按 6:4 估算，写库后与实测无法区分"
+        ],
+        [
+          "`metadata.agent_usages`",
+          "权威用量",
+          "legacy 辅助函数 `AggregateAgentMetadata` 的产物"
+        ],
+        [
+          "`UpdateBudgetPolicy`",
+          "策略已更新",
+          "只打一条日志就 `return nil`，没有落库也没有应用"
+        ],
+        [
+          "`RecordPatternMetrics`",
+          "0 表示用了 0",
+          "零值字段直接不上报，「没采集」与「真是 0」同形"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "任务级 token 有三个来源，优先级是 `metadata.total_tokens` → `result.TokensUsed` → `token_usage` 聚合。三者口径不同（累加 / 单值 / 聚合），同一任务在不同读路径上可能给出不同数字；`agent_usages` 那条路已经被代码注释标成 legacy。"
+    },
+    {
+      "type": "p",
+      "text": "`EmitTaskUpdate` 写的那条 activity 日志与 `Publish` 的事件内容高度重叠，但保留期、查询方式、消费者都不同，没有任何机制对账两者是否一致。只查一边，很容易得出「事件没发」或「事件都发了」的错误结论。"
+    },
+    {
+      "type": "callout",
+      "variant": "warn",
+      "title": "还没核实到的部分",
+      "text": "下面四处只做到代码阅读，没有运行验证，先不给结论："
+    },
+    {
+      "type": "ul",
+      "items": [
+        "`shannon:notifications:global` 在仓库外是否还有消费者（例如 webhook worker），离线无法确认；能确认的是仓库内没有读取方。",
+        "`token_usage` 表是否有迁移脚本层的唯一索引，没有核对；只确认 INSERT 语句本身没有 ON CONFLICT。",
+        "Rust 三处硬编码的 `latency_ms` 是否被 provider 返回的真实值覆盖，没有逐路径追踪；Rust 侧只做了词法阅读。",
+        "多副本并发写同一个 session 的实际覆盖频率没有实测，只从读写实现推断。"
+      ]
+    }
+  ]
+}

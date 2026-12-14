@@ -1,0 +1,61 @@
+{
+  "batch": "R8i2-92e17a51",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.grpc-server.001",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 192,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "c4c58c2b7e58def4237867d57440dff73783842850c42daec9400c10c634127d",
+      "new_sha256": "6c75d5bc69bdfe95756a580700cddd5f29f5f7e89ba56d1307e8dd63c64e17b8"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.grpc-server.002",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 195,
+      "indent": "'                '",
+      "lines_added": 3,
+      "orig_sha256": "6c75d5bc69bdfe95756a580700cddd5f29f5f7e89ba56d1307e8dd63c64e17b8",
+      "new_sha256": "dc22f39c6002373c998661a86f07f8d5a1d9293d0a2d9731213ae03aa6f009c2"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "ch.grpc-server.003",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 1179,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "dc22f39c6002373c998661a86f07f8d5a1d9293d0a2d9731213ae03aa6f009c2",
+      "new_sha256": "b52023479236bb196f1f69dad5bbba900d31feda5d0d9e12c949c154a702c367"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "ch.grpc-server.004",
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 1345,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "b52023479236bb196f1f69dad5bbba900d31feda5d0d9e12c949c154a702c367",
+      "new_sha256": "25d30703fcd65b2de1466202d8f5678973514820df67bf10397c75a62870ad06"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/grpc_server.rs",
+      "before": "c4c58c2b7e58def4237867d57440dff73783842850c42daec9400c10c634127d",
+      "after": "25d30703fcd65b2de1466202d8f5678973514820df67bf10397c75a62870ad06",
+      "status": "WRITTEN"
+    }
+  ]
+}

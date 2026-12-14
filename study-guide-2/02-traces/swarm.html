@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN" data-repo-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swarm：一轮一步，计数收口 · Shannon 源码研读</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="topbar"><div class="topbar-inner">
+<a class="brand" href="../index.html">Shannon 源码研读 <span>Study Guide 2</span></a>
+<nav class="topnav"><a href="../index.html">首页</a><a href="index.html">执行链路</a><a href="../01-architecture/index.html">架构</a><a href="../11-book-index/index.html">按书章</a></nav>
+<button class="theme-btn" type="button" data-theme-toggle>主题：跟随系统</button>
+</div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="站内导航"><h2>开始</h2><ul><li><a href="../index.html">开始</a></li></ul><h2>01 全局架构</h2><ul><li><a href="../01-architecture/index.html">01 全局架构</a></li></ul><h2>02 执行链路</h2><ul><li><a href="index.html">路线总览</a></li><li><a href="simple-task.html">普通任务</a></li><li><a href="tools.html">工具调用</a></li><li><a href="dag.html">DAG 调度</a></li><li><a href="research.html">Research</a></li><li><a href="swarm.html" aria-current="page">Swarm</a></li><li><a href="streaming.html">流式提交</a></li></ul><h2>03 Gateway</h2><ul><li><a href="../03-gateway/index.html">Gateway</a></li></ul><h2>04 Orchestrator</h2><ul><li><a href="../04-orchestrator/index.html">04 Orchestrator</a></li></ul><h2>05 Workflows</h2><ul><li><a href="../05-workflows/index.html">Workflows</a></li></ul><h2>06 Activities</h2><ul><li><a href="../06-activities/index.html">06 Activities</a></li></ul><h2>07 Agent Core</h2><ul><li><a href="../07-agent-core/index.html">07 Agent Core</a></li></ul><h2>08 LLM Service</h2><ul><li><a href="../08-llm-service/index.html">LLM Service</a></li></ul><h2>09 跨层机制</h2><ul><li><a href="../09-cross-cutting/index.html">跨层机制</a></li></ul><h2>10 设计与权衡</h2><ul><li><a href="../10-tradeoffs/index.html">十五处取舍</a></li></ul><h2>11 原书索引</h2><ul><li><a href="../11-book-index/index.html">11 原书索引</a></li></ul></nav>
+<main id="main">
+<nav class="crumbs" aria-label="面包屑"><a href="../index.html">首页</a><span>/</span><a href="index.html">执行链路</a><span>/</span><strong>Swarm</strong></nav>
+<article class="prose">
+<h1>Swarm：一轮一步，计数收口</h1>
+<p class="lede">Swarm 不是「很多 agent 同时乱跑」。它有一个主循环，每轮只推进一步；起多少人、什么时候停，都由 workflow 侧的计数决定。</p>
+<details class="step-index" id="step-index"><summary>本页目录 · 3 站</summary><nav aria-label="本页目录"><ol><li><a href="#s1">每个 agent 自己的一轮</a></li><li><a href="#s2">起人上限是累计值</a></li><li><a href="#s3">完成数达到预期才收口</a></li></ol></nav></details>
+<div class="callout key"><span class="callout-title">先分清「轮」与「人」</span><p><code>iteration</code> 是某个 agent 自己循环到第几步，<code>completedCount</code> 是主循环里已经结束的 agent 数，<code>spawnCount</code> 是累计起过多少人。三个数各管一件事：主循环由完成计数推进，没有「第几轮」这个变量，一个 agent 可以在自己的循环里走很多步，一次派活也可以起多个 agent。</p></div>
+<h2>这一层的三个计数</h2>
+<div class="table-wrap"><table><thead><tr><th>计数</th><th>谁维护</th><th>决定什么</th><th>读错会怎样</th></tr></thead><tbody><tr><td>iteration</td><td>每个 AgentLoop 内部</td><td>这个 agent 自己走到第几步（上限 <code>MaxIterations</code>）</td><td>主循环没有轮次计数器；把步数当成 agent 数会高估同时在跑的人数</td></tr><tr><td>spawnCount</td><td><code>spawnAgent</code> 闭包</td><td>累计起过多少 agent</td><td>把它当成当前并发，会高估同时在跑的人数</td></tr><tr><td>completedCount</td><td>主循环</td><td>有多少 agent 已结束</td><td>预期数估错时，循环会多等或提前收口</td></tr></tbody></table></div>
+<section class="step" id="s1"><h2>每个 agent 自己的一轮</h2><p>Swarm 有两层循环：外层是 <code>SwarmWorkflow</code> 的主循环，决定这一轮派给谁；内层是每个 agent 的 <code>AgentLoop</code>，一次只推进一步，调不调工具由这一步决定。下面这一行是内层。</p><div class="targets"><a class="btn btn-note" href="#" data-path="go/orchestrator/internal/workflows/swarm_workflow.go" data-line="746" data-kind="note" data-target="swarm.loop-step">阅读源码批注</a><code class="loc" data-copy="go/orchestrator/internal/workflows/swarm_workflow.go:746">go/orchestrator/internal/workflows/swarm_workflow.go:746</code><a class="btn btn-code" href="#" data-path="go/orchestrator/internal/workflows/swarm_workflow.go" data-line="748" data-kind="condition" data-target="swarm.loop-step">直达关键代码</a><code class="loc" data-copy="go/orchestrator/internal/workflows/swarm_workflow.go:748">go/orchestrator/internal/workflows/swarm_workflow.go:748</code><p class="hint">未能打开 Zed 时，可手动复制对应的 <code>路径:行号</code>。</p></div><p>下一轮再进来，状态来自上一轮的返回值与邮箱。整个 agent 的循环在 workflow 里，不在 Activity 内部。</p><nav class="station-nav" aria-label="本页阅读顺序"><a class="station-index" href="#step-index">目录 · 1 / 3</a><a href="#s2" aria-label="下一站：起人上限是累计值">下一站 →</a></nav></section>
+<section class="step" id="s2"><h2>起人上限是累计值</h2><p><code>SwarmMaxAgents</code> 限制的是整个任务累计起过多少 agent；到上限后 <code>spawnAgent</code> 只记一条 Warn 就返回。</p><div class="targets"><a class="btn btn-note" href="#" data-path="go/orchestrator/internal/workflows/swarm_workflow.go" data-line="2366" data-kind="note" data-target="swarm.spawn-cap">阅读源码批注</a><code class="loc" data-copy="go/orchestrator/internal/workflows/swarm_workflow.go:2366">go/orchestrator/internal/workflows/swarm_workflow.go:2366</code><a class="btn btn-code" href="#" data-path="go/orchestrator/internal/workflows/swarm_workflow.go" data-line="2368" data-kind="assign" data-target="swarm.spawn-cap">直达关键代码</a><code class="loc" data-copy="go/orchestrator/internal/workflows/swarm_workflow.go:2368">go/orchestrator/internal/workflows/swarm_workflow.go:2368</code><p class="hint">未能打开 Zed 时，可手动复制对应的 <code>路径:行号</code>。</p></div><p>调用方要靠后续计数判断有没有真起来，不能因为调了 <code>spawnAgent</code> 就认为多了一个 agent。</p><nav class="station-nav" aria-label="本页阅读顺序"><a href="#s1" aria-label="上一站：每个 agent 自己的一轮">← 上一站</a><a class="station-index" href="#step-index">目录 · 2 / 3</a><a href="#s3" aria-label="下一站：完成数达到预期才收口">下一站 →</a></nav></section>
+<section class="step" id="s3"><h2>完成数达到预期才收口</h2><p>主循环的退出条件之一是 <code>completedCount &gt;= totalExpected</code>；预期数由起人时的判断累加。它结束的是派活循环，不是整个任务。</p><div class="targets"><a class="btn btn-note" href="#" data-path="go/orchestrator/internal/workflows/swarm_workflow.go" data-line="3060" data-kind="note" data-target="swarm.terminal">阅读源码批注</a><code class="loc" data-copy="go/orchestrator/internal/workflows/swarm_workflow.go:3060">go/orchestrator/internal/workflows/swarm_workflow.go:3060</code><a class="btn btn-code" href="#" data-path="go/orchestrator/internal/workflows/swarm_workflow.go" data-line="3062" data-kind="condition" data-target="swarm.terminal">直达关键代码</a><code class="loc" data-copy="go/orchestrator/internal/workflows/swarm_workflow.go:3062">go/orchestrator/internal/workflows/swarm_workflow.go:3062</code><p class="hint">未能打开 Zed 时，可手动复制对应的 <code>路径:行号</code>。</p></div><p>预期数被高估会多等，被低估会提前收口。它不是错误，是计数口径的问题。</p><p>发完之后还有一段收尾：<code>closing_checkpoint</code> 的循环写成 <code>closingRound &lt;= maxClosingRounds</code>，上限 5 实际跑 6 轮；Lead 的 reply 只校验长度（去掉空白后 ≥50 字符），不校验内容；拿不到合格 reply 就走 <code>SynthesizeResultsLLM</code> 合成。最终答案由这一步产出，不是完成计数。</p><nav class="station-nav" aria-label="本页阅读顺序"><a href="#s2" aria-label="上一站：起人上限是累计值">← 上一站</a><a class="station-index" href="#step-index">目录 · 3 / 3</a></nav></section>
+<h2>读 Swarm 时最容易混的两件事</h2>
+<ul><li>把「agent 结束」当成「任务结束」：完成计数只结束派活循环，之后还有最多 5 轮 Lead 收尾；最终答案来自收尾阶段的 reply 或合成。</li><li>把「邮箱」当成消息队列：它只在这一轮被读取，跨轮状态还要看工作区与会话。</li></ul>
+<div class="callout warn"><span class="callout-title">暂停与取消要等检查点</span><p>Swarm 主循环里没有暂停/取消检查点。运行中能收到的只有 <code>agent:&lt;id&gt;:shutdown</code> 这个信号，它在每个 AgentLoop 的每轮开头以非阻塞方式读一次；收到后这个 agent 用上一轮的结果收尾。所以想停一场 swarm，要么在进入 router 之前拦下，要么逐个 agent 发关停信号，不能指望一个全局暂停键。</p></div>
+</article>
+<nav class="stepnav"><a rel="prev" href="research.html">← Research</a><a rel="next" class="next" href="streaming.html">流式提交 →</a></nav>
+</main>
+</div>
+<script src="../assets/guide.js"></script>
+</body>
+</html>

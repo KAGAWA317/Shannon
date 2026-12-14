@@ -1,0 +1,61 @@
+{
+  "batch": "B8-restore-completions",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.completions-mock-usage",
+      "file": "python/llm-service/llm_service/api/completions.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 57,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "a0ee64a263cd461a0bd69493c08b23e8b2a2a4cdc35a7139b43a3e9a6637eed9",
+      "new_sha256": "7f7e40f2ba8069b9cc1f7b9bea2a508c60fe7bf44c7be6edbfabd4c864a384ff"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.completions-tier-parse-400",
+      "file": "python/llm-service/llm_service/api/completions.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 100,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "7f7e40f2ba8069b9cc1f7b9bea2a508c60fe7bf44c7be6edbfabd4c864a384ff",
+      "new_sha256": "b86a364f94b7a206d221475554f85f4835509e6f59b430a8f4e21edc1e639587"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "py6.completions-sanitize-inplace",
+      "file": "python/llm-service/llm_service/api/completions.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 115,
+      "indent": "'    '",
+      "lines_added": 4,
+      "orig_sha256": "b86a364f94b7a206d221475554f85f4835509e6f59b430a8f4e21edc1e639587",
+      "new_sha256": "018f23b8ad82e5c551745ccb0a95a755192e717da29f53c864c9ee5d01aaae7e"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "py6.completions-budget-output-gap",
+      "file": "python/llm-service/llm_service/api/completions.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 126,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "018f23b8ad82e5c551745ccb0a95a755192e717da29f53c864c9ee5d01aaae7e",
+      "new_sha256": "98bc14f86cf2ac091140344b3dde1f0619515f699657b94726884d9f4a91b939"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/completions.py",
+      "before": "a0ee64a263cd461a0bd69493c08b23e8b2a2a4cdc35a7139b43a3e9a6637eed9",
+      "after": "98bc14f86cf2ac091140344b3dde1f0619515f699657b94726884d9f4a91b939",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "batch": "B8-fill-python_llm-service_llm_service_api_memory_py",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py7.memory.policy-in-prompt",
+      "file": "python/llm-service/llm_service/api/memory.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 28,
+      "indent": "''",
+      "lines_added": 3,
+      "orig_sha256": "5cb8d811c2d3453134c1da0a44653343c26e0fd03f00a71472aa15bd1ede662f",
+      "new_sha256": "1a6f3a379d33972794cd14baaef4c23f2a81c3e82dffd755971b1ce6f9f8ce84"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/memory.py",
+      "before": "5cb8d811c2d3453134c1da0a44653343c26e0fd03f00a71472aa15bd1ede662f",
+      "after": "1a6f3a379d33972794cd14baaef4c23f2a81c3e82dffd755971b1ce6f9f8ce84",
+      "status": "WRITTEN"
+    }
+  ]
+}

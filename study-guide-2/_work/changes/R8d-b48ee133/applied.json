@@ -1,0 +1,173 @@
+{
+  "batch": "R8d-b48ee133",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 915,
+      "offset": 93348,
+      "orig_sha256": "e63b1f763b02620ec328bd695c62cfd2097b93fc72b03241c1f06ef1b0345a60",
+      "new_sha256": "01b58404c82a0ed6498d937ba8e21f3a1730f8768db53db5b4f01f8b8f2777ef"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 754,
+      "offset": 97008,
+      "orig_sha256": "01b58404c82a0ed6498d937ba8e21f3a1730f8768db53db5b4f01f8b8f2777ef",
+      "new_sha256": "0f0125d51e0ec2b15ed93aaf06062a65c116296cf329c726275bd3d287a9b117"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 808,
+      "offset": 152601,
+      "orig_sha256": "0f0125d51e0ec2b15ed93aaf06062a65c116296cf329c726275bd3d287a9b117",
+      "new_sha256": "28ab3497e3caae626caf454da760426d1f3b0c9ddd013c976209af354a75a181"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 687,
+      "offset": 186971,
+      "orig_sha256": "28ab3497e3caae626caf454da760426d1f3b0c9ddd013c976209af354a75a181",
+      "new_sha256": "dd09f7c2cc913624b5bdaa3faacc07c6e08c999df7f10b0b6ef9406ad7c71cab"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 607,
+      "offset": 190711,
+      "orig_sha256": "dd09f7c2cc913624b5bdaa3faacc07c6e08c999df7f10b0b6ef9406ad7c71cab",
+      "new_sha256": "48fc17c13c00848f6b4f28756c4c8218d162a1032887a234b5b4e8d7d1ccd957"
+    },
+    {
+      "op": 5,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 749,
+      "offset": 191680,
+      "orig_sha256": "48fc17c13c00848f6b4f28756c4c8218d162a1032887a234b5b4e8d7d1ccd957",
+      "new_sha256": "682bd727a2726c44bf4871ff2b219bbe979bf4f7c624565ac24d93ede129106c"
+    },
+    {
+      "op": 6,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 554,
+      "offset": 192365,
+      "orig_sha256": "682bd727a2726c44bf4871ff2b219bbe979bf4f7c624565ac24d93ede129106c",
+      "new_sha256": "f249438e8e81a1b915db007447678e800018b82c2dfadcefc503c9c419cf041b"
+    },
+    {
+      "op": 7,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 801,
+      "offset": 195060,
+      "orig_sha256": "f249438e8e81a1b915db007447678e800018b82c2dfadcefc503c9c419cf041b",
+      "new_sha256": "b042f2115c818afef74fc46923d985a1170b4ee6b7ca22daa372e757c0111884"
+    },
+    {
+      "op": 8,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 1004,
+      "offset": 201403,
+      "orig_sha256": "b042f2115c818afef74fc46923d985a1170b4ee6b7ca22daa372e757c0111884",
+      "new_sha256": "62c6f2bd1013913e0a653bad665481e4cc9529adb72ca69e1dce120b97600157"
+    },
+    {
+      "op": 9,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 735,
+      "offset": 202132,
+      "orig_sha256": "62c6f2bd1013913e0a653bad665481e4cc9529adb72ca69e1dce120b97600157",
+      "new_sha256": "bb5cf26f3fffdbc5fb253c4fff7c4c3748d155815110ce5febc8cc02f8ad896b"
+    },
+    {
+      "op": 10,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 902,
+      "offset": 208256,
+      "orig_sha256": "bb5cf26f3fffdbc5fb253c4fff7c4c3748d155815110ce5febc8cc02f8ad896b",
+      "new_sha256": "a187bf34389d6fb9a6d78d34e797484c0a3112bfe24bd822e0ba26a8f8d18df2"
+    },
+    {
+      "op": 11,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 861,
+      "offset": 212716,
+      "orig_sha256": "a187bf34389d6fb9a6d78d34e797484c0a3112bfe24bd822e0ba26a8f8d18df2",
+      "new_sha256": "072f2ccfb3a2ddb602b6b100e21b5cc7b1667ffebe316821b88efb054930adae"
+    },
+    {
+      "op": 12,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 615,
+      "offset": 220667,
+      "orig_sha256": "072f2ccfb3a2ddb602b6b100e21b5cc7b1667ffebe316821b88efb054930adae",
+      "new_sha256": "bac480e73e48278d8402b38fcee2a832d5598aaca2c70611634ef3d8dd652152"
+    },
+    {
+      "op": 13,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 796,
+      "offset": 222279,
+      "orig_sha256": "bac480e73e48278d8402b38fcee2a832d5598aaca2c70611634ef3d8dd652152",
+      "new_sha256": "3ae40e14bd8b7f846cadd7864c5a6a7ca2ccc6a93a96ad8d852dac291edf4553"
+    },
+    {
+      "op": 14,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 617,
+      "offset": 245662,
+      "orig_sha256": "3ae40e14bd8b7f846cadd7864c5a6a7ca2ccc6a93a96ad8d852dac291edf4553",
+      "new_sha256": "238cc3fb3c5989ecad4b79eb479b32f02d196ba884c15788ce6d92a2dd9b4eab"
+    },
+    {
+      "op": 15,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "syntax": "go/parser",
+      "bytes_removed": 682,
+      "offset": 256040,
+      "orig_sha256": "238cc3fb3c5989ecad4b79eb479b32f02d196ba884c15788ce6d92a2dd9b4eab",
+      "new_sha256": "081ad0661a831414e63a47cd509d115797029e5b9378a32e2f5a37a004baf3e9"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/strategies/research.go",
+      "before": "e63b1f763b02620ec328bd695c62cfd2097b93fc72b03241c1f06ef1b0345a60",
+      "after": "081ad0661a831414e63a47cd509d115797029e5b9378a32e2f5a37a004baf3e9",
+      "status": "WRITTEN"
+    }
+  ]
+}

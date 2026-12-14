@@ -1,0 +1,73 @@
+{
+  "batch": "B6-rw-mw-11",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.approval.default-policy",
+      "file": "go/orchestrator/internal/workflows/middleware_approval.go",
+      "syntax": "go/parser",
+      "insert_at_line": 48,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "19fc2584908e51a314bd1f39844e7f55468a289b4a8508be5cf29e1a5d843b22",
+      "new_sha256": "7246241632fcfb31c4a928a75d29a230589c58ed60c147e5e2e01847002e3377"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.approval.signal-address",
+      "file": "go/orchestrator/internal/workflows/middleware_approval.go",
+      "syntax": "go/parser",
+      "insert_at_line": 129,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "7246241632fcfb31c4a928a75d29a230589c58ed60c147e5e2e01847002e3377",
+      "new_sha256": "30cc7ef3495b15f69648c0fad22e1315cb12809e3d0a58e90f57f34fa46e2584"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.approval.selector-race",
+      "file": "go/orchestrator/internal/workflows/middleware_approval.go",
+      "syntax": "go/parser",
+      "insert_at_line": 140,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "30cc7ef3495b15f69648c0fad22e1315cb12809e3d0a58e90f57f34fa46e2584",
+      "new_sha256": "9243ef370fe20567a5e8078f81b6f0ef51add194582e7eadae134b6c234ac644"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "go6.approval.durable-timer",
+      "file": "go/orchestrator/internal/workflows/middleware_approval.go",
+      "syntax": "go/parser",
+      "insert_at_line": 155,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "9243ef370fe20567a5e8078f81b6f0ef51add194582e7eadae134b6c234ac644",
+      "new_sha256": "c1ec55e935bf3ab912a51ef1acbe141219ff365109d82f31b0150e9ba8d31f51"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "go6.approval.timeout-deny",
+      "file": "go/orchestrator/internal/workflows/middleware_approval.go",
+      "syntax": "go/parser",
+      "insert_at_line": 173,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "c1ec55e935bf3ab912a51ef1acbe141219ff365109d82f31b0150e9ba8d31f51",
+      "new_sha256": "b7efeb10b8538e4b554b8d18fcd9d0de54ae43add8bb7f521c73972ff20fe733"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/workflows/middleware_approval.go",
+      "before": "19fc2584908e51a314bd1f39844e7f55468a289b4a8508be5cf29e1a5d843b22",
+      "after": "b7efeb10b8538e4b554b8d18fcd9d0de54ae43add8bb7f521c73972ff20fe733",
+      "status": "WRITTEN"
+    }
+  ]
+}

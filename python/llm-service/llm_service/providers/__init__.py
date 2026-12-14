@@ -65,13 +65,6 @@ class _ProviderAdapter:
         return getattr(self._provider, item)
 
 
-# ══════════════════════════════════════════════════════════════════
-# [CH31][导读] 选型门面：对外保留 provider 管理器的老接口，实际把一切判断转交给统一的 LLM 管理器。
-#   1. 必看主干：_collect_models 建档位清单、select_model 的兜底顺序、generate_completion 把档位与型号一起交出去的那几行。
-#   2. 可直接跳过：薄适配器的属性透传、close 与事件发射，后者只影响日志不影响选型。
-#   3. 上游是 completions 与 agent 两个 HTTP 入口，下游是 llm_provider.manager 的选 provider 逻辑。
-#   4. 读的时候盯住一件事：这一层只决定候选集合，真正拍板在 manager。
-# ══════════════════════════════════════════════════════════════════
 class ProviderManager:
     """Facade that keeps legacy API surface while delegating to LLMManager.
 
@@ -79,6 +72,9 @@ class ProviderManager:
     """
 
     def __init__(self, settings):
+        # [SG2:py6.providers.facade] ProviderManager 只是门面：构造时 self._manager = get_llm_manager()（:83），四个容器（providers、model_registry、tier_models、session_tokens）都是本层自己维护的副本，真正拍板在 manager。
+        # initialize() 只做一次 _refresh_registry（:100），reload() 先 await manager.reload() 再重建（:108-109）；重建会先清空三个容器（:112-115），所以热重载期间读到的是空清单而不是旧值。
+        # 这一层不做校验、不建连接、不发请求；registry 里有条目不代表 provider 连通，谁被选中要看 manager 的偏好表与 base 的按档位过滤（select_model_for_tier）。
         self.settings = settings
         self._manager: LLMManager = get_llm_manager()
         self.providers: dict[ProviderType, _ProviderAdapter] = {}
@@ -135,13 +131,9 @@ class ProviderManager:
                 self.model_registry[config.model_id] = info
             if info.tier not in self.tier_models:
                 self.tier_models[info.tier] = []
-            # ══════════════════════════════════════════════════════════════════
-            # [CH31][★核心] 档位清单不是写死的常量表，而是启动时把所有 provider 的模型按各自配置的档位归类得到的。
-            #   1. 每个别名只进一次，顺序取决于字典遍历顺序，所以「同档位第一个」其实是配置顺序的副产物。
-            #   2. 收益在于新增一个模型只改 YAML、不动代码；代价是代码里看不到 small 到底是哪个型号。
-            #   3. 这份清单只活在 Python 进程内，启动时建一次，热重载才重建；网关那边同名接口是另一份独立快照。
-            #   4. 于是同一份配置有三个读者：本层、manager 的偏好表、网关的列表接口，三者刷新时机都不同。
-            # ══════════════════════════════════════════════════════════════════
+            # [SG2:py6.providers.tier-list] 档位清单不是常量表：启动时遍历 manager.registry.providers 的 models，按每个模型自己配置的 tier 归类（:130-146）；想在代码里找到「small 是哪个型号」，永远找不到。
+            # 每个 alias 只 append 一次（:145-146），顺序就是 provider.models 的字典顺序，所以「同档第一个」是配置顺序的副产物；model_registry 同时用 alias 与 model_id 两个键存同一个 info（:133-135），条目数多于模型数。
+            # 清单只活在进程内，reload 才重建；同一份 YAML 另有两个读者——manager 的 tier_preferences 与网关的列表接口，刷新时机不同，改完配置经常一边变了另一边没变。
             if alias not in self.tier_models[info.tier]:
                 self.tier_models[info.tier].append(alias)
 
@@ -191,13 +183,9 @@ class ProviderManager:
 
         tier = tier or ModelTier.SMALL
 
-        # ══════════════════════════════════════════════════════════════════
-        # [CH31][★核心] 选中档位后取第一个别名，取不到就按小、中、大的顺序去借别的档位——宁可跑起来也别报错。
-        #   1. 先试请求的档位，再无条件退到最小档：注意是小到大的顺序，不是就近原则，大档缺席时会掉到最小档而不是中档。
-        #   2. 这层只回一个别名、不回 provider，所以它无法表达这个别名属于哪家，真正的路由仍在 manager。
-        #   3. 阅读时不要把它当成真实兜底：全仓没有调用方，实际生效的是 manager 的偏好表与 base 的按档位过滤。
-        #   4. 学到的仍然是「兜底顺序要显式写出来」，但落地时必须和真正的调用链对齐，否则它只是看起来像兜底。
-        # ══════════════════════════════════════════════════════════════════
+        # [SG2:py6.providers.select-model] select_model 先认显式型号（在 model_registry 里就直接返回它），否则取请求档位的第一个别名，再按 SMALL→MEDIUM→LARGE 逐个借；以为是就近原则，会把「大档缺席掉到最小档」读成掉到中档。
+        # 回退顺序是写死的三个枚举值（:207-211），不比较窗口也不挑「最接近」的档；三档全空才返回 None，而 None 在调用方那里只意味着「没人可借」。
+        # 两处静默：型号名写错（不在 model_registry）不报错，直接退回档位；这个函数全仓只有定义、没有任何调用方，读起来像退路但它不在热路径上。
         preferred = self.tier_models.get(tier, [])
         if preferred:
             return preferred[0]
@@ -215,13 +203,6 @@ class ProviderManager:
 
         return None
 
-    # ══════════════════════════════════════════════════════════════════
-    # [CH31][★核心] 档位在进入这一层之前已经被兜过一次，这里再兜第二次：空值一律当成最小档。
-    #   1. 调用方传空与传最小档走的是同一条路，所以「这次没指定」这个信息到这里就彻底没了。
-    #   2. 档位与具体型号同时往下传，型号优先；两者都传时，档位只是型号不存在时的退路。
-    #   3. 这一层不做任何映射，只搬运；模型选择的全部判断发生在 manager 里，本层不缓存也不记日志。
-    #   4. 因此「为什么用了这个模型」在本层永远看不到答案，答案在下游返回的 provider 与 model 字段里。
-    # ══════════════════════════════════════════════════════════════════
     async def generate_completion(
         self,
         messages: list[dict],
@@ -232,6 +213,9 @@ class ProviderManager:
     ) -> dict:
         params = dict(kwargs)
 
+        # [SG2:py6.providers.tier-default] generate_completion 一进来就 tier = tier or ModelTier.SMALL（:249）：空值与显式最小档走同一条路，「这次没指定」的信息到这里彻底消失；以为空档会由下游按成本挑，会误判最终模型。
+        # 缓存是透传不是开关：cache_key / cache_ttl / cache_source 只是 passthrough_fields 里的键（:267-268、:277），原样塞进 manager_kwargs；真正的开关是 config/models.yaml 的 prompt_cache.enabled（缺省 true），关掉后 manager 直接 self.cache = None。
+        # 开着也有两个例外：流式请求完全绕过缓存（manager.py:667 判 not request.stream），TTL 缺省 3600 秒；Redis 可用时优先 Redis，不可用回落进程内 LRU（max_size 1000）。
         session_id = params.get("session_id")
         workflow_id = (
             params.pop("workflow_id", None)
@@ -318,13 +302,6 @@ class ProviderManager:
             if functions:
                 manager_kwargs["functions"] = functions
 
-        # ══════════════════════════════════════════════════════════════════
-        # [CH31][!避坑] 显式型号优先于档位，这是本仓对「越具体越优先」最直接的一次实现。
-        #   1. 平时容易犯的错：把型号和档位拼成一个字段，或者先按档位选完再拿型号去覆盖，覆盖失败也不报错。
-        #   2. 这里两个参数各走各的路：型号进 model、档位进 model_tier，互不覆盖，由下游按优先级裁决。
-        #   3. 好处是调用方可以只给档位、只给型号，也可以给出型号加档位作为退路。
-        #   4. 避开的是覆盖静默失败：一旦合并成一个字段，型号写错就退化成档位，而日志里看不出被降级过。
-        # ══════════════════════════════════════════════════════════════════
         if specific_model:
             manager_kwargs["model"] = specific_model
         if provider_override:
@@ -332,14 +309,13 @@ class ProviderManager:
 
         response: CompletionResponse = await self._manager.complete(
             messages=messages,
-            # ══════════════════════════════════════════════════════════════════
-            # [CH31][→下一站] 档位在这里离开门面，变成 manager 的入参，之后的映射与兜底都不在这个文件里。
-            #   下一站：python/llm-service/llm_provider/manager.py :: _select_provider | 跨边界字段变化：档位枚举原样传入，回来时请求里的型号字段可能已被改写成具体型号。
-            # ══════════════════════════════════════════════════════════════════
             model_tier=tier,
             **manager_kwargs,
         )
 
+        # [SG2:py6.providers.model-vs-tier] 型号与档位各走各的字段：specific_model 进 manager_kwargs["model"]、tier 进 model_tier、provider_override 另占一个键（:328-336），三者互不覆盖，由 manager 按「越具体越优先」裁决。
+        # 裁决在 manager：provider_override 最先（型号不在该 provider 里直接 ValueError），其次 request.model 去找拥有它的 provider，两者都没有才按 tier_preferences 走；没有 provider 拥有该型号时打一条 warning 并清空 model 回落档位。
+        # 本层不做存在性校验、不记日志，不存在的型号照样下传；真正会出事的是把两个字段合成一个——型号写错静默退化成档位，日志里看不出被降级过。
         result = self._serialize_completion(response)
 
         if session_id and result.get("usage"):
@@ -364,11 +340,6 @@ class ProviderManager:
 
         return result
 
-    # ══════════════════════════════════════════════════════════════════
-    # [CH31][跳过] 此处到本类结束为流式版本，与上面的非流式版本逐段同构，只是把返回改成逐块产出。
-    #   1. 唯一的差别是流式不落缓存，档位处理与参数透传完全复制粘贴，读一遍非流式即可。
-    #   2. 阅读时直接跳到文件末尾的列表接口，那里能看到档位清单对外的样子。
-    # ══════════════════════════════════════════════════════════════════
     async def stream_completion(
         self,
         messages: list[dict],

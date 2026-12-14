@@ -153,6 +153,8 @@ func (p *PersistenceActivities) PersistAgentExecution(ctx context.Context, input
 
 	// Queue the write
 	// 把写入排入队列。
+	// [SG2:persist.queue-noncritical] 这里是入队，不是落库：写入交给后台队列，真正的成功或失败只出现在回调里，而回调只打日志。
+	// 入队本身失败也只记一条 Error，函数照样 return nil——持久化被当成非关键路径，于是「任务成功」与「库里有这行记录」是两件独立的事。
 	err := p.dbClient.QueueWrite(db.WriteTypeAgentExecution, agentExec, func(writeErr error) {
 		if writeErr != nil {
 			p.logger.Error("Failed to persist agent execution",
@@ -169,6 +171,8 @@ func (p *PersistenceActivities) PersistAgentExecution(ctx context.Context, input
 	})
 
 	if err != nil {
+		// [SG2:act2.persist.queue-full-not-error] 这条分支等不到「队列满」：QueueWrite 的缓冲是 1000，满了就改在调用方 goroutine 里同步写，两条路都 return nil（db/client.go）。
+		// 满载的表现是这次 activity 变慢、提交侧响应跟着变长，不是这条 Error，也不是少一行；真正写失败只出现在上面那个回调里。
 		p.logger.Error("Failed to queue agent execution write",
 			zap.String("workflow_id", input.WorkflowID),
 			zap.String("agent_id", input.AgentID),

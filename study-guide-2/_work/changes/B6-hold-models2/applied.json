@@ -1,0 +1,23 @@
+{
+  "batch": "B6-hold-models2",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "go/orchestrator/internal/skills/models.go",
+      "syntax": "go/parser",
+      "bytes_removed": 966,
+      "offset": 673,
+      "orig_sha256": "3ce4df15731574ad7e3a6e805be0b9bfcc847035be401cc448c2d4efdd962e40",
+      "new_sha256": "dd087b09936c0d47a68d87d6eaaa94dd6e4fa9e3c0f72bb74dd47aa8d69ee27a"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/skills/models.go",
+      "before": "3ce4df15731574ad7e3a6e805be0b9bfcc847035be401cc448c2d4efdd962e40",
+      "after": "dd087b09936c0d47a68d87d6eaaa94dd6e4fa9e3c0f72bb74dd47aa8d69ee27a",
+      "status": "WRITTEN"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+ "batch": "P2b-submit-annotations",
+ "applied_at": "2026-12-12T18:40:39",
+ "steps": [
+  {
+   "op": 0,
+   "status": "INSERT",
+   "note_id": "submit.workflow-id-expr",
+   "file": "go/orchestrator/internal/server/service.go",
+   "insert_at_line": 740,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "e68c50f60f6ce8f2221922556e12609d6417ea792471ffc07f1fe5699ae6bc5b",
+   "new_sha256": "e5e7e22dcddd3621bd36f77a68d1d0ff38654da0886993f13f0644cdf0b841c4"
+  },
+  {
+   "op": 1,
+   "status": "INSERT",
+   "note_id": "submit.execute-workflow",
+   "file": "go/orchestrator/internal/server/service.go",
+   "insert_at_line": 1200,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "e5e7e22dcddd3621bd36f77a68d1d0ff38654da0886993f13f0644cdf0b841c4",
+   "new_sha256": "da09b9b6988600379d8ec641d395ee3c948e4bf6d9519087497e7980d2c79140"
+  },
+  {
+   "op": 2,
+   "status": "INSERT",
+   "note_id": "submit.response-build",
+   "file": "go/orchestrator/internal/server/service.go",
+   "insert_at_line": 1291,
+   "indent": "'\\t'",
+   "lines_added": 2,
+   "orig_sha256": "da09b9b6988600379d8ec641d395ee3c948e4bf6d9519087497e7980d2c79140",
+   "new_sha256": "9d1ce53d4a2f55c7044ad58c954ec879f18a50679d4c36bb0405a918f7fa2158"
+  }
+ ],
+ "files": [
+  {
+   "file": "go/orchestrator/internal/server/service.go",
+   "before": "e68c50f60f6ce8f2221922556e12609d6417ea792471ffc07f1fe5699ae6bc5b",
+   "after": "9d1ce53d4a2f55c7044ad58c954ec879f18a50679d4c36bb0405a918f7fa2158",
+   "status": "WRITTEN"
+  }
+ ]
+}

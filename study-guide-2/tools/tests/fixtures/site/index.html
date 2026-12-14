@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>夹具首页</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-root="">
+<h1>定位夹具站点</h1>
+
+<!-- 合格的双跳转按钮：四项齐全，文案行号与 data-line 一致 -->
+<p>
+  <a class="jump" data-path="go/orchestrator/internal/activities/simple_task.go"
+     data-line="100" data-kind="condition" data-target="simple.choose-forced-tools"
+     href="a/step.html">go/orchestrator/internal/activities/simple_task.go:100</a>
+</p>
+
+<!-- 缺 data-kind：DATA_INCOMPLETE -->
+<p>
+  <a class="jump" data-path="go/orchestrator/internal/activities/simple_task.go"
+     data-line="100" data-target="simple.choose-forced-tools" href="a/step.html">缺一项</a>
+</p>
+
+<!-- 文案写 104，data-line 却是 106：LINE_MISMATCH -->
+<p>
+  <a class="jump" data-path="go/orchestrator/internal/activities/simple_task.go"
+     data-line="106" data-kind="return" data-target="simple.return"
+     href="a/step.html">go/orchestrator/internal/activities/simple_task.go:104</a>
+</p>
+
+<!-- 硬编码盘符：HARDCODED_ABS_PATH -->
+<p>源码位置：D:/F/ZedProjects/Shannon/go/orchestrator/internal/activities/simple_task.go:100</p>
+
+<!-- 远程资源：REMOTE_RESOURCE -->
+<script src="https://cdn.example.com/app.js"></script>
+
+<!-- 相对链接不存在：BROKEN_LINK -->
+<p><a href="missing-page.html">断链</a></p>
+
+<p><a href="a/step.html">下一步</a></p>
+</body>
+</html>

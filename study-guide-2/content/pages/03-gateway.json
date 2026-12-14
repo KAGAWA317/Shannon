@@ -1,0 +1,422 @@
+{
+  "id": "03-gateway",
+  "path": "study-guide-2/03-gateway/index.html",
+  "module": "03",
+  "nav_order": 10,
+  "nav_title": "Gateway",
+  "title": "网关：任务开始之前的那一跳",
+  "lede": "用户按下发送，最先接住这次请求的是网关进程。它确认身份、数一次配额、把 HTTP 请求改写成一次 gRPC 调用，然后把任务标识还给用户。这一页只看这一段：从连接进来到 orchestrator 收下请求为止。",
+  "crumbs": [
+    [
+      "首页",
+      "study-guide-2/index.html"
+    ],
+    [
+      "03 Gateway",
+      null
+    ]
+  ],
+  "prev": null,
+  "next": null,
+  "blocks": [
+    {
+      "type": "callout",
+      "variant": "key",
+      "title": "这一层不做什么",
+      "text": "任务提交与查询这条主路径上，网关不跑 workflow、不调用模型、也不生产事件。例外是评审接口：它会直接往 Redis Stream 写 REVIEW_USER_FEEDBACK / RESEARCH_PLAN_UPDATED，再由 SSE 落库。除了到 orchestrator 的 gRPC 客户端、Postgres 连接池、Redis 与 admin server 反向代理，它还持有到 llm-service 的 HTTP 客户端（/v1/completions 透传）和到 auth service 的调用。提交成功后，网关这一侧不再持有这次任务的任何东西。"
+    },
+    {
+      "type": "h2",
+      "text": "入口不止一条，套的层数也不一样"
+    },
+    {
+      "type": "p",
+      "text": "路由是用标准库 `http.ServeMux` 一条条手写的，没有 chi/gin，也没有全局 `Use()` 链。每条路由自己决定外面包几层中间件，所以「这个接口有没有限流、有没有幂等」只能逐条读，不能从一个地方推全局。"
+    },
+    {
+      "type": "table",
+      "head": [
+        "方法与路径",
+        "中间件（外→内）",
+        "成功时做什么"
+      ],
+      "rows": [
+        [
+          "`POST /api/v1/tasks`",
+          "tracing → auth → validation → rateLimiter → idempotency",
+          "发一次 gRPC `SubmitTask`，200 返回任务标识"
+        ],
+        [
+          "`POST /api/v1/tasks/stream`",
+          "同上五层",
+          "发一次同样的 gRPC，201 返回一个订阅地址"
+        ],
+        [
+          "`GET /api/v1/tasks/{id}`",
+          "tracing → auth → validation",
+          "一次 gRPC `GetTaskStatus`，再直连库补字段"
+        ],
+        [
+          "`GET /api/v1/tasks/{id}/stream`",
+          "tracing → auth → validation",
+          "只做 307，指到 `/api/v1/stream/sse`"
+        ],
+        [
+          "`GET /api/v1/stream/sse`、`/api/v1/stream/ws`",
+          "tracing → auth → validation → 反向代理",
+          "转发到 admin server，长连接直到客户端断开"
+        ],
+        [
+          "`POST /api/v1/tasks/{id}/cancel`、`/pause`、`/resume`",
+          "五层（与提交一致）",
+          "发一次对应的 gRPC 控制调用"
+        ],
+        [
+          "`GET /api/v1/tasks/{id}/control-state`",
+          "tracing → auth → validation → rateLimiter",
+          "查一次控制状态"
+        ],
+        [
+          "`GET /api/v1/tasks/{id}/events`",
+          "tracing → auth → validation → rateLimiter",
+          "直连 `event_logs` 分页读历史事件，不走 orchestrator"
+        ],
+        [
+          "`GET /api/v1/tasks/{id}/timeline`",
+          "tracing → auth",
+          "用 `http.DefaultClient` 转发到 admin 的 `/timeline`"
+        ],
+        [
+          "`/health`、`/readiness`、`/metrics`、`/openapi.json`、`POST /api/v1/auth/register`、`/auth/refresh`",
+          "无",
+          "进程自己回答，不受 skip-auth 影响"
+        ]
+      ],
+      "caption": "同一张表里既有五层也有两层：读路径省掉的通常是限流和幂等，但不是所有读路径都省。"
+    },
+    {
+      "type": "p",
+      "text": "最外层只有一个 `corsMiddleware(mux)`，它包住整个 mux。所以 OPTIONS 预检在鉴权之前就 200 返回，不消耗限流额度。另外 `control-state` 这条 GET 带了限流——「读请求不限额」只是多数情况，不是规则。"
+    },
+    {
+      "type": "p",
+      "text": "`/v1/chat/completions` 这类 OpenAI 兼容入口只在 `openaiHandler` 创建成功时才注册，套的层数从两层到五层不等：`/v1/models` 只有 tracing 与 auth，`/v1/completions` 连幂等也套上了。`/v1/ws/messages` 是给 CLI daemon 用的 WebSocket 通道，只有 tracing 与 auth。"
+    },
+    {
+      "type": "callout",
+      "variant": "warn",
+      "title": "设成 1 又不设环境名，会把整个网关锁死",
+      "text": "启动期和请求期是两段不同的条件。启动时只要 `GATEWAY_SKIP_AUTH` 非空就不再读 `features.yaml` 的 `gateway.skip_auth`（只打一条 Warn），但值原样传下去；请求期只有值严格等于 `1` 才跳过鉴权，`true`／`yes`／`0` 都不跳——`features.yaml` 关掉时 main 会把它写成 `0`，仍然非空却不生效。值等于 `1` 时还要求 `ENVIRONMENT` 是 `development`、`dev` 或 `test`，不满足就按 401 拒绝并打 SECURITY WARNING，`ENVIRONMENT` 为空也落在拒绝分支。放行时不是清空身份，而是伪造一个 admin 上下文（默认固定 UUID，可被 `x-user-id`、`x-tenant-id` 头覆盖），这个身份接着决定限流分桶和下游的租户归属。"
+    },
+    {
+      "type": "h2",
+      "text": "五层：顺序就是语义"
+    },
+    {
+      "type": "p",
+      "text": "下面这张表按外到内排。读它的用处很具体：看到一个 401，能判断是 auth 发的还是限流器发的；看到一次 429，能判断这次请求有没有已经被计数。"
+    },
+    {
+      "type": "table",
+      "head": [
+        "层",
+        "做什么",
+        "失败时长什么样"
+      ],
+      "rows": [
+        [
+          "tracing（最外）",
+          "从 `traceparent`、`X-Trace-ID`、`X-Request-ID` 里取一个请求号，取不到就生成；写进 context 和响应头 `X-Trace-ID`、`X-Span-ID`，然后无条件放行",
+          "不产生任何 4xx/5xx。这个号只在响应头和 Debug 日志里出现，不进 gRPC metadata；跨进程真正带过去的是客户端自己带的 `traceparent`"
+        ],
+        [
+          "auth",
+          "按 `X-API-Key`、`Authorization` 头（Bearer 前缀）、query（仅流式前缀）的顺序取 token，校验不过就写响应并 return",
+          "401：没带是 `{\"error\":\"Authentication required\"}`，带了但校验失败是 `{\"error\":\"Invalid token\"}`，两者都带 `WWW-Authenticate: Bearer realm=\"Shannon API\"`"
+        ],
+        [
+          "validation",
+          "按「方法 + 路径」的 switch 校验分页、status 白名单、`last_event_id`、路径 ID 正则",
+          "400 `Invalid task ID format`：路径 ID 只允许字母、数字、冒号、下划线、连字符和点，长度 1 到 128。提交的两条路径不命中任何 case，等于直接放行"
+        ],
+        [
+          "rateLimiter",
+          "从 ctx 取身份，按主体分桶（`ratelimit:key:{APIKeyID}` 或 `ratelimit:user:{UserID}`），三个固定窗口先 INCR 再比较",
+          "401 两种：没有用户上下文是 `Authentication required`，租户为零值是 `Tenant context required`（body 为 `{\"error\":\"Unauthorized\",\"message\":...}`，没有 `WWW-Authenticate`）。超限是 429 + `Retry-After` + `{error,message,window}`。Redis 报错则该窗口跳过、只打一条 Error 日志"
+        ],
+        [
+          "idempotency（最内）",
+          "只对 POST 且带 `Idempotency-Key` 生效；键是 sha256(键 + userID + 路径 + body) 前 16 位；只缓存 2xx，24 小时",
+          "自己不产生错误码：没有这个头就原样放行；命中就回放第一次的状态码、头和 body，并加 `X-Idempotency-Cached: true`"
+        ]
+      ],
+      "caption": "计数先于判断：被拒的那次请求已经 +1；而第一个越界的窗口会直接 return，排在后面的窗口不再累加。"
+    },
+    {
+      "type": "step",
+      "id": "s1",
+      "title": "先看这条路由外面套了什么",
+      "text": [
+        "同一个 mux 里注册了几十条路由，`POST /api/v1/tasks` 只是其中一条。它的 handler 不是裸函数，外面从外到内套了 tracing、auth、validation、rateLimiter、idempotency 五层。",
+        "顺序不是排版：auth 在 validation 前面，所以参数校验一定发生在身份确认之后；idempotency 在最内层，所以一个带 `Idempotency-Key` 的重放请求照样要过鉴权、照样计一次限流，然后才轮到「命中缓存直接返回」。"
+      ],
+      "note_target": "gw.route-register",
+      "code_target": "gw.route-register",
+      "branch": {
+        "when": "如果换成 `GET /api/v1/tasks/{id}`",
+        "text": "只剩 tracing、auth、validation 三层，限流和幂等都不在。所以「网关对读请求不限流」只是多数情况，`control-state` 那条 GET 就带了限流。"
+      },
+      "after": [
+        "最里面那一行 `http.HandlerFunc(taskHandler.SubmitTask)` 才是链的终点：前面任何一层写了响应并 return，这次请求都到不了 handler。"
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "提交：一次 HTTP 请求怎么变成一次 gRPC 调用"
+    },
+    {
+      "type": "step",
+      "id": "s2",
+      "title": "没有正文时，什么条件能让提交继续",
+      "text": [
+        "进入 handler 先给 body 套 40MB 上限，`json.Decode` 失败就是 400。整个 body 唯一必填的是 `query`；只有 `context.attachments` 是非空数组时，`query` 才能空着，并被替换成占位文本 `[User sent file attachments]`。",
+        "接下来三件事都在发 gRPC 之前完成：没带 `session_id` 就当场生成一个 UUID；内联的 base64 附件被抽到 Redis，context 里只留引用（失败直接 400，任务不提交）；业务参数经 `applyTaskContextAndLabels` 转成 context 里的键值。"
+      ],
+      "note_target": "gw.submit-required-query",
+      "code_target": "gw.submit-query-gate",
+      "branch": {
+        "when": "如果 `model_tier` 传了 `xlarge`",
+        "text": "这里直接 400：HTTP 入口只认 small、medium、large。内部别处认 xlarge，但从这条路进不来。"
+      },
+      "skip": "`applyTaskContextAndLabels` 里每一项校验都自己写响应再返回 false，SubmitTask 只负责「失败就不再往下走」，不会重复写第二次。",
+      "after": [
+        "到最后真正发出去的请求只有两处强类型字段：`Metadata`（userId、tenantId、sessionId、labels）和 `Query`。模型档、provider、研究策略、迭代上限全在 `Context` 这个 proto Struct 里——没有 schema，键名拼错不会报错，只会静默失效。"
+      ]
+    },
+    {
+      "type": "excerpt",
+      "head": "internal/handlers/task.go · SubmitTask · 发出去之前装进去的字段",
+      "code": "\tgrpcReq := &orchpb.SubmitTaskRequest{\n\t\tMetadata: &commonpb.TaskMetadata{\n\t\t\tUserId:    userCtx.UserID.String(),\n\t\t\tTenantId:  userCtx.TenantID.String(),\n\t\t\tSessionId: req.SessionID,\n\t\t\tLabels:    map[string]string{},\n\t\t},\n\t\tQuery: req.Query,\n\t}"
+    },
+    {
+      "type": "p",
+      "text": "身份取自鉴权中间件写进 ctx 的 `UserContext`，不是请求体里的字段——客户端在 body 里写 `user_id` 不会生效。`Labels` 只放一个 `mode`（simple/standard/complex/supervisor），它决定下游选哪条 workflow，所以它走 labels 而不走 context。"
+    },
+    {
+      "type": "step",
+      "id": "s3",
+      "title": "提交成功后，两个 ID 各在哪",
+      "text": [
+        "成功时状态码是 200，body 是 `TaskResponse`，字段只有四个：`task_id`、`status`、`message`、`created_at`（`message` 为空时会被省略）。`workflow_id` 不在 body 里，只写在响应头 `X-Workflow-ID`；`session_id` 同样只在头 `X-Session-ID`。"
+      ],
+      "note_target": "gw.submit-response-ids",
+      "code_target": "gw.submit-headers",
+      "branch": {
+        "when": "如果在浏览器里读这个头",
+        "text": "读不到。CORS 的 `Access-Control-Expose-Headers` 列表里没有 `X-Workflow-ID`，JS 只能用 body 里的 `task_id`。"
+      },
+      "skip": "`created_at` 是网关本地的 `time.Now()`，不是任务创建时间；`status` 是提交那一刻的状态字符串，不代表任务已经开始跑。",
+      "after": [
+        "两个 ID 是同一个字符串：下游构造响应时 `TaskId` 取的就是这次 workflow 执行的 ID，而 workflow ID 本来就是它。所以拿 `task_id` 去查询、去订阅都能对上。"
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "四个入口的差别"
+    },
+    {
+      "type": "table",
+      "head": [
+        "入口",
+        "成功时回什么",
+        "失败映射",
+        "状态从哪来"
+      ],
+      "rows": [
+        [
+          "`POST /api/v1/tasks`",
+          "200，body `{task_id, status, message, created_at}`；`X-Workflow-ID`、`X-Session-ID` 在头里",
+          "InvalidArgument→400，ResourceExhausted→429，其余→500",
+          "只有提交状态，没有执行结果"
+        ],
+        [
+          "`POST /api/v1/tasks/stream`",
+          "201，body `{workflow_id, task_id, stream_url}`，另加 `Link: <...>; rel=stream`",
+          "同一个 switch，同上",
+          "同上；`stream_url` 指向 `/api/v1/stream/sse?workflow_id=...`"
+        ],
+        [
+          "`GET /api/v1/tasks/{id}`",
+          "200，`{task_id, workflow_id, status, result, error, usage, ...}`",
+          "NotFound→404，其余→500",
+          "先 gRPC `GetTaskStatus`，再直连 `task_executions` 补 query、用量、成本"
+        ],
+        [
+          "`GET /api/v1/tasks/{id}/stream`",
+          "307，`Location: /api/v1/stream/sse?workflow_id={id}`",
+          "只有前面三层的 400/401",
+          "自己不读状态；重定向后由那条代理去 admin server 取事件"
+        ]
+      ],
+      "caption": "四者共用一个约定：路径里的 {id} 就是 workflow ID，查询与订阅都按它走。"
+    },
+    {
+      "type": "step",
+      "id": "s4",
+      "title": "带流地址的提交：只多一个地址，不多等一秒",
+      "text": [
+        "`POST /api/v1/tasks/stream` 的解析、补会话、附件外置、字段转换、错误映射和普通提交同构，差别只在成功分支：201 Created，body 只有 `workflow_id`、`task_id`、`stream_url` 三个字符串，另加一个 `Link: <...>; rel=stream` 头。"
+      ],
+      "note_target": "gw.stream-submit-201",
+      "code_target": "gw.stream-201",
+      "branch": {
+        "when": "如果客户端复用同步提交的解析代码",
+        "text": "会拿到 201 却读不到 `stream_url`——两边的 body 形状不一样，只有 `task_id` 是共同的。"
+      },
+      "after": [
+        "`stream_url` 是相对路径 `/api/v1/stream/sse?workflow_id=...`，不是 `GET /api/v1/tasks/{id}/stream`。客户端拿到它要再发一次 GET 才建立 SSE；这个响应本身不是长连接，handler 写完就返回。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s5",
+      "title": "307 前后，两次请求各自经过哪些判断",
+      "text": [
+        "`StreamTask` 组装带 `workflow_id` 的 SSE 地址，按需带上 `types` 和 `last_event_id`，再返回 307。它本身不发送事件。第二次请求重新进入路由和中间件，不能沿用第一次的处理结果。"
+      ],
+      "note_target": "gw.query-token-scope",
+      "code_target": "gw.query-token-gate",
+      "after": [
+        "这里看两条路径的区别：中间件根据请求方法和路径判断是否按流式端点处理。建立订阅后，事件如何离开网关见 [流式路线](../02-traces/streaming.html#s1)。"
+      ]
+    },
+    {
+      "type": "callout",
+      "variant": "warn",
+      "title": "两个只在浏览器里出现的坑",
+      "text": "一是 `Access-Control-Allow-Headers` 里写了 `X-API-Key`，但 `EventSource` 根本不能自定义请求头，凭证只能放 query；而 query 取 token 只对 `/api/v1/stream/` 与 `/v1/ws/` 开放。二是 `Access-Control-Expose-Headers` 里没有 `X-Workflow-ID`，同步提交返回的 workflow_id 在 JS 里读不到。另外 `Access-Control-Allow-Origin` 是把环境变量原值直接写进一个头，配置里写多个来源（逗号分隔）会变成一个浏览器不接受的值。"
+    },
+    {
+      "type": "step",
+      "id": "s6",
+      "title": "查状态：gRPC 给状态，网关自己补字段",
+      "text": [
+        "`GET /api/v1/tasks/{id}` 先调 gRPC `GetTaskStatus`，请求体只有 `TaskId` 一个字段；`NotFound` 映射 404，其余错误 500。拿到状态和 `result` 之后，网关再直连 Postgres 查一行 `task_executions`（`WHERE workflow_id = $1 LIMIT 1`），补上 query、会话、mode、模型、provider、token 用量和成本。"
+      ],
+      "note_target": "gw.status-db-enrich",
+      "code_target": "gw.status-db",
+      "skip": "两条查询都只按 ID 过滤，这一层不带 tenant/user 条件；归属校验在下游 service，而且只在 Temporal memo 里带租户字段时才比较。",
+      "after": [
+        "扫描失败只打一条 Warn，响应照样 200；查不到就是这些字段空着，状态不会因此改变。`created_at` 和 `updated_at` 被填成当前时间——proto 里没有时间戳字段，这两个值不代表任务的真实时间。"
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "失败映射：谁能变成 400，谁只能变成 500"
+    },
+    {
+      "type": "table",
+      "head": [
+        "状态码",
+        "谁写的",
+        "什么时候"
+      ],
+      "rows": [
+        [
+          "400",
+          "handler 的 `sendError`",
+          "body 解码失败；`query` 为空且没有附件；附件外置失败；字段校验不过（技能未知或停用、`model_tier` 不在三档、`provider_override` 不在 13 家白名单、`research_strategy` 不在四档、`max_iterations` 越界 1..50、`max_concurrent_agents` 越界 1..20、`mode` 不在四值）"
+        ],
+        [
+          "400",
+          "validation 中间件",
+          "路径 ID 不匹配正则（`GET /api/v1/tasks/{id}` 与 `/{id}/stream`）"
+        ],
+        [
+          "401",
+          "auth 中间件",
+          "没带 token，或 token 校验失败"
+        ],
+        [
+          "401",
+          "rateLimiter",
+          "ctx 里没有用户上下文，或 `TenantID` 是零值"
+        ],
+        [
+          "403",
+          "handler",
+          "用了 dangerous 技能，而角色不是 admin/owner，也没有 `skills:dangerous` scope"
+        ],
+        [
+          "404",
+          "handler",
+          "`GetTaskStatus` 返回 `NotFound`"
+        ],
+        [
+          "429",
+          "rateLimiter",
+          "三个窗口任一超限；带 `Retry-After` 和 `window` 字段"
+        ],
+        [
+          "429",
+          "handler",
+          "下游返回 `ResourceExhausted`；固定文案 `Rate limit exceeded`，没有 `window` 字段"
+        ],
+        [
+          "500",
+          "handler",
+          "其余 gRPC 错误，包括不是 status 的错误；下游新增的错误码一律落这里"
+        ]
+      ],
+      "caption": "同一个状态码可能来自两层，body 形状不一样：中间件的 401/429 带 message 或 window，handler 的只有 error 一个字段。"
+    },
+    {
+      "type": "excerpt",
+      "head": "internal/handlers/task.go · SubmitTask · 三条分支，没有第四条",
+      "code": "\tif err != nil {\n\t\tif st, ok := status.FromError(err); ok {\n\t\t\tswitch st.Code() {\n\t\t\tcase codes.InvalidArgument:\n\t\t\t\th.sendError(w, st.Message(), http.StatusBadRequest)\n\t\t\tcase codes.ResourceExhausted:\n\t\t\t\th.sendError(w, \"Rate limit exceeded\", http.StatusTooManyRequests)\n\t\t\tdefault:\n\t\t\t\th.sendError(w, fmt.Sprintf(\"Failed to submit task: %v\", st.Message()), http.StatusInternalServerError)\n\t\t\t}\n\t\t} else {\n\t\t\th.sendError(w, fmt.Sprintf(\"Failed to submit task: %v\", err), http.StatusInternalServerError)"
+    },
+    {
+      "type": "h2",
+      "text": "这一层最容易读错的六处"
+    },
+    {
+      "type": "table",
+      "head": [
+        "容易读成",
+        "实际是"
+      ],
+      "rows": [
+        [
+          "网关会给提交参数做校验",
+          "validation 中间件的 case 表里没有 `POST /api/v1/tasks`；提交体的校验全在 handler，出错位置比想象中靠后"
+        ],
+        [
+          "带 `Idempotency-Key` 能防重复提交",
+          "它只回放已完成的 2xx 响应；两个并发的相同请求都会穿透到 orchestrator，各自提交一次"
+        ],
+        [
+          "带 `?api_key=` 就能连 SSE",
+          "只有 `/api/v1/stream/` 与 `/v1/ws/` 允许 query 取 token；`/api/v1/tasks/{id}/stream` 不在其中，直接连是 401"
+        ],
+        [
+          "`workflow_id` 能从响应头拿到",
+          "头里确实有，但 CORS 没暴露它，浏览器 JS 读不到；body 里的 `task_id` 才是能用的那个"
+        ],
+        [
+          "查状态的 `created_at` 是任务创建时间",
+          "它是网关的 `time.Now()`；proto 里没有时间戳字段"
+        ],
+        [
+          "提交成功说明任务开始跑了",
+          "它只说明 orchestrator 接受了这次启动请求；任务在 Temporal 上，跟这个 HTTP 连接没有关系"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "variant": "warn",
+      "title": "没有逐行核对的部分",
+      "text": "admin server 的 `handleSSE` 只确认了入口参数（只认 query 里的 `workflow_id`，缺失返回 400）和「先回放再订阅」的顺序，回放实现没有逐行读。前端是否真的用 `EventSource` 直连 `/api/v1/stream/sse` 也没有核对前端源码，这里是从「EventSource 不能自定义请求头」这个浏览器约束推出来的。"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "batch": "B8-fill-rust_agent-core_src_safe_commands_rs",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "rs.safe-find-symlink",
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 744,
+      "indent": "'                    '",
+      "lines_added": 2,
+      "orig_sha256": "3ee4eab84df7339a00f318e2f36a5e70079fc02ae6ac5b31cb4accfb4d819139",
+      "new_sha256": "4d64b5d2edfd2ac18e83a934db75e4d404e97b25dfdfd5586a2408c4ccd35c1a"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/safe_commands.rs",
+      "before": "3ee4eab84df7339a00f318e2f36a5e70079fc02ae6ac5b31cb4accfb4d819139",
+      "after": "4d64b5d2edfd2ac18e83a934db75e4d404e97b25dfdfd5586a2408c4ccd35c1a",
+      "status": "WRITTEN"
+    }
+  ]
+}

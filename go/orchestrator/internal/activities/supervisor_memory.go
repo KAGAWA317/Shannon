@@ -211,13 +211,6 @@ func (f *fallbackLogger) Error(msg string, keyvals ...any) {}
 // FetchSupervisorMemory 抓取并增强用于战略决策的 memory。
 // FetchSupervisorMemory 返回带战略洞察的增强版 supervisor memory。
 // 对 strategy performance cache 实现基于 TTL 的清理，防止内存泄漏。
-/*
-[CH08][导读] 1034 行里没有一行写数据库：这个「记忆」是每次调用现算出来的视图，四个来源拼完就返回，函数退出即丢。
- 1. 角色：给策略推荐与任务分解提供依据。四个来源分别是——分层记忆（转成 ConversationHistory）、Qdrant 的 decomposition_patterns 集合、agent_executions 的 SQL 聚合、以及写死在 Go 里的三条 failure pattern。
- 2. 必看：FetchSupervisorMemory（四步拉取与失败兜底）、fetchStrategyPerformance 的 SQL（session 与 user 用一个 OR 混在一起）、scoreCandidate（UCB 加时长/token 惩罚）、cleanupStrategyPerformance（看起来有衰减，实际永远不触发）。
- 3. 可跳过：DecompositionAdvisor 的 SuggestDecomposition 与 selectLeastUsedStrategy——纯启发式打分，没有外部依赖；calculateSimilarity 明确写着「生产应该用 embedding，现在先用字符串比较」。
- 4. 上下游：上游 workflows/supervisor_workflow.go:207-245（版本闸门后注入 agent_memory）与 RecommendWorkflowStrategy → 本文件 → 下游 vectordb 的 decomposition_patterns 集合与 Postgres 的 agent_executions 表。
-*/
 func FetchSupervisorMemory(ctx context.Context, input FetchSupervisorMemoryInput) (*SupervisorMemoryContext, error) {
 	logger := getLoggerSafe(ctx)
 	logger.Info("Fetching enhanced supervisor memory",
@@ -234,14 +227,6 @@ func FetchSupervisorMemory(ctx context.Context, input FetchSupervisorMemoryInput
 
 	// 1. Get conversation history (existing implementation)
 	// 1. 获取对话历史（沿用现有实现）
-	/*
-		[CH08][★核心] 四路来源的参数是写死的：最近 5 条、语义 3 条、摘要 2 条、阈值 0.7；supervisor 看到的记忆和 React 看到的不是同一份。
-		 1. 第 1 路：FetchHierarchicalMemory（supervisor_memory.go:240）失败时只判 err == nil 且长度大于 0，否则 ConversationHistory 保持空切片——和 React 的 5/5/0.75 相比，这里多要摘要、少要语义。
-		 2. 第 2 路：fetchDecompositionPatterns（:288）先 embed query，再查 Qdrant 的 decomposition_patterns 集合（topK 5、阈值 0.7）；集合不存在时只打 Info（:308-311），因为「还没有历史」是正常状态。
-		 3. 第 3 路：fetchStrategyPerformance（:360）走 SQL 聚合，结果进 map[string]StrategyStats，最多 20 个策略（:390 LIMIT 20）。
-		 4. 第 4 路：identifyFailurePatterns（:424）和 loadUserPreferences（:464）完全不查记忆——前者在 query 里找关键词（quickly/fast/entire codebase/something），后者用两次 AVG 查询猜风格与水平。所谓「用户画像」是任务表上的一次聚合，不是记忆。
-		 5. 状态落点：无。四个来源都在调用时现拉，没有缓存、没有写入；同一秒调两次就是两次 embedding 加三次数据库查询。
-	*/
 	hierarchicalInput := FetchHierarchicalMemoryInput{
 		Query:        input.Query,
 		SessionID:    input.SessionID,
@@ -252,6 +237,12 @@ func FetchSupervisorMemory(ctx context.Context, input FetchSupervisorMemoryInput
 		Threshold:    0.7,
 	}
 
+	// [SG2:go6.supervisor.no-write-soft-fail] FetchSupervisorMemory 每次调用现拉四路来源拼一个视图，函数返回即丢：整个文件没有一条 INSERT/UPDATE/DELETE，所谓 supervisor 记忆没有任何落点。
+	// 四路任一失败只打 Warn 就继续，函数恒 return memory, nil：调用方拿到的是空切片而不是错误，supervisor 在零历史时照常推荐策略，看不出数据缺了哪一路。
+	// 只有 loadUserPreferences 出错时会写回 intermediate/concise/0.7 这三个默认值；metrics.MemoryFetches 无条件记 hit，按指标会以为记忆命中，实际可能四路全空。
+	// [SG2:go6.supervisor.tier-divergence] 四路口径写死在调用点：最近 5 条、语义 3 条、摘要 2 条、阈值 0.7；React 用同一个活动却传 5/5/无摘要/0.75，同一 session 同一 query 两边看到的不是一份记忆。
+	// 失败只判 err == nil 且 Items 非空，否则 ConversationHistory 留空切片：拉取失败与真的没有记忆在结果上不可区分，函数照样返回 nil error。
+	// 四个数字都是字面量、不读配置，改召回面只能改代码；阈值 0.7 比 React 的 0.75 松，supervisor 会收下更弱的语义匹配。
 	hierarchicalResult, err := FetchHierarchicalMemory(ctx, hierarchicalInput)
 	if err == nil && len(hierarchicalResult.Items) > 0 {
 		memory.ConversationHistory = hierarchicalResult.Items
@@ -390,6 +381,9 @@ func fetchStrategyPerformance(ctx context.Context, memory *SupervisorMemoryConte
 
 		// Query agent_executions joined with task_executions for session/user filtering
 		// 查询 agent_executions 并 join task_executions，以便按 session/user 过滤
+		// [SG2:go6.insql-strategy-stats-groupby] 「策略表现」不是一张记忆表，而是一条 GROUP BY 查询：从 agent_executions 现算次数、成功率、平均时长、平均 token。
+		// 最多取 20 组；avg_duration_ms 用 ::bigint、avg_token_cost 用 ::int，NULL 会被 database/sql 拒绝扫描，一条缺 duration 的记录会让整次 Scan 失败并被跳过。
+		// 好处是永远最新、不用维护聚合任务；代价是每次调用打一次重查询，且历史被清理后记忆随之消失。
 		query := `
 					SELECT
 						/*
@@ -419,6 +413,9 @@ func fetchStrategyPerformance(ctx context.Context, memory *SupervisorMemoryConte
 					LIMIT 20
 				`
 
+		// [SG2:go6.insql-strategy-or-scope] 上面那条 SQL 用 OR 把两种作用域混成一条查询：同 session 里别的用户的行、同用户别的 session 的行都会被算进来。
+		// 后果是策略推荐的成功率被别人的任务污染，GROUP BY 之后只看聚合值，污染在结果里完全不可见。
+		// 另一个坑：LEFT JOIN 让没有 task_executions 的 agent_executions 也参与，但它们的 te.session_id 是 NULL，两个条件都不成立，于是 LEFT JOIN 白写了。
 		rows, err := db.QueryContext(ctx, query, sessionID, userID)
 		if err != nil {
 			return err
@@ -622,15 +619,11 @@ func RecommendWorkflowStrategy(ctx context.Context, input RecommendStrategyInput
 	}, nil
 }
 
-/*
-[CH08][★核心] 策略打分是 UCB 加三个手工惩罚项：成功率打底，探索项奖励跑得少的策略，时长和 token 各扣一点，关键词再加 0.05。
- 1. 公式：success + sqrt(2*ln(totalRuns+1)/runs) + keywordBoost - 0.05*(duration/60s) - 0.02*(tokens/50000)（supervisor_memory.go:604-618）。探索项随总次数增长、随自身次数衰减，是标准 UCB1 的形状。
- 2. 后果一：跑得少的策略分数天然偏高，于是「探索」不只来自 epsilon（:583-587 的 10% 随机），还来自这个连续项；两条探索通道叠加，实际探索率高于配置的 0.1。
- 3. 后果二：confidence 直接取 clamp01(score)（:591），而 score 常常大于 1，截断后大量策略并列 1.0——这个字段不能当概率用，也不能用来排序。
- 4. 后果三：totalRuns == 0 时返回 1.0 + boost（:597-599），但调用方已经在 :552-554 跳过 0 次的策略，这个分支永远走不到。
-*/
 func scoreCandidate(c strategyCandidate, totalRuns int, query string) float64 {
 	if c.totalRuns == 0 {
+		// [SG2:go6.supervisor.ucb-score] 打分是 UCB1 形状加两个扣分项：success + sqrt(2*ln(totalRuns+1)/runs) + 0.05 关键词 - 0.05*(毫秒/60000) - 0.02*(token/50000)。
+		// 探索项随总次数涨、随自身次数衰减，跑得少的策略分数天然偏高，再叠加 STRATEGY_EXPLORATION_RATE 默认 0.1 的随机返回（Source: explore 而 Strategy 为空），实际探索率高于 0.1。
+		// Confidence 取 clamp01(score)：score 常超过 1，多条并列 1.0，不能当概率也不能排序；totalRuns==0 返回 1.0+boost 的分支因调用方跳过 0 次策略而不可达。
 		return 1.0 + keywordBoostForStrategy(query, c.name)
 	}
 	denominator := float64(c.totalRuns)
@@ -851,16 +844,14 @@ func (da *DecompositionAdvisor) selectLeastUsedStrategy() string {
 
 // Helper functions
 // 辅助函数
-/*
-[CH08][跳过] 字符串相似度就是词重叠率：转小写、按空格切词、数交集、除以较长的那一边；注释自己写着「生产环境应该用 embedding 相似度」。
- 1. 它只服务 DecompositionAdvisor（supervisor_memory.go:681），而 DecompositionHistory 只在 Qdrant 返回结果时才非空——两个近似叠加，判断精度没有保证。
- 2. 整个 DecompositionAdvisor（:660-814）都可以略读：默认 parallel、阈值 0.8 加成功率 0.7 才复用历史、epsilon-greedy 选策略，全是本地启发式，没有外部状态。
-*/
 func calculateSimilarity(a, b string) float64 {
 	// In production, this would use embedding similarity
 	// For now, use simple string comparison
 	// 生产环境应该用 embedding 相似度
 	// 目前先用简单的字符串比较
+	// [SG2:go6.supervisor.similarity-word-overlap] 相似度是词重叠率：两边转小写按空白切词，数 a 的词有多少出现在 b 里，再除以较长一边的词数；完全相等直接返回 1.0，任一边为空返回 0。
+	// 重复词按出现次数计，"a a b" 对 "a" 得 2/3 而不是 0.5，短 query 对长历史天然偏低；注释自己写着生产环境该用 embedding，现在就是字符串比较。
+	// 唯一调用点在 DecompositionAdvisor：相似度 > 0.8 且历史成功率 > 0.7 才复用旧分解，两个阈值是 env 默认值，不达标就退到 selectOptimalStrategy 的本地打分。
 	aLower := strings.ToLower(a)
 	bLower := strings.ToLower(b)
 
@@ -912,11 +903,6 @@ type RecordDecompositionInput struct {
 
 // RecordDecomposition stores decomposition results for future reference
 // RecordDecomposition 存储 decomposition 结果，供后续参考
-/*
-[CH08][→下一站] 这是本文件里唯一的写操作：把一次任务分解的 query/subtasks/strategy/成功与否 embed 后写进 Qdrant 的 decomposition_patterns 集合（supervisor_memory.go:910-917），主集合写失败时退到 task_embeddings（:926）。
- 1. 注意它写的是 Qdrant，不是 Postgres——同名的 Postgres 表 decomposition_patterns 由 006 迁移创建，全仓没有任何一条 INSERT 写它。
- 2. 下一站：migrations/postgres/006_supervisor_memory_tables.sql —— 五张为 supervisor 记忆准备的表，建完之后再没有被任何代码碰过；看它们和上面四路来源的对应关系，就能看清「设计过一套、实现成另一套」的落差。
-*/
 func RecordDecomposition(ctx context.Context, input RecordDecompositionInput) error {
 	logger := getLoggerSafe(ctx)
 
@@ -925,6 +911,9 @@ func RecordDecomposition(ctx context.Context, input RecordDecompositionInput) er
 	svc := embeddings.Get()
 	vdb := vectordb.Get()
 	if svc == nil || vdb == nil {
+		// [SG2:go6.supervisor.record-decomposition] 全文件唯一的写操作落在 Qdrant 的 decomposition_patterns 集合、不是 Postgres：向量服务未就绪时只 Warn 一句就 return nil，这次分解静默丢失。
+		// 只有 embedding 生成失败才把错误抛给调用方；Upsert 失败会退到 task_embeddings，两次都失败也只打 Error 再 return nil，调用方看不到写入失败。
+		// metrics.DecompositionPatternsRecorded 只在主集合写成功时加一，走 fallback 的那次不计入，按指标会低估实际写入量。
 		logger.Warn("Vector services unavailable, skipping decomposition recording")
 		return nil
 	}
@@ -997,15 +986,11 @@ func RecordDecomposition(ctx context.Context, input RecordDecompositionInput) er
 // to prevent unbounded memory growth. Uses both TTL and size limits.
 // cleanupStrategyPerformance 清理 strategy performance cache 中的过期 entry，
 // 防止内存无界增长。同时使用 TTL 和容量上限。
-/*
-[CH08][!坑点] 这段代码模仿 TTL 加 LRU 的缓存清理，但作用对象是每次调用新建的 map——两条清理路径都永远不触发，衰减是假的。
- 1. 证据链：map 在 supervisor_memory.go:221 新建，每条 LastAccessed 在 :416 刚被设成 time.Now()，TTL 是 24 小时（:74），容量上限 100（:78）而 SQL 只返回 20 行（:390）。三个条件没有一个能成立。
- 2. 后果：读代码的人会以为「策略表现会过期」，实际它随着 agent_executions 的增长一直累积，永不过期；所谓 decay 在系统里根本不存在。
- 3. 业界对照：Mem0 的遗忘是显式的删除/更新动作，LangChain 的 summary buffer 用「超预算就压缩」实现有界；真正的衰减需要一个持久的计数器和一次会写库的清理任务。
- 4. 修法：把清理挪到一个真正的进程内缓存（跨请求存活）上，或者干脆删掉这段——保留一个永不执行的衰减函数比没有更糟，它会让读者以为系统有这个性质。
-*/
 func cleanupStrategyPerformance(memory *SupervisorMemoryContext, logger log.Logger) {
 	if memory == nil || memory.StrategyPerformance == nil {
+		// [SG2:go6.supervisor.fake-ttl-cleanup] 这段 TTL 加 LRU 清理作用在本次调用刚建的 map 上：每条的 LastAccessed 是同一轮刚写的时间，TTL 24 小时、容量上限 100，而 SQL 只返回 20 行，两条路径都进不去。
+		// 所以「策略表现会过期」并不存在：map 随函数退出消失，衰减与淘汰一次都没执行过，读这段代码会以为系统有遗忘机制。
+		// expiredCount 只喂一条 Debug 日志，没有指标也不返回；条件即使成立，调用方也不知道删了几条。
 		return
 	}
 

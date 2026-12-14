@@ -1,0 +1,85 @@
+{
+  "batch": "R8sv-c9dfc5ac",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "ch.wasi-sandbox.001",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 67,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "458d965fa131c38b9cd0bec1866e85f691af44b3f1bcc6b577829d2b7821ece8",
+      "new_sha256": "9cf149ff3bb520a52c9008697552719f44fccf48b74cce5ca4bf9de3bc87c5f6"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "ch.wasi-sandbox.002",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 273,
+      "indent": "'        '",
+      "lines_added": 3,
+      "orig_sha256": "9cf149ff3bb520a52c9008697552719f44fccf48b74cce5ca4bf9de3bc87c5f6",
+      "new_sha256": "5047c4dc0ae3fb7b30d0f447e570f44258cb7f0f10bf02379824ce6da25dd1eb"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "ch.wasi-sandbox.003",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 307,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "5047c4dc0ae3fb7b30d0f447e570f44258cb7f0f10bf02379824ce6da25dd1eb",
+      "new_sha256": "f73b235c0d2de7ee46ecea8889ae657d59b33eef1bd0c73ee96f23a2ccf735be"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "ch.wasi-sandbox.005",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 422,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "f73b235c0d2de7ee46ecea8889ae657d59b33eef1bd0c73ee96f23a2ccf735be",
+      "new_sha256": "707ca49952b35bb766fac3a317ed2670da43ced4f1661a98fba396041cfc5ba5"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "ch.wasi-sandbox.006",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 498,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "707ca49952b35bb766fac3a317ed2670da43ced4f1661a98fba396041cfc5ba5",
+      "new_sha256": "75debea39ce2b4b5092563bf0a22236ebae0e2a6987a221f30c1b0607d916223"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "ch.wasi-sandbox.007",
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "syntax": "tree-sitter-rust",
+      "insert_at_line": 526,
+      "indent": "'            '",
+      "lines_added": 3,
+      "orig_sha256": "75debea39ce2b4b5092563bf0a22236ebae0e2a6987a221f30c1b0607d916223",
+      "new_sha256": "305a63008b364f48b14e48a2a558420947dcb93700f4fae11bb4b95d75b612a4"
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/agent-core/src/wasi_sandbox.rs",
+      "before": "458d965fa131c38b9cd0bec1866e85f691af44b3f1bcc6b577829d2b7821ece8",
+      "after": "305a63008b364f48b14e48a2a558420947dcb93700f4fae11bb4b95d75b612a4",
+      "status": "WRITTEN"
+    }
+  ]
+}

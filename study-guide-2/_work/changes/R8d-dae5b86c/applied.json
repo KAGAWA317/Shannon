@@ -1,0 +1,63 @@
+{
+  "batch": "R8d-dae5b86c",
+  "steps": [
+    {
+      "op": 0,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/tools.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1367,
+      "offset": 8902,
+      "orig_sha256": "94cdd3d4020e511059f3bebbac0d2e819b799d1077c7dbdb3e848a779ae09d4d",
+      "new_sha256": "e4e37e529ca51ea8a52304c6886633b330e6f9f226e9a26fffb462119e4aceec"
+    },
+    {
+      "op": 1,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/tools.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1648,
+      "offset": 10129,
+      "orig_sha256": "e4e37e529ca51ea8a52304c6886633b330e6f9f226e9a26fffb462119e4aceec",
+      "new_sha256": "2ea97e53ddb46a3a5c14fccaad8350a9a000104e7afab342fe3304b65f166603"
+    },
+    {
+      "op": 2,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/tools.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1381,
+      "offset": 19590,
+      "orig_sha256": "2ea97e53ddb46a3a5c14fccaad8350a9a000104e7afab342fe3304b65f166603",
+      "new_sha256": "68787b57000571623a8cd0405eefc0ab59cc1d36e950990d4e5f67aa7ea331f1"
+    },
+    {
+      "op": 3,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/tools.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1695,
+      "offset": 20217,
+      "orig_sha256": "68787b57000571623a8cd0405eefc0ab59cc1d36e950990d4e5f67aa7ea331f1",
+      "new_sha256": "cb0a46f36fd21c54f3aa735a9fd88ed178c14a9b1d7caa95987fa95e787beb86"
+    },
+    {
+      "op": 4,
+      "status": "REMOVE",
+      "file": "python/llm-service/llm_service/api/tools.py",
+      "syntax": "ast + tokenize + compile",
+      "bytes_removed": 1736,
+      "offset": 30015,
+      "orig_sha256": "cb0a46f36fd21c54f3aa735a9fd88ed178c14a9b1d7caa95987fa95e787beb86",
+      "new_sha256": "13bb3ead22cb2ea0a86f5118dfadce6007349fb1f4c8126c3a620b0413d92dc8"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/tools.py",
+      "before": "94cdd3d4020e511059f3bebbac0d2e819b799d1077c7dbdb3e848a779ae09d4d",
+      "after": "13bb3ead22cb2ea0a86f5118dfadce6007349fb1f4c8126c3a620b0413d92dc8",
+      "status": "WRITTEN"
+    }
+  ]
+}

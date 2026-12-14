@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1130 604" role="img" aria-labelledby="sg2-status-t sg2-status-d" style="min-width:1005px;font-family:var(--sans,sans-serif)">
+  <title id="sg2-status-t">查询和后台保存：两次独立触发，共用一个查询方法</title>
+  <desc id="sg2-status-d">用户可随时查询；观察者独立等候执行，发现终态后先更新已有记录，再调用同一个 GetTaskStatus。两条路径都可能排队写库。</desc>
+  <defs><marker id="sg2-status-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="var(--accent,#2463ac)"/></marker></defs>
+  <rect x="11" y="6" width="204" height="32" rx="5" fill="var(--accent-soft,#e8f0fe)" stroke="var(--line-strong,#a9bed3)"/>
+  <text x="113" y="27" font-size="13" fill="var(--fg,#1c1f23)" text-anchor="middle">网关 / 用户查询</text>
+  <line x1="113" x2="113" y1="39" y2="502" stroke="var(--line-strong,#b6c5d0)" stroke-dasharray="3 5"/>
+  <rect x="237" y="6" width="204" height="32" rx="5" fill="var(--accent-soft,#e8f0fe)" stroke="var(--line-strong,#a9bed3)"/>
+  <text x="339" y="27" font-size="13" fill="var(--fg,#1c1f23)" text-anchor="middle">后台 watchAndPersist</text>
+  <line x1="339" x2="339" y1="39" y2="502" stroke="var(--line-strong,#b6c5d0)" stroke-dasharray="3 5"/>
+  <rect x="463" y="6" width="204" height="32" rx="5" fill="var(--accent-soft,#e8f0fe)" stroke="var(--line-strong,#a9bed3)"/>
+  <text x="565" y="27" font-size="13" fill="var(--fg,#1c1f23)" text-anchor="middle">GetTaskStatus</text>
+  <line x1="565" x2="565" y1="39" y2="502" stroke="var(--line-strong,#b6c5d0)" stroke-dasharray="3 5"/>
+  <rect x="689" y="6" width="204" height="32" rx="5" fill="var(--accent-soft,#e8f0fe)" stroke="var(--line-strong,#a9bed3)"/>
+  <text x="791" y="27" font-size="13" fill="var(--fg,#1c1f23)" text-anchor="middle">Temporal</text>
+  <line x1="791" x2="791" y1="39" y2="502" stroke="var(--line-strong,#b6c5d0)" stroke-dasharray="3 5"/>
+  <rect x="915" y="6" width="204" height="32" rx="5" fill="var(--accent-soft,#e8f0fe)" stroke="var(--line-strong,#a9bed3)"/>
+  <text x="1017" y="27" font-size="13" fill="var(--fg,#1c1f23)" text-anchor="middle">任务库 / 写队列</text>
+  <line x1="1017" x2="1017" y1="39" y2="502" stroke="var(--line-strong,#b6c5d0)" stroke-dasharray="3 5"/>
+  <path d="M115 76 H560" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-status-arr)"/>
+  <text x="339" y="69" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">用户查询 · 传入 task_id</text>
+  <path d="M341 121 H786" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-status-arr)"/>
+  <text x="565" y="114" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">后台独立等待 · Get 后再 Describe</text>
+  <path d="M789 166 H344" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#sg2-status-arr)"/>
+  <text x="565" y="159" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">描述有效且进入终态</text>
+  <path d="M341 211 H1012" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-status-arr)"/>
+  <text x="678" y="204" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">先尝试按 workflow_id 更新已有行</text>
+  <path d="M341 256 H560" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-status-arr)"/>
+  <text x="452" y="249" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">后台也调用状态查询</text>
+  <path d="M567 301 H786" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-status-arr)"/>
+  <text x="678" y="294" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">Describe；完成才取结果</text>
+  <path d="M789 346 H570" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#sg2-status-arr)"/>
+  <text x="678" y="339" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">执行状态与可用的结果</text>
+  <path d="M567 391 H1012" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" stroke-dasharray="2 4" marker-end="url(#sg2-status-arr)"/>
+  <text x="791" y="384" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">有库且已终止：QueueWrite</text>
+  <path d="M563 436 H118" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#sg2-status-arr)"/>
+  <text x="339" y="429" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">用户查询返回状态、结果或错误</text>
+  <path d="M341 481 H1012" fill="none" stroke="var(--accent,#2463ac)" stroke-width="1.6" marker-end="url(#sg2-status-arr)"/>
+  <text x="678" y="474" text-anchor="middle" fill="var(--fg,#1c1f23)" stroke="var(--bg,#ffffff)" stroke-width="4" paint-order="stroke" font-size="13">后台再查用量或结果，最多 6 次</text>
+  <text x="14" y="530" fill="var(--fg,#1c1f23)" font-size="12.5">上面两条触发路径互不等待。用户可以在观察者之前或之后查询；图中顺序不代表二者同步。</text>
+  <text x="14" y="552" fill="var(--fg,#1c1f23)" font-size="12.5">实线：调用或数据库操作　 虚线：返回　 点线：提交写队列，尚未确认落库。</text>
+  <text x="14" y="574" fill="var(--fg,#1c1f23)" font-size="12.5">若 Temporal 返回 NotFound 且配置了数据库，查询改从库中取状态。</text>
+</svg>

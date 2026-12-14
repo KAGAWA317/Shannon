@@ -1,0 +1,217 @@
+{
+  "batch": "B6-rw-act2-9",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "go6.synthesis.sanitize-sources-drop",
+      "file": "go/orchestrator/internal/activities/synthesis.go",
+      "syntax": "go/parser",
+      "insert_at_line": 113,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "8076c634aaf2a4a13c8f3270a6010d4de9e8db6fc60ffea5c3a001020507f7a8",
+      "new_sha256": "2a1f8baaaf083c1c47441a3002c60a55fa682a2053acb045c57bd6c64b790ed1"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "go6.synthesis.feedback-injection",
+      "file": "go/orchestrator/internal/activities/synthesis.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2100,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "2a1f8baaaf083c1c47441a3002c60a55fa682a2053acb045c57bd6c64b790ed1",
+      "new_sha256": "c2585f6c38cb691f3f1bac1db0fe349a5e7d007c5be83ad107999e625ff80e8d"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "go6.synthesis.research-budget",
+      "file": "go/orchestrator/internal/activities/synthesis.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2103,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "c2585f6c38cb691f3f1bac1db0fe349a5e7d007c5be83ad107999e625ff80e8d",
+      "new_sha256": "36eba7160ffd217312cbc39ebe0c83dcfbdeaac6f07fb030d8f26dab7f441786"
+    },
+    {
+      "op": 3,
+      "status": "INSERT",
+      "note_id": "go6.synthesis.rewrite-no-new-evidence",
+      "file": "go/orchestrator/internal/activities/synthesis.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2106,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "36eba7160ffd217312cbc39ebe0c83dcfbdeaac6f07fb030d8f26dab7f441786",
+      "new_sha256": "275f957ecf60a940442fd60f89d583ed7b1568bb32b0d55ae8bab2c52d4d4ec2"
+    },
+    {
+      "op": 4,
+      "status": "INSERT",
+      "note_id": "go6.synthesis.max-tokens",
+      "file": "go/orchestrator/internal/activities/synthesis.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2109,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "275f957ecf60a940442fd60f89d583ed7b1568bb32b0d55ae8bab2c52d4d4ec2",
+      "new_sha256": "d92010b1570b2e8c21e3eb5f38677b32e3d5bf2c30aafb79fbf332b49fe5e7ab"
+    },
+    {
+      "op": 5,
+      "status": "INSERT",
+      "note_id": "go6.synthesis.request-shape",
+      "file": "go/orchestrator/internal/activities/synthesis.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2112,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "d92010b1570b2e8c21e3eb5f38677b32e3d5bf2c30aafb79fbf332b49fe5e7ab",
+      "new_sha256": "e78656702e32dd4cfdc4dd237491dd57cefddaba33531d193e1f8dc12c07462a"
+    },
+    {
+      "op": 6,
+      "status": "INSERT",
+      "note_id": "go6.synthesis.fallback-events",
+      "file": "go/orchestrator/internal/activities/synthesis.go",
+      "syntax": "go/parser",
+      "insert_at_line": 2115,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "e78656702e32dd4cfdc4dd237491dd57cefddaba33531d193e1f8dc12c07462a",
+      "new_sha256": "fafbdb685d5391c373e41f6cdd9d1cf381c821f875c96b9e7bdb323010ce4775"
+    },
+    {
+      "op": 7,
+      "status": "INSERT",
+      "note_id": "go6.session.writeback-role",
+      "file": "go/orchestrator/internal/activities/session.go",
+      "syntax": "go/parser",
+      "insert_at_line": 49,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "47ad2bb7827f866f0b3ac947bdb0f4f233fcfebe08528a4c41ef41d441f6047c",
+      "new_sha256": "80889bff1e9d373a1492035569517dc4564ae25588b27fba30012033a8f36f15"
+    },
+    {
+      "op": 8,
+      "status": "INSERT",
+      "note_id": "go6.session.retry-double-count",
+      "file": "go/orchestrator/internal/activities/session.go",
+      "syntax": "go/parser",
+      "insert_at_line": 52,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "80889bff1e9d373a1492035569517dc4564ae25588b27fba30012033a8f36f15",
+      "new_sha256": "7938657907d33c961d3780f393b9f06329243df4c07901643e91842dd34515dc"
+    },
+    {
+      "op": 9,
+      "status": "INSERT",
+      "note_id": "go6.session.msg-id-clock",
+      "file": "go/orchestrator/internal/activities/session.go",
+      "syntax": "go/parser",
+      "insert_at_line": 159,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "7938657907d33c961d3780f393b9f06329243df4c07901643e91842dd34515dc",
+      "new_sha256": "f3384e375b5035346740e72664c7b85fb98a63a0e181f675d487c7e8dd8433b3"
+    },
+    {
+      "op": 10,
+      "status": "INSERT",
+      "note_id": "go6.session.history-cap",
+      "file": "go/orchestrator/internal/activities/session.go",
+      "syntax": "go/parser",
+      "insert_at_line": 168,
+      "indent": "'\\t\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "f3384e375b5035346740e72664c7b85fb98a63a0e181f675d487c7e8dd8433b3",
+      "new_sha256": "1687b1999da1cf3772e0909ae57f4695a4a9d52a728dacb8a0d2acc8100330fb"
+    },
+    {
+      "op": 11,
+      "status": "INSERT",
+      "note_id": "go6.session.title.once",
+      "file": "go/orchestrator/internal/activities/session_title.go",
+      "syntax": "go/parser",
+      "insert_at_line": 73,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "02e231a5ea627b11c23e89bbba801b6c36b2eaa2aa3458ac1fd2e1dc67e31a14",
+      "new_sha256": "9491be1dc2d85acb28dca99cd624e996aec2223e1e7e41b85a812c60d8544ff9"
+    },
+    {
+      "op": 12,
+      "status": "INSERT",
+      "note_id": "go6.session.title.race",
+      "file": "go/orchestrator/internal/activities/session_title.go",
+      "syntax": "go/parser",
+      "insert_at_line": 257,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "9491be1dc2d85acb28dca99cd624e996aec2223e1e7e41b85a812c60d8544ff9",
+      "new_sha256": "7639edb1668872dbc7ec95fdc32ac3623495b8fd621a6fda5cb1de57f6e52934"
+    },
+    {
+      "op": 13,
+      "status": "INSERT",
+      "note_id": "go6.session.title.fallback-width",
+      "file": "go/orchestrator/internal/activities/session_title.go",
+      "syntax": "go/parser",
+      "insert_at_line": 260,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "7639edb1668872dbc7ec95fdc32ac3623495b8fd621a6fda5cb1de57f6e52934",
+      "new_sha256": "d56af37384afdf1f2dac531f5a0b27d4f9843641b60cc649cf72b90b94a0fb08"
+    },
+    {
+      "op": 14,
+      "status": "INSERT",
+      "note_id": "go6.session.title.double-write",
+      "file": "go/orchestrator/internal/activities/session_title.go",
+      "syntax": "go/parser",
+      "insert_at_line": 263,
+      "indent": "'\\t'",
+      "lines_added": 3,
+      "orig_sha256": "d56af37384afdf1f2dac531f5a0b27d4f9843641b60cc649cf72b90b94a0fb08",
+      "new_sha256": "1b0252dac73770bd96b63e71d66466c73d30d313d0b1f12ca965fcd80effd7b2"
+    },
+    {
+      "op": 15,
+      "status": "INSERT",
+      "note_id": "go6.session.title.pg-optional",
+      "file": "go/orchestrator/internal/activities/session_title.go",
+      "syntax": "go/parser",
+      "insert_at_line": 266,
+      "indent": "'\\t'",
+      "lines_added": 2,
+      "orig_sha256": "1b0252dac73770bd96b63e71d66466c73d30d313d0b1f12ca965fcd80effd7b2",
+      "new_sha256": "fc2fe6c00ffc48372e4ddd9915e22ea4b862442795afbd474f6798469776997f"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/synthesis.go",
+      "before": "8076c634aaf2a4a13c8f3270a6010d4de9e8db6fc60ffea5c3a001020507f7a8",
+      "after": "fafbdb685d5391c373e41f6cdd9d1cf381c821f875c96b9e7bdb323010ce4775",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/session.go",
+      "before": "47ad2bb7827f866f0b3ac947bdb0f4f233fcfebe08528a4c41ef41d441f6047c",
+      "after": "1687b1999da1cf3772e0909ae57f4695a4a9d52a728dacb8a0d2acc8100330fb",
+      "status": "WRITTEN"
+    },
+    {
+      "file": "go/orchestrator/internal/activities/session_title.go",
+      "before": "02e231a5ea627b11c23e89bbba801b6c36b2eaa2aa3458ac1fd2e1dc67e31a14",
+      "after": "fc2fe6c00ffc48372e4ddd9915e22ea4b862442795afbd474f6798469776997f",
+      "status": "WRITTEN"
+    }
+  ]
+}

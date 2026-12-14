@@ -1,0 +1,511 @@
+{
+  "id": "simple-task",
+  "path": "study-guide-2/02-traces/simple-task.html",
+  "module": "02",
+  "nav_order": 2,
+  "nav_title": "普通任务",
+  "title": "一次普通任务：从提交到看到答案",
+  "lede": "提交成功时，浏览器先拿到一个 task_id。用它查结果，是另一次请求。两次请求之间，Worker 怎样把问题交给模型，回答又怎样回到用户手里？",
+  "crumbs": [
+    [
+      "首页",
+      "study-guide-2/index.html"
+    ],
+    [
+      "执行链路",
+      "study-guide-2/02-traces/index.html"
+    ],
+    [
+      "普通任务",
+      null
+    ]
+  ],
+  "prev": {
+    "path": "study-guide-2/02-traces/index.html",
+    "label": "路线总览"
+  },
+  "blocks": [
+    {
+      "type": "callout",
+      "variant": "key",
+      "title": "这次跟哪一条请求",
+      "text": "从 `POST /api/v1/tasks` 新提交一个任务，不命中幂等缓存，也不指定根工作流、模板、角色或工具参数。路由器实际得到的分解结果必须满足 [Simple 的条件](#shape)，并且此前没有其他分支接手。仅凭用户那句话，无法预先断定走哪条路。"
+    },
+    {
+      "type": "h2",
+      "text": "提交和执行可以重叠"
+    },
+    {
+      "type": "p",
+      "text": "Temporal 接受启动请求后，Worker 就可能领到任务。网关仍在等提交 RPC 返回。HTTP 200 不能说明模型是否已经被调用。"
+    },
+    {
+      "type": "figure",
+      "file": "diagrams/simple-submit.svg",
+      "scroll": true,
+      "caption": "实线是调用，虚线是这次调用的返回。最后一跳只带提交回执，不带模型答案。"
+    },
+    {
+      "type": "p",
+      "text": "第二张图从 Temporal 接受启动请求处接起。阅读时先看完提交，再沿 Worker 读执行过程；程序里没有等待 HTTP 回包后才开工的条件。"
+    },
+    {
+      "type": "figure",
+      "file": "diagrams/simple-execute.svg",
+      "scroll": true,
+      "caption": "执行段以普通 RPC 为例。Worker 与 gRPC 服务在同一个 orchestrator 进程内；[用户查询与后台保存](#s17) 不在这条调用链上。"
+    },
+    {
+      "type": "step",
+      "id": "s1",
+      "title": "请求进来：这条路由外面套了五层",
+      "text": [
+        "同一个函数里注册了几十条路由，`POST /api/v1/tasks` 只是其中一条。它是带中间件的注册，不是裸 Handler。"
+      ],
+      "note_target": "gw.route-register",
+      "code_target": "gw.route-register",
+      "after": [
+        "鉴权和限流在幂等检查之前。命中缓存时可以直接返回，不再走下面这次 gRPC 提交。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s2",
+      "title": "网关把什么交给编排服务",
+      "text": [
+        "Handler 处理会话、上下文和标签，再调用 `SubmitTask`。这里等的是编排服务确认提交，不等工作流返回答案。"
+      ],
+      "note_target": "gw.grpc-call",
+      "code_target": "gw.grpc-call",
+      "branch": {
+        "when": "另一种提交方式",
+        "text": "[流式提交](streaming.html) 也调用这个 gRPC 方法，但网关回的是 HTTP 201 和订阅地址。得到地址不等于已经订阅。"
+      }
+    },
+    {
+      "type": "step",
+      "id": "s3",
+      "title": "先确定 Temporal 用哪个 ID",
+      "text": [
+        "服务端用用户 ID 和秒级时间戳拼出 workflow ID，传给启动选项。根工作流的执行句柄随后提供 `task_id`。"
+      ],
+      "note_target": "submit.workflow-id-expr",
+      "code_target": "submit.workflow-id-expr",
+      "after": [
+        "同一用户在同一秒提交两次，拼出的字符串可能相同。是否取得新执行还取决于已有执行的状态和 ID 重用策略。不要把这个字符串当成数据库生成的主键。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "root-choice",
+      "title": "先选根工作流，再谈子流程",
+      "text": [
+        "服务端先读 `workflow` 标签；缺少这个键才看 `mode`。直接指定 simple 可以让 `SimpleTaskWorkflow` 成为根。这次没有指定，启动的是 `OrchestratorWorkflow`。"
+      ],
+      "note_target": "orch.mode-precedence",
+      "code_target": "orch.mode-precedence"
+    },
+    {
+      "type": "step",
+      "id": "s4",
+      "title": "启动失败和初次写库失败有什么不同",
+      "text": [
+        "`ExecuteWorkflow` 返回执行句柄。若启动报错，服务端立即返回错误，不会继续到后面的成功回执。"
+      ],
+      "note_target": "submit.execute-workflow",
+      "code_target": "submit.execute-workflow",
+      "after": [
+        "有数据库客户端时，服务端还会同步尝试保存 `RUNNING`。写入失败只记警告，不会撤销已经接受的启动。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "db-identity",
+      "title": "同一个任务为什么还有一个 UUID",
+      "text": [
+        "初次保存时，记录的 `ID` 是新建的 UUID，`WorkflowID` 才取自执行句柄。没有数据库客户端就不会进入这段。"
+      ],
+      "note_target": "orch.db-pk",
+      "code_target": "orch.db-pk"
+    },
+    {
+      "type": "step",
+      "id": "s6",
+      "title": "在提交函数返回前，谁开始观察执行",
+      "text": [
+        "有数据库客户端时，即使初次保存失败，服务端仍会启动 `watchAndPersist`。它带着 workflow ID 和 run ID 等待这一次执行。"
+      ],
+      "note_target": "svc.watch-persist",
+      "code_target": "svc.watch-persist",
+      "after": [
+        "这个 goroutine 随进程退出，不随 Workflow 历史重放恢复。[查询和保存](#s17) 还有其他触发点。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s5",
+      "title": "gRPC 回给网关的内容",
+      "text": [
+        "`TaskId` 取执行句柄的 ID，`WorkflowId` 取启动选项使用的字符串。`Decomposition` 里的 0.5 是占位值，不能据此判断路由器选了哪个分支。"
+      ],
+      "note_target": "submit.response-build",
+      "code_target": "submit.response-build"
+    },
+    {
+      "type": "step",
+      "id": "http-receipt",
+      "title": "HTTP 200 回给用户的内容",
+      "text": [
+        "网关另建 `TaskResponse`，只填 `task_id`、`status`、`message`、`created_at`。`Decomposition` 没有穿过这层；`status` 表示提交结果。"
+      ],
+      "note_target": "gw.submit-response-ids",
+      "code_target": "gw.submit-response"
+    },
+    {
+      "type": "table",
+      "head": [
+        "标识或字段",
+        "从哪里来",
+        "在哪里用"
+      ],
+      "rows": [
+        [
+          "`task_id`",
+          "根工作流执行句柄的 ID",
+          "响应体；下次查状态时作为 workflow ID"
+        ],
+        [
+          "`X-Workflow-ID`",
+          "gRPC 的 `WorkflowId`",
+          "响应头；本次和 `task_id` 对应同一根工作流"
+        ],
+        [
+          "`X-Session-ID`",
+          "网关请求的会话 ID",
+          "响应头；会话能关联多次任务，不能据此指定某次执行"
+        ],
+        [
+          "`created_at`",
+          "网关组装回执时的 `time.Now()`",
+          "响应体；不能用来推算 Worker 何时开始执行"
+        ],
+        [
+          "`task_executions.id`",
+          "初次保存时生成的 UUID",
+          "数据库主键，不是查询参数"
+        ]
+      ]
+    },
+    {
+      "type": "step",
+      "id": "worker",
+      "title": "执行从哪个 Worker 接手",
+      "text": [
+        "启动选项中的 `TaskQueue` 决定向哪个队列投递。这里查看 orchestrator 启动时如何为每个 Worker 单独注册 Activity。不同队列不会自动共享一份 Worker 内的注册结果。"
+      ],
+      "note_target": "orch.per-worker-registry",
+      "code_target": "orch.per-worker-registry"
+    },
+    {
+      "type": "step",
+      "id": "s18",
+      "title": "Worker 如何认出 ExecuteSimpleTask",
+      "text": [
+        "注册表和 Simple 工作流的调用处都传入 `ExecuteSimpleTask` 函数值。这里只建立名字到实现的对应关系，真正调度发生在 [发起 Activity](#s9) 时。"
+      ],
+      "note_target": "registry.register-simple",
+      "code_target": "registry.register-simple"
+    },
+    {
+      "type": "table",
+      "head": [
+        "路由时机",
+        "会改道的条件",
+        "这次为什么继续往下读"
+      ],
+      "rows": [
+        [
+          "选根工作流",
+          "指定 simple 或 supervisor",
+          "这次启动路由工作流，Simple 不是根"
+        ],
+        [
+          "分解前",
+          "模板接手，或版本与配置允许的学习策略已经处理请求",
+          "本次既未选模板，也没有被学习策略接手"
+        ],
+        [
+          "早路由",
+          "版本允许且 `skip_synthesis` 为真时可直接转入 Simple；强制 Swarm 或 Research 也可提前返回",
+          "这些开关均未打开，继续看常规分解"
+        ],
+        [
+          "分解与审批",
+          "指定 agent 或角色会改变分解路径；预算、审批或暂停也能阻止继续",
+          "本次使用正常分解结果，预算允许，审批和暂停没有拦住执行"
+        ],
+        [
+          "最终选择前",
+          "指定 agent、浏览器意图或认知策略提前接手；`force_p2p` 会挡住 Simple",
+          "没有被前面的分支接手，也不强制 P2P"
+        ]
+      ]
+    },
+    {
+      "type": "step",
+      "id": "shape",
+      "title": "什么样的分解结果算简单",
+      "text": [
+        "本次没有指定角色。零个子任务，或者恰好一个且 `needsTools` 为假，才符合形状要求。建议工具、依赖、输入输出约束或工具参数都能让 `needsTools` 变为真。下一行还要求复杂度严格低于阈值。"
+      ],
+      "note_target": "router.simple-shape",
+      "code_target": "router.simple-shape"
+    },
+    {
+      "type": "step",
+      "id": "s7",
+      "title": "常规分支还要排除强制 P2P",
+      "text": [
+        "这里匹配的是 `isSimple && !forceP2P`。通过暂停检查后，路由器启动 `SimpleTaskWorkflow` 子流程。直接指定根流程和分解前的早路由不会先后来到这里。"
+      ],
+      "note_target": "router.simple-branch",
+      "code_target": "router.simple-branch",
+      "after": [
+        "父流程先等到子流程的执行 ID，登记它以便传递控制操作，再等 `childFuture.Get` 交回结果。拿到执行 ID 时，子流程不必已经结束。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s8",
+      "title": "进入 SimpleTaskWorkflow：事件挂谁的 ID",
+      "text": [
+        "同一段代码在两种入口下行为不同，差别只在 `ParentWorkflowID` 有没有值。"
+      ],
+      "note_target": "simple.workflowid-source",
+      "code_target": "simple.workflowid-source",
+      "after": [
+        "被父流程拉起来时，事件挂到父流程的流上，前端订阅父流程就能看到子流程进度；按 `mode=simple` 直接启动时没有父流程，只能挂自己的执行 ID。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "activity-start",
+      "title": "子流程把哪份历史交给 Activity",
+      "text": [
+        "`ExecuteActivity` 交出 `History`、`SessionCtx`、`Context`、`SuggestedTools`、`ToolParameters` 和 `ParentWorkflowID` 等输入。历史用的是处理后的 `historyForAgent`，不等于把整个会话对象交给下游。"
+      ],
+      "note_target": "simple.activity-call",
+      "code_target": "simple.start-activity"
+    },
+    {
+      "type": "step",
+      "id": "s9",
+      "title": "子流程等在哪里，失败能再试几次？",
+      "text": [
+        "`ExecuteActivity` 发起 `ExecuteSimpleTask`，同一句末尾的 `.Get(ctx, &result)` 等待结果。每次尝试的 `StartToCloseTimeout` 为两分钟，`MaximumAttempts: 2` 包括首次，不是再重试两次。"
+      ],
+      "note_target": "simple.activity-call",
+      "code_target": "simple.await-result",
+      "after": [
+        "在 [发起处](#activity-start) 能看到交给 Activity 的字段。工作流重放能使用已有的完成记录；重试 Activity 却可能再次发出下游请求。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s10",
+      "title": "Activity 里第一件事：合并 context",
+      "text": [
+        "两批键值合到一起：请求带的 `Context`，和会话里存下来的 `SessionCtx`。"
+      ],
+      "note_target": "simple.merge-context",
+      "code_target": "simple.merge-context",
+      "after": [
+        "`SessionCtx` 在后拷贝，同名键以它为准。这就是为什么上游临时塞进 `Context` 的键，有时看起来没生效。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s11",
+      "title": "没有预先指定参数，走哪条分支",
+      "text": [
+        "这次既没有建议工具，也没有工具参数，所以进入 `else`。只有两项都非空，才会调用 `ExecuteAgentWithForcedTools`。"
+      ],
+      "note_target": "simple.choose-forced-tools",
+      "code_target": "simple.choose-forced-tools",
+      "after": [
+        "[工具路线](tools.html) 解释指定工具的入口。普通入口仍可能在后面获得默认工具。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s12",
+      "title": "普通分支直接进入 executeAgentCore",
+      "text": [
+        "这里直接调用共享函数，没有再调度另一个 Activity。`ExecuteAgent` 是另外一个入口；指定工具的函数在缺参数时也可以回到 `executeAgentCore`。"
+      ],
+      "note_target": "simple.choose-forced-tools",
+      "code_target": "simple.call-core"
+    },
+    {
+      "type": "step",
+      "id": "default-tool",
+      "title": "没有建议工具，也可能带着工具发请求",
+      "text": [
+        "这次选取没有额外工具配置、未禁用默认工具的分支。代码给 `allowedByRole` 填入 `python_executor`。允许使用某个工具，并不代表这次模型真的调用了它。"
+      ],
+      "note_target": "agent.default-python-tool",
+      "code_target": "act.default-tool"
+    },
+    {
+      "type": "step",
+      "id": "rpc-choice",
+      "title": "为什么本次使用一次性 RPC",
+      "text": [
+        "允许的工具列表非空，`useStreaming` 被关掉，Go 调用 `ExecuteTask`。若禁用默认工具且允许工具、已选调用、工具参数全为空，才可能在流式开关开启时尝试 `StreamExecuteTask`；流式调用返回错误则回到普通 RPC。"
+      ],
+      "note_target": "agent.streaming-gate",
+      "code_target": "act.stream-flag"
+    },
+    {
+      "type": "step",
+      "id": "s15",
+      "title": "Rust 怎样把请求送到 Python",
+      "text": [
+        "这次沿普通 RPC 中调用 `query_agent` 的分支，Rust 向 `/agent/query` 发送 HTTP 请求，等待完整响应。`stream_query_agent` 也构造同一路径，但读取方式不同。"
+      ],
+      "note_target": "rs.query-agent-url",
+      "code_target": "rs.query-agent-url"
+    },
+    {
+      "type": "step",
+      "id": "s16",
+      "title": "Python 接到的是一次模型侧请求",
+      "text": [
+        "`agent_query` 从本次请求取得问题和上下文。一次请求内可以有多轮工具调用；客户端下一次查任务状态不会因此重新进入这里。"
+      ],
+      "note_target": "py.agent-query-entry",
+      "code_target": "py.agent-query-entry",
+      "after": [
+        "跨请求的工作流进度由 Temporal 保存。不要把这点理解为 Python 进程里连工具注册表等共享对象都不存在。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "model-dispatch",
+      "title": "Python 把请求交给谁去发",
+      "text": [
+        "请求进了 Python，并不等于直接调某个 SDK。`llm_service/providers/__init__.py` 的 `generate_completion` 先把消息、档位、指定模型、provider 覆盖和工具参数一起交给 `ProviderManager.complete`；manager 再按覆盖、指定模型、档位优先级挑出一个 provider，进 `_call_provider_with_cb`，在那里调用 `provider.complete(req)`。",
+        "所以这一段是可以换的：选到谁，后面的网络调用就换成谁的实现，manager 本身不改。挑之前还有两道闸——熔断器打开直接抛错，限流器按 provider 名排队；它们只影响能不能调用，不影响调用点。",
+        "本机配置里小模型档位把 anthropic 排在第一，所以没有 provider 覆盖、没有指定模型时，普通任务落到 Anthropic；这只说明优先级，不代表每次都走它。"
+      ],
+      "note_target": "py.model-dispatch",
+      "code_target": "py.model-dispatch-call",
+      "after": [
+        "`provider_override` 只在显式指定时生效；指定了 provider 却没有对应 key，构造阶段就被跳过，选 provider 时会再抛一次。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "provider-send",
+      "title": "真正发出去的那一行",
+      "text": [
+        "以 Anthropic 为例：`complete()` 先用 `resolve_model_config` 拿到模型 ID，再用 `_build_api_request` 把系统提示、消息、工具定义和 `max_tokens` 拼成 `create_kwargs`，最后 `self.client.messages.create(**create_kwargs)` 发出一次 HTTP 请求。",
+        "整条路线里，只有这一行真正到达模型服务。Rust 那层只是把 Go 的 gRPC 请求转成 HTTP 发给 Python，它自己不发模型请求；Go 的 Activity 也只知道一次 gRPC 调用的成败。",
+        "下一行捕获 `anthropic.APIError` 后转成普通 `Exception`。上层拿到的是文本，拿不到 anthropic 的错误类型，所以重试与降级只能按“这次调用失败了”处理。"
+      ],
+      "note_target": "py.provider-send",
+      "code_target": "py.provider-send-call"
+    },
+    {
+      "type": "step",
+      "id": "response-consume",
+      "title": "回答和用量在哪里被接住",
+      "text": [
+        "返回后，`complete()` 遍历 `response.content`：文本块拼成 `content`，`tool_use` 块收进 `function_calls`，再把 input、output、cache 读写 token 组成 `usage`，包成 `CompletionResponse` 交回 manager。",
+        "回到 `agent_query`，`response_text` 取 `output_text` 覆盖上一轮的值，下一行把 usage 累加进 `total_tokens` 等计数器。普通问答没有 `tool_call`，循环就在这里结束；有 `tool_call` 才会执行工具再回到 `generate_completion`。",
+        "所以「这次任务调了几次模型」要数这一层，不是数 Activity。计费与记录都用这里累加出来的总数，Go 侧看到的只是 Activity 返回后的一个汇总值。"
+      ],
+      "note_target": "py.response-consume",
+      "code_target": "py.response-consume-call"
+    },
+    {
+      "type": "step",
+      "id": "s13",
+      "title": "回到 Go：什么失败会让 Activity 重试",
+      "text": [
+        "`executeAgentCore` 返回非空 error 时，Activity 同时返回 `Success: false` 和错误。Temporal 依据错误处理这次失败。"
+      ],
+      "note_target": "simple.error-return",
+      "code_target": "simple.error-return",
+      "after": [
+        "这里的 `MaximumAttempts: 2` 包含首次执行。符合重试条件时才有第二次机会；是否再次请求模型取决于失败位置。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s14",
+      "title": "没有 error 时，原来的成功标记还在吗",
+      "text": [
+        "没有 error 时，Activity 复制回答、用量等字段，却把 `Success` 写成 `true`。如果下层只用结果里的 `Success: false` 表达失败，这个标记会丢失。"
+      ],
+      "note_target": "simple.success-construct",
+      "code_target": "simple.success-construct",
+      "after": [
+        "这条路径不包括返回非空 error 的情况。Activity 完成、工作流结束和用户拿到有效回答要分开判断。"
+      ]
+    },
+    {
+      "type": "step",
+      "id": "s17",
+      "title": "用户和后台观察者如何查到同一份结果",
+      "text": [
+        "网关把 `task_id` 交给 `GetTaskStatus`。服务端先用它描述 Temporal 执行；只有 `NotFound` 且有数据库客户端时才回库。完成状态下还要调用 `Get` 取结果。"
+      ],
+      "note_target": "svc.status-temporal-first",
+      "code_target": "svc.status-temporal-first",
+      "after": [
+        "后台观察者每轮最多等 5 分钟，随后单独查询执行状态。连续 12 次查不到有效的执行描述才放弃，成功一次就清零。单次等待超时不算工作流超时。",
+        "观察到终态后，它先尝试更新已有记录，再用 workflow ID 调 `GetTaskStatus`。有数据库客户端时，查询的终态分支会把完整记录交给 `QueueWrite`。排队成功不等于已经落库。",
+        "观察者最多再检查 6 次。用量为正或结果非空，任一成立就停止确认；否则会再次调用状态查询并等待。写入和确认共用 30 秒的上下文，不保证答案最终写入。"
+      ],
+      "figure": {
+        "file": "diagrams/simple-status.svg",
+        "scroll": true,
+        "caption": "用户查的是当前执行；观察者先带 run ID 等待，转调 GetTaskStatus 时只传 workflow ID。两者不必按图中的先后发生。"
+      }
+    },
+    {
+      "type": "h2",
+      "text": "这条路线最容易读错的四处"
+    },
+    {
+      "type": "table",
+      "head": [
+        "容易读成",
+        "实际是"
+      ],
+      "rows": [
+        [
+          "HTTP 200 之后任务才开始",
+          "HTTP 200 只说明提交成功；工作流可能已经在跑，也可能还没被 Worker 领走"
+        ],
+        [
+          "`task_id` 是数据库主键",
+          "它是 workflow ID；数据库主键是另一个随机 UUID，从不返回给客户端"
+        ],
+        [
+          "查询只能读数据库",
+          "先问 Temporal。找不到执行且有数据库客户端时，才尝试从库里恢复状态"
+        ],
+        [
+          "`Success: true` 说明模型答得好",
+          "这里只代表 Activity 走到了无 error 的结果构造分支"
+        ]
+      ]
+    }
+  ],
+  "next": {
+    "path": "study-guide-2/02-traces/tools.html",
+    "label": "工具调用"
+  }
+}

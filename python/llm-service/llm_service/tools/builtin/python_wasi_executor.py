@@ -62,13 +62,6 @@ class ExecutionSession:
     execution_count: int = 0
 
 
-# ══════════════════════════════════════════════════════════════════
-# [CH25][导读] 同样是执行代码，这个工具走的是另一条路：把代码当数据送进 WASI 沙箱，而不是在宿主机起进程。
-#   1. 角色：准备解释器、维护会话变量、把用户代码塞进标准输入、通过 gRPC 交给 agent-core 执行。
-#   2. 必看：请求参数组装时模块路径、标准输入、argv 三者的分工，以及超时怎么被夹到六十秒。
-#   3. 可跳过：解释器缓存的加载与哈希校验、会话字典的增删，属于性能与体验，不是安全边界。
-#   4. 上下游：上游是模型发起的工具调用，下游是 rust/agent-core 的 code_executor 分支与 wasmtime。
-# ══════════════════════════════════════════════════════════════════
 class PythonWasiExecutorTool(Tool):
     """
     Production Python executor using WASI sandbox.
@@ -83,6 +76,9 @@ class PythonWasiExecutorTool(Tool):
 
     # Class-level interpreter cache for performance
     # 类级别的解释器 cache，用于提升性能
+    # [SG2:py6.wasi-entry] 这个工具不解释代码、也不起宿主机进程：它组一个 gRPC 请求，把用户代码塞进 stdin，交给 agent-core 的 WASI 沙箱去跑。
+    # 三步：按会话取或建 ExecutionSession、把会话变量前置进代码、拼 tool_parameters（wasm_path 指解释器、stdin 是代码、argv 固定读 stdin 执行）。
+    # 超时在这里被 min(timeout_seconds, 60) 夹到 60 秒封顶，传 300 也只有 60；本地这一层没有沙箱，只有组请求与等待。
     _interpreter_cache: bytes | None = None
     _cache_hash: str | None = None
     _sessions: dict[str, ExecutionSession] = {}
@@ -120,6 +116,9 @@ class PythonWasiExecutorTool(Tool):
                 "NO third-party packages (numpy, pandas, matplotlib, scipy, requests are NOT installed). "
                 "Save files to /workspace/ for persistence. Files in /tmp are ephemeral."
             )
+        # [SG2:py6.wasi-not-dangerous] 同样是「执行代码」，这个工具标了 dangerous=False，理由是它跑在 WASI 里——危险判定跟着执行位置走，不跟着能力走。
+        # 正向后果：它因此进得了默认候选池；若一律按「能执行代码就危险」来标，这个工具永远不会被模型用到。
+        # 前提是它确实在 wasi 模式：切到 firecracker 时执行面变了，而标记仍是同一个常量。
         return ToolMetadata(
             name="python_executor",
             version="2.0.0",
@@ -131,12 +130,6 @@ class PythonWasiExecutorTool(Tool):
             timeout_seconds=30,
             memory_limit_mb=256,
             sandboxed=True,
-            # ══════════════════════════════════════════════════════════════════
-            # [CH25][!避坑] 同样是「执行代码」，这个工具标了不危险，理由是 WASI 隔离——危险判定跟着执行位置走，而不是跟着能力走。
-            #   1. 正向的地方：它因此进得了默认候选池，因为跑在沙箱里、能力被裁过；如果一律按「能执行代码就危险」来标，这个工具永远不会被模型用到。
-            #   2. 需要配套的前提：这个判定只在 wasi 模式下成立；切到 firecracker 模式时执行面变了，标记却还是同一个常量。
-            #   3. 避开的坑：把「危险」当成能力大小会让所有代码执行工具一刀切；把它当成执行位置的风险，沙箱工具才能正常参与调度。
-            # ══════════════════════════════════════════════════════════════════
             dangerous=False,  # Safe due to WASI isolation 注：因 WASI 隔离而安全
             cost_per_use=0.001,  # Minimal cost for compute 注：计算资源的最低成本
             session_aware=True,  # Required for Firecracker workspace isolation 注：Firecracker 的 workspace 隔离所必需
@@ -176,18 +169,15 @@ class PythonWasiExecutorTool(Tool):
             ),
         ]
 
-    # ══════════════════════════════════════════════════════════════════
-    # [CH25][跳过] 从这里往下的解释器缓存加载、哈希校验、会话清理，都是性能与体验逻辑，不影响隔离结论。
-    #   1. 唯一值得知道的是缓存按内容哈希校验：解释器文件被换掉会被发现，避免加载到半截文件。
-    #   2. 会话清理按空闲时间淘汰，默认一小时，和沙箱无关——沙箱每次执行都是新的 store。
-    #   3. 跳过不影响理解「代码在哪执行、能力被裁到多小」。
-    # ══════════════════════════════════════════════════════════════════
     def _load_interpreter_cache(self):
         """Load and cache the Python WASM interpreter for performance
         加载并 cache Python WASM 解释器以提升性能"""
         try:
             # Check if interpreter exists
             # 检查解释器是否存在
+            # [SG2:py6.wasi-cache-session] 解释器按内容哈希缓存、会话按空闲时间淘汰：sha256 变了才替换缓存，会话超过 3600 秒没动就删，最多留 100 个。
+            # 这两块是性能与体验，不是安全边界：沙箱每次执行都是新的 store，会话变量只活在本进程字典里，服务重启全丢而工作区文件还在。
+            # 解释器文件不存在时只写一条 warning 就返回，缓存留空、请求照发，失败要等到对面按路径读文件时才暴露。
             if not os.path.exists(self.interpreter_path):
                 logger.warning(
                     f"Python WASI interpreter not found at {self.interpreter_path}"
@@ -415,13 +405,6 @@ print("__SESSION_STATE__", json.dumps({
                 # 注意：因 gRPC 4MB 消息上限，使用文件路径而非 base64
                 # Python WASM needs argv[0] to be program name, then -c flag to execute stdin
                 # Python WASM 需要 argv[0] 作为程序名，再用 -c 参数执行 stdin
-                # ══════════════════════════════════════════════════════════════════
-                # [CH25][★核心] 这一小段是整条链的枢纽：用户代码走标准输入，模块路径指向固定的解释器，argv 写死成「读标准输入并执行」。
-                #   1. 为什么不把代码编译成模块：每次执行都要编译一个二十兆的解释器，代价不可接受；把代码当数据喂进去，沙箱只需要编译解释器（进程内有缓存）。
-                #   2. 安全含义：沙箱里跑的是可信解释器，不可信的是标准输入里的那段文本——「模块可信、数据不可信」这个前提成立，能力裁剪才有意义。
-                #   3. 状态归属：会话变量存在 Python 进程的字典里（按会话 ID），沙箱本身不保存任何东西；服务重启后会话变量全丢，工作区文件还在。
-                #   4. 代价：解释器只有标准库，第三方包不可用；要 numpy 就得换 Firecracker 模式。
-                # ══════════════════════════════════════════════════════════════════
                 tool_params = {
                     "tool": "code_executor",  # Required field for agent-core 注：agent-core 必填字段
                     "wasm_path": self.interpreter_path,  # Use file path (Python.wasm is 20MB) 注：使用文件路径（Python.wasm 为 20MB）
@@ -435,6 +418,9 @@ print("__SESSION_STATE__", json.dumps({
 
             # Build gRPC request - agent-core expects tool_parameters directly in context
             # 构建 gRPC request——agent-core 期望 tool_parameters 直接位于 context 中
+            # [SG2:py6.wasi-stdin-hub] 这里是整条链的枢纽：代码走 stdin、wasm_path 指向固定解释器、argv 写死成「读标准输入并执行」，沙箱里跑的是可信解释器。
+            # 不把用户代码编译成模块：二十兆的解释器每次重编译代价不可接受，代码当数据喂进去，只有解释器需要编译（进程内有缓存）。
+            # 安全前提是「模块可信、数据不可信」：不可信的只有 stdin 里的那段文本；代价是解释器只有标准库，要 numpy 得换 firecracker 模式。
             ctx = struct_pb2.Struct()
             ctx.update({"tool_parameters": tool_params})
 
@@ -474,12 +460,6 @@ print("__SESSION_STATE__", json.dumps({
             # 通过 Agent Core 执行，并设置 timeout
             start_time = time.time()
 
-            # ══════════════════════════════════════════════════════════════════
-            # [CH25][→下一站] 到这儿 Python 侧的事就结束了：它只负责组请求，真正的隔离在对面。
-            #   1. 下一站：rust/agent-core/src/tools.rs :: execute_tool_call 的 code_executor 分支 | 跨边界字段变化：模块路径、标准输入、argv 三个参数经 gRPC 上下文传到 Rust，再变成沙箱执行入口的三个入参。
-            #   2. 注意模块路径是宿主路径，由这一侧配置决定；Rust 侧直接按路径读文件，不做来源校验。
-            #   3. 超时是两层：gRPC 调用这一层六十秒封顶，沙箱内部还有一层执行超时，两者不互相推导。
-            # ══════════════════════════════════════════════════════════════════
             async with grpc.aio.insecure_channel(self.agent_core_addr) as channel:
                 stub = agent_pb2_grpc.AgentServiceStub(channel)
 
@@ -497,6 +477,9 @@ print("__SESSION_STATE__", json.dumps({
                         metadata={"timeout": True, "session_id": session_id},
                     )
 
+            # [SG2:py6.wasi-request-boundary] 到这一行 Python 侧的事就结束了：它只组请求，跨边界只有 wasm_path、stdin、argv 三个字段，隔离由对面的 agent-core 做。
+            # wasm_path 是宿主路径，由这一侧的配置决定，对面按路径读文件、不校验来源；换解释器等于换掉这套沙箱里能用的运行时。
+            # 超时是两层且互不推导：这里的 wait_for 用 min(60) 封顶，沙箱内部另有一层执行超时，本层超时只表示这一侧不再等。
             execution_time = time.time() - start_time
 
             # Process response

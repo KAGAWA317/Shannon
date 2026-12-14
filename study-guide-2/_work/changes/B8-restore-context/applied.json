@@ -1,0 +1,49 @@
+{
+  "batch": "B8-restore-context",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "py6.context.compress",
+      "file": "python/llm-service/llm_service/api/context.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 1,
+      "indent": "''",
+      "lines_added": 3,
+      "orig_sha256": "68a2642deeccd3f7c4352908ad0ea2af6e5c3faacf98d262c81a232a62d370e3",
+      "new_sha256": "bff30afa590ef3b0a7c1c725cf40cbe2d20a9ee16c09d56d626ef2524763c1b3"
+    },
+    {
+      "op": 1,
+      "status": "INSERT",
+      "note_id": "py6.context.target-mismatch",
+      "file": "python/llm-service/llm_service/api/context.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 19,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "bff30afa590ef3b0a7c1c725cf40cbe2d20a9ee16c09d56d626ef2524763c1b3",
+      "new_sha256": "645346af19fe5cab03a7eb3a424e67782ad9bd420ea85128237dd71e45509532"
+    },
+    {
+      "op": 2,
+      "status": "INSERT",
+      "note_id": "py6.context.tail20",
+      "file": "python/llm-service/llm_service/api/context.py",
+      "syntax": "ast + tokenize + compile",
+      "insert_at_line": 59,
+      "indent": "'    '",
+      "lines_added": 3,
+      "orig_sha256": "645346af19fe5cab03a7eb3a424e67782ad9bd420ea85128237dd71e45509532",
+      "new_sha256": "e44e16a728ab4227e6c10118c392fd45a215c832fac2fc8d2698b6ef2dc2c5a6"
+    }
+  ],
+  "files": [
+    {
+      "file": "python/llm-service/llm_service/api/context.py",
+      "before": "68a2642deeccd3f7c4352908ad0ea2af6e5c3faacf98d262c81a232a62d370e3",
+      "after": "e44e16a728ab4227e6c10118c392fd45a215c832fac2fc8d2698b6ef2dc2c5a6",
+      "status": "WRITTEN"
+    }
+  ]
+}

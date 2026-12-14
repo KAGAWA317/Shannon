@@ -1,0 +1,25 @@
+{
+  "batch": "B8-fill-go_orchestrator_internal_activities_coverage_eva",
+  "steps": [
+    {
+      "op": 0,
+      "status": "INSERT",
+      "note_id": "act.coverage-prompt-truncation",
+      "file": "go/orchestrator/internal/activities/coverage_evaluator.go",
+      "syntax": "go/parser",
+      "insert_at_line": 363,
+      "indent": "'\\t\\t'",
+      "lines_added": 3,
+      "orig_sha256": "cba22561ee0a2b30053b8221ed2fef6c4c3e1cc4d8921c0bb52b5ace7130d74b",
+      "new_sha256": "21e78287701db7f63ccb7a910f33410c541bb4292bb2b85b900e184d5db5e99b"
+    }
+  ],
+  "files": [
+    {
+      "file": "go/orchestrator/internal/activities/coverage_evaluator.go",
+      "before": "cba22561ee0a2b30053b8221ed2fef6c4c3e1cc4d8921c0bb52b5ace7130d74b",
+      "after": "21e78287701db7f63ccb7a910f33410c541bb4292bb2b85b900e184d5db5e99b",
+      "status": "WRITTEN"
+    }
+  ]
+}

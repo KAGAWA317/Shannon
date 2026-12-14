@@ -116,6 +116,8 @@ async def lifespan(app: FastAPI):
     )
     provider_manager = ProviderManager(settings)
     provider_manager.set_emitter(emitter)
+    # [SG2:py2.provider-init-mapping] initialize() 只做一次 _refresh_registry：清空 providers / model_registry / tier_models，再按 manager.registry.providers 重建，不校验 key、不建连接、不发请求。
+    # 所以进程起来不等于模型可用：缺 key 的 provider 只是少一项，请求阶段才由 is_configured() 决定走 mock 还是 503；判断可用性要看 /health/ready 的 providers 与 models 两项。
     await provider_manager.initialize()
 
     # Store in app state
@@ -126,6 +128,8 @@ async def lifespan(app: FastAPI):
     # Initialize Redis for attachment resolution
     # 初始化 Redis，用于附件解析
     redis_url = os.getenv("REDIS_URL", "redis://localhost:6379")
+    # [SG2:py2.redis-lazy-silent] from_url 只建客户端不建连接，这里没有 ping；REDIS_URL 缺省是 redis://localhost:6379，容器里指向自己。
+    # 所以 Redis 不可用时启动照过：只有带 attachments 的请求在 _resolve_attachments 里被 except 成空列表（一条 error 日志），模型收到的是一道没有附件的问题——/health/ready 也只查 providers 与 models。
     app.state.redis = aioredis.from_url(redis_url, decode_responses=False)
     logger.info("Redis client initialized for attachments", extra={"redis_url": redis_url})
 
@@ -170,6 +174,8 @@ app.include_router(health.router, prefix="/health", tags=["health"])
 app.include_router(completions.router, prefix="/completions", tags=["completions"])
 app.include_router(embeddings.router, prefix="/embeddings", tags=["embeddings"])
 app.include_router(complexity.router, prefix="/complexity", tags=["complexity"])
+# [SG2:py.mount-no-prefix] 挂 agent.router 时没给 prefix，router 自己建的时候也没设，所以对外路径就等于 agent.py 装饰器里那串字符串。
+# 同一个文件里 health/completions/embeddings/complexity/memory 五条都写了 prefix，只有这一条和它下面几条不带；想改 URL 只能改装饰器，这一行不会替你补任何段。
 app.include_router(agent.router, tags=["agent"])
 app.include_router(lead.router, tags=["lead"])
 app.include_router(tools.router, tags=["tools"])
