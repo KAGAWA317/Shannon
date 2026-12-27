@@ -28,9 +28,9 @@
       "kind": "note",
       "target": "py.agent-query-entry",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 1213,
+      "line": 1199,
       "scope": null,
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "55c2b6ed53517f00f770aeffaa6d6d540a1ecb1559217090f90be4b9c15a6493"
     },
     {
@@ -39,9 +39,9 @@
       "kind": "declaration",
       "target": "py.agent-query-entry",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 1215,
+      "line": 1201,
       "scope": "agent_query",
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "9a8e64d7db6c4b3c31335042e12b89367ab297b366f85981c8cc727ff74089f4"
     },
     {
@@ -50,9 +50,9 @@
       "kind": "note",
       "target": "svc.status-temporal-first",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1210,
+      "line": 1214,
       "scope": null,
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "4f0ae20f0688445f17d69b2c01517cab986ca62f342012d46a857a558f73a7bc"
     },
     {
@@ -61,9 +61,9 @@
       "kind": "assign",
       "target": "svc.status-temporal-first",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1212,
+      "line": 1216,
       "scope": "GetTaskStatus",
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "51d9b88dbb47a1acb0a47430b498c52ba01b361737334ac04f32102e3ed5ea44"
     },
     {
@@ -74,7 +74,7 @@
       "path": "go/orchestrator/internal/workflows/strategies/dag.go",
       "line": 117,
       "scope": null,
-      "file_sha256": "530bbbf308232d9247331570f784433f00c1417f7e8ce4c881b2d3a2318e15a5",
+      "file_sha256": "50a5954cb112cf677de29082353013535f70712570d919526bc08e4bd1f39d0f",
       "line_sha256": "879b24189be3de985dd1f504f496d6850beb1f95c825f8798174a189148c0c31"
     },
     {
@@ -85,7 +85,7 @@
       "path": "go/orchestrator/internal/workflows/strategies/dag.go",
       "line": 119,
       "scope": "DAGWorkflow",
-      "file_sha256": "530bbbf308232d9247331570f784433f00c1417f7e8ce4c881b2d3a2318e15a5",
+      "file_sha256": "50a5954cb112cf677de29082353013535f70712570d919526bc08e4bd1f39d0f",
       "line_sha256": "fa28b35a169cb29c4233bc7d575366e7798652472c2f7bec02fa1099bf4c4ea4"
     },
     {
@@ -96,7 +96,7 @@
       "path": "go/orchestrator/internal/workflows/strategies/dag.go",
       "line": 332,
       "scope": null,
-      "file_sha256": "530bbbf308232d9247331570f784433f00c1417f7e8ce4c881b2d3a2318e15a5",
+      "file_sha256": "50a5954cb112cf677de29082353013535f70712570d919526bc08e4bd1f39d0f",
       "line_sha256": "aee5b7a263eba3c27e749078df9a2c15e6dcc5b026010e3b4fedc7a44100ff33"
     },
     {
@@ -107,7 +107,7 @@
       "path": "go/orchestrator/internal/workflows/strategies/dag.go",
       "line": 334,
       "scope": "DAGWorkflow",
-      "file_sha256": "530bbbf308232d9247331570f784433f00c1417f7e8ce4c881b2d3a2318e15a5",
+      "file_sha256": "50a5954cb112cf677de29082353013535f70712570d919526bc08e4bd1f39d0f",
       "line_sha256": "56d6f8a97db4e01a8135eb6891a8c103ec7e6a0204bf555fd2615bff4a6f0c9c"
     },
     {
@@ -116,9 +116,9 @@
       "kind": "note",
       "target": "dag.executor-swallow-note",
       "path": "go/orchestrator/internal/workflows/strategies/dag.go",
-      "line": 1216,
+      "line": 1220,
       "scope": null,
-      "file_sha256": "530bbbf308232d9247331570f784433f00c1417f7e8ce4c881b2d3a2318e15a5",
+      "file_sha256": "50a5954cb112cf677de29082353013535f70712570d919526bc08e4bd1f39d0f",
       "line_sha256": "5dfb3ed7cfe2a4b928ef7a3151a5e128c752cc1d4b69a8b8cd671cf6555cdbdb"
     },
     {
@@ -127,9 +127,9 @@
       "kind": "return",
       "target": "dag.executor-swallow",
       "path": "go/orchestrator/internal/workflows/strategies/dag.go",
-      "line": 1219,
+      "line": 1223,
       "scope": "executeParallelPattern",
-      "file_sha256": "530bbbf308232d9247331570f784433f00c1417f7e8ce4c881b2d3a2318e15a5",
+      "file_sha256": "50a5954cb112cf677de29082353013535f70712570d919526bc08e4bd1f39d0f",
       "line_sha256": "5b48e11eb99ae16045495f8408615a81648f85977e4dfa2f45df04b591c282ce"
     },
     {
@@ -138,9 +138,9 @@
       "kind": "note",
       "target": "wf2.dag-success-despite-failure",
       "path": "go/orchestrator/internal/workflows/strategies/dag.go",
-      "line": 1031,
+      "line": 1037,
       "scope": null,
-      "file_sha256": "530bbbf308232d9247331570f784433f00c1417f7e8ce4c881b2d3a2318e15a5",
+      "file_sha256": "50a5954cb112cf677de29082353013535f70712570d919526bc08e4bd1f39d0f",
       "line_sha256": "8703a2fb381ab9c9ccf175b4ebe436981a2e265b2b1456c01106f9db35051293"
     },
     {
@@ -149,9 +149,9 @@
       "kind": "return",
       "target": "wf2.dag-success-despite-failure",
       "path": "go/orchestrator/internal/workflows/strategies/dag.go",
-      "line": 1043,
+      "line": 1050,
       "scope": "DAGWorkflow",
-      "file_sha256": "530bbbf308232d9247331570f784433f00c1417f7e8ce4c881b2d3a2318e15a5",
+      "file_sha256": "50a5954cb112cf677de29082353013535f70712570d919526bc08e4bd1f39d0f",
       "line_sha256": "a336abfabee6dadc336d4b009a7fe176bd6bb03b8509388c48ec3a488f151da2"
     },
     {
@@ -160,9 +160,9 @@
       "kind": "note",
       "target": "router.simple-shape",
       "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
-      "line": 975,
+      "line": 984,
       "scope": null,
-      "file_sha256": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+      "file_sha256": "f58ece119ef39ec83280a52bcace07802e5e16c52a638afd26836e6946b5c718",
       "line_sha256": "f89187dffeb9dcb9424295a9718e93477a03ea8bd4ce182f1f6440b26dadbd3b"
     },
     {
@@ -171,9 +171,9 @@
       "kind": "assign",
       "target": "router.simple-is-simple",
       "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
-      "line": 979,
+      "line": 988,
       "scope": "OrchestratorWorkflow",
-      "file_sha256": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+      "file_sha256": "f58ece119ef39ec83280a52bcace07802e5e16c52a638afd26836e6946b5c718",
       "line_sha256": "54250e7bf1bfabf615c29cc2e5155d495cdecdb309c83972b6bbe24aa5ac1e31"
     },
     {
@@ -184,7 +184,7 @@
       "path": "go/orchestrator/internal/workflows/strategies/research.go",
       "line": 2597,
       "scope": null,
-      "file_sha256": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7",
+      "file_sha256": "7d1c5bc50667a6f78f4941a74b48adf27219cb54a0fb3dcb186d0f8689018be9",
       "line_sha256": "976abbc403a736dfb29f866a5d2932b33fc768ee0c3e2c81904a658d46568114"
     },
     {
@@ -195,7 +195,7 @@
       "path": "go/orchestrator/internal/workflows/strategies/research.go",
       "line": 2599,
       "scope": "ResearchWorkflow",
-      "file_sha256": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7",
+      "file_sha256": "7d1c5bc50667a6f78f4941a74b48adf27219cb54a0fb3dcb186d0f8689018be9",
       "line_sha256": "a0174157ca75c8bcac93a7114d9ff9d6e6dbf34ee873c2e30b17a95a5f25d481"
     },
     {
@@ -204,9 +204,9 @@
       "kind": "note",
       "target": "research.iter-cap",
       "path": "go/orchestrator/internal/workflows/strategies/research.go",
-      "line": 5398,
+      "line": 5407,
       "scope": null,
-      "file_sha256": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7",
+      "file_sha256": "7d1c5bc50667a6f78f4941a74b48adf27219cb54a0fb3dcb186d0f8689018be9",
       "line_sha256": "dd0cc1c688d603ac56842479bd7e33dec3e07acc9cc63be4749fd4c0f2db07de"
     },
     {
@@ -215,9 +215,9 @@
       "kind": "assign",
       "target": "research.iter-cap",
       "path": "go/orchestrator/internal/workflows/strategies/research.go",
-      "line": 5400,
+      "line": 5409,
       "scope": "ResearchWorkflow",
-      "file_sha256": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7",
+      "file_sha256": "7d1c5bc50667a6f78f4941a74b48adf27219cb54a0fb3dcb186d0f8689018be9",
       "line_sha256": "1f87bf0731b66bf531c6360e7159450a850367a45f9497b6a442d2ea7295a315"
     },
     {
@@ -228,8 +228,8 @@
       "path": "go/orchestrator/internal/workflows/strategies/research.go",
       "line": 2792,
       "scope": null,
-      "file_sha256": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7",
-      "line_sha256": "88ed5ca16a5f6a9369a456548c98a72ed204b8d440ab657880f519bf936cc668"
+      "file_sha256": "7d1c5bc50667a6f78f4941a74b48adf27219cb54a0fb3dcb186d0f8689018be9",
+      "line_sha256": "87efe53079ae9333b76a62526ba0630405d2701eeea8489a4a2121170ccfc3db"
     },
     {
       "page": "study-guide-2/02-traces/research.html",
@@ -239,7 +239,7 @@
       "path": "go/orchestrator/internal/workflows/strategies/research.go",
       "line": 2776,
       "scope": "ResearchWorkflow",
-      "file_sha256": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7",
+      "file_sha256": "7d1c5bc50667a6f78f4941a74b48adf27219cb54a0fb3dcb186d0f8689018be9",
       "line_sha256": "d374340955a88fdeaf6bc6f478d6b77ce4b8bf182e94c6bbad2831661a207a9b"
     },
     {
@@ -248,9 +248,9 @@
       "kind": "note",
       "target": "research.coverage-gate",
       "path": "go/orchestrator/internal/workflows/strategies/research.go",
-      "line": 5558,
+      "line": 5570,
       "scope": null,
-      "file_sha256": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7",
+      "file_sha256": "7d1c5bc50667a6f78f4941a74b48adf27219cb54a0fb3dcb186d0f8689018be9",
       "line_sha256": "8a2ab9fc7e8e1b6e6c8a90d5c27b1061858b771dd116b6ae6438c6de9e028a9a"
     },
     {
@@ -259,9 +259,9 @@
       "kind": "assign",
       "target": "research.coverage-gate",
       "path": "go/orchestrator/internal/workflows/strategies/research.go",
-      "line": 5561,
+      "line": 5573,
       "scope": "ResearchWorkflow",
-      "file_sha256": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7",
+      "file_sha256": "7d1c5bc50667a6f78f4941a74b48adf27219cb54a0fb3dcb186d0f8689018be9",
       "line_sha256": "3964108b8c59b3027c4291aacc1d53b202bc80a0f98d363c5b2630c7f787aa8b"
     },
     {
@@ -270,9 +270,9 @@
       "kind": "note",
       "target": "research.synthesize-fail",
       "path": "go/orchestrator/internal/workflows/strategies/research.go",
-      "line": 5325,
+      "line": 5331,
       "scope": null,
-      "file_sha256": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7",
+      "file_sha256": "7d1c5bc50667a6f78f4941a74b48adf27219cb54a0fb3dcb186d0f8689018be9",
       "line_sha256": "e768d3aa373e1799266bb36c4cd24f89092426bf531687e146ce2ee5840710bf"
     },
     {
@@ -281,9 +281,9 @@
       "kind": "wait",
       "target": "research.synthesize-call",
       "path": "go/orchestrator/internal/workflows/strategies/research.go",
-      "line": 5322,
+      "line": 5328,
       "scope": "ResearchWorkflow",
-      "file_sha256": "8dafb5bfae1fb4053aafe8acdfc67054152d3b9210bdf78bdd1ed3876ded18b7",
+      "file_sha256": "7d1c5bc50667a6f78f4941a74b48adf27219cb54a0fb3dcb186d0f8689018be9",
       "line_sha256": "6c67b65304dd7337504b982cc81da80464be5268b1de749f5f081ea06644e0e7"
     },
     {
@@ -292,9 +292,9 @@
       "kind": "note",
       "target": "gw.route-register",
       "path": "go/orchestrator/cmd/gateway/main.go",
-      "line": 291,
+      "line": 293,
       "scope": null,
-      "file_sha256": "1bbbf023a2bdd3fc92715b8209bc06db9a1e28bd8126f1e665ed17f5d66aef70",
+      "file_sha256": "4de5f11a2d40713ceb65b2140b2c51f59ef76dadb5fcfb85f665d9a8a26d79a1",
       "line_sha256": "293905db2e28f72559dadf3a1b5b977d41ae36ff80d1ffbab5b701a9fed47d5b"
     },
     {
@@ -303,9 +303,9 @@
       "kind": "call",
       "target": "gw.route-register",
       "path": "go/orchestrator/cmd/gateway/main.go",
-      "line": 293,
+      "line": 295,
       "scope": "main",
-      "file_sha256": "1bbbf023a2bdd3fc92715b8209bc06db9a1e28bd8126f1e665ed17f5d66aef70",
+      "file_sha256": "4de5f11a2d40713ceb65b2140b2c51f59ef76dadb5fcfb85f665d9a8a26d79a1",
       "line_sha256": "1c78eb9c5fbcde8f6a4cb4b9259c380c02810948e916840d3a719e893d29b3b8"
     },
     {
@@ -316,7 +316,7 @@
       "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
       "line": 643,
       "scope": null,
-      "file_sha256": "1890b7e75e7cf950038f43b0e4e482b82b10630379fe3a3594bc3db59533bb89",
+      "file_sha256": "bc526879a5628511610b67ec28cb33cafb7e34dd972653177b603878b8e9cfdc",
       "line_sha256": "d187c398c5a621d6787f908df83728de10103a8405ec1269e2c8619955cafac5"
     },
     {
@@ -327,7 +327,7 @@
       "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
       "line": 645,
       "scope": "SubmitTask",
-      "file_sha256": "1890b7e75e7cf950038f43b0e4e482b82b10630379fe3a3594bc3db59533bb89",
+      "file_sha256": "bc526879a5628511610b67ec28cb33cafb7e34dd972653177b603878b8e9cfdc",
       "line_sha256": "4e646a5aac403be654587ea46439cc6bc8d27f7dcefe58db2e6fdc9743ee7770"
     },
     {
@@ -336,9 +336,9 @@
       "kind": "note",
       "target": "submit.workflow-id-expr",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 666,
+      "line": 670,
       "scope": null,
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "4b318ec9095d04aab11091943264d1d42b96cede4155c32c2f1f67901578a4d7"
     },
     {
@@ -347,9 +347,9 @@
       "kind": "assign",
       "target": "submit.workflow-id-expr",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 668,
+      "line": 672,
       "scope": "SubmitTask",
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "ce9a81713cc9a60caaab744a012f6024d09c5c0736ae54c167e0b6e8da895834"
     },
     {
@@ -358,9 +358,9 @@
       "kind": "note",
       "target": "orch.mode-precedence",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 995,
+      "line": 999,
       "scope": null,
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "ffbad92e8fa9073eed2a4c14600bb99a665ec162a7948b5c0386fd7d0f03b9e8"
     },
     {
@@ -369,9 +369,9 @@
       "kind": "condition",
       "target": "orch.mode-precedence",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 997,
+      "line": 1001,
       "scope": "SubmitTask",
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "3d2d91aaaca0c8bb1400d053866d734eab37322519e37c30da7dfb658475806e"
     },
     {
@@ -380,9 +380,9 @@
       "kind": "note",
       "target": "submit.execute-workflow",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1089,
+      "line": 1093,
       "scope": null,
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "c017716c305cbe15d07700390f22881ef5a19acecb2baf97a9ba8ab707d02137"
     },
     {
@@ -391,9 +391,9 @@
       "kind": "assign",
       "target": "submit.execute-workflow",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1091,
+      "line": 1095,
       "scope": "SubmitTask",
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "494f62f6586bb688b0d30f88d2237f50c99e75929f60bcd71576fe94bcf65d02"
     },
     {
@@ -402,9 +402,9 @@
       "kind": "note",
       "target": "orch.db-pk",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1119,
+      "line": 1123,
       "scope": null,
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "8edc1b348d9af70c86cbdb7eba7db7c38d7b16196e4c1bb7df66fc0adcab5bf0"
     },
     {
@@ -413,9 +413,9 @@
       "kind": "assign",
       "target": "orch.db-pk",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1121,
+      "line": 1125,
       "scope": "SubmitTask",
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "3a658ff8b63ef3c2e8bb40ef154e6e5d7982bc06ea0ed82793cd21c1c68f52e6"
     },
     {
@@ -424,9 +424,9 @@
       "kind": "note",
       "target": "svc.watch-persist",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1164,
+      "line": 1168,
       "scope": null,
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "efaf9dbfefb7986af3609df670f223ea6caa780a34debf0feb1e1918b4450a50"
     },
     {
@@ -435,9 +435,9 @@
       "kind": "call",
       "target": "svc.watch-persist",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1166,
+      "line": 1170,
       "scope": "SubmitTask",
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "068f15657685a977bffb6b08cbfde59237845729d1c5573d26bd04695f32e180"
     },
     {
@@ -446,9 +446,9 @@
       "kind": "note",
       "target": "submit.response-build",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1171,
+      "line": 1175,
       "scope": null,
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "261293c2e765050e2fda9be073c1e2bf55e9af717556d4677b0f3426d2b96651"
     },
     {
@@ -457,9 +457,9 @@
       "kind": "assign",
       "target": "submit.response-build",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1173,
+      "line": 1177,
       "scope": "SubmitTask",
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "6e1c782efc97b4047c79a548833792c852a779c3882ca688b1bc7addb1eb2645"
     },
     {
@@ -470,7 +470,7 @@
       "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
       "line": 672,
       "scope": null,
-      "file_sha256": "1890b7e75e7cf950038f43b0e4e482b82b10630379fe3a3594bc3db59533bb89",
+      "file_sha256": "bc526879a5628511610b67ec28cb33cafb7e34dd972653177b603878b8e9cfdc",
       "line_sha256": "5f01d6d796cc776364154f6998940fcabac033ab9e85b1c15fd7aaf47c7ba338"
     },
     {
@@ -481,7 +481,7 @@
       "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
       "line": 674,
       "scope": "SubmitTask",
-      "file_sha256": "1890b7e75e7cf950038f43b0e4e482b82b10630379fe3a3594bc3db59533bb89",
+      "file_sha256": "bc526879a5628511610b67ec28cb33cafb7e34dd972653177b603878b8e9cfdc",
       "line_sha256": "14f6dff25613a9e32ec01c67766a9e840c88e2404a4c6743d98eb679339e078e"
     },
     {
@@ -534,9 +534,9 @@
       "kind": "note",
       "target": "router.simple-shape",
       "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
-      "line": 975,
+      "line": 984,
       "scope": null,
-      "file_sha256": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+      "file_sha256": "f58ece119ef39ec83280a52bcace07802e5e16c52a638afd26836e6946b5c718",
       "line_sha256": "f89187dffeb9dcb9424295a9718e93477a03ea8bd4ce182f1f6440b26dadbd3b"
     },
     {
@@ -545,9 +545,9 @@
       "kind": "assign",
       "target": "router.simple-shape",
       "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
-      "line": 978,
+      "line": 987,
       "scope": "OrchestratorWorkflow",
-      "file_sha256": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+      "file_sha256": "f58ece119ef39ec83280a52bcace07802e5e16c52a638afd26836e6946b5c718",
       "line_sha256": "4a11d34329ec4dd7f4719d52e56b9f6e5030a324ab03d2532675ae811862dec0"
     },
     {
@@ -556,9 +556,9 @@
       "kind": "note",
       "target": "router.simple-branch",
       "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
-      "line": 1122,
+      "line": 1135,
       "scope": null,
-      "file_sha256": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+      "file_sha256": "f58ece119ef39ec83280a52bcace07802e5e16c52a638afd26836e6946b5c718",
       "line_sha256": "3c4c85a6cfa45a8e01c1ab91c62549e1884a8ee0e19910a19b283e879b3a568a"
     },
     {
@@ -567,9 +567,9 @@
       "kind": "condition",
       "target": "router.simple-branch",
       "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
-      "line": 1124,
+      "line": 1137,
       "scope": "OrchestratorWorkflow",
-      "file_sha256": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+      "file_sha256": "f58ece119ef39ec83280a52bcace07802e5e16c52a638afd26836e6946b5c718",
       "line_sha256": "55149ab2fc48b22643579e5cf5a5242efc4d28be602b1515f8f312a1a08dbb7b"
     },
     {
@@ -580,7 +580,7 @@
       "path": "go/orchestrator/internal/workflows/simple_workflow.go",
       "line": 37,
       "scope": null,
-      "file_sha256": "ee58a60ba5d7150a262ab469fea0bdf0f5f7e17999ba42124a36babae08ae8a2",
+      "file_sha256": "ce3715a74805d8a071fb290054e13747b159bdefb5319eba0f793058ae5a0d40",
       "line_sha256": "8f80cc60f41836ea681942b5f3d12ad5992d01fa25b2ab0cffa9af2675246ad6"
     },
     {
@@ -591,7 +591,7 @@
       "path": "go/orchestrator/internal/workflows/simple_workflow.go",
       "line": 39,
       "scope": "SimpleTaskWorkflow",
-      "file_sha256": "ee58a60ba5d7150a262ab469fea0bdf0f5f7e17999ba42124a36babae08ae8a2",
+      "file_sha256": "ce3715a74805d8a071fb290054e13747b159bdefb5319eba0f793058ae5a0d40",
       "line_sha256": "26f0bf9fda5180b9fb358d770fa807c3b951ee0c037bc188c6811fb351f281a3"
     },
     {
@@ -600,9 +600,9 @@
       "kind": "note",
       "target": "simple.activity-call",
       "path": "go/orchestrator/internal/workflows/simple_workflow.go",
-      "line": 330,
+      "line": 335,
       "scope": null,
-      "file_sha256": "ee58a60ba5d7150a262ab469fea0bdf0f5f7e17999ba42124a36babae08ae8a2",
+      "file_sha256": "ce3715a74805d8a071fb290054e13747b159bdefb5319eba0f793058ae5a0d40",
       "line_sha256": "e2d8168664305c74d80205b65c9129257218178616feb2db7324f140df6a80da"
     },
     {
@@ -611,9 +611,9 @@
       "kind": "assign",
       "target": "simple.start-activity",
       "path": "go/orchestrator/internal/workflows/simple_workflow.go",
-      "line": 332,
+      "line": 337,
       "scope": "SimpleTaskWorkflow",
-      "file_sha256": "ee58a60ba5d7150a262ab469fea0bdf0f5f7e17999ba42124a36babae08ae8a2",
+      "file_sha256": "ce3715a74805d8a071fb290054e13747b159bdefb5319eba0f793058ae5a0d40",
       "line_sha256": "210545b695c6556b4f4c1112e65487a5fea6ebfd94473168f5e63d93b5cd243b"
     },
     {
@@ -622,9 +622,9 @@
       "kind": "note",
       "target": "simple.activity-call",
       "path": "go/orchestrator/internal/workflows/simple_workflow.go",
-      "line": 330,
+      "line": 335,
       "scope": null,
-      "file_sha256": "ee58a60ba5d7150a262ab469fea0bdf0f5f7e17999ba42124a36babae08ae8a2",
+      "file_sha256": "ce3715a74805d8a071fb290054e13747b159bdefb5319eba0f793058ae5a0d40",
       "line_sha256": "e2d8168664305c74d80205b65c9129257218178616feb2db7324f140df6a80da"
     },
     {
@@ -633,9 +633,9 @@
       "kind": "wait",
       "target": "simple.await-result",
       "path": "go/orchestrator/internal/workflows/simple_workflow.go",
-      "line": 342,
+      "line": 347,
       "scope": "SimpleTaskWorkflow",
-      "file_sha256": "ee58a60ba5d7150a262ab469fea0bdf0f5f7e17999ba42124a36babae08ae8a2",
+      "file_sha256": "ce3715a74805d8a071fb290054e13747b159bdefb5319eba0f793058ae5a0d40",
       "line_sha256": "32fc3daa8202c6966a7539b09eb3725186b48e5f092f6562e0d33183aaf2bdd2"
     },
     {
@@ -646,7 +646,7 @@
       "path": "go/orchestrator/internal/activities/simple_task.go",
       "line": 69,
       "scope": null,
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "2fd096cee86512590120df9beb39bca7f4e15f6ff67ceecd791cb7c5d8a71ca0"
     },
     {
@@ -657,7 +657,7 @@
       "path": "go/orchestrator/internal/activities/simple_task.go",
       "line": 71,
       "scope": "ExecuteSimpleTask",
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "d2bbf0997021dcc05b7f427bdda2932313b7dc4b65014a70608a40e5721c0e6e"
     },
     {
@@ -668,7 +668,7 @@
       "path": "go/orchestrator/internal/activities/simple_task.go",
       "line": 104,
       "scope": null,
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "54d54e3d88ce06fb9a6daa934f1d52be63a2f8c632f3ad7cb2525686935f18df"
     },
     {
@@ -679,7 +679,7 @@
       "path": "go/orchestrator/internal/activities/simple_task.go",
       "line": 106,
       "scope": "ExecuteSimpleTask",
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "1bc9203c5fe88002d5b16e37e9751094c68d16df6859af060e3f4a6caede2d92"
     },
     {
@@ -690,7 +690,7 @@
       "path": "go/orchestrator/internal/activities/simple_task.go",
       "line": 104,
       "scope": null,
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "54d54e3d88ce06fb9a6daa934f1d52be63a2f8c632f3ad7cb2525686935f18df"
     },
     {
@@ -701,7 +701,7 @@
       "path": "go/orchestrator/internal/activities/simple_task.go",
       "line": 109,
       "scope": "ExecuteSimpleTask",
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "c35c7ea41bb8bce48744fcb020439905e8e2e5f9d41cad83d7b0479bc078b31a"
     },
     {
@@ -712,7 +712,7 @@
       "path": "go/orchestrator/internal/activities/agent.go",
       "line": 1073,
       "scope": null,
-      "file_sha256": "aae1b4aa89a4e93e4ec39f501ebd5faa250905584560be87ae674b69c2273f6c",
+      "file_sha256": "758179a18aef13a7946f02175be013602c95857ea7a49bc76e4b671a0bc65331",
       "line_sha256": "ad089ae6b161624811504e63051ce965f087783e04b1df7f5b8a2d0ba0aca639"
     },
     {
@@ -723,7 +723,7 @@
       "path": "go/orchestrator/internal/activities/agent.go",
       "line": 1076,
       "scope": "executeAgentCore",
-      "file_sha256": "aae1b4aa89a4e93e4ec39f501ebd5faa250905584560be87ae674b69c2273f6c",
+      "file_sha256": "758179a18aef13a7946f02175be013602c95857ea7a49bc76e4b671a0bc65331",
       "line_sha256": "cf6f177228877ba2e22e252ed068e7e468ed8b473001a820619436ddb6420730"
     },
     {
@@ -732,9 +732,9 @@
       "kind": "note",
       "target": "agent.streaming-gate",
       "path": "go/orchestrator/internal/activities/agent.go",
-      "line": 1506,
+      "line": 1514,
       "scope": null,
-      "file_sha256": "aae1b4aa89a4e93e4ec39f501ebd5faa250905584560be87ae674b69c2273f6c",
+      "file_sha256": "758179a18aef13a7946f02175be013602c95857ea7a49bc76e4b671a0bc65331",
       "line_sha256": "da2b313098cbdd1909a3a8ba0e44ffd37f0e33b2e8de6eac423747b3d35e3e02"
     },
     {
@@ -743,9 +743,9 @@
       "kind": "assign",
       "target": "act.stream-flag",
       "path": "go/orchestrator/internal/activities/agent.go",
-      "line": 1511,
+      "line": 1519,
       "scope": "executeAgentCore",
-      "file_sha256": "aae1b4aa89a4e93e4ec39f501ebd5faa250905584560be87ae674b69c2273f6c",
+      "file_sha256": "758179a18aef13a7946f02175be013602c95857ea7a49bc76e4b671a0bc65331",
       "line_sha256": "dcf9bfd98d788175e69d064bf54972dd1e816da009d2608a7dce3b62fcc83c7c"
     },
     {
@@ -756,7 +756,7 @@
       "path": "rust/agent-core/src/llm_client.rs",
       "line": 142,
       "scope": null,
-      "file_sha256": "51421770d511bc29f52b267c9ea8258a7695dffe2fa05a64fba7f87ac9ef733c",
+      "file_sha256": "a081f6e791f9b6a94c94ee4c3a4b1752391ceecbd062c6ca2dd2cda17215ed21",
       "line_sha256": "c3d891e5042265f2a5152837900eb46890c0ffa7d0a8591be4ac606b65a459f1"
     },
     {
@@ -767,7 +767,7 @@
       "path": "rust/agent-core/src/llm_client.rs",
       "line": 144,
       "scope": "query_agent",
-      "file_sha256": "51421770d511bc29f52b267c9ea8258a7695dffe2fa05a64fba7f87ac9ef733c",
+      "file_sha256": "a081f6e791f9b6a94c94ee4c3a4b1752391ceecbd062c6ca2dd2cda17215ed21",
       "line_sha256": "92a66a9668ff056e4cf626b9ed9aa72fdf833850cff21c0ad54a5f1048ad3a04"
     },
     {
@@ -776,9 +776,9 @@
       "kind": "note",
       "target": "py.agent-query-entry",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 1213,
+      "line": 1199,
       "scope": null,
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "55c2b6ed53517f00f770aeffaa6d6d540a1ecb1559217090f90be4b9c15a6493"
     },
     {
@@ -787,9 +787,9 @@
       "kind": "declaration",
       "target": "py.agent-query-entry",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 1215,
+      "line": 1201,
       "scope": "agent_query",
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "9a8e64d7db6c4b3c31335042e12b89367ab297b366f85981c8cc727ff74089f4"
     },
     {
@@ -798,9 +798,9 @@
       "kind": "note",
       "target": "py.model-dispatch",
       "path": "python/llm-service/llm_provider/manager.py",
-      "line": 1087,
+      "line": 1089,
       "scope": null,
-      "file_sha256": "59ad5b7742f56f6b5f74e6cf89998869352b42b7a0388206950d11729a078c66",
+      "file_sha256": "28a1367c7e8de24bb6dc86184adffaa9fd038d6ec331b23c1af26b9a450a603a",
       "line_sha256": "47c33415f5f4c642fc0439a7b836d92fb25b78a500cb5a9a87eab3388e8f4044"
     },
     {
@@ -809,9 +809,9 @@
       "kind": "assign",
       "target": "py.model-dispatch-call",
       "path": "python/llm-service/llm_provider/manager.py",
-      "line": 1089,
+      "line": 1091,
       "scope": "LLMManager._call_provider_with_cb",
-      "file_sha256": "59ad5b7742f56f6b5f74e6cf89998869352b42b7a0388206950d11729a078c66",
+      "file_sha256": "28a1367c7e8de24bb6dc86184adffaa9fd038d6ec331b23c1af26b9a450a603a",
       "line_sha256": "136620189584d23e90d552437fbe0c7ad3f7b865a8a3138288e6e3c8cbe65651"
     },
     {
@@ -842,9 +842,9 @@
       "kind": "note",
       "target": "py.response-consume",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 2329,
+      "line": 2293,
       "scope": null,
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "d147fcf15c3d9343a8dda692995046816e07fb6124ea51de0fad171fab9869d8"
     },
     {
@@ -853,9 +853,9 @@
       "kind": "assign",
       "target": "py.response-consume-call",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 2331,
+      "line": 2295,
       "scope": "agent_query",
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "6018ee38473ddf53b81f3ef7bb3cc20451806907e8cac3ae0ab1de19c46463ee"
     },
     {
@@ -866,7 +866,7 @@
       "path": "go/orchestrator/internal/activities/simple_task.go",
       "line": 112,
       "scope": null,
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "e782f3b5f48894703cef09ac3762ba1b27c21066b04ce37ec273f12a6b057af1"
     },
     {
@@ -877,7 +877,7 @@
       "path": "go/orchestrator/internal/activities/simple_task.go",
       "line": 117,
       "scope": "ExecuteSimpleTask",
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "6235ac09faf47883b796695ea4768158af807f600b0db1f4c64746706bcd5572"
     },
     {
@@ -888,7 +888,7 @@
       "path": "go/orchestrator/internal/activities/simple_task.go",
       "line": 122,
       "scope": null,
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "1ba056ba6a5e3cf8284d05033649526e0629470f488f1eeaffda3690eb7da28e"
     },
     {
@@ -897,9 +897,9 @@
       "kind": "return",
       "target": "simple.success-construct",
       "path": "go/orchestrator/internal/activities/simple_task.go",
-      "line": 131,
+      "line": 132,
       "scope": "ExecuteSimpleTask",
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "0f203825d1d8adbd04f7a2423a9103a9dd3448a98e4b82fe15981d1044a50a58"
     },
     {
@@ -908,9 +908,9 @@
       "kind": "note",
       "target": "svc.status-temporal-first",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1210,
+      "line": 1214,
       "scope": null,
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "4f0ae20f0688445f17d69b2c01517cab986ca62f342012d46a857a558f73a7bc"
     },
     {
@@ -919,9 +919,9 @@
       "kind": "assign",
       "target": "svc.status-temporal-first",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1212,
+      "line": 1216,
       "scope": "GetTaskStatus",
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "51d9b88dbb47a1acb0a47430b498c52ba01b361737334ac04f32102e3ed5ea44"
     },
     {
@@ -974,9 +974,9 @@
       "kind": "note",
       "target": "py.stream-single-shot",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 2123,
+      "line": 2089,
       "scope": null,
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "32b21318b58477bfd913728ecfbdfd0c9c4d559ebca7c8567d1babeed88cb956"
     },
     {
@@ -985,9 +985,9 @@
       "kind": "condition",
       "target": "py.stream-call",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 2137,
+      "line": 2103,
       "scope": "agent_query.event_stream",
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "7b946488126bd0009f8e6af3d1e980756a3b76973b8e548a7a14eaabef16b2d7"
     },
     {
@@ -996,9 +996,9 @@
       "kind": "note",
       "target": "rs.stream-direct-llm",
       "path": "rust/agent-core/src/grpc_server.rs",
-      "line": 1665,
+      "line": 1683,
       "scope": null,
-      "file_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
+      "file_sha256": "312ffb3e8269e548123d9af2a1f85465e03d5caced120b468c0a67db3aa90570",
       "line_sha256": "5b941b6a8be30bad316f29179faf096d757f68916e03a98ed181baf2f2b3ca98"
     },
     {
@@ -1007,9 +1007,9 @@
       "kind": "call",
       "target": "rs.stream-usage-toolresult",
       "path": "rust/agent-core/src/grpc_server.rs",
-      "line": 1743,
+      "line": 1761,
       "scope": "stream_execute_task",
-      "file_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
+      "file_sha256": "312ffb3e8269e548123d9af2a1f85465e03d5caced120b468c0a67db3aa90570",
       "line_sha256": "5d7273d8db2fbe51ae2dabb77df66eef3d4f36f715d09fe886dfd8bfbe453f87"
     },
     {
@@ -1018,9 +1018,9 @@
       "kind": "note",
       "target": "svc.status-temporal-first",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1210,
+      "line": 1214,
       "scope": null,
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "4f0ae20f0688445f17d69b2c01517cab986ca62f342012d46a857a558f73a7bc"
     },
     {
@@ -1029,9 +1029,9 @@
       "kind": "assign",
       "target": "svc.status-temporal-first",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1212,
+      "line": 1216,
       "scope": "GetTaskStatus",
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "51d9b88dbb47a1acb0a47430b498c52ba01b361737334ac04f32102e3ed5ea44"
     },
     {
@@ -1042,7 +1042,7 @@
       "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
       "line": 746,
       "scope": null,
-      "file_sha256": "0f8d21564522691c1b2c99010632ae6a7679541f5d4d348d7010433e9913fcd8",
+      "file_sha256": "ae2ac258ef521dddfaab8feb43045ca52af47923e96cb4a76c2eb319ea362239",
       "line_sha256": "6a44977bdbd5defea3d427a739752dfcf09008af769fba2a11473b957ff963ac"
     },
     {
@@ -1053,7 +1053,7 @@
       "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
       "line": 748,
       "scope": "AgentLoop",
-      "file_sha256": "0f8d21564522691c1b2c99010632ae6a7679541f5d4d348d7010433e9913fcd8",
+      "file_sha256": "ae2ac258ef521dddfaab8feb43045ca52af47923e96cb4a76c2eb319ea362239",
       "line_sha256": "dcc29beec1510a701cb41a9c228abef70d2fed87a362879b9e3e064d4683dc60"
     },
     {
@@ -1064,7 +1064,7 @@
       "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
       "line": 2366,
       "scope": null,
-      "file_sha256": "0f8d21564522691c1b2c99010632ae6a7679541f5d4d348d7010433e9913fcd8",
+      "file_sha256": "ae2ac258ef521dddfaab8feb43045ca52af47923e96cb4a76c2eb319ea362239",
       "line_sha256": "24e23fcb8b5ee2b7acf74e87ee3e6dc28293f471c3e947da50e9bb882d788b60"
     },
     {
@@ -1075,7 +1075,7 @@
       "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
       "line": 2368,
       "scope": "SwarmWorkflow",
-      "file_sha256": "0f8d21564522691c1b2c99010632ae6a7679541f5d4d348d7010433e9913fcd8",
+      "file_sha256": "ae2ac258ef521dddfaab8feb43045ca52af47923e96cb4a76c2eb319ea362239",
       "line_sha256": "62f66cadc906afe155e84dca63e1de2e5cb71afb7b2785af20ad8f59da03e699"
     },
     {
@@ -1086,7 +1086,7 @@
       "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
       "line": 3060,
       "scope": null,
-      "file_sha256": "0f8d21564522691c1b2c99010632ae6a7679541f5d4d348d7010433e9913fcd8",
+      "file_sha256": "ae2ac258ef521dddfaab8feb43045ca52af47923e96cb4a76c2eb319ea362239",
       "line_sha256": "85673de1aaed334cf19880a4b4e7b47f89f252cda83bc444365b2519accfa59f"
     },
     {
@@ -1097,7 +1097,7 @@
       "path": "go/orchestrator/internal/workflows/swarm_workflow.go",
       "line": 3062,
       "scope": "SwarmWorkflow",
-      "file_sha256": "0f8d21564522691c1b2c99010632ae6a7679541f5d4d348d7010433e9913fcd8",
+      "file_sha256": "ae2ac258ef521dddfaab8feb43045ca52af47923e96cb4a76c2eb319ea362239",
       "line_sha256": "a6f942be62e6ed9e63959bbcc437e583e92e21e6a5a2a71ef6ada3fdcb62357a"
     },
     {
@@ -1106,10 +1106,10 @@
       "kind": "note",
       "target": "py.tool-source-explicit",
       "path": "python/llm-service/llm_service/api/tools.py",
-      "line": 377,
+      "line": 370,
       "scope": null,
-      "file_sha256": "13bb3ead22cb2ea0a86f5118dfadce6007349fb1f4c8126c3a620b0413d92dc8",
-      "line_sha256": "7d612f12155847df1ddae9225bd2bbbabda8b47b5e44eced75ca1f58e03e459f"
+      "file_sha256": "ce30e57cb02631b94eb97e7c789fa5903e8ecb117d38402d1420eedcf6940e5b",
+      "line_sha256": "e71fbe8e3f5f42866eb09251bdafe7693cb6f93966ae133697686881f17d56a2"
     },
     {
       "page": "study-guide-2/02-traces/tools.html",
@@ -1117,9 +1117,9 @@
       "kind": "assign",
       "target": "py.startup-list",
       "path": "python/llm-service/llm_service/api/tools.py",
-      "line": 379,
+      "line": 376,
       "scope": "startup_event",
-      "file_sha256": "13bb3ead22cb2ea0a86f5118dfadce6007349fb1f4c8126c3a620b0413d92dc8",
+      "file_sha256": "ce30e57cb02631b94eb97e7c789fa5903e8ecb117d38402d1420eedcf6940e5b",
       "line_sha256": "ec57ffcd1f687e9e18a77a09255bed177eb3d3612c0b6325243d0203dfd05a2a"
     },
     {
@@ -1130,7 +1130,7 @@
       "path": "go/orchestrator/internal/activities/agent.go",
       "line": 1073,
       "scope": null,
-      "file_sha256": "aae1b4aa89a4e93e4ec39f501ebd5faa250905584560be87ae674b69c2273f6c",
+      "file_sha256": "758179a18aef13a7946f02175be013602c95857ea7a49bc76e4b671a0bc65331",
       "line_sha256": "ad089ae6b161624811504e63051ce965f087783e04b1df7f5b8a2d0ba0aca639"
     },
     {
@@ -1141,7 +1141,7 @@
       "path": "go/orchestrator/internal/activities/agent.go",
       "line": 1076,
       "scope": "executeAgentCore",
-      "file_sha256": "aae1b4aa89a4e93e4ec39f501ebd5faa250905584560be87ae674b69c2273f6c",
+      "file_sha256": "758179a18aef13a7946f02175be013602c95857ea7a49bc76e4b671a0bc65331",
       "line_sha256": "cf6f177228877ba2e22e252ed068e7e468ed8b473001a820619436ddb6420730"
     },
     {
@@ -1150,10 +1150,10 @@
       "kind": "note",
       "target": "rs.exit-tool-params",
       "path": "rust/agent-core/src/grpc_server.rs",
-      "line": 1270,
+      "line": 1286,
       "scope": null,
-      "file_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
-      "line_sha256": "a97ee19ca1fa23b1084178e76c240b34f0da699df8722d84eca351df57d024fd"
+      "file_sha256": "312ffb3e8269e548123d9af2a1f85465e03d5caced120b468c0a67db3aa90570",
+      "line_sha256": "fa8b2916a548cda9583c229e69ef28c3a379de5b261992cef465c3114908a873"
     },
     {
       "page": "study-guide-2/02-traces/tools.html",
@@ -1161,9 +1161,9 @@
       "kind": "condition",
       "target": "rs.exit-tool-params",
       "path": "rust/agent-core/src/grpc_server.rs",
-      "line": 1274,
+      "line": 1291,
       "scope": "execute_task",
-      "file_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
+      "file_sha256": "312ffb3e8269e548123d9af2a1f85465e03d5caced120b468c0a67db3aa90570",
       "line_sha256": "257d2e17de20d31af046d9957cc20867610ce7d4b138b24664069d0c89771bce"
     },
     {
@@ -1172,9 +1172,9 @@
       "kind": "note",
       "target": "py.tool-result-as-user-text",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 2404,
+      "line": 2365,
       "scope": null,
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "b7eae4134522a7388b27f342bd0a82573f3e1d7032919403d29fef81f29e98bd"
     },
     {
@@ -1183,9 +1183,9 @@
       "kind": "assign",
       "target": "py.record-results",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 2406,
+      "line": 2367,
       "scope": "agent_query",
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "6a70e1d370098d296762396ed9b9898edecff750558baac91347043a935c0d4c"
     },
     {
@@ -1196,7 +1196,7 @@
       "path": "go/orchestrator/internal/activities/simple_task.go",
       "line": 104,
       "scope": null,
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "54d54e3d88ce06fb9a6daa934f1d52be63a2f8c632f3ad7cb2525686935f18df"
     },
     {
@@ -1207,7 +1207,7 @@
       "path": "go/orchestrator/internal/activities/simple_task.go",
       "line": 106,
       "scope": "ExecuteSimpleTask",
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "1bc9203c5fe88002d5b16e37e9751094c68d16df6859af060e3f4a6caede2d92"
     },
     {
@@ -1216,9 +1216,9 @@
       "kind": "note",
       "target": "py.stream-single-shot",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 2123,
+      "line": 2089,
       "scope": null,
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "32b21318b58477bfd913728ecfbdfd0c9c4d559ebca7c8567d1babeed88cb956"
     },
     {
@@ -1227,9 +1227,9 @@
       "kind": "condition",
       "target": "py.stream-call",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 2137,
+      "line": 2103,
       "scope": "agent_query.event_stream",
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "7b946488126bd0009f8e6af3d1e980756a3b76973b8e548a7a14eaabef16b2d7"
     },
     {
@@ -1238,9 +1238,9 @@
       "kind": "note",
       "target": "gw.route-register",
       "path": "go/orchestrator/cmd/gateway/main.go",
-      "line": 291,
+      "line": 293,
       "scope": null,
-      "file_sha256": "1bbbf023a2bdd3fc92715b8209bc06db9a1e28bd8126f1e665ed17f5d66aef70",
+      "file_sha256": "4de5f11a2d40713ceb65b2140b2c51f59ef76dadb5fcfb85f665d9a8a26d79a1",
       "line_sha256": "293905db2e28f72559dadf3a1b5b977d41ae36ff80d1ffbab5b701a9fed47d5b"
     },
     {
@@ -1249,9 +1249,9 @@
       "kind": "call",
       "target": "gw.route-register",
       "path": "go/orchestrator/cmd/gateway/main.go",
-      "line": 293,
+      "line": 295,
       "scope": "main",
-      "file_sha256": "1bbbf023a2bdd3fc92715b8209bc06db9a1e28bd8126f1e665ed17f5d66aef70",
+      "file_sha256": "4de5f11a2d40713ceb65b2140b2c51f59ef76dadb5fcfb85f665d9a8a26d79a1",
       "line_sha256": "1c78eb9c5fbcde8f6a4cb4b9259c380c02810948e916840d3a719e893d29b3b8"
     },
     {
@@ -1262,7 +1262,7 @@
       "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
       "line": 591,
       "scope": null,
-      "file_sha256": "1890b7e75e7cf950038f43b0e4e482b82b10630379fe3a3594bc3db59533bb89",
+      "file_sha256": "bc526879a5628511610b67ec28cb33cafb7e34dd972653177b603878b8e9cfdc",
       "line_sha256": "3770fd5535127e6524ff7d4dd25357c751e9158790466c487e2e1808e01389e3"
     },
     {
@@ -1273,7 +1273,7 @@
       "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
       "line": 593,
       "scope": "SubmitTask",
-      "file_sha256": "1890b7e75e7cf950038f43b0e4e482b82b10630379fe3a3594bc3db59533bb89",
+      "file_sha256": "bc526879a5628511610b67ec28cb33cafb7e34dd972653177b603878b8e9cfdc",
       "line_sha256": "38a1582fda8664fa66fc9cae9b16ba6adf020f5b2780ffa130cedfb935659731"
     },
     {
@@ -1284,7 +1284,7 @@
       "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
       "line": 672,
       "scope": null,
-      "file_sha256": "1890b7e75e7cf950038f43b0e4e482b82b10630379fe3a3594bc3db59533bb89",
+      "file_sha256": "bc526879a5628511610b67ec28cb33cafb7e34dd972653177b603878b8e9cfdc",
       "line_sha256": "5f01d6d796cc776364154f6998940fcabac033ab9e85b1c15fd7aaf47c7ba338"
     },
     {
@@ -1295,7 +1295,7 @@
       "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
       "line": 683,
       "scope": "SubmitTask",
-      "file_sha256": "1890b7e75e7cf950038f43b0e4e482b82b10630379fe3a3594bc3db59533bb89",
+      "file_sha256": "bc526879a5628511610b67ec28cb33cafb7e34dd972653177b603878b8e9cfdc",
       "line_sha256": "be944c1f8d0529b80b27e54e3fe002c79174f8d13b67b21254e6ed9348c7856c"
     },
     {
@@ -1306,7 +1306,7 @@
       "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
       "line": 810,
       "scope": null,
-      "file_sha256": "1890b7e75e7cf950038f43b0e4e482b82b10630379fe3a3594bc3db59533bb89",
+      "file_sha256": "bc526879a5628511610b67ec28cb33cafb7e34dd972653177b603878b8e9cfdc",
       "line_sha256": "bcae3441ca013e36b0f7b2c2f60793bde5978e4f429cc917ecf527e911e3ea68"
     },
     {
@@ -1317,7 +1317,7 @@
       "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
       "line": 817,
       "scope": "SubmitTaskAndGetStreamURL",
-      "file_sha256": "1890b7e75e7cf950038f43b0e4e482b82b10630379fe3a3594bc3db59533bb89",
+      "file_sha256": "bc526879a5628511610b67ec28cb33cafb7e34dd972653177b603878b8e9cfdc",
       "line_sha256": "e900fff29e5b282d3ea102203ae37aa7480ae4154f920e9a1beb3dc041bfb0d2"
     },
     {
@@ -1326,9 +1326,9 @@
       "kind": "note",
       "target": "gw.query-token-scope",
       "path": "go/orchestrator/cmd/gateway/internal/middleware/auth.go",
-      "line": 170,
+      "line": 173,
       "scope": null,
-      "file_sha256": "47a192c82faf59cf98ab37fa14c25e49484c9ec35431a60bd667905f817a5fe4",
+      "file_sha256": "e0d0dba064730a4ce753c2d27e5991f4982c15889b58e455cded8a9d72cda979",
       "line_sha256": "8518c14f6101fd6f2a320e17facd977c6d61bf91be52860263ec80d5b10069d1"
     },
     {
@@ -1337,9 +1337,9 @@
       "kind": "assign",
       "target": "gw.query-token-gate",
       "path": "go/orchestrator/cmd/gateway/internal/middleware/auth.go",
-      "line": 172,
+      "line": 175,
       "scope": "extractToken",
-      "file_sha256": "47a192c82faf59cf98ab37fa14c25e49484c9ec35431a60bd667905f817a5fe4",
+      "file_sha256": "e0d0dba064730a4ce753c2d27e5991f4982c15889b58e455cded8a9d72cda979",
       "line_sha256": "a08347ddd843f81ad53ac53e9878c292e774cd839232c6a1166d1918d05585a2"
     },
     {
@@ -1350,7 +1350,7 @@
       "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
       "line": 907,
       "scope": null,
-      "file_sha256": "1890b7e75e7cf950038f43b0e4e482b82b10630379fe3a3594bc3db59533bb89",
+      "file_sha256": "bc526879a5628511610b67ec28cb33cafb7e34dd972653177b603878b8e9cfdc",
       "line_sha256": "f9a93c34d983dfa20bd2eecd74750b25117842755e8ab1c5d0e80e40d3bbec3f"
     },
     {
@@ -1361,7 +1361,7 @@
       "path": "go/orchestrator/cmd/gateway/internal/handlers/task.go",
       "line": 909,
       "scope": "GetTaskStatus",
-      "file_sha256": "1890b7e75e7cf950038f43b0e4e482b82b10630379fe3a3594bc3db59533bb89",
+      "file_sha256": "bc526879a5628511610b67ec28cb33cafb7e34dd972653177b603878b8e9cfdc",
       "line_sha256": "680cec1707a09c353e5774d37f429c78c033ce4f8c55b33fa80c908bd2d7a31d"
     },
     {
@@ -1414,9 +1414,9 @@
       "kind": "note",
       "target": "orch.taskinput-build",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 855,
+      "line": 859,
       "scope": null,
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "a737b0558708ad4bc6e85f5c84b99801f4ff9a5c79314ec523dc5898e9b4352a"
     },
     {
@@ -1425,9 +1425,9 @@
       "kind": "assign",
       "target": "orch.taskinput-build",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 857,
+      "line": 861,
       "scope": "SubmitTask",
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "ad1c3fbea70029263ec830dc13dd025b6acd742cdd727a15e2ab81053757872c"
     },
     {
@@ -1436,9 +1436,9 @@
       "kind": "note",
       "target": "orch.mode-precedence",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 995,
+      "line": 999,
       "scope": null,
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "ffbad92e8fa9073eed2a4c14600bb99a665ec162a7948b5c0386fd7d0f03b9e8"
     },
     {
@@ -1447,9 +1447,9 @@
       "kind": "condition",
       "target": "orch.mode-precedence",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 997,
+      "line": 1001,
       "scope": "SubmitTask",
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "3d2d91aaaca0c8bb1400d053866d734eab37322519e37c30da7dfb658475806e"
     },
     {
@@ -1458,9 +1458,9 @@
       "kind": "note",
       "target": "orch.db-pk",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1119,
+      "line": 1123,
       "scope": null,
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "8edc1b348d9af70c86cbdb7eba7db7c38d7b16196e4c1bb7df66fc0adcab5bf0"
     },
     {
@@ -1469,9 +1469,9 @@
       "kind": "assign",
       "target": "orch.db-pk",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1121,
+      "line": 1125,
       "scope": "SubmitTask",
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "3a658ff8b63ef3c2e8bb40ef154e6e5d7982bc06ea0ed82793cd21c1c68f52e6"
     },
     {
@@ -1480,9 +1480,9 @@
       "kind": "note",
       "target": "submit.execute-workflow",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1089,
+      "line": 1093,
       "scope": null,
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "c017716c305cbe15d07700390f22881ef5a19acecb2baf97a9ba8ab707d02137"
     },
     {
@@ -1491,9 +1491,9 @@
       "kind": "condition",
       "target": "orch.initial-save",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 1149,
+      "line": 1153,
       "scope": "SubmitTask",
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "24fb148f0d7c78f8aa2b8a2ac67de7318f61febac8937a9c08ecf4ffd9d02e94"
     },
     {
@@ -1502,9 +1502,9 @@
       "kind": "note",
       "target": "router.simple-shape",
       "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
-      "line": 975,
+      "line": 984,
       "scope": null,
-      "file_sha256": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+      "file_sha256": "f58ece119ef39ec83280a52bcace07802e5e16c52a638afd26836e6946b5c718",
       "line_sha256": "f89187dffeb9dcb9424295a9718e93477a03ea8bd4ce182f1f6440b26dadbd3b"
     },
     {
@@ -1513,9 +1513,9 @@
       "kind": "assign",
       "target": "router.simple-is-simple",
       "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
-      "line": 979,
+      "line": 988,
       "scope": "OrchestratorWorkflow",
-      "file_sha256": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+      "file_sha256": "f58ece119ef39ec83280a52bcace07802e5e16c52a638afd26836e6946b5c718",
       "line_sha256": "54250e7bf1bfabf615c29cc2e5155d495cdecdb309c83972b6bbe24aa5ac1e31"
     },
     {
@@ -1524,9 +1524,9 @@
       "kind": "note",
       "target": "router.role-complexity",
       "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
-      "line": 714,
+      "line": 718,
       "scope": null,
-      "file_sha256": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+      "file_sha256": "f58ece119ef39ec83280a52bcace07802e5e16c52a638afd26836e6946b5c718",
       "line_sha256": "ababa8cd67b390113adddb21ac8e0fa1e881c903fb5780072cfc33e91d7fb868"
     },
     {
@@ -1535,9 +1535,9 @@
       "kind": "assign",
       "target": "router.role-complexity",
       "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
-      "line": 720,
+      "line": 724,
       "scope": "OrchestratorWorkflow",
-      "file_sha256": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+      "file_sha256": "f58ece119ef39ec83280a52bcace07802e5e16c52a638afd26836e6946b5c718",
       "line_sha256": "cd4f388ea73ad4f59855392f9591859a3118c4d33c9f7c01db8fed3c39a3dd37"
     },
     {
@@ -1546,9 +1546,9 @@
       "kind": "note",
       "target": "simple.activity-call",
       "path": "go/orchestrator/internal/workflows/simple_workflow.go",
-      "line": 330,
+      "line": 335,
       "scope": null,
-      "file_sha256": "ee58a60ba5d7150a262ab469fea0bdf0f5f7e17999ba42124a36babae08ae8a2",
+      "file_sha256": "ce3715a74805d8a071fb290054e13747b159bdefb5319eba0f793058ae5a0d40",
       "line_sha256": "e2d8168664305c74d80205b65c9129257218178616feb2db7324f140df6a80da"
     },
     {
@@ -1557,9 +1557,9 @@
       "kind": "wait",
       "target": "simple.await-result",
       "path": "go/orchestrator/internal/workflows/simple_workflow.go",
-      "line": 342,
+      "line": 347,
       "scope": "SimpleTaskWorkflow",
-      "file_sha256": "ee58a60ba5d7150a262ab469fea0bdf0f5f7e17999ba42124a36babae08ae8a2",
+      "file_sha256": "ce3715a74805d8a071fb290054e13747b159bdefb5319eba0f793058ae5a0d40",
       "line_sha256": "32fc3daa8202c6966a7539b09eb3725186b48e5f092f6562e0d33183aaf2bdd2"
     },
     {
@@ -1570,7 +1570,7 @@
       "path": "go/orchestrator/internal/workflows/strategies/dag.go",
       "line": 117,
       "scope": null,
-      "file_sha256": "530bbbf308232d9247331570f784433f00c1417f7e8ce4c881b2d3a2318e15a5",
+      "file_sha256": "50a5954cb112cf677de29082353013535f70712570d919526bc08e4bd1f39d0f",
       "line_sha256": "879b24189be3de985dd1f504f496d6850beb1f95c825f8798174a189148c0c31"
     },
     {
@@ -1581,7 +1581,7 @@
       "path": "go/orchestrator/internal/workflows/strategies/dag.go",
       "line": 119,
       "scope": "DAGWorkflow",
-      "file_sha256": "530bbbf308232d9247331570f784433f00c1417f7e8ce4c881b2d3a2318e15a5",
+      "file_sha256": "50a5954cb112cf677de29082353013535f70712570d919526bc08e4bd1f39d0f",
       "line_sha256": "fa28b35a169cb29c4233bc7d575366e7798652472c2f7bec02fa1099bf4c4ea4"
     },
     {
@@ -1592,7 +1592,7 @@
       "path": "go/orchestrator/internal/workflows/strategies/dag.go",
       "line": 332,
       "scope": null,
-      "file_sha256": "530bbbf308232d9247331570f784433f00c1417f7e8ce4c881b2d3a2318e15a5",
+      "file_sha256": "50a5954cb112cf677de29082353013535f70712570d919526bc08e4bd1f39d0f",
       "line_sha256": "aee5b7a263eba3c27e749078df9a2c15e6dcc5b026010e3b4fedc7a44100ff33"
     },
     {
@@ -1603,7 +1603,7 @@
       "path": "go/orchestrator/internal/workflows/strategies/dag.go",
       "line": 334,
       "scope": "DAGWorkflow",
-      "file_sha256": "530bbbf308232d9247331570f784433f00c1417f7e8ce4c881b2d3a2318e15a5",
+      "file_sha256": "50a5954cb112cf677de29082353013535f70712570d919526bc08e4bd1f39d0f",
       "line_sha256": "56d6f8a97db4e01a8135eb6891a8c103ec7e6a0204bf555fd2615bff4a6f0c9c"
     },
     {
@@ -1614,7 +1614,7 @@
       "path": "go/orchestrator/internal/workflows/control/handler.go",
       "line": 225,
       "scope": null,
-      "file_sha256": "9e957cbbe8bcfb9655389b5b553e402baad75e2f514344305abfb2729e7ac032",
+      "file_sha256": "d2d2a46302ace25b2d1e0468c08e758b7b8e2505607a4b1a4a7fd08a0e86d8c0",
       "line_sha256": "f9e53f898780c5af955a50aedfa1a6f6e2455b95daf71b44604c78558bec93ea"
     },
     {
@@ -1623,9 +1623,9 @@
       "kind": "assign",
       "target": "control.checkpoint-yield",
       "path": "go/orchestrator/internal/workflows/control/handler.go",
-      "line": 227,
+      "line": 229,
       "scope": "CheckPausePoint",
-      "file_sha256": "9e957cbbe8bcfb9655389b5b553e402baad75e2f514344305abfb2729e7ac032",
+      "file_sha256": "d2d2a46302ace25b2d1e0468c08e758b7b8e2505607a4b1a4a7fd08a0e86d8c0",
       "line_sha256": "f2f9697c9d787cb009e897d33109548cb0601ad5b161760f1393252138a477a6"
     },
     {
@@ -1636,7 +1636,7 @@
       "path": "go/orchestrator/internal/activities/agent.go",
       "line": 1073,
       "scope": null,
-      "file_sha256": "aae1b4aa89a4e93e4ec39f501ebd5faa250905584560be87ae674b69c2273f6c",
+      "file_sha256": "758179a18aef13a7946f02175be013602c95857ea7a49bc76e4b671a0bc65331",
       "line_sha256": "ad089ae6b161624811504e63051ce965f087783e04b1df7f5b8a2d0ba0aca639"
     },
     {
@@ -1647,7 +1647,7 @@
       "path": "go/orchestrator/internal/activities/agent.go",
       "line": 1076,
       "scope": "executeAgentCore",
-      "file_sha256": "aae1b4aa89a4e93e4ec39f501ebd5faa250905584560be87ae674b69c2273f6c",
+      "file_sha256": "758179a18aef13a7946f02175be013602c95857ea7a49bc76e4b671a0bc65331",
       "line_sha256": "cf6f177228877ba2e22e252ed068e7e468ed8b473001a820619436ddb6420730"
     },
     {
@@ -1656,9 +1656,9 @@
       "kind": "note",
       "target": "agent.streaming-gate",
       "path": "go/orchestrator/internal/activities/agent.go",
-      "line": 1506,
+      "line": 1514,
       "scope": null,
-      "file_sha256": "aae1b4aa89a4e93e4ec39f501ebd5faa250905584560be87ae674b69c2273f6c",
+      "file_sha256": "758179a18aef13a7946f02175be013602c95857ea7a49bc76e4b671a0bc65331",
       "line_sha256": "da2b313098cbdd1909a3a8ba0e44ffd37f0e33b2e8de6eac423747b3d35e3e02"
     },
     {
@@ -1667,9 +1667,9 @@
       "kind": "assign",
       "target": "act.stream-flag",
       "path": "go/orchestrator/internal/activities/agent.go",
-      "line": 1511,
+      "line": 1519,
       "scope": "executeAgentCore",
-      "file_sha256": "aae1b4aa89a4e93e4ec39f501ebd5faa250905584560be87ae674b69c2273f6c",
+      "file_sha256": "758179a18aef13a7946f02175be013602c95857ea7a49bc76e4b671a0bc65331",
       "line_sha256": "dcf9bfd98d788175e69d064bf54972dd1e816da009d2608a7dce3b62fcc83c7c"
     },
     {
@@ -1678,9 +1678,9 @@
       "kind": "note",
       "target": "budget.cap-not-bill",
       "path": "go/orchestrator/internal/activities/budget.go",
-      "line": 402,
+      "line": 405,
       "scope": null,
-      "file_sha256": "37975f12b6f961a9414c88331ca0ed06315a3bdf2382b43cbd250bfabef27583",
+      "file_sha256": "11ac93c6d9b9bd926f52e44133a43fe378a5b17b6f70189c41fbf658de3790ab",
       "line_sha256": "49c581cf3ff17fc352f0bfdc4814a66a45234b46a73f433da529fc98da179ed4"
     },
     {
@@ -1689,9 +1689,9 @@
       "kind": "assign",
       "target": "cross.budget-cap",
       "path": "go/orchestrator/internal/activities/budget.go",
-      "line": 404,
+      "line": 407,
       "scope": "ExecuteAgentWithBudget",
-      "file_sha256": "37975f12b6f961a9414c88331ca0ed06315a3bdf2382b43cbd250bfabef27583",
+      "file_sha256": "11ac93c6d9b9bd926f52e44133a43fe378a5b17b6f70189c41fbf658de3790ab",
       "line_sha256": "4956186e33a8d8f8eb89ba78e6f86b010ad426afddcf9eac3a82acdc7d7d86d7"
     },
     {
@@ -1746,7 +1746,7 @@
       "path": "go/orchestrator/internal/activities/simple_task.go",
       "line": 104,
       "scope": null,
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "54d54e3d88ce06fb9a6daa934f1d52be63a2f8c632f3ad7cb2525686935f18df"
     },
     {
@@ -1757,7 +1757,7 @@
       "path": "go/orchestrator/internal/activities/simple_task.go",
       "line": 106,
       "scope": "ExecuteSimpleTask",
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "1bc9203c5fe88002d5b16e37e9751094c68d16df6859af060e3f4a6caede2d92"
     },
     {
@@ -1766,9 +1766,9 @@
       "kind": "note",
       "target": "rs.exit-order",
       "path": "rust/agent-core/src/grpc_server.rs",
-      "line": 1202,
+      "line": 1215,
       "scope": null,
-      "file_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
+      "file_sha256": "312ffb3e8269e548123d9af2a1f85465e03d5caced120b468c0a67db3aa90570",
       "line_sha256": "c745f3ed73ca1fbc8211b1e4ea2c302f1a71dfcf6757bc42c3676aacc2bb7917"
     },
     {
@@ -1777,9 +1777,9 @@
       "kind": "condition",
       "target": "rs.exit-tool-calls",
       "path": "rust/agent-core/src/grpc_server.rs",
-      "line": 1235,
+      "line": 1251,
       "scope": "execute_task",
-      "file_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
+      "file_sha256": "312ffb3e8269e548123d9af2a1f85465e03d5caced120b468c0a67db3aa90570",
       "line_sha256": "5ef03173e2e482a2f97d37683c99491ca6b0fa40bb5d8f298c032b97739b8506"
     },
     {
@@ -1788,10 +1788,10 @@
       "kind": "note",
       "target": "rs.exit-tool-params",
       "path": "rust/agent-core/src/grpc_server.rs",
-      "line": 1270,
+      "line": 1286,
       "scope": null,
-      "file_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
-      "line_sha256": "a97ee19ca1fa23b1084178e76c240b34f0da699df8722d84eca351df57d024fd"
+      "file_sha256": "312ffb3e8269e548123d9af2a1f85465e03d5caced120b468c0a67db3aa90570",
+      "line_sha256": "fa8b2916a548cda9583c229e69ef28c3a379de5b261992cef465c3114908a873"
     },
     {
       "page": "study-guide-2/07-agent-core/index.html",
@@ -1799,9 +1799,9 @@
       "kind": "condition",
       "target": "rs.exit-tool-params",
       "path": "rust/agent-core/src/grpc_server.rs",
-      "line": 1274,
+      "line": 1291,
       "scope": "execute_task",
-      "file_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
+      "file_sha256": "312ffb3e8269e548123d9af2a1f85465e03d5caced120b468c0a67db3aa90570",
       "line_sha256": "257d2e17de20d31af046d9957cc20867610ce7d4b138b24664069d0c89771bce"
     },
     {
@@ -1810,10 +1810,10 @@
       "kind": "note",
       "target": "rs.simple-tools-collapse",
       "path": "rust/agent-core/src/grpc_server.rs",
-      "line": 1310,
+      "line": 1327,
       "scope": null,
-      "file_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
-      "line_sha256": "f8828760a74fa916a8228e1f03a6168ebca090a495048f2ca00953515705c7e1"
+      "file_sha256": "312ffb3e8269e548123d9af2a1f85465e03d5caced120b468c0a67db3aa90570",
+      "line_sha256": "9e0f215295e3bfc02c493869a7a8e606e04bf29ebb857a54848ca2f77d99774d"
     },
     {
       "page": "study-guide-2/07-agent-core/index.html",
@@ -1821,9 +1821,9 @@
       "kind": "condition",
       "target": "rs.simple-context-gate",
       "path": "rust/agent-core/src/grpc_server.rs",
-      "line": 1332,
+      "line": 1349,
       "scope": "execute_task",
-      "file_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
+      "file_sha256": "312ffb3e8269e548123d9af2a1f85465e03d5caced120b468c0a67db3aa90570",
       "line_sha256": "a765425b783b50f3fe6e52db444e38b23e26c98d26a2d1f42d9604336f92eb24"
     },
     {
@@ -1832,9 +1832,9 @@
       "kind": "note",
       "target": "rs.complex-history-only",
       "path": "rust/agent-core/src/grpc_server.rs",
-      "line": 1480,
+      "line": 1497,
       "scope": null,
-      "file_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
+      "file_sha256": "312ffb3e8269e548123d9af2a1f85465e03d5caced120b468c0a67db3aa90570",
       "line_sha256": "45fda607b200d8b51034a78594cd16e03a9d94b752dd586216c0d95a95c6ec77"
     },
     {
@@ -1843,9 +1843,9 @@
       "kind": "assign",
       "target": "rs.complex-query-agent",
       "path": "rust/agent-core/src/grpc_server.rs",
-      "line": 1509,
+      "line": 1527,
       "scope": "execute_task",
-      "file_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
+      "file_sha256": "312ffb3e8269e548123d9af2a1f85465e03d5caced120b468c0a67db3aa90570",
       "line_sha256": "1abae23a862e77a5a77e8c18016cc139d3dbf082b27974b4b8706b9c13e2017f"
     },
     {
@@ -1856,7 +1856,7 @@
       "path": "rust/agent-core/src/enforcement.rs",
       "line": 102,
       "scope": null,
-      "file_sha256": "f7fa6acfd7ee5a89cdc1c7805d991d9ba795319345c3f2eab05ebf702a51329b",
+      "file_sha256": "23582c59de57aad2424eb11083a3c261353ccf88acb72b29156c8ef5b7dbfad9",
       "line_sha256": "e82317c7ece6431600534dcda62fb9d391c6a6d28fa1315b30983bb50d02f0ed"
     },
     {
@@ -1865,9 +1865,9 @@
       "kind": "assign",
       "target": "rs.enforce-timeout",
       "path": "rust/agent-core/src/enforcement.rs",
-      "line": 134,
+      "line": 136,
       "scope": "enforce",
-      "file_sha256": "f7fa6acfd7ee5a89cdc1c7805d991d9ba795319345c3f2eab05ebf702a51329b",
+      "file_sha256": "23582c59de57aad2424eb11083a3c261353ccf88acb72b29156c8ef5b7dbfad9",
       "line_sha256": "5daf101187be8ac48d778a498038189525a557f434f3e7bae5e3fb540fa75fec"
     },
     {
@@ -1876,9 +1876,9 @@
       "kind": "note",
       "target": "rs.stream-direct-llm",
       "path": "rust/agent-core/src/grpc_server.rs",
-      "line": 1665,
+      "line": 1683,
       "scope": null,
-      "file_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
+      "file_sha256": "312ffb3e8269e548123d9af2a1f85465e03d5caced120b468c0a67db3aa90570",
       "line_sha256": "5b941b6a8be30bad316f29179faf096d757f68916e03a98ed181baf2f2b3ca98"
     },
     {
@@ -1887,9 +1887,9 @@
       "kind": "call",
       "target": "rs.stream-usage-toolresult",
       "path": "rust/agent-core/src/grpc_server.rs",
-      "line": 1743,
+      "line": 1761,
       "scope": "stream_execute_task",
-      "file_sha256": "ba1ec3979b6afb6a2cbade358d645e6f1118792c9edf393ce69ab874466441b8",
+      "file_sha256": "312ffb3e8269e548123d9af2a1f85465e03d5caced120b468c0a67db3aa90570",
       "line_sha256": "5d7273d8db2fbe51ae2dabb77df66eef3d4f36f715d09fe886dfd8bfbe453f87"
     },
     {
@@ -1920,10 +1920,10 @@
       "kind": "note",
       "target": "py.tool-source-explicit",
       "path": "python/llm-service/llm_service/api/tools.py",
-      "line": 377,
+      "line": 370,
       "scope": null,
-      "file_sha256": "13bb3ead22cb2ea0a86f5118dfadce6007349fb1f4c8126c3a620b0413d92dc8",
-      "line_sha256": "7d612f12155847df1ddae9225bd2bbbabda8b47b5e44eced75ca1f58e03e459f"
+      "file_sha256": "ce30e57cb02631b94eb97e7c789fa5903e8ecb117d38402d1420eedcf6940e5b",
+      "line_sha256": "e71fbe8e3f5f42866eb09251bdafe7693cb6f93966ae133697686881f17d56a2"
     },
     {
       "page": "study-guide-2/08-llm-service/index.html",
@@ -1931,9 +1931,9 @@
       "kind": "assign",
       "target": "py.startup-list",
       "path": "python/llm-service/llm_service/api/tools.py",
-      "line": 379,
+      "line": 376,
       "scope": "startup_event",
-      "file_sha256": "13bb3ead22cb2ea0a86f5118dfadce6007349fb1f4c8126c3a620b0413d92dc8",
+      "file_sha256": "ce30e57cb02631b94eb97e7c789fa5903e8ecb117d38402d1420eedcf6940e5b",
       "line_sha256": "ec57ffcd1f687e9e18a77a09255bed177eb3d3612c0b6325243d0203dfd05a2a"
     },
     {
@@ -1942,9 +1942,9 @@
       "kind": "note",
       "target": "py.stream-single-shot",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 2123,
+      "line": 2089,
       "scope": null,
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "32b21318b58477bfd913728ecfbdfd0c9c4d559ebca7c8567d1babeed88cb956"
     },
     {
@@ -1953,9 +1953,9 @@
       "kind": "condition",
       "target": "py.stream-call",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 2137,
+      "line": 2103,
       "scope": "agent_query.event_stream",
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "7b946488126bd0009f8e6af3d1e980756a3b76973b8e548a7a14eaabef16b2d7"
     },
     {
@@ -1964,9 +1964,9 @@
       "kind": "note",
       "target": "py.budget-after-exec",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 2443,
+      "line": 2404,
       "scope": null,
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "c412e6a8195bbc0ef77ef69d7a65c99e6e3d9a4bc28cb0474eadf0b247145266"
     },
     {
@@ -1975,9 +1975,9 @@
       "kind": "assign",
       "target": "py.budget-count",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 2445,
+      "line": 2406,
       "scope": "agent_query",
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "fdf26bcea4fae78b0f31cc07d5ded3b58352c6eb3a5670b1c8bd99b4be424c17"
     },
     {
@@ -1986,9 +1986,9 @@
       "kind": "note",
       "target": "py.tool-result-as-user-text",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 2404,
+      "line": 2365,
       "scope": null,
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "b7eae4134522a7388b27f342bd0a82573f3e1d7032919403d29fef81f29e98bd"
     },
     {
@@ -1997,9 +1997,9 @@
       "kind": "call",
       "target": "py.tool-result-text",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 2533,
+      "line": 2479,
       "scope": "agent_query",
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "fa2e8dbc984b104bc938e4e437037ec5a077df604c625c2f28a87536633d12e2"
     },
     {
@@ -2008,9 +2008,9 @@
       "kind": "note",
       "target": "py.loop-single-step",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 4656,
+      "line": 4605,
       "scope": null,
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "772e825a9c21600992abc744b1d447cfb2f617df1eebd15a64fd091a83008b39"
     },
     {
@@ -2019,9 +2019,9 @@
       "kind": "assign",
       "target": "py.loop-call",
       "path": "python/llm-service/llm_service/api/agent.py",
-      "line": 4688,
+      "line": 4637,
       "scope": "agent_loop_step",
-      "file_sha256": "83176110ae1e5665832cb4d36287a334c7f90052170c4320fe64693ba6949835",
+      "file_sha256": "cea4f791f7514e301c4ee06bcb9404da1cb93c963cc73b780744e059a312fde7",
       "line_sha256": "436e1712e6f5920d7830e9befbe4c5860c38c407ac0b095999c3e84a964b45df"
     },
     {
@@ -2030,9 +2030,9 @@
       "kind": "note",
       "target": "cross.history-window",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 809,
+      "line": 813,
       "scope": null,
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "c8b9ea7e04621f16b91bfbcf8e9ca3c9213e6534db0defbf7061720871c77ac6"
     },
     {
@@ -2041,9 +2041,9 @@
       "kind": "assign",
       "target": "cross.history-window",
       "path": "go/orchestrator/internal/server/service.go",
-      "line": 811,
+      "line": 815,
       "scope": "SubmitTask",
-      "file_sha256": "be0433af314b05b75c9cf50c0f6a216ab365eb3cfb46c5733751b720e8bb2d5d",
+      "file_sha256": "a9f4e5487b6d0737276234809f2bb55a47cbc2d9419acdf12d91a4aa05824aac",
       "line_sha256": "e3410f74591bd0d2af0c97b8803b5b1bcf8b7d3c1d771fb9069eb3137b88d499"
     },
     {
@@ -2096,9 +2096,9 @@
       "kind": "note",
       "target": "cross.budget-key",
       "path": "go/orchestrator/internal/activities/budget.go",
-      "line": 429,
+      "line": 432,
       "scope": null,
-      "file_sha256": "37975f12b6f961a9414c88331ca0ed06315a3bdf2382b43cbd250bfabef27583",
+      "file_sha256": "11ac93c6d9b9bd926f52e44133a43fe378a5b17b6f70189c41fbf658de3790ab",
       "line_sha256": "467d3934ca0c5f23c97e3c6f99bfcb782289d66ca33da3ee56562cd8b641ee46"
     },
     {
@@ -2107,9 +2107,9 @@
       "kind": "assign",
       "target": "budget.agent-usage-key",
       "path": "go/orchestrator/internal/activities/budget.go",
-      "line": 431,
+      "line": 434,
       "scope": "ExecuteAgentWithBudget",
-      "file_sha256": "37975f12b6f961a9414c88331ca0ed06315a3bdf2382b43cbd250bfabef27583",
+      "file_sha256": "11ac93c6d9b9bd926f52e44133a43fe378a5b17b6f70189c41fbf658de3790ab",
       "line_sha256": "f175990ccccaa76b850b77e49b56ebeda2935d870cb652c7d5a40ec1ba3afc63"
     },
     {
@@ -2142,7 +2142,7 @@
       "path": "go/orchestrator/internal/workflows/control/handler.go",
       "line": 225,
       "scope": null,
-      "file_sha256": "9e957cbbe8bcfb9655389b5b553e402baad75e2f514344305abfb2729e7ac032",
+      "file_sha256": "d2d2a46302ace25b2d1e0468c08e758b7b8e2505607a4b1a4a7fd08a0e86d8c0",
       "line_sha256": "f9e53f898780c5af955a50aedfa1a6f6e2455b95daf71b44604c78558bec93ea"
     },
     {
@@ -2151,9 +2151,9 @@
       "kind": "condition",
       "target": "flow.pause-state",
       "path": "go/orchestrator/internal/workflows/control/handler.go",
-      "line": 249,
+      "line": 251,
       "scope": "CheckPausePoint",
-      "file_sha256": "9e957cbbe8bcfb9655389b5b553e402baad75e2f514344305abfb2729e7ac032",
+      "file_sha256": "d2d2a46302ace25b2d1e0468c08e758b7b8e2505607a4b1a4a7fd08a0e86d8c0",
       "line_sha256": "322da4c527c1dd71718af42a13294b81f0a5487de5fbb456f8faeb87ddd59e8c"
     },
     {
@@ -2162,9 +2162,9 @@
       "kind": "note",
       "target": "router.simple-branch",
       "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
-      "line": 1122,
+      "line": 1135,
       "scope": null,
-      "file_sha256": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+      "file_sha256": "f58ece119ef39ec83280a52bcace07802e5e16c52a638afd26836e6946b5c718",
       "line_sha256": "3c4c85a6cfa45a8e01c1ab91c62549e1884a8ee0e19910a19b283e879b3a568a"
     },
     {
@@ -2173,9 +2173,9 @@
       "kind": "condition",
       "target": "router.simple-branch",
       "path": "go/orchestrator/internal/workflows/orchestrator_router.go",
-      "line": 1124,
+      "line": 1137,
       "scope": "OrchestratorWorkflow",
-      "file_sha256": "d8ba3b49835e8cad4a7644ff4cdf98fa91d069f005a6f4a2a7579a1c1d701189",
+      "file_sha256": "f58ece119ef39ec83280a52bcace07802e5e16c52a638afd26836e6946b5c718",
       "line_sha256": "55149ab2fc48b22643579e5cf5a5242efc4d28be602b1515f8f312a1a08dbb7b"
     },
     {
@@ -2186,7 +2186,7 @@
       "path": "go/orchestrator/internal/activities/simple_task.go",
       "line": 122,
       "scope": null,
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "1ba056ba6a5e3cf8284d05033649526e0629470f488f1eeaffda3690eb7da28e"
     },
     {
@@ -2195,9 +2195,9 @@
       "kind": "return",
       "target": "simple.success-construct",
       "path": "go/orchestrator/internal/activities/simple_task.go",
-      "line": 131,
+      "line": 132,
       "scope": "ExecuteSimpleTask",
-      "file_sha256": "61caa31fefab5c132b7598735c7ae274f5e0a19036c33aba9706c803e8029614",
+      "file_sha256": "282fe40df599b6b2ba13bcb83f1f5910ad4e970862f532e8a01d1ebd891b4742",
       "line_sha256": "0f203825d1d8adbd04f7a2423a9103a9dd3448a98e4b82fe15981d1044a50a58"
     },
     {
@@ -2206,9 +2206,9 @@
       "kind": "note",
       "target": "gw.route-register",
       "path": "go/orchestrator/cmd/gateway/main.go",
-      "line": 291,
+      "line": 293,
       "scope": null,
-      "file_sha256": "1bbbf023a2bdd3fc92715b8209bc06db9a1e28bd8126f1e665ed17f5d66aef70",
+      "file_sha256": "4de5f11a2d40713ceb65b2140b2c51f59ef76dadb5fcfb85f665d9a8a26d79a1",
       "line_sha256": "293905db2e28f72559dadf3a1b5b977d41ae36ff80d1ffbab5b701a9fed47d5b"
     },
     {
@@ -2217,9 +2217,9 @@
       "kind": "call",
       "target": "gw.route-register",
       "path": "go/orchestrator/cmd/gateway/main.go",
-      "line": 293,
+      "line": 295,
       "scope": "main",
-      "file_sha256": "1bbbf023a2bdd3fc92715b8209bc06db9a1e28bd8126f1e665ed17f5d66aef70",
+      "file_sha256": "4de5f11a2d40713ceb65b2140b2c51f59ef76dadb5fcfb85f665d9a8a26d79a1",
       "line_sha256": "1c78eb9c5fbcde8f6a4cb4b9259c380c02810948e916840d3a719e893d29b3b8"
     }
   ],

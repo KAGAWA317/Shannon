@@ -104,7 +104,7 @@
           "预算预检",
           "`input.UserID != \"\"`",
           "—",
-          "被拒返回 `Success=false` 且 `Metadata.budget_blocked`，error 为 nil"
+          "被拒返回 `Success=false` 且 `Metadata.budget_blocked`，error 为 nil；预检报错或返回 nil 时整段跳过（fail-open），匿名任务（`UserID` 为空）不做预检"
         ],
         [
           "10",

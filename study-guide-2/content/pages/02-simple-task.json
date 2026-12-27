@@ -421,7 +421,7 @@
       "id": "response-consume",
       "title": "回答和用量在哪里被接住",
       "text": [
-        "返回后，`complete()` 遍历 `response.content`：文本块拼成 `content`，`tool_use` 块收进 `function_calls`，再把 input、output、cache 读写 token 组成 `usage`，包成 `CompletionResponse` 交回 manager。",
+        "返回后，`complete()` 遍历 `response.content`：文本块逐个赋给 `content`（多块时只留最后一块，完整有序副本另存在 `content_blocks`），`tool_use` 块收进 `function_calls`，再把 input、output、cache 读写 token 组成 `usage`，包成 `CompletionResponse` 交回 manager。",
         "回到 `agent_query`，`response_text` 取 `output_text` 覆盖上一轮的值，下一行把 usage 累加进 `total_tokens` 等计数器。普通问答没有 `tool_call`，循环就在这里结束；有 `tool_call` 才会执行工具再回到 `generate_completion`。",
         "所以「这次任务调了几次模型」要数这一层，不是数 Activity。计费与记录都用这里累加出来的总数，Go 侧看到的只是 Activity 返回后的一个汇总值。"
       ],

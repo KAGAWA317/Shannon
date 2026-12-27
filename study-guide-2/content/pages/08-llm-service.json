@@ -325,7 +325,7 @@
    "note_target": "py.loop-single-step",
    "code_target": "py.loop-call",
    "after": [
-    "模型输出解析不出 JSON 时，代码直接把原文当答案、`action` 记 `done`，不重试；swarm 模式下 `done` 会被改写成 `idle`，让 agent 回到待命。每轮还会生成一份 `assistant_replay`（`sort_keys` 的确定性 JSON）回给 Go 存历史，下一轮原样传回来重建多轮消息。"
+    "模型输出解析不出 JSON 时，代码直接把原文当答案、`action` 记 `done`，不重试——这条兜底路径直接返回 `done`，不经过后面的 swarm 归一化；只有成功解析出 JSON 且 action 为 done 时，swarm 模式下才会被改写成 `idle`，让 agent 回到待命。每轮还会生成一份 `assistant_replay`（`sort_keys` 的确定性 JSON）回给 Go 存历史，下一轮原样传回来重建多轮消息。"
    ]
   },
   {
